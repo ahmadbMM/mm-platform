@@ -3,11 +3,13 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 // What stands between the sign-in form and a password-guessing script. customer_login already
 // locks one email or mobile, and one account, after repeated failures; that does nothing against
 // one password tried across many accounts. So a connection gets 10 sign-in tries a minute here
-// (Cloudflare's rate limiter, wrangler.jsonc), and - once its keys are set - every try carries a
+// (Cloudflare's rate limiter, wrangler.jsonc), 60 once the site has its key to the database (MM_SITE_KEY: a room
+// signing in on one Wi-Fi is then let through), and - once its keys are set - every try carries a
 // Cloudflare Turnstile check. Neither can lock anyone out when it is not there: no limiter (a
 // local run) lets every try through, and no Turnstile secret means no check.
 
-type Env = { LOGIN_LIMIT?: { limit(o: { key: string }): Promise<{ success: boolean }> }; TURNSTILE_SECRET_KEY?: string };
+type Limiter = { limit(o: { key: string }): Promise<{ success: boolean }> };
+type Env = { LOGIN_LIMIT?: Limiter; LOGIN_WIDE_LIMIT?: Limiter; MM_SITE_KEY?: string; TURNSTILE_SECRET_KEY?: string };
 
 function env(): Env {
   try { return getCloudflareContext().env as Env; } catch { return {}; }
@@ -29,9 +31,12 @@ export function ipNet(ip: string): string {
   return net.length === 4 && net.every((g) => /^[0-9a-f]{1,4}$/.test(g)) ? `${net.map((g) => parseInt(g, 16).toString(16)).join(":")}::/64` : ip;
 }
 
-/** False once this connection has used its tries for the minute. */
+/** False once this connection has used its tries for the minute. The wider count (LOGIN_WIDE_LIMIT) only with the site's
+ *  key: without it the database counts every wrong try on this site under Cloudflare's one address (lib/account.ts
+ *  forVisitor), and one connection could lock the sign-in for everybody in a minute. */
 export async function withinTries(req: Request): Promise<boolean> {
-  const limiter = env().LOGIN_LIMIT;
+  const e = env();
+  const limiter = (e.MM_SITE_KEY || process.env.MM_SITE_KEY) && e.LOGIN_WIDE_LIMIT ? e.LOGIN_WIDE_LIMIT : e.LOGIN_LIMIT;
   const ip = clientIp(req);
   if (!limiter || !ip) return true;
   try { return (await limiter.limit({ key: `sign-in:${ipNet(ip)}` })).success; } catch { return true; }

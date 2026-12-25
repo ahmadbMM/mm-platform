@@ -326,14 +326,18 @@ export function addRefused(cart: CartLine[], l: CartLine): "qty" | "full" | null
 }
 
 // The order being put together, kept in this tab while the rider signs in again (their sign-in ran out at Send): the
-// lines, the place, the reference already written in the transfer's note and the receipt, taken back once on return.
-export const DRAFT_KEY = "mm.merch.draft";
+// lines, the place, the reference already written in the transfer's note and the receipt, taken back once on return
+// (components/account/quiet.ts MERCH_KEPT) - by the account that wrote it only (`who`, its key in this browser), and
+// within the hour: the receipt is a person's bank transfer, and the next to sign in on the tab may be someone else.
+const DRAFT_MS = 60 * 60_000;
 export type Draft = { lines: CartLine[]; pickup: Pickup | null; ref: string; proof: { url: string; kind: "image" | "pdf"; name: string } | null };
-/** The kept order as the tab's storage holds it; null when there is none or it cannot be one. */
-export function readDraft(text: string | null | undefined): Draft | null {
+/** The kept order as the tab's storage holds it; null when there is none, it cannot be one, it is another account's or
+ *  it was kept too long ago. */
+export function readDraft(text: string | null | undefined, who: string, now: number = Date.now()): Draft | null {
   let b: Record<string, unknown> | null = null;
   try { b = obj(JSON.parse(text || "null")); } catch { return null; }
-  if (!b || !Array.isArray(b.lines) || !b.lines.length || b.lines.length > MAX_LINES) return null;
+  if (!b || !who || b.who !== who || typeof b.at !== "number" || now - b.at > DRAFT_MS) return null;
+  if (!Array.isArray(b.lines) || !b.lines.length || b.lines.length > MAX_LINES) return null;
   const lines: CartLine[] = [];
   for (const x of b.lines) {
     const l = obj(x);

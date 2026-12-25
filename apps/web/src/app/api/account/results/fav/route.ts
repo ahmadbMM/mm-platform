@@ -14,7 +14,7 @@ import { jsonBody } from "@/lib/capped-body";
 //   gone: the post is no longer there to star; many: two hundred favourites already; absent: a database without
 //   favourites yet (the page then draws no star).
 // The session stays on the server (the HttpOnly cookie). Only this site's pages may post; an account asks 30 times a
-// minute at most, with its other checks.
+// minute at most, with its other saves.
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store, private" } });
 
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   try { body = await jsonBody(req); } catch { /* empty body */ }
   const a = favAsk(body);
   if (!a) return json({ ok: false, error: "invalid" }, 400);
-  if (!(await withinLimit(req, "account-check", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);
+  if (!(await withinLimit(req, "account-save", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);
   const r = await rpcServer<unknown>("result_fav", forVisitor(req, { p_id: s.id, p_token: s.token, p_rid: a.rid, p_on: a.on }));
   if (r.status >= 400 && emAbsent(r)) return json({ ok: false, error: "absent" }, 501);
   if (r.status !== 200) return json({ ok: false, error: "generic" }, 502);

@@ -1,7 +1,7 @@
 "use client";
 
 import "./xp-kinds.css";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
 import { fill } from "@/i18n/tx";
 import { isRtl } from "@/i18n/locales";
@@ -46,6 +46,8 @@ export function useTri({ on, sel, locale, member, height, prices }: {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [pop, setPop] = useState(false);
+  // whether Road Carbon's notice (subject to availability) has been up: the arrow keys choose the type without it
+  const cbTold = useRef(false);
   if (!mine || !sel) return null;
 
   // the rental's height starts from the account's, until the member types one (_ktPanelHtml)
@@ -66,9 +68,13 @@ export function useTri({ on, sel, locale, member, height, prices }: {
     requestAnimationFrame(() => document.getElementById(`xpb-tri-${at}`)?.scrollIntoView({ behavior: glide(), block: "center" }));
   };
 
+  const tellCb = () => { cbTold.current = true; setPop(true); };
+
   const next = (go: () => void) => {
     if (busy) return;
     if (problem) { say(problem.at, words[problem.error]); return; }
+    // Road Carbon chosen with the arrows alone: its notice comes up now, once, and Continue then goes on
+    if (bikeAsk && f.bike === "rent" && f.type === "Road Carbon" && !cbTold.current) { tellCb(); return; }
     if (!(relay && f.team === "join")) { go(); return; }
     // joining a team: its code read first (tri_team_peek), so what is wrong with it is said here
     setBusy(true);
@@ -164,14 +170,15 @@ export function useTri({ on, sel, locale, member, height, prices }: {
             <div className="xpb-k-sub">
               <span className="bk-label" id="xpb-tri-type-l">{t.typePref}</span>
               <div className="bk-types" role="radiogroup" aria-labelledby="xpb-tri-type-l"
-                // the arrows only choose: Road Carbon's pop-up is the click's (and Enter's and Space's), never the arrow's
+                // the arrows only choose: Road Carbon's pop-up is the click's (and Enter's and Space's), never the arrow's. On a
+                // type the arrows chose already it still comes up, the first time
                 onKeyDown={(e) => { const ty = radioKey(e, rtl)?.dataset.ty; if (ty) set({ type: ty as BikeType }); }}>
                 {KT_TYPES.map((ty, n) => {
                   const on2 = f.type === ty;
                   return (
                     <span key={ty} className={`bk-pick solo${on2 ? " on" : ""}`}>
                       <button type="button" className={`bk-pill${on2 ? " on" : ""}`} role="radio" aria-checked={on2} tabIndex={(f.type ? on2 : n === 0) ? 0 : -1} data-ty={ty} disabled={busy}
-                        onClick={() => { const was = f.type; set({ type: ty as BikeType }); if (ty === "Road Carbon" && was !== ty) setPop(true); }}>
+                        onClick={() => { const was = f.type; set({ type: ty as BikeType }); if (ty === "Road Carbon" && (was !== ty || !cbTold.current)) tellCb(); }}>
                         <span className="bk-pill-n">{typeName(ty)}</span><span className="bk-pill-p"><bdi className="tk-amt" dir="ltr">{sarText(prices[ty] ?? 0)}</bdi></span>
                       </button>
                     </span>

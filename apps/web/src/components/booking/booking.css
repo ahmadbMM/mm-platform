@@ -1093,7 +1093,8 @@ html:is([lang="ar"], [lang="ur"]) .sc-partner { font-style: normal; }
   background: #fff; color: #1a1919; font: inherit; font-size: 15px; font-weight: 600; text-align: start; text-decoration: none; cursor: pointer; }
 .tk-act:hover { background: rgba(26, 25, 25, .04); }
 .tk-act svg { flex: none; }
-.tk-act[aria-busy] { opacity: .6; }
+.tk-act:is([aria-busy], :disabled) { opacity: .6; }
+.tk-act:disabled { background: #fff; cursor: default; }
 .tk-act.tk-act-red { color: #a33b2e; border-color: rgba(163, 59, 46, .4); }
 .mg-cr-bk { margin: 0 0 10px; font-size: 14px; font-weight: 600; line-height: 1.45; }
 .mg-cr-who { font-weight: 500; color: #4f565c; }
@@ -1441,6 +1442,8 @@ html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card.ev-t100r { font-family: "Arc
 /* a locker's line: the rider and the chip across the line, the amount under them at the far side (the booking app's .lk-tk) */
 .tk-card.tk-card .tk-lk-line .tk-ad-n { flex: 1 1 100%; }
 .tk-card.tk-card .tk-lk-line .tk-ad > .tk-amt { margin-inline-start: auto; }
+/* an amount is left to right on its own (Sar), so its inline start is the left in Arabic and Urdu too: the far side there is the left */
+html[dir="rtl"] .tk-card.tk-card .tk-lk-line .tk-ad > .tk-amt[dir="ltr"] { margin-left: 0; margin-right: auto; }
 /* the Bookings page lists the bookings ahead one under another, up to 760px wide, as the booking app's My Bookings */
 .tk-grid.bk-grid { grid-template-columns: minmax(0, 760px); gap: 16px; }
 /* the booking app's squircle corners, where the browser draws them */

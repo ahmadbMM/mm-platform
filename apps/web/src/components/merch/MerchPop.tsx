@@ -50,6 +50,8 @@ function Pop({ locale, look, w, onClose, onGate }: { locale: string; look: Merch
   useEffect(() => {
     const el = box.current;
     if (!el) return;
+    // a gate that came up in the same moment goes first: made inert here, it could not be answered
+    if (document.querySelectorAll(".rg-gate").length > 1) { gate.current(); return; }
     // a modal pop-up: everything else on the page is inert while it is up, as the other pop-ups' are
     const made: Element[] = [];
     for (let n: Element | null = el.closest(".rg-gate"); n && n !== document.body; n = n.parentElement) {

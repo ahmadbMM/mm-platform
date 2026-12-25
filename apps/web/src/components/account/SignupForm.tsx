@@ -4,8 +4,8 @@ import "./signup.css";
 import { useEffect, useId, useRef, useState } from "react";
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import NoticeLink from "@/components/privacy/NoticeLink";
-import { EM_EMPTY, EM_FIELD, EM_RELS, emBlank, type EmError, type EmFields } from "@/lib/emergency";
-import { SIGNIN_PATH, nameTyped, signupCheck, signupProblems, type SignupError, type SignupField, type SignupFields, type SignupProblem } from "@/lib/signup";
+import { EM_EMPTY, EM_FIELD, emBlank, type EmError, type EmFields } from "@/lib/emergency";
+import { SIGNIN_PATH, nameTyped, signupCheck, signupDraft, signupProblems, type SignupDraft, type SignupError, type SignupField, type SignupFields, type SignupProblem } from "@/lib/signup";
 import { emailMeant, type Gender } from "@/lib/learn";
 import { cleanIdent } from "@/lib/account-profile";
 import DialSelect from "./DialSelect";
@@ -14,7 +14,7 @@ import { enterNext } from "./enter-next";
 import PasswordBox from "./PasswordBox";
 import Turnstile, { TURNSTILE_SITE_KEY, useCheckToken } from "./Turnstile";
 import { T as SIGNIN } from "./SignIn.text";
-import { forgetQuiet } from "./quiet";
+import { SIGNUP_KEPT, forgetQuiet, forgetSignup } from "./quiet";
 import { signupWords, type SignupWords } from "./Signup.words";
 import { glide } from "@/lib/motion";
 
@@ -58,17 +58,6 @@ function signupMessage(w: SignupWords, e: SignupError, check: string): string {
 
 type Shown = { error: SignupError; field?: SignupField };
 
-// What is typed is kept for this tab (sessionStorage), never the password nor the two tick boxes: a reload, or a phone
-// that put the page away while the rider looked up a number, brings the boxes back as they were, as the community
-// form does. Gone once the account is made.
-const DRAFT_KEY = "mm-signup-draft";
-const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
-function emKept(v: unknown): EmFields {
-  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
-  const rel = str(o.rel, 20);
-  return { name: str(o.name, 80), cc: /^\+\d{1,4}$/.test(str(o.cc, 5)) ? str(o.cc, 5) : EM_EMPTY.cc, phone: str(o.phone, 24), rel: (EM_RELS as readonly string[]).includes(rel) ? (rel as EmFields["rel"]) : "" };
-}
-
 export default function SignupForm({ locale, next, notice }: { locale: string; next: string | null; notice: string }) {
   const w = signupWords(useTxLocale());
   const signin = useLocalize(SIGNIN);
@@ -94,26 +83,29 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
   const target = useRef("");
   const [focusAt, setFocusAt] = useState(0);
 
-  // The draft: saved as the boxes change (once the kept one is back), put back when the page opens.
+  // What is typed is kept for this tab (sessionStorage), never the password nor the two tick boxes: a reload, or a phone
+  // that put the page away while the rider looked up a number, brings the boxes back as they were, as the community
+  // form does. Saved as the boxes change (once the kept one is back), put back when the page opens. Gone once the
+  // account is made, at a sign-in, at a sign-out (./quiet.ts forgetSignup) and half an hour after the last edit
+  // (lib/signup.ts signupDraft): the next person on a shared tablet is not shown someone's name, email and contacts.
   const draftReady = useRef(false);
+  const putBack = useRef(false); // the boxes were just put back: no edit, so the half hour does not start again
   const [emKey, setEmKey] = useState(0);
   useEffect(() => {
     if (!draftReady.current) return;
-    try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ first, last, gender, email, cc, phone, height, em1, em2 })); } catch { /* private mode, or full */ }
+    if (putBack.current) { putBack.current = false; return; }
+    try { sessionStorage.setItem(SIGNUP_KEPT, JSON.stringify({ at: Date.now(), first, last, gender, email, cc, phone, height, em1, em2 })); } catch { /* private mode, or full */ }
   }, [first, last, gender, email, cc, phone, height, em1, em2]);
   useEffect(() => {
-    let d: Record<string, unknown> | null = null;
-    try { d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null") as Record<string, unknown> | null; } catch { /* nothing kept */ }
-    const kept = d && typeof d === "object" ? d : null;
+    let kept: SignupDraft | null = null;
+    try { kept = signupDraft(sessionStorage.getItem(SIGNUP_KEPT)); } catch { /* storage off */ }
+    if (!kept) forgetSignup(); // none, or too old
     const frame = requestAnimationFrame(() => {
       draftReady.current = true;
       if (!kept) return;
-      setFirst(str(kept.first, 80)); setLast(str(kept.last, 80));
-      setGender(kept.gender === "male" || kept.gender === "female" ? kept.gender : "");
-      setEmail(str(kept.email, 254));
-      if (/^\+\d{1,4}$/.test(str(kept.cc, 5))) setCc(str(kept.cc, 5));
-      setPhone(str(kept.phone, 24)); setHeight(str(kept.height, 3));
-      setEm1(emKept(kept.em1)); setEm2(emKept(kept.em2));
+      putBack.current = true;
+      setFirst(kept.first); setLast(kept.last); setGender(kept.gender); setEmail(kept.email);
+      setCc(kept.cc); setPhone(kept.phone); setHeight(kept.height); setEm1(kept.em1); setEm2(kept.em2);
       setEmKey(1); // the contacts' block opens its second contact from what it is given when it mounts
     });
     return () => cancelAnimationFrame(frame);
@@ -126,9 +118,12 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
     el.focus({ preventScroll: true });
   }, [focusAt]);
 
+  // The address "Did you mean ...?" was shown for: sent again as it is, one that may be right is kept (lib/signup.ts emailKept).
+  const asked = useRef("");
   // Every problem at once, each beside its own box (the booking app's UX round, 2026-12-08: three mistakes used to cost
   // three tries); the first one's box, the top-most, is brought into view with the keyboard on it.
   const show = (ps: SignupProblem[]) => {
+    if (ps.some((p) => p.error === "email_meant")) asked.current = cleanIdent(email).toLowerCase();
     setEmErr(ps.filter((p): p is NonNullable<EmProblem> => "which" in p));
     setShown(ps.filter((p): p is Shown => !("which" in p)));
     const p = ps[0];
@@ -146,7 +141,7 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
     else edited(f);
   };
 
-  const fields = (): SignupFields => ({ first, last, gender, email, cc, phone, password, height, em1, em2: emBlank(em2) ? null : em2, privacy, news });
+  const fields = (): SignupFields => ({ first, last, gender, email, cc, phone, password, height, em1, em2: emBlank(em2) ? null : em2, privacy, news, emailKept: asked.current });
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -166,7 +161,7 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
       if (b.ok) {
         // Signed in: the pop-ups' quiet minutes were another account's (./quiet.ts). The button stays held while the page goes.
         forgetQuiet();
-        try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* nothing kept */ }
+        forgetSignup();
         window.location.assign(next || SIGNIN_PATH);
         return;
       }
@@ -182,7 +177,7 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
 
   const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
   // a misspelt provider is asked about by name ("Did you mean sara@gmail.com?"): the address still stands in the box while the line shows
-  const meant = (): string => { const m = emailMeant(cleanIdent(email).toLowerCase()); return m ? w.errEmailMeant.replace("{0}", `\u2068${m}\u2069`) : w.errEmail; };
+  const meant = (): string => { const m = emailMeant(cleanIdent(email).toLowerCase()); return m ? w.errEmailMeant.replace("{0}", `\u2068${m.fix}\u2069`) : w.errEmail; };
   const text = (e: SignupError) => (e === "email_meant" ? meant() : e === "connection" && offline() ? w.errOffline : signupMessage(w, e, signin.errors.check));
   const errId = (f: SignupField) => `${id}${f}-err`;
   const at = (f: SignupField) => shown.find((x) => x.field === f);

@@ -50,7 +50,7 @@ test.describe("the list, with the switch on", () => {
     await scene(page);
     await page.goto("/experiences?lang=en");
     await expect(page.locator("h1.xh-greet")).toHaveText("Experiences");
-    await expect(page).toHaveTitle("Experiences · Micromobility");
+    await expect(page).toHaveTitle("Experiences · MicroMobility");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/experiences\?lang=en$/);
     await expect(page.locator("#mm-main")).not.toContainText(/booking app/i);
     // the list's own parts are not drawn: no chips, no List / Calendar switch, no rating line
@@ -202,7 +202,7 @@ test.describe("the list, with the switch on", () => {
     await scene(page);
     const month = day(5).slice(0, 7); // the stub's days may fall in two months: ask for yoga's
     await page.goto(`/experiences?view=calendar&month=${month}&lang=en`);
-    await expect(page).toHaveTitle("Calendar · Experiences · Micromobility");
+    await expect(page).toHaveTitle("Calendar · Experiences · MicroMobility");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/experiences\?view=calendar&lang=en$/);
     await expect(page.locator('.xpl-view a[aria-current="true"]')).toHaveText("Calendar");
     await expect(page.locator(".xpl-hero")).toHaveCount(0);

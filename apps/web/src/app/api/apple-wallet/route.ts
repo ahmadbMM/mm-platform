@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   // counted with the account's other actions (lib/rate-limit.ts): each pass is a call to the booking app, which reads
   // the booking and signs the file (full review 2026-12-24)
-  if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
+  if (!(await withinLimit(req, "account-save", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let bookingId = "", lang = "en";
   try {
     const b = (await jsonBody(req)) as Record<string, unknown>;

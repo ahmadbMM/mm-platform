@@ -161,6 +161,12 @@ html:is([lang="ar"], [lang="ur"]) .bk-title { letter-spacing: 0; line-height: 1.
 .bk-addon-q button:disabled { opacity: .4; cursor: default; }
 .bk-addon-q span { min-width: 16px; text-align: center; font-weight: 700; font-size: 14px; }
 .bk-addon-p { flex: none; font-weight: 700; color: #06603b; font-size: 14px; white-space: nowrap; }
+/* a phone's row is too narrow for the picture, the name, the 40px buttons and the price: the buttons take a line of their own */
+@media (max-width: 480px) {
+  .bk-addon { flex-wrap: wrap; }
+  .bk-addon-txt { flex: 1 1 90px; overflow-wrap: anywhere; }
+  .bk-addon-q { order: 1; margin-inline-start: auto; }
+}
 .bk-cat { font-size: 13px; font-weight: 700; color: #4a4843; margin: 14px 0 4px; }
 .bk-k { font-size: 12px; font-weight: 600; color: #6e6b63; margin: 0 0 3px; }
 .bk-sec { margin-top: 16px; }

@@ -53,6 +53,7 @@ export function ManageDialog({ open, onClose, title, className = "", closeLabel,
 export function sayError(w: ManageWords, a: Extract<Answer, { ok: false }>, extra: { members?: string; group?: string } = {}): string {
   switch (a.error) {
     case "signin": return w.signin;
+    case "busy": return w.busy;
     case "closed": case "over": return w.closed;
     case "gone": return w.notLive;
     case "changed": return w.changed;

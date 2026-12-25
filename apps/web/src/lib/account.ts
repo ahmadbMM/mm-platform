@@ -58,7 +58,8 @@ export function visitorOf(h: { get(name: string): string | null }): Request {
   return new Request("https://visitor.invalid/", { headers: ip ? { "cf-connecting-ip": ip } : {} });
 }
 
-function visitorHeaders(from?: Request): Record<string, string> {
+/** The two headers that name the visitor to the database (forVisitor), for a call not made by rpcServer. */
+export function visitorHeaders(from?: Request): Record<string, string> {
   const ip = from ? clientIp(from).trim().slice(0, 60) : "";
   if (!ip) return {};
   let site = "";

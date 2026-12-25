@@ -25,6 +25,7 @@ import { xpOn } from "@/lib/xp/switch-server";
 import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { storeKey } from "@/lib/badge-cheer";
 import { merchHome } from "@/lib/merch-server";
+import { buildUpHome } from "@/lib/rm10k-server";
 import { surveyHome } from "@/lib/survey-server";
 import { t100Home } from "@/lib/t100";
 
@@ -107,11 +108,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const merch = mLook && (mLook.show.home_card || mLook.show.popup) ? { who: acct ? storeKey(acct.id) : null, look: mLook } : null;
   // The featured survey (the user, 2026-12-07): its card under the collection's and its pop-up once per person, for a
   // visitor the survey is for (lib/survey-server.ts; the account's own state is asked only while there is a survey)
-  const survey = await surveyHome(acct);
+  // The Riyadh Marathon Build Up Race's card under it, for a member while the race is featured (lib/rm10k-server.ts)
+  const [survey, buildUp] = await Promise.all([surveyHome(acct), hidden.includes("experiences") ? null : buildUpHome(acct, locale)]);
   return (
     <>
       <JsonLd data={companyData(site as Record<string, Record<string, unknown>>, locale)} />
-      <HomePage locale={locale} home={resolvePage(homeSchema, s.content, L)} site={site} preview={s.previewing} hidden={hidden} learn={learn} shop={storeOpen(s.content)} featured={featured} xp={await xpOn(s.content)} merch={merch} survey={survey} t100={t100Home(s.content, new Date().getTime())} />
+      <HomePage locale={locale} home={resolvePage(homeSchema, s.content, L)} site={site} preview={s.previewing} hidden={hidden} learn={learn} shop={storeOpen(s.content)} featured={featured} xp={await xpOn(s.content)} merch={merch} survey={survey} buildUp={buildUp} t100={t100Home(s.content, new Date().getTime())} />
     </>
   );
 }

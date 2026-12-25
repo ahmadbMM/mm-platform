@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { fill } from "@/i18n/tx";
+import { useL } from "@/i18n/TxProvider";
 import { ShareButton } from "@/components/account/ShareImage";
 import { fmtNum } from "@/lib/fill";
 import { hubDay, pickShown, type HubMe } from "@/lib/hub-feed";
@@ -22,7 +23,8 @@ type Words = Pick<CommunityWords, "goalYou" | "chFirst" | "chSecond" | "chBack" 
 export default function ChallengeCard({ me: first, locale, w, name }: { me: HubMe; locale: string; w: Words; name: string }) {
   const [me, setMe] = useState(first);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState(false);
+  const [err, setErr] = useState("");
+  const tx = useL();
   const tg = me.target, done = me.n >= tg;
   const title = me.kind === "first" ? w.chFirst : me.kind === "second" ? w.chSecond : me.kind === "back" ? w.chBack : fill(w.chLevel, fmtNum(tg, locale));
   const N = (n: number) => fmtNum(n, locale);
@@ -30,17 +32,18 @@ export default function ChallengeCard({ me: first, locale, w, name }: { me: HubM
   async function pick(level: number) {
     if (busy) return;
     const was = me;
-    setMe({ ...me, target: level }); setBusy(true); setErr(false);
-    let ok = false;
+    setMe({ ...me, target: level }); setBusy(true); setErr("");
+    let ok = false, said = w.err;
     try {
       const r = await fetch("/api/account/hub-level", { method: "POST", cache: "no-store", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ level }) });
       const a = (await r.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (a?.error === "signin") { window.location.reload(); return; }
+      if (a?.error === "busy") said = tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.");
       ok = a?.ok === true;
     } catch { /* said below */ }
     setBusy(false);
     if (ok) setMe({ ...was, target: level, chosen: true });
-    else { setMe(was); setErr(true); }
+    else { setMe(was); setErr(said); }
   }
 
   const mileName = me.kind === "first" ? w.mFirst : me.kind === "second" ? w.mSecond : me.kind === "back" ? w.mBack : fill(w.mLevel, ltrNum(tg));
@@ -56,7 +59,7 @@ export default function ChallengeCard({ me: first, locale, w, name }: { me: HubM
               <button key={k} type="button" className={`club-hub-lv${k === tg ? " on" : ""}`} aria-pressed={k === tg} disabled={busy} onClick={() => void pick(k)}><bdi>{N(k)}</bdi></button>
             ))}
           </div>
-          {err && <p className="club-hub-err" role="alert">{w.err}</p>}
+          {err && <p className="club-hub-err" role="alert">{err}</p>}
         </>
       )}
       <HubProgress n={me.n} tg={tg} label={title} />

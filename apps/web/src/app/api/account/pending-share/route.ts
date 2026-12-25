@@ -77,7 +77,7 @@ export async function GET(req: Request) {
     signedIn: true,
     pending: {
       sessionId: first.sessionId,
-      name: sessionName(s, names, enNames, L !== "en"),
+      name: sessionName(s, names, enNames, L !== "en", L === "ar"),
       when: fmtDayDate(first.date, locale),
       time,
       venue: venueText(venueOf(s), t),
@@ -94,7 +94,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
-  if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
+  if (!(await withinLimit(req, "account-save", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
   try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};

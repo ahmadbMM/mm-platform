@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createElement, type ReactElement } from "react";
 // The site has no @types/react-dom; this test needs one function of it (as rating.test.ts does).
@@ -200,6 +201,19 @@ describe("the session that leads the page (XL01-D)", () => {
     expect(html).toContain("has-photo");
     expect(html).toMatch(/<img[^>]+alt="Yoga at sunset"[^>]+width="640"[^>]+height="480"/);
     expect(html).not.toContain("xpl-hero-art");
+  });
+  // both halves (web-components18-9 and the review of 2026-12-25): the page's largest picture on a phone, never drawn on a computer
+  it("its photo is asked for first on a phone, never lazily; where the card is not drawn, nothing is downloaded for it", () => {
+    const withPhoto = { ...by(all, "yoga"), photo: { src: "/media/yoga.jpg", alt: "Yoga at sunset" } };
+    const html = renderToStaticMarkup(createElement(XpHero, { session: withPhoto, locale: "en", today: TODAY, words: xpWords("en") }));
+    const drawn = /<picture><source media="\(min-width: (\d+)px\)" srcSet="data:image\/gif;base64,[\w+/]+=*"\/>(<img [^>]+>)<\/picture>/.exec(html);
+    expect(drawn?.[2], html).toContain('fetchPriority="high"');
+    expect(drawn?.[2]).not.toContain("loading=");
+    // the width from which the source is the empty pixel is the one from which the stylesheet hides the card; the photo is
+    // the only thing in its tile's grid, so it still fills it
+    const css = readFileSync("src/components/xp/XpList.css", "utf8");
+    expect(css.split(`@media (min-width: ${drawn?.[1]}px) {`)[1]).toMatch(/^[^@]*\n {2}\.xpl-hero \{ display: none; \}/);
+    expect(css).toMatch(/\.xpl-hero-media picture \{ display: contents; \}\n\.xpl-hero-media source \{ display: none; \}/);
   });
 });
 

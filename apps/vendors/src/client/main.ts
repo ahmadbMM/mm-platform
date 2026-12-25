@@ -41,8 +41,11 @@ const draft = { login: "", password: "" };
 const isMe = (d: unknown): d is Me => !!d && typeof d === "object" && !!(d as Partial<Me>).user && !!(d as Partial<Me>).venue && !!(d as Partial<Me>).tier;
 
 async function loadMe(): Promise<boolean> {
+  const was = app.me;
   const r = await rpc<Me>("vendor_me");
   if (!r.ok || !isMe(r.data)) return false;
+  // The calendar reads this beside its dates: an answer that lands after a sign-out never puts that venue back.
+  if (was && app.me?.user.id !== was.user.id) return false;
   app.me = r.data;
   return true;
 }

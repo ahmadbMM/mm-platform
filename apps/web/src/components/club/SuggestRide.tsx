@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { intlOf } from "@/i18n/locales";
+import { useL } from "@/i18n/TxProvider";
 import { RSG_ERR, RSG_KINDS, rsgAnswer, type RsgAnswer, type RsgKind, type RsgRow } from "@/lib/ride-suggestions";
 import { RSG_KEPT } from "@/components/account/quiet";
 import type { MemberHubWords } from "./MemberHub.words";
@@ -13,19 +14,21 @@ import type { MemberHubWords } from "./MemberHub.words";
 // what went wrong, and Send; under it the member's own suggestions, newest first, each with its kind, Sent, Planned or
 // Done, the text, its day and the team's reply. Close folds it again. Send posts to /api/account/suggestions (ride_suggest):
 // the row the database kept leads the list, the form empties, and nothing else is said; a refusal is said under the box in
-// its own words (pick what it is, at least 3 characters, 3 a day, 10 still waiting, members only), never as a bar. The page
-// reads the rows (ride_suggestions_mine) and hands them over; a database without the function draws no card.
+// its own words (pick what it is, at least 3 characters, 3 a day, 10 still waiting, members only; the site's own for too
+// many tries, the route's 429), never as a bar. The page reads the rows (ride_suggestions_mine) and hands them over; a
+// database without the function draws no card.
 type Words = Pick<MemberHubWords, "err" | "rsgTitle" | "rsgGo" | "rsgKindQ" | "rsgKRoute" | "rsgKBreakfast" | "rsgKIdea" | "rsgKOther" | "rsgText" | "rsgSend"
   | "rsgMine" | "rsgSent" | "rsgPlanned" | "rsgDone" | "rsgReply" | "rsgPickKind" | "rsgShort" | "rsgDay" | "rsgOpenMax" | "rsgMember" | "rsgClose">;
 
 const KIND_WORD: Record<RsgKind, keyof Words> = { route: "rsgKRoute", breakfast: "rsgKBreakfast", idea: "rsgKIdea", other: "rsgKOther" };
 // What was being written when the sign-in turned out to have ended: kept in this tab for a quarter of an hour, so the
-// reload to the sign-in does not lose it; a sign-out drops it (quiet.ts), and so does sending it.
+// reload to the sign-in does not lose it; a sign-out drops it (quiet.ts). It is given back once, and to the member who
+// wrote it only (`me`, their key in this browser): someone else who signs in on the tab drops it unseen.
 const KEEP_MS = 15 * 60_000;
-function kept(): { kind: RsgKind | ""; text: string } | null {
+export function kept(me: string): { kind: RsgKind | ""; text: string } | null {
   try {
-    const v = JSON.parse(sessionStorage.getItem(RSG_KEPT) || "null") as { kind?: unknown; text?: unknown; at?: unknown } | null;
-    if (!v || typeof v.text !== "string" || typeof v.at !== "number" || Date.now() - v.at > KEEP_MS) { sessionStorage.removeItem(RSG_KEPT); return null; }
+    const v = JSON.parse(sessionStorage.getItem(RSG_KEPT) || "null") as { me?: unknown; kind?: unknown; text?: unknown; at?: unknown } | null;
+    if (!v || !me || v.me !== me || typeof v.text !== "string" || typeof v.at !== "number" || Date.now() - v.at > KEEP_MS) { sessionStorage.removeItem(RSG_KEPT); return null; }
     return { kind: (RSG_KINDS as readonly string[]).includes(v.kind as string) ? (v.kind as RsgKind) : "", text: v.text.slice(0, 500) };
   } catch { return null; }
 }
@@ -45,13 +48,15 @@ function KindMark({ kind }: { kind: RsgKind }) {
   );
 }
 
-export default function SuggestRide({ locale, rows: first, words: w }: { locale: string; rows: RsgRow[]; words: Words }) {
+/** `me`: the member's key in this browser (lib/badge-cheer.ts storeKey), for the suggestion kept across a sign-in. */
+export default function SuggestRide({ locale, me, rows: first, words: w }: { locale: string; me: string; rows: RsgRow[]; words: Words }) {
   const id = useId();
+  const tx = useL();
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState(first);
   const [kind, setKind] = useState<RsgKind | "">("");
   const [text, setText] = useState("");
-  const [err, setErr] = useState<keyof Words | "">("");
+  const [err, setErr] = useState<keyof Words | "busy" | "">("");
   const [busy, setBusy] = useState(false);
   const want = useRef<"" | "kind" | "open">(""); // what takes the focus once drawn: the first chip on opening, the button on closing
   const box = useRef<HTMLTextAreaElement>(null);
@@ -65,11 +70,14 @@ export default function SuggestRide({ locale, rows: first, words: w }: { locale:
     el?.focus({ preventScroll: true });
   });
   useEffect(() => {
-    const k = kept();
+    const k = kept(me);
     if (!k) return;
-    const id = setTimeout(() => { setKind(k.kind); setText(k.text); setOpen(true); }, 0);
+    const id = setTimeout(() => {
+      try { sessionStorage.removeItem(RSG_KEPT); } catch { /* storage off */ } // back in the box: closed or cleared, it does not come again
+      setKind(k.kind); setText(k.text); setOpen(true);
+    }, 0);
     return () => clearTimeout(id);
-  }, []);
+  }, [me]);
   const day = (d: string) => {
     try { return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`)); }
     catch { return d; }
@@ -90,11 +98,11 @@ export default function SuggestRide({ locale, rows: first, words: w }: { locale:
     } catch { /* said below */ }
     setBusy(false);
     if (!a.ok && a.error === "signin") {
-      try { sessionStorage.setItem(RSG_KEPT, JSON.stringify({ kind, text, at: Date.now() })); } catch { /* storage off: the reload loses it */ }
+      try { sessionStorage.setItem(RSG_KEPT, JSON.stringify({ me, kind, text, at: Date.now() })); } catch { /* storage off: the reload loses it */ }
       window.location.reload();
       return;
     }
-    if (!a.ok) { setErr(RSG_ERR[a.error] ?? "err"); return; }
+    if (!a.ok) { setErr(a.error === "busy" ? "busy" : RSG_ERR[a.error] ?? "err"); return; }
     const row = a.row;
     setRows((l) => [row, ...l.filter((x) => x.id !== row.id)]);
     setKind(""); setText("");
@@ -121,7 +129,7 @@ export default function SuggestRide({ locale, rows: first, words: w }: { locale:
             <label className="club-rsg-lbl" htmlFor={`${id}-t`}>{w.rsgText}</label>
             <textarea ref={box} id={`${id}-t`} className="club-rsg-text" maxLength={500} rows={4} value={text} aria-invalid={err === "rsgShort" ? true : undefined}
               onChange={(e) => { setText(e.target.value); if (err) setErr(""); }} />
-            <p className="club-rsg-msg" role="alert">{err ? w[err] : ""}</p>
+            <p className="club-rsg-msg" role="alert">{err === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.") : err ? w[err] : ""}</p>
             <div className="club-int-acts">
               <button type="button" className="club-int-btn" onClick={() => { setOpen(false); setErr(""); want.current = "open"; }}>{w.rsgClose}</button>
               <button type="button" className="club-int-btn club-int-save" disabled={busy} onClick={() => void send()}>{w.rsgSend}</button>

@@ -83,16 +83,22 @@ describe("signing in", () => {
     db(() => ({ body: [] }));
     expect((await handle(post("/api/handoff", { code }), env)).status).toBe(400);
   });
-  it("a hand-over that fails signs out whoever was signed in on the phone", async () => {
+  it("a hand-over that fails signs nobody out, whoever went for the code: the page asks about the account still open", async () => {
     const code = "b".repeat(48);
-    db(() => ({ body: [] }));
-    const used = await handle(post("/api/handoff", { code }, { cookie: COOKIE }), env);
-    expect(used.status).toBe(400);
-    expect(used.headers.get("set-cookie")).toContain("Max-Age=0");
-    db(() => ({ status: 400, body: { message: "BAD_CODE", code: "P0001" } }));
-    const refused = await handle(post("/api/handoff", { code }, { cookie: COOKIE }), env);
-    expect(refused.ok).toBe(false);
-    expect(refused.headers.get("set-cookie")).toContain("Max-Age=0");
+    for (const ask of [{}, { ask: true }]) {
+      db(() => ({ body: [] }));
+      const used = await handle(post("/api/handoff", { code, ...ask }, { cookie: COOKIE }), env);
+      expect(used.status).toBe(400);
+      expect(used.headers.get("set-cookie")).toBeNull();
+      db(() => ({ status: 400, body: { message: "BAD_CODE", code: "P0001" } }));
+      const refused = await handle(post("/api/handoff", { code, ...ask }, { cookie: COOKIE }), env);
+      expect(refused.ok).toBe(false);
+      expect(refused.headers.get("set-cookie")).toBeNull();
+      db(() => ({ status: 503, body: "" }));
+      const down = await handle(post("/api/handoff", { code, ...ask }, { cookie: COOKIE }), env);
+      expect(down.status).toBe(502);
+      expect(down.headers.get("set-cookie")).toBeNull();
+    }
   });
   it("a code the page did not fetch itself signs nobody in or out until the person says yes to its name", async () => {
     const code = "c".repeat(48);
@@ -259,6 +265,21 @@ describe("the database functions", () => {
     keys.length = 0;
     await handle(post("/api/login", { login: "a@b.co", password: "bad" }, ip), { ...lim, SIGNIN_WIDE_LIMIT: undefined });
     expect(keys).toEqual(["volunteer-sign-in:203.0.113.7"]);
+  });
+  it("the visitor's address goes to the database beside the site's key, and never without it", async () => {
+    const sent = async (extra: Partial<Env>, headers: Record<string, string>) => {
+      let h = new Headers();
+      vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => { h = new Headers(init.headers); return new Response("[]", { status: 200 }); }));
+      await handle(post("/api/login", { login: "a@b.co", password: "bad" }, headers), { ...env, ...extra });
+      return [h.get("x-mm-visitor-ip"), h.get("x-mm-site-key"), h.get("x-forwarded-for")];
+    };
+    const ip = { "cf-connecting-ip": "203.0.113.7" }, key = { MM_SITE_KEY: "site-key-0123456789" };
+    // the database's meters then count the visitor's own network
+    expect(await sent(key, ip)).toEqual(["203.0.113.7", "site-key-0123456789", null]);
+    expect(await sent({}, ip)).toEqual([null, null, null]); // no secret yet: nothing is sent
+    expect(await sent(key, {})).toEqual([null, null, null]); // no address, nothing to name
+    // what the visitor's own request says is never passed on
+    expect(await sent({}, { ...ip, "x-mm-visitor-ip": "198.51.100.1", "x-mm-site-key": "guess" })).toEqual([null, null, null]);
   });
   it("a message that is an object's own word is not a code", async () => {
     db(() => ({ status: 400, body: { message: "constructor" } }));

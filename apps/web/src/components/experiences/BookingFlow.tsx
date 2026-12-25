@@ -1,5 +1,6 @@
 "use client";
 
+import { authGen } from "@/components/account/quiet";
 import { lvlView } from "@/lib/level";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
@@ -220,7 +221,8 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
   // Seat 1's name reads the account's while it is empty; while it is being typed in it may be empty (emptied to write a
   // guest's name, the account's name came back on the last character).
   const [seat1Edit, setSeat1Edit] = useState(false);
-  // the account a party was made for when the server said its sign-in had ended, until someone signs in on this page again
+  // the account a booking was being made for when the server said its sign-in had ended, until someone signs in on this
+  // page again (loadAcct: another account loads the page again)
   const madeFor = useRef<string | null>(null);
   const [note, setNote] = useState("");
   const [noteOpen, setNoteOpen] = useState(false);
@@ -248,7 +250,6 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
   // not optional"): picked on the review, required, the account's own size picked already (/api/account/shirt), and saved
   // to the account by /api/booking before the booking is made. `shirtErr`: the card says it is still to pick.
   const [shirt, setShirt] = useState<ShirtSize | null>(null);
-  const [shirtGen, setShirtGen] = useState(0); // another account signed in on this page: its own size is read
   const [shirtErr, setShirtErr] = useState(false);
   const shirtAsk = !!sel?.askShirt && !!acctNow;
   useEffect(() => {
@@ -259,7 +260,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
       .then((b: { size?: unknown } | null) => { const s = shirtClean(b?.size); if (live && s) setShirt((v) => v ?? s); })
       .catch(() => { /* picked by hand */ });
     return () => { live = false; };
-  }, [shirtAsk, shirtGen]);
+  }, [shirtAsk]);
   const [fieldErr, setFieldErr] = useState<{ key: string; msg: string } | null>(null);
   const [err, setErr] = useState("");
   // The booking app's one notice (_errNote, UX round 2026-12-08): the step's problem stays above its buttons until the rider
@@ -316,7 +317,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
 
   // ── Picking a date, behind the app's gates (selectSessCard) ───────────────────────────────
   // `advance`: on to the date's next step at once (the date was chosen on Experiences, or Continue was pressed).
-  const pick = (s: BookSession, a: BookAccount | null = acctNow, advance = false, party: XpPartyRider[] = riders) => {
+  const pick = (s: BookSession, a: BookAccount | null = acctNow, advance = false) => {
     if (s.opens || s.satLink || s.handoff || s.fbk) return;
     if (!a) {
       setSelId(s.id);
@@ -332,7 +333,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     funnel("pick", evKey ?? s.kind);
     // a party carried over from another night may be past this night's allowance
     const cap = maxRiders(s, a.live[s.id] ?? 0, jccCap, seatMax, groupMax);
-    const rs = (party.length > cap ? party.slice(0, cap) : party).map((r, i) => ({
+    const rs = (riders.length > cap ? riders.slice(0, cap) : riders).map((r, i) => ({
       ...r,
       // "my own bike" and carbon are not on every ride; a pick carried over is made again
       // the Saturday ride's "Do you own a bike?" starts unanswered: no type carried from another ride answers it (ownQ)
@@ -346,14 +347,23 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
 
   // The account, read as the steps open (and again after a sign-in reloads the page): then the date Experiences sent, through
   // the same gates as a tap on its card.
-  // null: signed out; undefined: the read failed.
+  // null: signed out; undefined: the read failed, or the page is loading again.
+  const genRead = useRef(""); // the sign-in mark (quiet.ts) the account was read under: another tab may have changed it since
   const loadAcct = async (): Promise<BookAccount | null | undefined> => {
     setAcctState("loading");
+    const gen = authGen();
     try {
       const r = await fetch("/api/booking/account", { cache: "no-store" });
       const b = (await r.json().catch(() => null)) as { ok?: boolean; signedIn?: boolean; acct?: BookAccount } | null;
       if (!b?.ok) { setAcctState("error"); return undefined; }
       const a = b.signedIn && b.acct ? b.acct : null;
+      if (a) {
+        // Another account than the one this booking was being made for (its sign-in ended on a shared phone): nothing the
+        // earlier rider typed, picked or agreed to is carried over, so the page loads again, on the date its address names.
+        if (madeFor.current !== null && madeFor.current !== acctMark(a)) { window.location.reload(); return undefined; }
+        madeFor.current = null;
+      }
+      genRead.current = gen;
       setAcctNow(a); setAcctState("ready");
       return a;
     } catch {
@@ -374,20 +384,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     } catch { /* not answered: the booking's own gates and the database still stand */ }
     const a = await loadAcct();
     const s = start.session ? all.find((x) => x.id === start.session) : undefined;
-    // Another account than the one the party was made for (its sign-in ended mid-booking, on a shared phone): nothing of
-    // the earlier one's is carried over - its riders, note, promo code, add-ons, T-shirt size, waiver tick and locker.
-    let from: XpPartyRider[] | undefined;
-    if (a) {
-      const was = madeFor.current;
-      madeFor.current = null;
-      if (was !== null && was !== acctMark(a)) {
-        from = [{ name: "", height: "", type: "", you: true }];
-        setNote(""); setNoteOpen(false); setAddons([]); setPromo(null); setPromoIn(""); setPromoMsg(""); setWaiverOk(null); setLk(NO_LOCKER);
-        setShirt(null); setShirtErr(false); setShirtGen((n) => n + 1); setSeat1Edit(false);
-        if (!s) setRiders(from);
-      }
-    }
-    if (a && s) pick(s, a, true, from);
+    if (a && s) pick(s, a, true);
   };
   const startedRef = useRef(false);
   useEffect(() => {
@@ -673,10 +670,14 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     // a kind's own step words what it asked for, or puts it right
     if (kind?.refused(e, () => go(2))) return;
     if ((e === "pick_type" || e === "type_closed" || e === "type_full" || e === "member_bikes_full") && sel && needsBike(sel)) {
-      // the rider whose type it is: none picked, else one with no place left by the server's count, else the first on a bike
-      const left = typeLeft && typeof typeLeft === "object" ? typeLeft : null;
-      let i = e === "pick_type" ? riders.findIndex((r) => !r.type) : left ? riders.findIndex((r) => !!r.type && r.type !== "Own" && (left[r.type] ?? 1) <= 0) : -1;
+      // the rider whose type it is: none picked, else one on the type the refusal names (`detail`; the last of them when it
+      // is full: there may be a place for those before), else the first on a bike
+      const ty = e === "type_closed" || e === "type_full" ? detail : undefined;
+      const on = riders.map((r) => !!ty && r.type === ty), n = on.filter(Boolean).length;
+      let i = e === "pick_type" ? riders.findIndex((r) => !r.type) : e === "type_full" ? on.lastIndexOf(true) : on.indexOf(true);
       if (i < 0) i = Math.max(0, riders.findIndex((r) => !!r.type && r.type !== "Own"));
+      // a type nobody can wait for has places for fewer than asked for it: its pill says Full from here on
+      if (e === "type_full" && ty && n && !typeWaits(sel)) setLeftNow((m0) => ({ ...m0, [sel.id]: { ...(m0[sel.id] ?? sel.typeLeft), [ty]: n - 1 } }));
       go(2); setOpenRider(i); setFieldErr({ key: `type-${i}`, msg: errText(e) });
       requestAnimationFrame(() => document.getElementById(`bk-type-${i}`)?.scrollIntoView({ behavior: glide(), block: "center" }));
       return;
@@ -706,6 +707,13 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     if (v2?.invite && sel.kind === "petromin" && invSeen.current !== sel.id) { setModal({ kind: "invite", wl: waitlist }); return; }
     funnel("confirm", fk());
     setBusy(true); setErr(""); setRetryWl(null);
+    // somebody signed in or out in another tab since the account was read: read again first, so this booking is never made
+    // on another account (that one loads the page again, loadAcct); the same account goes on with everything typed
+    if (authGen() !== genRead.current) {
+      madeFor.current = acctMark(acctNow);
+      const a = await loadAcct();
+      if (!a) { if (a === null) setSaved(undefined); setBusy(false); return; }
+    }
     const { tw } = needsBike(sel) && !isFull(sel) ? waitPlan(withLeft(sel), riders) : { tw: [] };
     try {
       const res = await fetch("/api/booking", {
@@ -787,8 +795,9 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
         focusTop();
       } else {
         refused(b.error ?? "generic", b.detail, b.typeLeft);
-        // a server that failed (no answer it could read, or a 5xx) is worth a second try; a refusal is not
-        if (!b.error || b.error === "generic" || res.status >= 500) setRetryWl(waitlist);
+        // a server that failed (no answer it could read, or a 5xx) or that was asked too often is worth a second try; a
+        // refusal is not
+        if (!b.error || b.error === "generic" || b.error === "busy" || res.status >= 500) setRetryWl(waitlist);
       }
     } catch {
       funnel("refused", fk(), "offline");
@@ -1574,6 +1583,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
         }}
         onPickBike={(slot, ty) => { setType(slot, ty); setModal(null); }}
         onPickGroup={(g) => { setGroup(g); if (fieldErr?.key === "group") setFieldErr(null); setModal(null); }}
+        onSignin={() => { setModal(null); refused("signin"); }}
         onProfileSaved={(next, v) => {
           const a = acctNow ? { ...acctNow, profileGate: "none" as const, pgAsk: [], birth: v.birth || acctNow.birth, nationality: v.nationality || acctNow.nationality } : null;
           setAcctNow(a); setModal(null);
@@ -1600,6 +1610,7 @@ function waiverWords(s: Pick<BookSession, "kind">, t: BookingText, m: BookMoreWo
 /** A refusal in the booking app's words. `detail`: MEMBERS_FIRST's moment everyone may book, GROUP_CAP's number. */
 function errWords(e: string, detail: string | undefined, t: BookingText, m: BookMoreWords, locale: string, cap: number): string {
   if (e === "shirt_size") return shirtWords(locale).bookErr;
+  if (e === "busy") return t.promoMsg.busy; // too many requests in a minute (lib/rate-limit.ts)
   if (e === "type_closed") return m.typeClosed;
   if (e === "type_full") return m.typeFull;
   if (e === "member_bikes_full") return m.mbFull;
@@ -1641,6 +1652,8 @@ type PopProps = {
   onGone: (waitlist: boolean) => void;
   onPickBike: (slot: number, ty: BikeType) => void; onPickGroup: (g: RideGroup) => void;
   onProfileSaved: (next: string | null, v: { birth: string; nationality: string }) => void; pillName: (ty: string) => string;
+  /** The sign-in turned out to have ended as the details were saved: the steps' own sign-in takes over. */
+  onSignin: () => void;
   /** The waiver's words in the pop-up its row opens, and its I agree, which ticks it. */
   onAgree?: () => void;
   /** v2: the confirm before a saved rider leaves the account - its question ({0} the rider's name), its "no", and the removal. */
@@ -1648,7 +1661,7 @@ type PopProps = {
   /** v2: a Petromin night's invitation, shown before the booking is sent; Skip and Continue both send it. */
   inv?: { src: string; title: string; sub: string; save: string; skip: string; go: string; onGo: () => void };
 };
-function Pop({ modal, close, t, m, links, locale, sel, acct, onGone, onPickBike, onPickGroup, onProfileSaved, pillName, onAgree, rm, inv }: PopProps) {
+function Pop({ modal, close, t, m, links, locale, sel, acct, onGone, onPickBike, onPickGroup, onProfileSaved, onSignin, pillName, onAgree, rm, inv }: PopProps) {
   const have = signupWords(locale); // "Already have an account?" and "Sign in", as Your details says them
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -1773,7 +1786,7 @@ function Pop({ modal, close, t, m, links, locale, sel, acct, onGone, onPickBike,
       </div>
     );
   } else if (modal.kind === "profile") {
-    inner = <ProfileForm t={t} locale={locale} acct={acct} community={modal.community} ask={modal.ask} onSaved={(v) => onProfileSaved(modal.next, v)} close={close} />;
+    inner = <ProfileForm t={t} locale={locale} acct={acct} community={modal.community} ask={modal.ask} onSaved={(v) => onProfileSaved(modal.next, v)} onSignin={onSignin} close={close} />;
     label = "bk-pg-t";
   } else if (modal.kind === "bike") {
     const info = BIKE_IMG[modal.type], b = t.bikeInfo[modal.type];
@@ -1819,16 +1832,16 @@ function Pop({ modal, close, t, m, links, locale, sel, acct, onGone, onPickBike,
 // The profile page (_profileGate): the birth date as three pickers and the nationality, saved before the booking goes on;
 // only what is asked (the nationality from the first booking, the birth date from the fourth). A community member's go
 // where the server asked for them.
-function ProfileForm({ t, locale, acct, community, ask, onSaved, close }: {
+function ProfileForm({ t, locale, acct, community, ask, onSaved, onSignin, close }: {
   t: BookingText; locale: string; acct: BookAccount | null; community: boolean; ask: PgField[];
-  onSaved: (v: { birth: string; nationality: string }) => void; close: () => void;
+  onSaved: (v: { birth: string; nationality: string }) => void; onSignin: () => void; close: () => void;
 }) {
   const init = /^\d{4}-\d{2}-\d{2}$/.test(acct?.birth ?? "") ? acct!.birth : "";
   const [bd, setBd] = useState({ y: init.slice(0, 4), m: init.slice(5, 7), d: init.slice(8, 10) });
   const [nat, setNat] = useState(acct?.nationality ?? "");
   const [nats, setNats] = useState<NatOption[]>([]);
   const [months, setMonths] = useState<string[]>([]);
-  const [errs, setErrs] = useState<{ b?: string; n?: string; net?: boolean }>({});
+  const [errs, setErrs] = useState<{ b?: string; n?: string; net?: string }>({});
   const [saving, setSaving] = useState(false);
   // the names come from the browser's Intl (lib/nationality.ts: Saudi Arabia first and in its place), drawn once the pop-up is up
   useEffect(() => { requestAnimationFrame(() => { setNats(natOptions(locale)); setMonths(monthNames(locale)); }); }, [locale]);
@@ -1848,8 +1861,9 @@ function ProfileForm({ t, locale, acct, community, ask, onSaved, close }: {
       const r = await fetch("/api/booking/profile", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ birth: hb ? birth : "", nationality: hn ? nat : "", community, ask }) });
       const b = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (b.ok) { onSaved({ birth: hb ? birth : "", nationality: hn ? nat : "" }); return; }
-      setErrs(b.error === "birth" ? { b: t.pgErrBirth } : b.error === "nationality" ? { n: t.pgErrNat } : { net: true });
-    } catch { setErrs({ net: true }); }
+      if (b.error === "signin") { onSignin(); return; }
+      setErrs(b.error === "birth" ? { b: t.pgErrBirth } : b.error === "nationality" ? { n: t.pgErrNat } : { net: b.error === "busy" ? t.promoMsg.busy : t.pgErrNet });
+    } catch { setErrs({ net: t.pgErrNet }); }
     setSaving(false);
   };
   return (
@@ -1883,7 +1897,7 @@ function ProfileForm({ t, locale, acct, community, ask, onSaved, close }: {
         </select>
         {errs.n && <p className="bk-ferr" role="alert">{errs.n}</p>}
       </div>}
-      {errs.net && <p className="bk-err" role="alert">{t.pgErrNet}</p>}
+      {errs.net && <p className="bk-err" role="alert">{errs.net}</p>}
       <button type="submit" className="bk-btn wide" disabled={saving || !filled}>{saving ? t.pgSaving : t.pgSave}</button>
     </form>
   );

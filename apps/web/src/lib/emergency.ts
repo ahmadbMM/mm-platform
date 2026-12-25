@@ -1,7 +1,7 @@
 import { DIAL_CODES } from "@/content/dial-codes";
 import { COUNTRY_AR } from "@/content/nationalities";
 import { localeInfo } from "@/i18n/locales";
-import { cleanName, nameOk, namePartsOk, toAsciiDigits } from "./rpc-client";
+import { cleanName, nameOk, namePartsOk, toAsciiDigits, zeroKept } from "./rpc-client";
 
 // The emergency contact on the account (the owner, 2026-10-07: "make the emergency contact obligatory
 // only the first one not the second and unskippable for all the customers and force them even add it
@@ -35,21 +35,23 @@ const DIGITS = toAsciiDigits;
 const last9 = (v: string) => v.replace(/\D/g, "").slice(-9);
 
 /** The number typed under a dial code, as the database stores it: "+" and digits. A number typed with
- *  its own "+" or "00" keeps its code; a leading 0 (the trunk prefix) goes. Digits that only begin with
- *  the code's own are a national number (an Indian mobile 91..., every Kazakh one 7...) unless they are
- *  more than one: eleven or more, eight after the code (the booking app's _ccIncluded). */
+ *  its own "+" or "00" keeps its code; a leading 0 (the trunk prefix) goes, and one that is part of the
+ *  number stays (zeroKept: +225 07...). Digits that only begin with the code's own are a national number
+ *  (an Indian mobile 91..., every Kazakh one 7...) unless they are more than one: eleven or more, eight
+ *  after the code (the booking app's _ccIncluded). Ten for Brazil: its mobiles are eleven digits already, area
+ *  code first, and one of the area codes is 55. */
 export function emPhone(cc: string, raw: string): string {
   const s = DIGITS(raw).replace(/[​-‏‪-‮⁦-⁩﻿]/g, "").replace(/[\s\-().]/g, "");
   if (!s) return "";
   const code = cc.replace(/\D/g, "") || "966";
   // A number written with its code keeps that code; a trunk 0 right after the picked code goes (the app's intl()).
-  const intl = (x: string) => "+" + (x.startsWith(code + "0") ? code + x.slice(code.length + 1) : x);
+  const intl = (x: string) => "+" + (x.startsWith(code + "0") && !zeroKept(code, x.slice(code.length)) ? code + x.slice(code.length + 1) : x);
   if (s.startsWith("+")) return intl(s.slice(1).replace(/\D/g, ""));
   const d = s.replace(/\D/g, "");
   if (!d) return "";
   if (d.startsWith("00")) return intl(d.slice(2));
-  if (d.startsWith(code) && d.length >= 11 && d.length - code.length >= 8) return intl(d);
-  return "+" + code + (d.startsWith("0") ? d.slice(1) : d);
+  if (d.startsWith(code) && d.length >= 11 && d.length - code.length >= (code === "55" ? 10 : 8)) return intl(d);
+  return "+" + code + (d.startsWith("0") && !zeroKept(code, d) ? d.slice(1) : d);
 }
 
 /** A stored number as the picker's dial code and the rest (the longest code it starts with). A number stored with no

@@ -32,7 +32,7 @@ export function UpdatesRow({ w, unread }: { w: NotifyWords; unread: number }) {
 }
 
 /** Ride news: never shown with a state that is not stored (the page draws it only once customer_consents answered). */
-export function RideNews({ w, initial, errConn }: { w: NotifyWords; initial: boolean; errConn: string }) {
+export function RideNews({ w, initial, errConn, errBusy }: { w: NotifyWords; initial: boolean; errConn: string; errBusy: string }) {
   const router = useRouter();
   const [on, setOn] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -44,7 +44,7 @@ export function RideNews({ w, initial, errConn }: { w: NotifyWords; initial: boo
     setBusy(false);
     if (b.ok && typeof b.rideNews === "boolean") { setOn(b.rideNews); router.refresh(); return; }
     if (b.error === "signin") { window.location.reload(); return; }
-    setErr(errConn);
+    setErr(b.error === "busy" ? errBusy : errConn);
   }
   return (
     <section className="acm-card acm-rn" aria-labelledby="acm-rn-h">

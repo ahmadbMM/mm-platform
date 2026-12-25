@@ -12,15 +12,17 @@ import { accentStyle, homeHref, popDue, popKey, readPopMark, tx, type Mark, type
 // together with the account's own count from the database, so another device does not show it again) - with the
 // survey's title and line, how long it is, "Start" (to the survey; "Continue" on answers kept half way) and "Not now";
 // the close button, Escape and a tap outside close it too. A survey may ask for it once more some days after the
-// first time (pop_again_days: twice in all). It is marked shown the moment it shows, and for an account the showing and
-// the skip are told to the database (customer_survey_mark pop / skip). It never shows over another pop-up: it waits
+// first time (pop_again_days: twice in all). It is marked shown the moment it shows, and for an account the showing (once
+// it has been up four seconds, or answered) and the skip are told to the database (customer_survey_mark pop / skip). It never shows over another pop-up: it waits
 // for any already up (a .rg-gate: the collection's, the rating, the waiver ...; an open dialog) and for the
 // collection's, which goes first, and gives up for this page when one stays. One pop-up a visit: when the collection's
 // was shown on this page load, this one is left, unmarked, for the next visit (lib/pop-once.ts). `when`: where this is drawn - Home, or the
 // booked screen for a survey whose pop-up waits for a booking (pop_when after_booking; SurveyBooked.tsx). On Home it also
 // tells the database, once a page, that the account saw the card (seen).
 // A browser with storage switched off never sees it (it could not be kept to once).
-// A gate that comes up after it (they mount after their own loads) takes its place: it closes without a skip told.
+// A gate that comes up after it (they mount after their own loads) takes its place: it closes without a skip told, and is
+// back once no gate or dialog is up. One not yet told takes its mark back meanwhile, so a rider who leaves the page from
+// the gate (the owed details' link) meets it on the next visit (review 2026-12-25: it was marked shown and never came back).
 // `words`: its few words, picked by the server (Survey.words.ts surveyPopWords), so the table of every language stays there.
 
 /** The drawn mark of a survey: a speech bubble with two ticked lines. */
@@ -35,9 +37,16 @@ const mark = (survey: number, what: Mark) => {
 };
 // the collection's pop-up looks every 600 ms and goes first; this one looks a little later
 const LOOK_MS = 900, TRIES = 40;
+/** Up this long, it has been seen. */
+const TELL_MS = 4_000;
+/** Whether another pop-up is up: this one never shows over it. */
+const othersUp = () => !!document.querySelector(".rg-gate, dialog[open]");
 
 export default function SurveyPop({ locale, data, when = "home", words }: { locale: string; data: SurveyHomeData; when?: "home" | "booked"; words: SurveyPopWords }) {
   const [open, setOpen] = useState(false);
+  const [held, setHeld] = useState(false); // shown, and a gate took its place: it comes back once that is answered
+  const told = useRef(false); // the showing counts: told to the database for an account, and never taken back
+  const kept = useRef<{ key: string; raw: string | null; n: number } | null>(null); // this browser's mark as it was before
   const { id, who, signedIn, state, popup, popWhen, popAgainDays, popN, popAt } = data;
   const live = state === "new" || state === "partial";
   useEffect(() => {
@@ -46,37 +55,65 @@ export default function SurveyPop({ locale, data, when = "home", words }: { loca
   useEffect(() => {
     if (!popup || !live || (popWhen === "after_booking") !== (when === "booked")) return;
     const key = popKey(id, who);
-    let n = 0;
+    let n = 0, raw: string | null = null;
     try {
-      const local = readPopMark(localStorage.getItem(key));
+      raw = localStorage.getItem(key);
+      const local = readPopMark(raw);
       if (!popDue(local, { popN, popAt }, popAgainDays, Date.now())) return;
       n = Math.max(local.n, popN);
     } catch { return; }
     let tries = 0;
     const t = window.setInterval(() => {
       tries++;
-      if (document.querySelector(".rg-gate, dialog[open]")) { if (tries > TRIES) window.clearInterval(t); return; }
+      if (othersUp()) { if (tries > TRIES) window.clearInterval(t); return; }
       window.clearInterval(t);
       if (popShown()) return; // one pop-up a visit: after the collection's, this one waits for the next visit (lib/pop-once.ts)
       try { localStorage.setItem(key, JSON.stringify({ n: n + 1, at: Date.now() })); } catch { return; }
+      kept.current = { key, raw, n: n + 1 };
       markPopShown();
-      if (signedIn) mark(id, "pop");
       setOpen(true);
     }, LOOK_MS);
     return () => window.clearInterval(t);
   }, [id, who, signedIn, live, popup, popWhen, popAgainDays, popN, popAt, when]);
+  useEffect(() => {
+    if (!held) return;
+    let free = 0; // looks in a row with nothing up: one gate's answer may bring the next some seconds later
+    const t = window.setInterval(() => {
+      free = othersUp() ? 0 : free + 1;
+      if (free < 4) return;
+      window.clearInterval(t);
+      const k = kept.current;
+      if (k && !told.current) try { localStorage.setItem(k.key, JSON.stringify({ n: k.n, at: Date.now() })); } catch { /* storage off since */ }
+      setHeld(false);
+      setOpen(true);
+    }, LOOK_MS);
+    return () => window.clearInterval(t);
+  }, [held]);
+  useEffect(() => {
+    if (!open || told.current) return;
+    const t = window.setTimeout(() => { told.current = true; if (signedIn) mark(id, "pop"); }, TELL_MS);
+    return () => window.clearTimeout(t);
+  }, [open, signedIn, id]);
   if (!open) return null;
-  const skip = () => { setOpen(false); if (signedIn) mark(id, "skip"); };
-  return <Pop locale={locale} data={data} w={words} onSkip={skip} onGate={() => setOpen(false)} />;
+  const tell = () => { if (told.current) return; told.current = true; if (signedIn) mark(id, "pop"); };
+  const skip = () => { tell(); setOpen(false); if (signedIn) mark(id, "skip"); };
+  const gave = () => {
+    const k = kept.current;
+    if (k && !told.current) try { if (k.raw === null) localStorage.removeItem(k.key); else localStorage.setItem(k.key, k.raw); } catch { /* storage off since */ }
+    setOpen(false); setHeld(true);
+  };
+  return <Pop locale={locale} data={data} w={words} onSkip={skip} onStart={tell} onGate={gave} />;
 }
 
-function Pop({ locale, data, w, onSkip, onGate }: { locale: string; data: SurveyHomeData; w: SurveyPopWords; onSkip: () => void; onGate: () => void }) {
+function Pop({ locale, data, w, onSkip, onStart, onGate }: { locale: string; data: SurveyHomeData; w: SurveyPopWords; onSkip: () => void; onStart: () => void; onGate: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onSkip), gate = useRef(onGate);
   useEffect(() => { close.current = onSkip; gate.current = onGate; });
   useEffect(() => {
     const el = box.current;
     if (!el) return;
+    // a gate that came up in the same moment goes first: made inert here, it could not be answered
+    if (document.querySelectorAll(".rg-gate").length > 1) { gate.current(); return; }
     // a modal pop-up: everything else on the page is inert while it is up, as the other pop-ups' are
     const made: Element[] = [];
     for (let n: Element | null = el.closest(".rg-gate"); n && n !== document.body; n = n.parentElement) {
@@ -109,7 +146,7 @@ function Pop({ locale, data, w, onSkip, onGate }: { locale: string; data: Survey
         <p id="svh-pop-s" className="svh-pop-p" dir="auto">{tx(data.pop.text, locale, w.popText)}</p>
         <p className="svh-pop-m">{w.meta.replace("{0}", String(data.n)).replace("{1}", String(data.min))}</p>
         <div className="svh-pop-acts">
-          <a className="rr-send fx-gate-go svh-pop-go" href={homeHref(data)}>{data.state === "partial" ? w.cont : w.start}</a>
+          <a className="rr-send fx-gate-go svh-pop-go" href={homeHref(data)} onClick={onStart}>{data.state === "partial" ? w.cont : w.start}</a>
           <button type="button" className="rg-out" onClick={onSkip}>{w.later}</button>
         </div>
       </div>

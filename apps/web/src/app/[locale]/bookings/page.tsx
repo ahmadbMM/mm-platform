@@ -55,7 +55,7 @@ import { tmAboutOfKind } from "@/lib/testimonials";
 import { isNonBike } from "@/lib/bike-kinds";
 import { loadAddonItems } from "@/lib/ticket-addons";
 import { BOOTH_DIR, bfForRows, bloodDone, breakfastFor, cancelledGroups, countNoun, doneToday, fmtClock, fmtDayDate, fmtDayShort, fmtDayTile, lockersOf, lockerStart, lockerText, ownCounts, ownLockersOf, placeLink, rowTime,
-  shareLink, soonOf, dayHeading, ticketRow, type TicketRow, type TicketSession, ticketCue, ticketGroups, ticketRoute, todayCode, wholeTickets } from "@/lib/tickets";
+  shareLink, soonOf, dayHeads, ticketRow, type TicketRow, type TicketSession, ticketCue, ticketGroups, ticketRoute, todayCode, wholeTickets } from "@/lib/tickets";
 import { heldState } from "@/lib/held";
 import { stillComing } from "@/lib/still-coming";
 import { xpSlug } from "@/lib/xp/kinds";
@@ -67,7 +67,7 @@ import { bikeReport } from "@/lib/bike-report";
 import { loadBikeNames } from "@/lib/ride-record-data";
 import { walletOf } from "@/lib/wallet";
 import { riyadhClock } from "@/lib/workshop-days";
-import { riyadhParts, upcomingJobs, workshopJobsOf } from "@/lib/workshop-mine";
+import { riyadhParts, upcomingJobs, workshopJobsOf, wsIn } from "@/lib/workshop-mine";
 import { serverL, serverLocalize } from "@/i18n/dicts";
 import { phrase } from "@/i18n/tx";
 import { bizOf } from "@/lib/biz";
@@ -98,11 +98,13 @@ const TYPE_NAME: Record<string, { en: string; ar: string }> = {
 };
 /** One booking among those ahead, for the soonest-first order: its day and time (HH:MM, "" when not known). */
 type Ahead = { key: string; date: string; time: string; node: React.ReactNode;
+  /** A bike already handed in to the workshop: before every day, under no heading (the day it was booked for has gone by). */
+  first?: boolean;
   /** A ride or session ticket, as its row says it when it is not the one drawn whole (XA02-B). */
   row?: { sessionId: string; name: string; time: string; held: XpHeld; soon: string; open: boolean } };
 const HELD: Record<"ok" | "wl" | "rsv", XpHeld> = { ok: "booked", wl: "waitlist", rsv: "reserved" };
 const UNDATED = "9999-12-31"; // sorts after every dated one
-const byWhen = (a: Ahead, b: Ahead) => a.date.localeCompare(b.date) || (a.time || "99").localeCompare(b.time || "99") || a.key.localeCompare(b.key);
+const byWhen = (a: Ahead, b: Ahead) => Number(!!b.first) - Number(!!a.first) || a.date.localeCompare(b.date) || (a.time || "99").localeCompare(b.time || "99") || a.key.localeCompare(b.key);
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -172,13 +174,13 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   const recapMay = v2 && [...doneTonight.map((g) => g.sessionId), ...doneBefore.map((x) => x.sessionId)].some((id) => !unrated.has(id));
   // every booked session, whatever its state now (a Petromin night, one staff closed since), read with the account's token
   // so a private ride (one its tag holders alone may see) keeps its name
-  const [sessions, walletRead, lockersRaw, wsR, volR, learnR, xp, careMine, codeTags] = await Promise.all([
+  const [sessions, walletRead, lockR, wsR, volR, learnR, xp, careMine, codeTags] = await Promise.all([
     loadTicketSessions([...groups.map((g) => g.sessionId), ...doneTonight.map((g) => g.sessionId), ...donorEarlier.map((g) => g.sessionId), ...toRate.map((r) => r.sessionId),
       ...(gate ? [gate.sessionId] : []), ...cancelled.map((g) => g.sessionId), ...doneBefore.map((x) => x.sessionId), ...doneIds], acct),
     // the wallet (rentals 20261102210000): no pay button while the database has none or cannot be read
     rpcServer<unknown>("customer_wallet", a).then((r) => (r.status === 200 ? walletOf(r.data) : null)),
     // the lockers (rentals 20261109120000): the period and number on a ticket's locker line, and the ones taken alone
-    rpcServer<unknown>("customer_lockers", a).then((r) => (r.status === 200 ? r.data : null)),
+    rpcServer<unknown>("customer_lockers", a),
     // the workshop appointments (customer_workshop_jobs, rentals 20261119500000): none until the function is there
     rpcServer<unknown>("customer_workshop_jobs", a),
     // the volunteer shifts (volunteer_me, rentals 20261105120000): none on a database without it
@@ -266,6 +268,9 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   }
   // a Saturday ride's code is the member's green or the usual ink, never the money's (lib/tickets.ts qrTone)
   const satMember = [...sessions.values()].some((x) => x.kind === "saturday") ? memR?.data === true : null;
+  const lockersRaw = lockR.status === 200 ? lockR.data : null;
+  // a read that did not answer (timed out, or the database failed) is said with Try again, never "nothing booked" (as My Account's)
+  const down = (r: { status: number } | null | undefined) => !!r && (r.status === 0 || r.status >= 500);
   const lockers = lockersRaw == null ? null : lockersOf(lockersRaw);
   const own = ownLockersOf(lockersRaw, today);
   const past = [...doneTonight, ...donorEarlier.filter((g) => g.rows.some((r) => rewardGood(donorRewards?.get(r.id), today)))];
@@ -274,7 +279,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   const bikeOf = new Map([...groups, ...past].filter((g) => g.date === today).map((g) => [g.sessionId, bikeNames.get(firstBike(g) ?? "") ?? null] as const));
   // a session that did not load is named by what it is: never "Ride" on one without a bike (2026-10-18)
   const rideName = (s: TicketSession | undefined, sessionId: string) =>
-    (s ? sessionName(s, names, enNames, L !== "en") : isNonBike(null, sessionId) ? tx("Session", "الفعالية") : tx("Ride", "جولة"));
+    (s ? sessionName(s, names, enNames, L !== "en", L === "ar") : isNonBike(null, sessionId) ? tx("Session", "الفعالية") : tx("Ride", "جولة"));
   // "Safety feedback" (2026-11-21, lib/safety-feedback.ts): the booking app's form, for 7 days after the session ends
   const sfyLink = (rs: Pick<TicketRow, "id" | "status">[], s: TicketSession | undefined) => {
     const id = safetyEntry(rs, s, drawn);
@@ -362,7 +367,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   const wsT = serverLocalize(WS_TRACK, locale);
   const wsText = { stages: wsT.stages, scheduled: wsT.scheduled, price: wsT.price, cancelled: wsT.cancelled, reference: tx("Reference", "رقم الطلب") };
   for (const j of upcomingJobs(wsR.status === 200 ? workshopJobsOf(wsR.data) : [], today)) {
-    items.push({ key: `w-${j.id}`, date: j.date ?? UNDATED, time: j.time ?? "", node: (
+    items.push({ key: `w-${j.id}`, date: j.date ?? UNDATED, time: j.time ?? "", first: wsIn(j), node: (
       <Appointment key={`w-${j.id}`} kind={tx("Workshop", "الورشة")} icon="wrench" title={j.service || j.ref}
         when={[j.date ? fmtDayDate(j.date, locale) : "", j.time ? fmtClock(j.time, locale) : "", j.ref].filter(Boolean).join(" · ")}
         status={wsStatus(j, wsText)} href={localHref("/account/workshop", locale)} hrefLabel={w.workshop} />
@@ -398,7 +403,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   const whole = wholeTickets(items.filter((x) => x.row), today);
   // the bookings ahead under Today / Tomorrow / This week / Later (bk9 item 16), with two or more ahead; each keeps its date
   const dayWords = { today: ticketText.today, tomorrow: ticketText.tomorrow, week: ticketText.hdWeek, later: ticketText.hdLater };
-  const headed = items.length >= 2;
+  const heads = items.length >= 2 ? dayHeads(items, today) : [];
   const shown = new Set<string>(); // a session with two tickets tonight (Victory Lap's Singles and Doubles) recaps once
   const failed = (
     <p className="ac-empty" role="alert">
@@ -422,16 +427,16 @@ export default async function BookingsPage({ params, searchParams }: { params: P
         {/* today's code large on the page: the phone stays awake while it shows (the booking app's _wakeWant, 2026-11-10) */}
         {groups.some((g) => todayCode(g.rows, sessions.get(g.sessionId), today)) && <TicketWake />}
         {/* bookings that could not be read are said so, whatever else is ahead (a locker, a workshop appointment ...) */}
-        {unread ? failed : items.length === 0 && past.length === 0 ? (
+        {unread || [lockR, wsR, volR, learnR].some(down) ? failed : items.length === 0 && past.length === 0 ? (
           <p className="ac-empty">{S(c.home.noRides)} {!hidden.includes("experiences") && <a href={localHref("/experiences", locale)}>{tx("See the dates", "المواعيد")} <ArrowIcon size={15} /></a>}</p>
         ) : null}
         {(items.length > 0 || past.length > 0 || cancelled.length > 0) && (
           <div className="tk-grid bk-grid">
             {items.map((x, i) => {
-              const hd = dayHeading(x.date, today);
+              const hd = heads[i];
               return (
                 <Fragment key={x.key}>
-                  {headed && (i === 0 || dayHeading(items[i - 1].date, today) !== hd) && <h3 className="bk-day">{dayWords[hd]}</h3>}
+                  {hd && <h3 className="bk-day">{dayWords[hd]}</h3>}
                   {!x.row || whole.has(x.key) ? x.node : (
                     <TicketFold sessionId={x.row.sessionId} date={x.date} tile={fmtDayTile(x.date, locale)} name={x.row.name} time={x.row.time} held={x.row.held} soon={x.row.soon} words={xw} open={x.row.open}>
                       {x.node}

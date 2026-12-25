@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import dynamic from "next/dynamic";
 import TestimonialAskLoader from "./TestimonialAskLoader";
-import type { FixGateProps } from "./FixGate";
+import { useGateCode } from "./gate-code";
 import { BUSY, BUSY_RETRY_MS, FIX_QUIET, isQuiet } from "./quiet";
 import { fixPageFor, onFixPage } from "@/lib/fix-pages";
 
@@ -22,7 +21,7 @@ import { fixPageFor, onFixPage } from "@/lib/fix-pages";
 // A T-shirt size owed (the ask 'shirt', 2026-12-18: a booked ride asks it, lib/shirt.ts; "force them to add the size it's
 // not optional") is asked in the pop-up itself: the six sizes and Save (/api/account/shirt), then the check-up asks again.
 // The pop-up's own code, words and styles are fetched only when it must show (EmergencyGateLoader.tsx says why).
-const FixGate = dynamic<FixGateProps>(() => import("./FixGate").catch(() => import("./FixGate")).catch(() => ({ default: () => null })), { ssr: false });
+const loadGate = () => import("./FixGate");
 const QUIET_MS = 10 * 60_000;
 
 async function check(): Promise<string[] | typeof BUSY | null> {
@@ -55,12 +54,14 @@ export default function FixGateLoader({ locale }: { locale: string }) {
     });
     return () => { live = false; clearTimeout(wait); };
   }, [path, retry]);
+  const owed = got?.list ?? [];
+  // owed, and neither this page nor the one it was asked on is an owed detail's own
+  const show = !!got && owed.length > 0 && !onFixPage(got.at, owed) && !onFixPage(path ?? "", owed);
+  const gate = useGateCode(loadGate, show);
   if (got === null) return null;
-  const owed = got.list;
-  if (owed.length && got.at !== (path ?? "") && onFixPage(got.at, owed)) return null;
   if (!owed.length) return <TestimonialAskLoader locale={locale} />;
-  if (onFixPage(path ?? "", owed)) return null;
-  return <FixGate locale={locale} to={fixPageFor(owed)} shirt={owed.includes("shirt")} onSaved={() => {
+  if (!show || !gate) return null;
+  return <gate.default locale={locale} to={fixPageFor(owed)} shirt={owed.includes("shirt")} onSaved={() => {
     try { sessionStorage.removeItem(FIX_QUIET); } catch { /* storage off */ }
     setRetry((k) => k + 1);
   }} />;

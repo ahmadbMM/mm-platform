@@ -23,15 +23,16 @@ import { NOT_PAID_ONLINE } from "./pay/settings";
 export type RpcAnswer<T> = { status: number; data: T | null; error: { code?: string; message?: string; details?: string } | null };
 
 /** A booking-app function called with the public key, keeping the database's refusal whole
- *  (code, message and detail: the ride rules name themselves in the detail). */
-export async function rpcCall<T>(fn: string, args: Record<string, unknown>, fetchImpl: typeof fetch = fetch): Promise<RpcAnswer<T>> {
+ *  (code, message and detail: the ride rules name themselves in the detail). `more`: the headers that name the visitor
+ *  (lib/account.ts visitorHeaders), for a function the database meters per address. */
+export async function rpcCall<T>(fn: string, args: Record<string, unknown>, fetchImpl: typeof fetch = fetch, more: Record<string, string> = {}): Promise<RpcAnswer<T>> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return { status: 0, data: null, error: { message: "config" } };
   try {
     const res = await fetchImpl(`${url}/rest/v1/rpc/${fn}`, {
       method: "POST",
-      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json" },
+      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json", ...more },
       body: JSON.stringify(args),
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
@@ -196,7 +197,8 @@ export function liveSession(r: Row, today: string): LiveSession | null {
   };
 }
 
-export type Checked = { ok: true; riders: Rider[] } | { ok: false; error: Refusal };
+/** `detail`: the type a type_closed is about, as the database's own TYPE_CLOSED names it. */
+export type Checked = { ok: true; riders: Rider[] } | { ok: false; error: Refusal; detail?: string };
 /** The booking app's checks before it books (submitReg), with the account's own rows: the ride
  *  is still on, it is for the account's gender (a session for men only or women only, the owner,
  *  2026-10-27), the party fits, each rider is complete, the waiver is ticked, the account holds
@@ -227,7 +229,7 @@ export function checkBooking(input: BookInput, s: LiveSession, acct: Pick<BookAc
       if (r.type === "Any" && !ownQ(s)) return { ok: false, error: "pick_type" };
       if (r.type === "Own" && !ownOffered(s)) return { ok: false, error: "pick_type" };
       // a type staff closed on this date (sessions.closed_types), as _type_closed_guard refuses it
-      if (r.type !== "Own" && r.type !== "Any" && !typeOffered({ noCarbon: noCarbon(s), closedTypes: s.closedTypes }, r.type) && !(noCarbon(s) && r.type === "Road Carbon")) return { ok: false, error: "type_closed" };
+      if (r.type !== "Own" && r.type !== "Any" && !typeOffered({ noCarbon: noCarbon(s), closedTypes: s.closedTypes }, r.type) && !(noCarbon(s) && r.type === "Road Carbon")) return { ok: false, error: "type_closed", detail: r.type };
       if (riders.length > 1 && !(r.name || (i === 0 ? acct.name : ""))) return { ok: false, error: "invalid" };
     }
     // carbon is off every community ride but Petromin (the app turns a carried-over pick into Road)
@@ -335,7 +337,7 @@ export type BookResult =
 /** Books the ride: the checks, the booking (customer_create_booking), then the add-ons on the
  *  account holder's row and their stock (customer_booking_update, customer_addon_stock), the
  *  first height kept on the account (customer_set_height), and the rows as my_bookings has them. */
-export async function makeBooking(acct: Session & { name: string; profile?: Row }, input: BookInput, today: string, fetchImpl: typeof fetch = fetch): Promise<BookResult> {
+export async function makeBooking(acct: Session & { name: string; profile?: Row }, input: BookInput, today: string, fetchImpl: typeof fetch = fetch, visitor: Record<string, string> = {}): Promise<BookResult> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return { ok: false, error: "generic" };
   const args = { p_id: acct.id, p_token: acct.token };
@@ -491,7 +493,7 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
     const next = triAfter(input.kind ?? NO_KIND);
     if (next.race) for (const b of booked) await rpcCall<boolean>("customer_set_tri_race", { ...args, p_entry_id: b.id, p_race: next.race }, fetchImpl);
     if (next.team) {
-      const r = await rpcCall<{ team?: unknown }>("customer_tri_team", { ...args, p_entry_id: booked[0].id, p_op: next.team.op, p_code: next.team.code, p_legs: next.team.legs }, fetchImpl);
+      const r = await rpcCall<{ team?: unknown }>("customer_tri_team", { ...args, p_entry_id: booked[0].id, p_op: next.team.op, p_code: next.team.code, p_legs: next.team.legs }, fetchImpl, visitor);
       const code = r.error ? null : triTeamOf(r.data?.team);
       tri = code ? { op: next.team.op, team: code } : { op: next.team.op, error: r.status === 0 ? "generic" : triTeamErr(`${r.error?.message ?? ""} ${r.error?.details ?? ""}`) };
     }

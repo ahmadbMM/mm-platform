@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   aboutArgs, cityFile, cleanChanges, cleanFix, countryOk, dobError, fixClean, fixItems, fullNameError, imageKind, initials, joinName3, nameCharsOk,
-  fixElsewhere, nameError, namePartsOk, nameTyped, normPhone, passwordError, passwordOk, photoBase, photoUrlOk, profileArgs, profileError, purchasesOf,
+  fixElsewhere, nameError, namePartsOk, nameTyped, normPhone, passwordError, passwordOk, phoneBox, photoBase, photoUrlOk, profileArgs, profileError, purchasesOf,
   socNorm, socRead, socialsChanged, splitName3, splitPhone, tierOf, daysUntil,
 } from "../account-profile";
 
@@ -49,6 +49,10 @@ describe("contact, height and birth date", () => {
     // a code typed with its own + or 00 loses its trunk 0 whatever code is picked (bug hunt 2026-12-09)
     expect(normPhone("+966 0501234567", "+971")).toBe("+966501234567");
     expect(normPhone("00971 0501234567", "+966")).toBe("+971501234567");
+    // a 0 that is part of the number stays (Cote d'Ivoire, Congo), so a form's account saved here again keeps it
+    for (const typed of ["07 48 29 15 36", "+225 0748291536", "00225 0748291536", "225 0748291536"]) expect(normPhone(typed, "+225"), typed).toBe("+2250748291536");
+    expect(normPhone("06 612 34 56", "+242")).toBe("+242066123456");
+    expect(normPhone("010 1234 5678", "+20")).toBe("+201012345678");
     expect(splitPhone("+971501234567")).toEqual({ cc: "+971", num: "501234567" });
     // every country's code, the longest that fits (full review 2026-12-24: only six Gulf codes were known, so a UK number
     // showed whole beside +966)
@@ -56,6 +60,24 @@ describe("contact, height and birth date", () => {
     expect(splitPhone("+201001234567")).toEqual({ cc: "+20", num: "1001234567" });
     expect(splitPhone("+12025550123")).toEqual({ cc: "+1", num: "2025550123" });
     expect(splitPhone("0501234567")).toEqual({ cc: "+966", num: "0501234567" });
+  });
+  it("reads a number box in any digits before it judges it: a number is never taken for an empty box", () => {
+    for (const v of ["0551234567", "٠٥٥١٢٣٤٥٦٧", "۰۵۵۱۲۳۴۵۶۷", "०५५१२३४५६७", "০৫৫১২৩৪৫৬৭", "055 123-4567", "\u200e+966 55 123 4567\u202c"])
+      expect(phoneBox(v, "+966"), v).toBe("+966551234567");
+    // only an empty box clears the mobile on file
+    for (const v of ["", "  ", "\u00a0", "\u200f"]) expect(phoneBox(v, "+966"), JSON.stringify(v)).toBe("");
+    for (const v of ["055123", "٠٥٥١٢٣", "०५५१२३", "abc", "-"]) expect(phoneBox(v, "+966"), v).toBeNull();
+    // the WhatsApp box takes seven digits, as it did
+    expect(phoneBox("५५१२३४५", "+966", 7)).toBe("+9665512345");
+    expect(phoneBox("५५१२३४", "+966", 7)).toBeNull();
+  });
+  it("keeps a Brazilian mobile's area code when that is 55, the country's own digits", () => {
+    expect(normPhone("55 99123-4567", "+55")).toBe("+5555991234567");
+    expect(normPhone("5555991234567", "+55")).toBe("+5555991234567"); // typed with its code
+    expect(normPhone("5511912345678", "+55")).toBe("+5511912345678");
+    // a stored one, split for the form with its last digit changed, keeps the rest of it
+    const { cc, num } = splitPhone("+5555991234567");
+    expect(normPhone(num.replace(/7$/, "8"), cc)).toBe("+5555991234568");
   });
   it("takes a birth date at least 5 and at most 100 years ago, never in the future", () => {
     expect(dobError("2000-05-01", TODAY)).toBeNull();

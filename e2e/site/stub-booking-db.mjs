@@ -44,6 +44,10 @@ const SESSIONS = () => [
   { ...base, id: "t-kt", session_date: day(13), day: wd(day(13)), status: "open", ride_kind: "ktri", event_kind: "community", bike_slots: JSON.stringify({ _time: "06:00-10:00", _feat: 0 }), open_to_all: false, paid_ride: false, capacity: 50, needs_approval: false },
   { ...base, id: "t-vl", session_date: day(14), day: wd(day(14)), status: "open", ride_kind: "vlap", event_kind: "community", bike_slots: JSON.stringify({ _time: "16:00-22:00", _feat: 0 }), open_to_all: false, paid_ride: true, price: 150, capacity: 500, needs_approval: false },
   { ...base, id: `${day(15)}-ah`, session_date: day(15), day: wd(day(15)), status: "open", ride_kind: "arena", event_kind: "community", bike_slots: JSON.stringify({ _time: "06:00-20:00", _feat: 0 }), open_to_all: true, paid_ride: true, price: 140, capacity: 200, needs_approval: false, location: "Gymnation, Tahlia Street", vl: { pair: false } },
+  // the Riyadh Marathon Build Up Race (tests-booking/buildup-home.spec.ts): community members' eyes alone, featured as made, its
+  // breakfast stop held (reveal_at infinity) so the place comes blank; its own card on Home and on the Experiences home, whose
+  // lists leave it out (a member's ?view=list and calendar have it)
+  { ...base, id: `${day(16)}-rm`, session_date: day(16), day: wd(day(16)), status: "open", ride_kind: "rm10k", event_kind: "community", bike_slots: JSON.stringify({ _time: "05:30 - 06:00" }), open_to_all: false, paid_ride: false, capacity: 200, needs_approval: false, meet_url: "https://maps.app.goo.gl/csxRZ45CaBJQ7X1a9", reveal_at: "infinity" },
   { ...base, id: "t-ev2", session_date: day(9), day: wd(day(9)), status: "open", ride_kind: "event", event_kind: "community", title: "Community Supper", title_ar: "عشاء المجتمع", bike_slots: JSON.stringify({ _time: "19:00-21:00", _feat: 1 }), open_to_all: true, paid_ride: true, price: 130, capacity: 30, needs_approval: false },
 ];
 const PRICES = [{ type: "Road", price: 75 }, { type: "Hybrid", price: 57.5 }, { type: "Mountain", price: 57.5 }, { type: "Kids", price: 57.5 }, { type: "Any", price: 57.5 }, { type: "Road Carbon", price: 250 }];
@@ -57,6 +61,7 @@ function fresh() {
     profile: { id: "c-test", name: "Sara Khalid", email: "sara@example.com", phone: "+966500000001", height: 168, type_preference: "Hybrid", birth_date: "1994-03-02",
       country: "Saudi Arabia", city: "Jeddah", nationality: "Saudi Arabia", gender: "female", hidden_types: null, default_pay: null },
     member: true, petromin: false, fix: [], refuse: null, full: [], fullTypes: [], lockers: [],
+    survey: null, // "new", "partial" or "done": the featured survey's card, for every visitor (survey_public, customer_survey_mine)
     riders: [], ridersOff: false, emergency: null, consents: null,
     // KAUST Triathlon relay teams of the date, by code: { race, taken: "swim,run", n, mates: [{ first, legs }] }
     teams: {},
@@ -88,6 +93,10 @@ const READS = {
   // a relay racer's teams (rentals 20261201170000): the code, their legs, and each teammate's first name and legs
   customer_tri_teams: () => st.bookings.filter((b) => b.tri_team).map((b) => ({ entry_id: b.id, team: b.tri_team, legs: b.tri_legs, mates: st.teams[b.tri_team]?.mates ?? [] })),
   customer_blood_rewards: () => [],
+  // one featured survey, while the scene says how far this account is in it (POST /__scene {survey: "new"})
+  survey_public: () => (st.survey ? { id: 7, title: { en: "Rider survey 2026", ar: "استبيان الدرّاجين 2026" }, card: null, pop: null, est_min: 3, est_member: 3, est_other: 3, n_member: 9, n_other: 9,
+    closes_at: null, audience: "all", split: false, popup: false, pop_again_days: 0, pop_when: "home", signed_out: true, card_after: true, accent: null } : null),
+  customer_survey_mine: () => (st.survey ? { ok: true, id: 7, state: st.survey, eligible: true, version: "other", allow_edit: false, closed: false, pop_n: 0, pop_at: null } : { ok: true, id: null }),
   // lockers on the circuit night (the review's picker, components/booking/LockerPick.tsx): 6-8 PM, 9-11 PM or both
   customer_locker_offer: (a) => (a.p_session === "t-jcc"
     ? { kind: "jcc", one: 10, both: 15, left: { early: 16, late: 15, both: 15, pm: 15 }, ended: { early: false, late: false, both: false, pm: false } } : { kind: "" }),

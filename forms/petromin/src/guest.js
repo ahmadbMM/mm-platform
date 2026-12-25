@@ -24,11 +24,11 @@
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }
   function absent(e) { return !!e && (e.code === "PGRST202" || /could not find the function/i.test(String(e.message || ""))); }
   // The form's own call, as the shared account step asks for it: {data} or {error: {message, code...}}, never thrown;
-  // no answer at all is the message "network".
+  // no answer at all is the message "network", with `slow` when it was given up after 20 seconds.
   function arpc(fn, body) {
     return rpcFetch(fn, body).then(function (r) {
       if (!r.error) return { data: r.data };
-      if (!r.status) return { error: { message: "network" } };
+      if (!r.status) return { error: { message: "network", slow: r.error.slow } };
       if (r.status >= 500) return { error: { message: "HTTP " + r.status, code: r.error.code, details: r.error.details, hint: r.error.hint } };
       return { error: r.error };
     });
@@ -130,13 +130,16 @@
   function toE164(ccd, raw) {
     var s = toAscii(raw).trim().replace(/[\s()\-]/g, "");
     if (!s) return "";
-    if (s[0] === "+") { var x = s.slice(1).replace(/\D/g, ""); if (x.indexOf(ccd + "0") === 0) x = ccd + x.slice(ccd.length + 1); return "+" + x; }
+    if (s[0] === "+") { var x = s.slice(1).replace(/\D/g, ""); if (x.indexOf(ccd + "0") === 0 && !zeroKept(ccd, x.slice(ccd.length))) x = ccd + x.slice(ccd.length + 1); return "+" + x; }
     s = s.replace(/\D/g, ""); if (!s) return "";
     if (s.slice(0, 2) === "00") return "+" + s.slice(2);
     if (ccIncluded(s, ccd)) return "+" + s;
-    if (s[0] === "0") return "+" + ccd + s.slice(1);
+    if (s[0] === "0" && !zeroKept(ccd, s)) return "+" + ccd + s.slice(1);
     return "+" + ccd + s;
   }
+  // A leading 0 that is part of the number, not a trunk prefix (Cote d'Ivoire +225 07..., Congo +242 06...): the
+  // country's own mobile rule takes the number with it, so it stays.
+  function zeroKept(ccd, nat) { return !!RULES[ccd] && mobileOk(ccd, nat); }
   // A number typed with its + or 00 code names its country: the picker follows it.
   function followCode(sel, inp) {
     var raw = toAscii(inp.value).trim(), d = raw.replace(/\D/g, "");
@@ -329,7 +332,7 @@
   // looks like a big provider's may be a real one: {soft: ..., fix: ...}, asked once and kept if the rider says so.
   function checkEmail(em) {
     var at = em.split("@");
-    if (at.length !== 2 || !at[0] || !/^[a-z0-9._%+'-]+$/.test(at[0]) || !/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(at[1]) || em.length > 254) return { hard: ["Enter a valid email address"] };
+    if (at.length !== 2 || !at[0] || !/^[a-z0-9._%+-]+$/.test(at[0]) || !/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(at[1]) || em.length > 254) return { hard: ["Enter a valid email address"] };
     var dom = at[1], labels = dom.split("."), tld = labels[labels.length - 1], root = labels[0];
     if (/(^|\.)privaterelay\.appleid\.com$/.test(dom)) return { hard: ["Please use your own email address, not an Apple hidden (relay) address"] };
     if (FAKE_DOMAINS.indexOf(dom) >= 0 || ((PROVIDERS.indexOf(root) >= 0 || REAL_NEAR.indexOf(root) >= 0) && /^(test|asdf|qwerty|abc|x{2,}|none|null|noemail|nomail|na|no)\d*$/.test(at[0]))) return { hard: ["Please use your own, permanent email address"] };
@@ -339,7 +342,7 @@
       else if (TLD_TYPO.indexOf(tld) >= 0 || (tld === "co" && labels.length === 2)) fix = root + ".com";
     } else if (REAL_NEAR.indexOf(root) < 0) {
       var p = PROVIDERS.filter(function (q) { return dist(root, q) <= (q.length >= 6 ? 2 : 1) || (root.indexOf(q) >= 0 && root.length <= q.length + 4); })[0];
-      if (p) guess = true;
+      if (p) guess = TLD_TYPO.indexOf(tld) < 0; // an ending that does not exist is never a real domain
       if (p) fix = p + "." + ((COM_ONLY.indexOf(p) >= 0 || TLD_TYPO.indexOf(tld) >= 0) ? "com" : labels.slice(1).join("."));
     }
     if (!fix && TLD_TYPO.indexOf(tld) >= 0) fix = labels.slice(0, -1).join(".") + ".com";
@@ -442,11 +445,13 @@
     acLoading("#ac-create-btn", true);
     try {
       // Each on its own, so the message says which one is taken (as the sign-up page does); a check that got no answer
-      // is asked once more.
-      var exists = async function (b) { var x = await arpc("customer_exists", b); return x.error ? arpc("customer_exists", b) : x; };
+      // is asked once more. One given up after 20 seconds is not, and the rest is not tried: the lost connection is said.
+      var exists = async function (b) { var x = await arpc("customer_exists", b); return x.error && !x.error.slow ? arpc("customer_exists", b) : x; };
       var ex = await exists({ p_email: v.email, p_phone: "" });
+      if (ex.error && ex.error.slow) { showBanner(NET); return; }
       if (ex.data === true) { setError("f-ac-email", true, "An account with this email already exists. Sign in to book with it."); focusInvalid(); return; }
       ex = await exists({ p_email: "", p_phone: v.phone });
+      if (ex.error && ex.error.slow) { showBanner(NET); return; }
       if (ex.data === true) { setError("f-ac-phone", true, "An account with this mobile number already exists. Sign in to book with it."); focusInvalid(); return; }
       var id = uid();
       var r = await arpc("customer_signup", { p_id: id, p_name: v.name, p_email: v.email, p_phone: v.phone, p_pwd: v.pwd, p_height: v.height, p_type_preference: "Any", p_gender: acGender });
@@ -484,6 +489,7 @@
     else if (/WEAK_PASSWORD/.test(m)) setError("f-ac-pwd", true, "This password is too easy to guess. Choose another.");
     else if (/BAD_INPUT/.test(m) && /phone/.test(m)) setError("f-ac-phone", true, "Enter a valid mobile number");
     else if (/BAD_INPUT/.test(m) && /height/.test(m)) setError("f-ac-height", true);
+    else if (/BAD_INPUT/.test(m) && /email/.test(m)) setError("f-ac-email", true, "Enter a valid email address");
     else { showBanner(NET); return; }
     focusInvalid();
   }
@@ -733,7 +739,7 @@
       if (d.error === "company") { returnTo = STEPS; goStep(stepOf("account")); setError("f-ac-company", true); focusInvalid(); return; }
       if (d.error === "type") { returnTo = STEPS; goStep(stepOf("bike")); setError("f-type", true); focusInvalid(); return; }
       if (d.error === "type_closed" || d.error === "type_full") { returnTo = STEPS; goStep(stepOf("bike")); setError("f-type", true, TYPE_SHUT); focusInvalid(); return; }
-      if (d.error === "session") { returnTo = STEPS; goStep(stepOf("session")); setError("f-session", true, "This session is no longer open"); loadSessions(); focusInvalid(); return; }
+      if (d.error === "session") { returnTo = STEPS; goStep(stepOf("session")); setError("f-session", true, "This session is no longer open"); selectedSession = null; loadSessions(); focusInvalid(); return; }
       // The account already rides that night on a booking of its own (a member's, a tag holder's): no guest booking is made.
       if (d.error === "booked") { returnTo = STEPS; goStep(stepOf("session")); setError("f-session", true, "You already have a booking on this ride."); focusInvalid(); return; }
       if (d.error === "checked_in") { failBanner("You have already checked in. Ask the desk to change your booking."); return; }

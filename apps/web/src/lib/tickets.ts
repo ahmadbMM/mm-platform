@@ -7,7 +7,7 @@ import { intlOf } from "@/i18n/locales";
 import { fill as fillAt } from "@/i18n/tx";
 import { fill as fillNamed } from "./fill";
 import { BFR_DEF, bfRateOf } from "./rating";
-import { bfMembersOf, collectTime, inviteOf, oneTime, rideKind, routeSlugOf, slotTimes, wlCollectSlot, type RideKind } from "./rides";
+import { addonIds, bfMembersOf, collectTime, inviteOf, oneTime, rideKind, routeSlugOf, slotTimes, wlCollectSlot, type RideKind } from "./rides";
 import { riyadhClock } from "./workshop-days";
 import { ciwOf } from "./sat-selfci";
 import { vlCat, vlConfig, vlEntry, type VlConfig, type VlEntry } from "./vlap";
@@ -230,6 +230,9 @@ export type TicketSession = {
    *  lib/sat-selfci.ts satRouteOf): the map's link (https only), the distance and a short note in English and Arabic.
    *  Absent when the read had none of the columns. */
   satRoute?: { url: string | null; km: number | null; note: string | null; noteAr: string | null };
+  /** Whether it sells add-ons (sessions.addons) and rents lockers (sessions.lockers), for the ticket's More (moreLikely).
+   *  Absent when the read had no such column. */
+  sells?: boolean; lockers?: boolean;
 };
 
 type Row = Record<string, unknown>;
@@ -339,6 +342,16 @@ export function addonLines(rows: Pick<TicketRow, "id" | "name" | "addonLines">[]
 export const LOCKER_LINE = "locker";
 export type TicketLocker = { period: string; code: string | null; status: string };
 const LOCKER_TIMES: Record<string, [string, string]> = { early: ["18:00", "20:00"], late: ["21:00", "23:00"], both: ["18:00", "23:00"], pm: ["19:00", "21:00"] }; // both: one span, 6 PM - 11 PM (the owner, 2026-11-09)
+/** What the ticket expects its More to offer once the booking is read (components/booking/TicketManage.tsx): Add-ons where
+ *  the session sells some or a rider holds one, and Add a locker on an evening that rents them (a circuit night, a paid
+ *  Petromin night) while a rider who has not paid holds none. What the session's read did not say counts as yes. */
+export function moreLikely(rows: Pick<TicketRow, "paid" | "addonLines">[], s: Pick<TicketSession, "kind" | "free" | "sells" | "lockers"> | undefined): { addons: boolean; locker: boolean } {
+  const has = (r: Pick<TicketRow, "addonLines">, locker: boolean) => r.addonLines.some((a) => (a.id === LOCKER_LINE) === locker);
+  return {
+    addons: s?.sells !== false || rows.some((r) => has(r, false)),
+    locker: (s?.kind === "jcc" || s?.kind === "petromin") && !s.free && s.lockers !== false && rows.some((r) => !r.paid && !has(r, true)),
+  };
+}
 /** When a locker period starts ("18:00"), for Bookings' soonest-first order; "" for a period it does not know. */
 export const lockerStart = (period: string): string => LOCKER_TIMES[period]?.[0] ?? "";
 /** customer_lockers' rows by booking, the ones not cancelled; an empty map when the answer is not a list. */
@@ -391,6 +404,17 @@ export function dayHeading(date: string, today: string): "today" | "tomorrow" | 
   if (date <= today) return "today";
   const days = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
   return days === 1 ? "tomorrow" : days <= 6 ? "week" : "later";
+}
+/** The heading over each booking ahead, in the order they are listed: its day's, on the first one under it, else null. One
+ *  that stands `first` whatever its day (a bike already handed in to the workshop, booked for a day gone by) has none. */
+export function dayHeads(items: readonly { date: string; first?: boolean }[], today: string): (ReturnType<typeof dayHeading> | null)[] {
+  let under: ReturnType<typeof dayHeading> | null = null;
+  return items.map((x) => {
+    const hd = x.first ? null : dayHeading(x.date, today);
+    if (!hd || hd === under) return null;
+    under = hd;
+    return hd;
+  });
 }
 
 /** What the add-ons come to, or null when a line's amount is not known: the total then cannot be said. */
@@ -536,6 +560,8 @@ export function ticketSession(r: Row): TicketSession | null {
     ...("cancelled_at" in r ? { rideCancelled: r.cancelled_at != null && r.cancelled_at !== "" } : {}),
     ...(/^\d{4}-\d{2}-\d{2}/.test(S(r.moved_from)) ? { movedFrom: S(r.moved_from).slice(0, 10) } : {}),
     ...((x) => (x ? { satRoute: x } : {}))(satRouteOf(r)),
+    ...("addons" in r ? { sells: addonIds(r.addons).length > 0 } : {}),
+    ...("lockers" in r ? { lockers: r.lockers === true } : {}),
   };
 }
 
@@ -631,12 +657,12 @@ export function satNumOk(rows: TicketRow[], s: TicketSession | undefined): boole
  *  is checked in (or done) with a fare still owed, null - the usual dark ink - otherwise: booked and unpaid, and a ride
  *  that charges nothing (free: a free community ride, a blood drive). */
 export function qrTone(rows: Pick<TicketRow, "status" | "paid" | "price">[], free: boolean, sat?: { member: boolean } | null): "paid" | "due" | null {
+  const due = rows.filter((r) => r.status !== "waitlist");
+  if (!due.length) return null; // no place held yet, a member's on a Saturday ride included (the app's _qrTone asks this first)
   // A Saturday ride's code never says paid or owed (the booking app's _qrTone returns before the money rules there): the
   // member's green for a community member, the usual dark ink for anyone else. The site coloured it by the money, so a
   // paid or on-the-house place of a non-member drew green here and dark in the app (full review 2026-12-24).
   if (sat) return sat.member ? "paid" : null;
-  const due = rows.filter((r) => r.status !== "waitlist");
-  if (!due.length) return null;
   if (due.every((r) => r.paid)) return "paid";
   return !free && due.some((r) => (r.status === "active" || r.status === "done") && !r.paid && r.price > 0) ? "due" : null;
 }
@@ -995,11 +1021,12 @@ export function rideEndsAt(s: Pick<TicketSession, "date" | "times" | "gathers">)
 
 /** What the calendar file says the booking is: a bike rental only where bikes are handed out (the
  *  booking app's icsDesc*, 2026-10-05: every entry said "bike rental", the swim and the workshop
- *  included). Run for Her, which gathers and has no bike, is met at its meeting point; the pool, the
- *  workshop and an event are a booking to turn up for. */
+ *  included). Whatever gathers, with a bike (the Saturday ride, the Wednesday Community Ride, National Day) or
+ *  without (Run for Her), is met at its meeting point and never sent to the booth, as the app asks first
+ *  (_gathersTime); the pool, the workshop and an event are a booking to turn up for. */
 function icsWords(s: Pick<TicketSession, "bikes" | "gathers">, w: IcsSay): { desc: string; alarm: string } {
-  if (s.bikes) return { desc: w.icsBike, alarm: w.icsAlarmRide };
-  return { desc: s.gathers ? w.icsMeet : w.icsVisit, alarm: w.icsAlarmBooking };
+  const alarm = s.bikes ? w.icsAlarmRide : w.icsAlarmBooking;
+  return { desc: s.gathers ? w.icsMeet : s.bikes ? w.icsBike : w.icsVisit, alarm };
 }
 
 /** The calendar file's words in the rider's language (components/booking/tickets.text.ts has them under the same names;

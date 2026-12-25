@@ -15,7 +15,7 @@ import { jsonBody } from "@/lib/capped-body";
 //   {do: "cancel", link}  takes back an ask staff have not decided (result_claim_cancel). {ok: true} | {ok: false, error}.
 //   {do: "seen", link}    the linked result's pop-up was shown: never again (result_link_seen). {ok: true} | {ok: false, error}.
 // The session stays on the server (the HttpOnly cookie). Only this site's pages may post; a connection asks 30 times a
-// minute at most, with the account's other checks.
+// minute at most, with the account's other saves.
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store, private" } });
 
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   try { body = await jsonBody(req); } catch { /* empty body */ }
   const a = linkAsk(body);
   if (!a) return json({ ok: false, error: "invalid" }, 400);
-  if (!(await withinLimit(req, "account-check", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);
+  if (!(await withinLimit(req, "account-save", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);
   const who = { p_id: s.id, p_token: s.token };
   if (a.do === "claim") {
     const r = await rpcServer<unknown>("result_claim", forVisitor(req, { ...who, p_rid: a.rid, p_row: a.row, p_legs: a.legs }));

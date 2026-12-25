@@ -140,6 +140,11 @@ export function closeAsk(box: HTMLDialogElement | null | undefined): void {
   box.dataset.done = "1";
   box.close();
 }
+/** Closes whatever is open over the page once the person signed in is gone: a pop-up, a row's menu or a question can name
+ *  them or the riders. A hand-over's "Continue as <name>?" (ask-hand) stays: it is about who comes next. */
+export function closeAsks(): void {
+  document.querySelectorAll<HTMLDialogElement>("dialog[open]:not(.ask-hand)").forEach((d) => closeAsk(d));
+}
 
 /** A switch, as a checkbox with the switch role. */
 export function toggle(label: string, on: boolean, onchange: (on: boolean) => void, attrs: Record<string, string> = {}, ic?: string): HTMLElement {

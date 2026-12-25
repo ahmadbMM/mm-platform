@@ -296,3 +296,64 @@ test('Cancel on a booking the desk moved shows the new number and night; one gon
   await expect(page.locator('.done-note')).toHaveText('We could not find this booking. Please ask the desk: it may have been moved to another night.');
   await expect(page.locator('#chip-booking-value')).toHaveText('PM-004');
 });
+
+// What an independent review found in the last fixes (2026-12-25), each with its test.
+
+// The night was put back as the nights were read again: picked but shown nowhere, and Save refused for ever.
+test('an edit whose night was closed since: no night stays picked after the refusal, and Continue asks for one', async ({ page }) => {
+  const edits: Record<string, unknown>[] = [];
+  let answer: Record<string, unknown> = { ok: false, error: 'session' };
+  await page.route('**/rest/v1/rpc/rider_sessions', (r) => r.fulfill(json([S2]))); // the booking's own night is not offered any more
+  await page.route('**/rest/v1/rpc/rider_lookup', (r) => r.abort());
+  await page.route('**/rest/v1/rpc/rider_edit', (r) => { edits.push(r.request().postDataJSON()); return r.fulfill(json(answer)); });
+  await page.addInitScript((d) => localStorage.setItem('mm-petromin-registration', JSON.stringify(d)), OLD);
+  await page.goto('/petromin?lang=en');
+  await page.click('#edit');
+  await expect(page.locator('.step[data-step="5"]')).toBeVisible(); // the review: the booking's night is kept until it is refused
+  await page.check('#waiver'); await page.click('#submit');
+  await expect(page.locator('.step[data-pane="session"]')).toBeVisible();
+  await expect(page.locator('#f-session .err')).toHaveText('This session is no longer open');
+  await expect(page.locator('#sessions .session')).toHaveCount(1);
+  await page.click('#next'); // nothing picked: it stays here
+  await expect(page.locator('.step[data-pane="session"]')).toBeVisible();
+  await expect(page.locator('#f-session')).toHaveClass(/invalid/);
+  expect(edits).toHaveLength(1);
+  answer = { ok: true, id: 1, booking_no: 'PM-004', session: S2 };
+  await page.locator('#sessions .session').first().click();
+  for (let i = 0; i < 4 && !(await page.locator('.step[data-step="5"]').isVisible()); i++) await page.click('#next');
+  await page.check('#waiver'); await page.click('#submit');
+  await expect(page.locator('.done-note')).toHaveText('Your booking was updated.');
+  expect(edits.map((b) => b.p_session_id)).toEqual([S1.id, S2.id]);
+});
+
+// The height's line appears as the box is left, which is while the mouse button is still down on a bike: it pushed the
+// bikes down and the first click was lost.
+test('a height left out of range: the mouse click on a bike that leaves the box lands, and the line shows after it', async ({ page }) => {
+  await page.route('**/rest/v1/rpc/rider_sessions', (r) => r.fulfill(json([S1, S2])));
+  await page.goto('/petromin?lang=en');
+  await pickNight(page);
+  await details(page);
+  const press = async (tile: string) => {
+    await page.locator(tile).scrollIntoViewIfNeeded();
+    const b = (await page.locator(tile).boundingBox())!;
+    await page.mouse.move(b.x + b.width / 2, b.y + 5);
+    await page.mouse.down();
+    await page.waitForTimeout(80); // as long as a hand holds it
+    await page.mouse.up();
+    await expect(page.locator(tile), tile).toHaveAttribute('aria-checked', 'true');
+  };
+  await page.fill('#height', '99');
+  await press('#types .tile[data-v="Hybrid"]');
+  await expect(page.locator('#f-height')).toHaveClass(/invalid/);
+  // a companion's, in the dialog
+  await page.click('#add-rider');
+  await page.fill('#rd-height', '99');
+  await press('#rd-types .tile[data-v="Mountain"]');
+  await expect(page.locator('#rd-f-height')).toHaveClass(/invalid/);
+  // the keyboard has no button to wait for: the line shows as Tab leaves the box
+  await page.fill('#rd-height', '160');
+  await expect(page.locator('#rd-f-height')).not.toHaveClass(/invalid/);
+  await page.fill('#rd-height', '98');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#rd-f-height')).toHaveClass(/invalid/);
+});

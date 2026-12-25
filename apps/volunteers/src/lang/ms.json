@@ -176,6 +176,7 @@
   "certNameAr": "Nama anda dalam bahasa Arab",
   "certNoEvents": "Belum ada sesi yang mempunyai jam.",
   "certOpenErr": "Sijil tidak dapat dibuka. Cuba lagi.",
+  "certSlow": "Sepuluh sijil telah dibuat dalam sehari yang lalu. Cuba lagi esok.",
   "checkTitle": "Semak sijil",
   "checkCode": "Kod",
   "checkBtn": "Semak",

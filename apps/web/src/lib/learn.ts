@@ -167,8 +167,8 @@ export function wholeNumber(raw: string): number | null {
   return /^\d{1,3}$/.test(d) ? Number(d) : null;
 }
 
-/** An email the database takes (after lower-casing). */
-export const emailOk = (e: string) => e.length <= 254 && /^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e);
+/** An email the database takes (after lower-casing): no apostrophe, which customer_signup refuses (20261222210300). */
+export const emailOk = (e: string) => e.length <= 254 && /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e);
 
 // A misspelt mail provider (gmial.com, gmail.con, hotmail.co): the forms' checkEmail (forms/*/src/page.html) stops it
 // with "Did you mean ...?", where /signup, the booking's details step and this form made the account with it - and a
@@ -176,7 +176,7 @@ export const emailOk = (e: string) => e.length <= 254 && /^[a-z0-9._%+'-]+@[a-z0
 // rule as the forms; their other rules (throwaway domains, placeholder names) are not applied here.
 const MAIL_PROVIDERS = ["gmail", "googlemail", "hotmail", "outlook", "icloud", "yahoo", "windowslive", "rocketmail"];
 const MAIL_COM_ONLY = ["gmail", "googlemail", "icloud", "windowslive", "rocketmail"];
-const MAIL_REAL_NEAR = ["mail", "email", "ymail", "gmx", "live", "msn", "me", "mac", "aol", "cloud"];
+const MAIL_REAL_NEAR = ["mail", "email", "ymail", "gmx", "live", "msn", "me", "mac", "aol", "cloud", "pcloud", "myyahoo", "hostmail", "postmail", "fastmail", "protonmail", "zohomail"];
 const MAIL_TLD_TYPO = ["con", "cmo", "coml", "comm", "comn", "cpm", "vom", "xom", "cim", "ocm", "cok", "clm", "ccom", "coom"];
 /** Letters to change, add, drop or swap to turn one name into the other; 3 for anything further apart. */
 function editDistance(a: string, b: string): number {
@@ -190,21 +190,34 @@ function editDistance(a: string, b: string): number {
   }
   return d[a.length][b.length];
 }
-/** The address a lower-cased email was most likely meant to be, when its provider is misspelt; null when it reads right. */
-export function emailMeant(email: string): string | null {
+/** The address a lower-cased email was most likely meant to be (`fix`), when its provider is misspelt; null when it reads
+ *  right. `soft`: the domain only looks like a provider's (umail.iu.edu, tmail.com) and may be a real one, so the form asks
+ *  once and keeps the address sent again as it is (emailAsk), as the Petromin form does (forms/petromin/src/guest.js):
+ *  refused every time, its owner could never sign up. Not soft: a provider with a wrong ending (gmail.con, hotmail.co) and
+ *  an ending that does not exist, which are never right. */
+export function emailMeant(email: string): { fix: string; soft: boolean } | null {
   const at = email.split("@");
   if (at.length !== 2 || !at[0] || !emailOk(email)) return null;
   const dom = at[1], labels = dom.split("."), tld = labels[labels.length - 1], root = labels[0];
-  let fix: string | null = null;
+  let fix: string | null = null, soft = false;
   if (MAIL_PROVIDERS.includes(root)) {
     if (MAIL_COM_ONLY.includes(root) && dom !== `${root}.com`) fix = `${root}.com`;
     else if (MAIL_TLD_TYPO.includes(tld) || (tld === "co" && labels.length === 2)) fix = `${root}.com`;
   } else if (!MAIL_REAL_NEAR.includes(root)) {
     const p = MAIL_PROVIDERS.find((x) => editDistance(root, x) <= (x.length >= 6 ? 2 : 1) || (root.includes(x) && root.length <= x.length + 4));
-    if (p) fix = `${p}.${MAIL_COM_ONLY.includes(p) || MAIL_TLD_TYPO.includes(tld) ? "com" : labels.slice(1).join(".")}`;
+    if (p) {
+      fix = `${p}.${MAIL_COM_ONLY.includes(p) || MAIL_TLD_TYPO.includes(tld) ? "com" : labels.slice(1).join(".")}`;
+      soft = !MAIL_TLD_TYPO.includes(tld);
+    }
   }
   if (!fix && MAIL_TLD_TYPO.includes(tld)) fix = `${labels.slice(0, -1).join(".")}.com`;
-  return fix && fix !== dom ? `${at[0]}@${fix}` : null;
+  return fix && fix !== dom ? { fix: `${at[0]}@${fix}`, soft } : null;
+}
+/** What to ask about a lower-cased email before it is taken ("Did you mean ...?"), or null: nothing for one that reads
+ *  right, nor for a soft guess about the very address it was `asked` about already. */
+export function emailAsk(email: string, asked = ""): string | null {
+  const m = emailMeant(email);
+  return m && !(m.soft && asked === email) ? m.fix : null;
 }
 /** A mobile, as normalizePhone leaves it, that the database takes. */
 export const phoneOk = (p: string) => /^\+[1-9]\d{7,14}$/.test(p) && (!p.startsWith("+966") || /^\+9665\d{8}$/.test(p));

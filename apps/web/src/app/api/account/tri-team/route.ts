@@ -1,5 +1,5 @@
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
-import { rpcServer } from "@/lib/account";
+import { forVisitor, rpcServer } from "@/lib/account";
 import { emAbsent } from "@/lib/emergency";
 import { triLegsOf, triRaceOf, triTeamBody, triTeamErr, triTeamOf, triTeamsOf } from "@/lib/ktri";
 import { cookieValue } from "@/lib/live";
@@ -23,14 +23,14 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
-  if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
+  if (!(await withinLimit(req, "account-save", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
   try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = triTeamBody(body);
   if (!b) return json({ ok: false, error: "invalid" }, 400);
-  const r = await rpcServer<{ team?: unknown; legs?: unknown; race?: unknown }>("customer_tri_team", {
+  const r = await rpcServer<{ team?: unknown; legs?: unknown; race?: unknown }>("customer_tri_team", forVisitor(req, {
     p_id: acct.id, p_token: acct.token, p_entry_id: b.entryId, p_op: b.op, p_code: b.code, p_legs: b.legs.length ? b.legs.join(",") : null,
-  });
+  }));
   if (r.status === 0 || r.status >= 500) return json({ ok: false, error: "generic" }, 502);
   if (r.status >= 400) {
     if (emAbsent(r)) return json({ ok: false, error: "absent" }, 404);

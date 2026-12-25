@@ -229,7 +229,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
       const x = r.status === 200 && Array.isArray(r.data) ? spOf(r.data[0]) : null;
       return x && (x.competes || shown === "sport") ? rpcServer<unknown>("sport_option_list", {}) : null;
     });
-    const [aboutR, emR, spR, shR, ckR, walletR, referralRaw, ambR, volR, purR, wsR, cochR, calOn, delR, rnR, unR, llR, updR, refR, merchRow, spListR, waR, btR, resR, orders, shopR] = await Promise.all([
+    const [aboutR, emR, spR, shR, ckR, walletR, referralRaw, ambR, volR, purR, wsR, cochR, calR, delR, rnR, unR, llR, updR, refR, merchRow, spListR, waR, btR, resR, orders, shopR] = await Promise.all([
       rpcServer<Record<string, unknown>[]>("customer_about", a),
       rpcServer<unknown[]>("customer_emergency", a),
       spP,
@@ -244,7 +244,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
       rpcServer<unknown[]>("customer_purchases", a),
       rpcServer<unknown[]>("customer_workshop_jobs", a),
       rpcServer<{ ok?: boolean; rows?: unknown[]; open?: boolean }>("company_challenge_mine", a),
-      rpcServer<unknown>("calendar_link", { ...a, p_op: "peek" }).then(calfPeekOn),
+      rpcServer<unknown>("calendar_link", { ...a, p_op: "peek" }),
       rpcServer<{ requested_at?: string | null }>("customer_deletion_request", { ...a, p_request: null }),
       // Notifications (the booking app's, 2026-11-13): ride news as on file (customer_consents, read with nothing to
       // record), how many updates are unread, and on Updates the list itself, in the page's language - reading it marks
@@ -291,6 +291,8 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
     const purch = purR.status === 200 && Array.isArray(purR.data) ? purchasesOf(purR.data) : null;
     const jobs = wsR.status === 200 ? workshopJobsOf(wsR.data) : [];
     const jobsUp = upcomingJobs(jobs, today);
+    // the next day booked, for the menu's row: the bikes already handed in are listed first, by a day that may have passed
+    const jobNext = jobsUp.flatMap((j) => (j.date && j.date >= today ? [j.date] : [])).sort()[0];
     const coch = cochR.data && cochR.data.ok === true ? cochR.data : null;
     const cochRows: CompanyRow[] = (Array.isArray(coch?.rows) ? coch.rows : []).map((x) => {
       const o = (x ?? {}) as Record<string, unknown>;
@@ -299,6 +301,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
         team: n(o.team), sessions: n(o.sessions), mine: n(o.mine) ?? 0, badge: o.badge === true };
     });
     const cochOn = !!coch && (cochRows.length > 0 || coch.open === true);
+    const calOn = calfPeekOn(calR);
     const del = delR.data && typeof delR.data === "object" && "requested_at" in delR.data ? { at: delR.data.requested_at ?? null } : null;
     const nw = notifyWords(locale), lw = learnWords(locale);
     const rideNews = rnR.status === 200 ? rideNewsOf(rnR.data) : null;
@@ -346,7 +349,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
         // staging: with the site's own store open, Purchases is Orders under Shopping (below)
         ...(!shopOn && (purch || orders.length) ? [purchRow] : []),
         // the Workshop row only while the Workshop page is on, or for a rider who has an appointment (staff switch it off)
-        ...(!hidden.includes("workshop") || jobs.length ? [row("workshop", "wrench", jobsUp[0]?.date ? { text: shortDay(jobsUp[0].date, intlOf(locale)), add: false } : null)] : []),
+        ...(!hidden.includes("workshop") || jobs.length ? [row("workshop", "wrench", jobNext ? { text: shortDay(jobNext, intlOf(locale)), add: false } : null)] : []),
         ...(cochOn ? [row("company", "briefcase", cochRows.length ? { text: cochRows.map((r) => r.company).join(" · "), add: false } : null)] : []),
         ...(!hidden.includes("club") ? [{ id: "club", label: w.clubCard, icon: "card" as const, href: localHref("/club#card", locale), out: true }] : []),
         ...(!hidden.includes("testimonials") ? [{ id: "testimonial", label: w.testimonial, icon: "star" as const, href: localHref("/testimonials/write", locale), out: true }] : []),
@@ -478,7 +481,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
           return (
             <>
               {unread !== null && <UpdatesRow w={nw} unread={unread} />}
-              {rideNews !== null && <RideNews w={nw} initial={rideNews} errConn={w.errConn} />}
+              {rideNews !== null && <RideNews w={nw} initial={rideNews} errConn={w.errConn} errBusy={w.errBusy} />}
               {/* staging: push notifications on this device, and Add to Home Screen */}
               <div className="acm-card acm-host"><PushToggle who={acct.id} /></div>
               <HomeScreen className="sxb-acct-home" />
@@ -498,7 +501,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
           return <AccUpdates rows={rows} w={nw} />;
         }
         case "calendar":
-          return calOn ? <div className="acm-card acm-host"><CalendarFeed host={calfHost(app)} lang={calfLang(locale)} words={cal} /></div> : empty;
+          return calOn ? <div className="acm-card acm-host"><CalendarFeed host={calfHost(app)} lang={calfLang(locale)} words={cal} /></div> : down(calR) ? failed : empty;
         case "language":
           return (
             <ul className="acm-card acm-card-list acm-langs">

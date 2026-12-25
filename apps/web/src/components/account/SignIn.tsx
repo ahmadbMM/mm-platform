@@ -12,7 +12,7 @@ import DialSelect from "./DialSelect";
 import ForgotPanel from "./ForgotPanel";
 import PasswordBox from "./PasswordBox";
 import { enterNext } from "./enter-next";
-import { forgetQuiet } from "./quiet";
+import { forgetQuiet, forgetSignup } from "./quiet";
 import Turnstile, { TURNSTILE_SITE_KEY, useCheckToken } from "./Turnstile";
 import { PasskeySignIn, offerPasskeyNext } from "./PasskeyParts";
 
@@ -47,6 +47,7 @@ export default function SignIn({ locale, passkeys = false }: { locale: string; p
   useEffect(() => forgetQuiet(), []);
   const signedIn = (byPassword = true) => {
     forgetQuiet();
+    forgetSignup();
     if (passkeys && byPassword) offerPasskeyNext();
     const next = safeNext(new URLSearchParams(window.location.search).get("next"));
     if (next) window.location.assign(next);

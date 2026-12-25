@@ -143,7 +143,7 @@ export default function RatingForm({ entryId, form, noBike, part, restaurant, rg
       if (b.ok && part === "bf") { onRated({ ...t, thanks: skipBf ? t.thanks : t.bf.thanks }, { score: 0, note: "", low: false }); return; }
       if (b.ok) { onRated(run ? { ...t, thanks: t.run.thanks } : session ? { ...t, thanks: t.session.thanks } : t, { score: sent.overall ?? sent.service ?? 0, note: note.trim(), low: isLowRating(form, sent, careLow) }); return; }
       if (b.error === "refused" && onStale) { onStale(); return; }
-      setFail(t.errors[(b.error || "") as keyof RatingWords["errors"]] || t.errors.generic);
+      setFail(b.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.") : t.errors[(b.error || "") as keyof RatingWords["errors"]] || t.errors.generic);
     } catch {
       setFail(t.errors.generic);
     }

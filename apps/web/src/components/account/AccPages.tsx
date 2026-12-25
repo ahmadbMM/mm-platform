@@ -81,7 +81,7 @@ export function AccPassword({ w }: { w: AccWords }) {
       if (b.ok) return null;
       if (b.error === "signin") return reload();
       return b.error === "bad" ? (cur ? w.pwBad : w.pwCurReq) : b.error === "same" ? w.pwSame : b.error === "locked" ? w.pwLocked
-        : b.error === "weak" ? w.pwShort : b.error === "common" ? w.pwCommon : w.errConn;
+        : b.error === "weak" ? w.pwShort : b.error === "common" ? w.pwCommon : b.error === "busy" ? w.errBusy : w.errConn;
     });
     if (ok) { setCur(""); setNext(""); setDone(true); }
   }
@@ -117,7 +117,7 @@ export function AccDelete({ w, locale, requestedAt }: { w: AccWords; locale: str
     const b = await postAcc<{ requestedAt?: string | null }>("/api/account/deletion", { request });
     setBusy(false);
     dlg.current?.close();
-    if (b.ok) { setAt(b.requestedAt ?? null); router.refresh(); } else if (b.error === "signin") reload(); else setErr(w.errConn);
+    if (b.ok) { setAt(b.requestedAt ?? null); router.refresh(); } else if (b.error === "signin") reload(); else setErr(b.error === "busy" ? w.errBusy : w.errConn);
   }
   return (
     <div className="acm-card">

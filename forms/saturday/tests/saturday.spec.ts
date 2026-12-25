@@ -19,10 +19,10 @@ const HANDOFF = 'cd'.repeat(24);
 const ridesFor = (rides: Body[], good: Record<string, [boolean, boolean]> = {}) => (b: Body) =>
   json(rides.map((r) => (b.p_code ? { ...r, code_ok: (good[String(b.p_code).toUpperCase()] || [false, false])[0], code_open: (good[String(b.p_code).toUpperCase()] || [false, false])[1] } : r)));
 
-async function open(page: Page, qs = '', answers: Answers = {}) {
+async function open(page: Page, qs = '', answers: Answers = {}, went = true) {
   // a hand-over code in the address: as after the form's own link to the booking site (forms/shared/account.js notes the
-  // tab went for it), so it signs in at once; a code nobody here went for asks "Continue as <name>?" first
-  if (/[?&]code=/.test(qs)) await page.addInitScript(() => { try { sessionStorage.setItem('mm_form_handoff', String(Date.now())); } catch (e) { /* no storage */ } });
+  // tab went for it), so it signs in at once; a code nobody here went for (went = false) asks "Continue as <name>?" first
+  if (went && /[?&]code=/.test(qs)) await page.addInitScript(() => { try { sessionStorage.setItem('mm_form_handoff', String(Date.now())); } catch (e) { /* no storage */ } });
   const errs: string[] = [];
   page.on('pageerror', (e) => errs.push(e.message));
   const calls: { fn: string; body: Body }[] = [];
@@ -70,18 +70,18 @@ async function code(page: Page, c = 'imc26') {
   await page.fill('#code', c);
   await page.click('#go');
 }
-async function signUp(page: Page) {
+async function signUp(page: Page, phone = '0552468013', em = '0551234567', email = 'Sara.Alharbi@Gmail.com') {
   await expect(page.locator('#p-ask')).toBeVisible();
   await page.click('#ask-no');
   await page.fill('#first', 'sara');
   await page.fill('#last', 'al-harbi');
   await page.click('#genders .tile[data-v="female"]');
-  await page.fill('#email', 'Sara.Alharbi@Gmail.com');
-  await page.fill('#phone', '0552468013');
+  await page.fill('#email', email);
+  await page.fill('#phone', phone);
   await page.fill('#pwd', 'Ride2Work');
   await page.fill('#height', '165');
   await page.fill('#em-name', 'Layla Alharbi');
-  await page.fill('#em-phone', '0551234567');
+  await page.fill('#em-phone', em);
   await page.selectOption('#em-rel', 'sibling');
   await page.click('#ack .tick-box');
   await page.click('#create');
@@ -748,4 +748,320 @@ test("a code whose look is IMC's (saturday_rides.code_theme imc) puts IMC's blue
   expect(await brand()).toBe('#0E5592');
   await page.screenshot({ path: test.info().outputPath('imc.png'), fullPage: true });
   expect([...errs, ...second.errs]).toEqual([]);
+});
+
+// The fixes of the full review of 2026-12-24 that a rebuild had erased (they had been written into the built page): each
+// has its test here, so the next build cannot lose one unseen.
+
+// Cote d'Ivoire (+225 07 ...) and Congo (+242 06 ...): the leading 0 is part of the number there (form-community-1-1).
+test('a number whose country keeps its leading 0 (+225 07 ...) is taken with it; a trunk 0 still goes', async ({ page }) => {
+  const { errs, of } = await open(page);
+  await code(page);
+  await signUp(page, '+225 07 48 29 15 36', '055 123 4567');
+  await expect(page.locator('#acct-made')).toBeVisible();
+  expect(of('customer_exists')[1]).toEqual({ p_email: '', p_phone: '+2250748291536' });
+  expect(of('customer_signup')[0].p_phone).toBe('+2250748291536');
+  expect(of('customer_set_emergency')[0].p_phone).toBe('+966551234567');
+  expect(errs).toEqual([]);
+});
+
+// A code nobody on this tab went for asks whose account it is (forms/shared/account.js); No is an answer, not a failure.
+test('a hand-over code this tab did not go for asks "Continue as ...?": Not me stays signed out with no "expired" banner', async ({ page }) => {
+  const { errs, of } = await open(page, `?code=${'ab'.repeat(24)}`, {}, false);
+  await expect(page.locator('#mm-ho-q')).toHaveText('Continue as Sara Alharbi?');
+  await page.click('#mm-ho-no');
+  await expect(page.locator('#mm-ho-ask')).toHaveCount(0);
+  await expect(page.locator('#go')).toBeEnabled();
+  await expect(page.locator('#banner')).toBeHidden();
+  await expect(page.locator('#land-who')).toBeHidden();
+  await code(page);
+  await expect(page.locator('#p-ask')).toBeVisible(); // signed out: the account is asked
+  expect(of('customer_profile')).toEqual([]);
+  expect(errs).toEqual([]);
+});
+
+// Every call is given up after 20 s (forms-family-7, web-resilience-3): that one timer is 300 ms while an answer stays
+// away, and itself again for the calls that are answered.
+const quick = (page: Page, on: boolean) => page.evaluate((x) => {
+  const w = window as unknown as { __st?: typeof window.setTimeout }, st = (w.__st = w.__st || window.setTimeout);
+  window.setTimeout = x ? ((g: TimerHandler, ms?: number, ...a: unknown[]) => st(g, ms === 20000 ? 300 : ms, ...a)) as typeof window.setTimeout : st;
+}, on);
+// The page asks for less motion too, so the box a refusal goes to is there at once (web-a11y-9).
+test('a call that is never answered is given up and said; less motion asked for, a refused box is brought up at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { __into: string[] }, f = Element.prototype.scrollIntoView;
+    w.__into = [];
+    Element.prototype.scrollIntoView = function (o?: boolean | ScrollIntoViewOptions) { w.__into.push(String((o as ScrollIntoViewOptions)?.behavior)); return f.call(this, o); };
+  });
+  let stalled = true;
+  await page.route('**/rest/v1/rpc/customer_login', async (r) => { if (!stalled) await r.fallback(); });
+  await code(page);
+  await expect(page.locator('#p-ask')).toBeVisible();
+  await page.click('#ask-yes');
+  await page.click('#signin'); // both boxes empty
+  await expect(page.locator('#ident')).toBeFocused();
+  expect(await page.evaluate(() => (window as unknown as { __into: string[] }).__into)).toContain('auto');
+  expect(await page.evaluate(() => (window as unknown as { __into: string[] }).__into)).not.toContain('smooth');
+  await page.fill('#ident', 'sara.alharbi@gmail.com');
+  await page.fill('#spwd', 'Ride2Work');
+  await quick(page, true);
+  await page.click('#signin');
+  await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server. Please try again.');
+  await expect(page.locator('#signin')).toBeEnabled();
+  stalled = false; await quick(page, false);
+  await page.click('#signin');
+  await expect(page.locator('#s-details')).toBeVisible();
+});
+
+// Create account's calls go one after another, so the wait was 20 s for each: the first one given up is the last one made.
+test('Create account on a connection that never answers: one lookup is waited for, then the lost connection is said', async ({ page }) => {
+  const { of } = await open(page);
+  const asked: Body[] = [];
+  let stalled = (b: Body) => b.p_email !== '';
+  await page.route('**/rest/v1/rpc/customer_exists', async (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fallback();
+    const b = JSON.parse(r.request().postData() || '{}') as Body;
+    asked.push(b);
+    if (!stalled(b)) await r.fallback();
+  });
+  await code(page);
+  await expect(page.locator('#p-ask')).toBeVisible();
+  await quick(page, true);
+  const lost = async (n: number) => {
+    await expect(page.locator('#create')).toBeEnabled();
+    await expect(page.locator('#banner')).toBeVisible();
+    await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server. Please try again.');
+    expect(asked).toHaveLength(n);
+    expect(of('customer_signup')).toEqual([]);
+  };
+  await signUp(page);
+  await lost(1); // the email's, once
+  stalled = (b) => b.p_phone !== ''; // the email's is answered, the mobile's is not
+  await page.click('#create');
+  await lost(3);
+  stalled = () => false; await quick(page, false);
+  await page.click('#create');
+  await expect(page.locator('#acct-made')).toBeVisible();
+  expect(of('customer_signup')).toHaveLength(1);
+});
+
+// What an independent review found in those fixes (2026-12-25), each with its test.
+
+// pcloud.com, smail.uni-koeln.de, yahooinc.com ... are real mail domains: asked about once, as on the Community form.
+test('an email whose domain only looks like a big provider\'s is asked about once, then taken as typed; an ending that does not exist stays refused', async ({ page }) => {
+  const { errs, of } = await open(page);
+  await code(page);
+  await signUp(page, undefined, undefined, 'Sara@pcloud.com');
+  const warn = page.locator('#f-email .warn');
+  await expect(warn).toHaveText('Did you mean sara@icloud.com? If sara@pcloud.com is right, press the button again.');
+  await expect(page.locator('#email-fix')).toHaveText('Use sara@icloud.com');
+  await flipLang(page);
+  await expect(warn).toHaveText('هل تقصد sara@icloud.com؟ إذا كان sara@pcloud.com صحيحًا، فاضغط الزر مرة أخرى.');
+  await flipLang(page);
+  // a misspelling is asked about the same way, each one on its own, and one tap puts it right
+  await page.fill('#email', 'sara@gmial.com');
+  await page.click('#create');
+  await expect(warn).toHaveText('Did you mean sara@gmail.com? If sara@gmial.com is right, press the button again.');
+  await page.click('#email-fix');
+  await expect(page.locator('#email')).toHaveValue('sara@gmail.com');
+  // a provider's own name with an ending it does not have: refused every time
+  await page.fill('#email', 'sara@gmail.con');
+  for (let i = 0; i < 2; i++) {
+    await page.click('#create');
+    await expect(page.locator('#f-email .err')).toHaveText('Did you mean sara@gmail.com?');
+  }
+  expect(of('customer_exists')).toEqual([]);
+  await page.fill('#email', 'sara@pcloud.com');
+  await page.click('#create');
+  await expect(warn).toBeVisible();
+  expect(of('customer_exists')).toEqual([]);
+  await page.click('#create');
+  await expect(page.locator('#acct-made')).toBeVisible();
+  expect(of('customer_signup')[0].p_email).toBe('sara@pcloud.com');
+  expect(errs).toEqual([]);
+});
+
+test('mailboxes named abc, na or no are real; an apostrophe is refused at the box, as the database refuses it', async ({ page }) => {
+  const { of } = await open(page);
+  await code(page);
+  await page.click('#ask-no');
+  for (const [email, says] of [['abc@outlook.com', ''], ['na@micromobility.sa', ''], ['no1@gmail.com', ''], ['sara@umail.ucsb.edu', 'warned'], ['test1@gmail.com', 'invalid'], ["sara.o'brien@outlook.com", 'invalid']]) {
+    await page.fill('#email', email);
+    await page.click('#create');
+    expect(await page.locator('#f-email').evaluate((f) => ['invalid', 'warned'].filter((c) => f.classList.contains(c)).join()), email).toBe(says);
+  }
+  await expect(page.locator('#f-email .err')).toHaveText('Enter a valid email address');
+  expect(of('customer_exists')).toEqual([]);
+});
+
+test('an email the database refuses is said on its box, not as a lost connection', async ({ page }) => {
+  await open(page, '', { customer_signup: () => json({ code: '22023', message: 'BAD_INPUT', details: 'email', hint: null }, 400) });
+  await code(page);
+  await signUp(page);
+  await expect(page.locator('#f-email .err')).toHaveText('Enter a valid email address');
+  await expect(page.locator('#email')).toBeFocused();
+  await expect(page.locator('#banner')).toBeHidden();
+});
+
+test('a family name of one Chinese character is taken, the contact\'s too; an initial is not', async ({ page }) => {
+  const { of } = await open(page);
+  await code(page);
+  await signUp(page, undefined, undefined, 'sara@gmail.con'); // refused: the boxes stay
+  await page.fill('#first', '小明'); await page.fill('#last', 'J');
+  await page.fill('#email', 'xiaoming@gmail.com');
+  await page.click('#create');
+  await expect(page.locator('#f-name .err')).toHaveText('Write your first and last name in full, not initials');
+  await page.fill('#last', '王');
+  await page.fill('#em-name', '李 娜');
+  await page.click('#create');
+  await expect(page.locator('#acct-made')).toBeVisible();
+  expect(of('customer_signup')[0].p_name).toBe('小明 王');
+  expect(of('customer_set_emergency')[0].p_name).toBe('李 娜');
+});
+
+// The space between two groups is put back as it is deleted: the caret goes over it, or every press there does nothing.
+test('a digit fixed in the middle of a number keeps the caret there, and Backspace and Delete go on across a group\'s space', async ({ page }) => {
+  await open(page);
+  await code(page);
+  await signUp(page, undefined, undefined, 'sara@gmail.con'); // refused: the boxes stay
+  const edits = async (id: string) => {
+    const box = page.locator(id);
+    const from = async (digits: string, caret: number, key: string, times: number) => {
+      await box.fill(digits);
+      await box.evaluate((el, at) => (el as HTMLInputElement).setSelectionRange(at, at), caret);
+      for (let i = 0; i < times; i++) await page.keyboard.press(key);
+    };
+    await from('501234567', 4, 'Backspace', 1); // 50 1|23 4567
+    await page.keyboard.type('98');
+    await expect(box, id).toHaveValue('50 982 34567');
+    await from('551234567', 7, 'Backspace', 2); // 55 123 |4567: over the space, then the 3
+    await page.keyboard.type('8'); // and what is typed goes where the 3 was
+    await expect(box, id).toHaveValue('55 128 4567');
+    await from('551234567', 6, 'Delete', 3); // 55 123| 4567
+    await expect(box, id).toHaveValue('55 123 67');
+  };
+  await edits('#phone');
+  await page.fill('#phone', '0552468013');
+  await page.fill('#email', 'sara@gmail.com');
+  await page.click('#create');
+  await expect(page.locator('#acct-made')).toBeVisible();
+  await page.click('#was .tile[data-v="no"]');
+  await edits('#wa');
+});
+
+test('the arrow keys stay on the WhatsApp question; a tap on No opens its number box for typing', async ({ page }) => {
+  await open(page);
+  await code(page);
+  await signUp(page);
+  await expect(page.locator('#acct-made')).toBeVisible();
+  const yes = page.locator('#was .tile[data-v="yes"]'), no = page.locator('#was .tile[data-v="no"]');
+  await yes.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(no).toBeFocused();
+  await expect(no).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#f-wanum')).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await expect(yes).toBeFocused();
+  await expect(page.locator('#f-wanum')).toBeHidden();
+  await no.click();
+  await expect(page.locator('#wa')).toBeFocused();
+});
+
+// A shared phone: the box emptied by the sign-in stayed readable, so the next password typed there showed.
+test('a password shown with the eye: once signed in, and signed out again, its box is empty and hidden', async ({ page }) => {
+  await open(page, '', { saturday_book: () => refuse('STALE_SESSION') });
+  await code(page);
+  await page.click('#ask-yes');
+  await page.fill('#ident', 'sara.alharbi@gmail.com');
+  await page.fill('#spwd', 'Ride2Work');
+  await page.click('#f-spwd .pw-eye');
+  await expect(page.locator('#spwd')).toHaveAttribute('type', 'text');
+  await page.click('#signin');
+  await page.click('#d-next');
+  await book(page);
+  await expect(page.locator('#banner .banner-text')).toHaveText('You were signed out. Sign in again to book.');
+  await expect(page.locator('#p-signin')).toBeVisible();
+  await expect(page.locator('#spwd')).toHaveValue('');
+  await expect(page.locator('#spwd')).toHaveAttribute('type', 'password');
+  await expect(page.locator('#f-spwd .pw-eye')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#f-spwd .pw-eye')).toHaveAttribute('aria-label', 'Show password');
+});
+
+// The browser puts an entry's scroll back after a step back in its history, which the booking sent makes by itself.
+test('the booking sent opens at its top, however far down the landing was when Continue was pressed', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 460 });
+  await open(page);
+  await code(page);
+  await expect(page.locator('#p-ask')).toBeVisible();
+  await page.click('#back-land'); // the way back by the page's own button keeps the browser's scroll too
+  await expect(page.locator('#v-landing')).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 1e5));
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  await code(page);
+  await signIn(page);
+  await page.click('#d-next');
+  await book(page);
+  await expect(page.locator('#done-title')).toHaveText('Your request is in');
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect(await page.evaluate(() => history.scrollRestoration)).toBe('auto'); // for the page opened next
+});
+
+// The phone's Back with a pop-up open: the notice and the waiver, and the country search (forms/shared/country-search.js).
+test('Back with a pop-up open closes the pop-up and keeps the step; Back once more goes back a step', async ({ page }) => {
+  const { errs } = await open(page);
+  await code(page);
+  await page.click('#ask-no');
+  await page.click('#pv-open');
+  await expect(page.locator('#pv')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#pv')).toBeHidden();
+  await expect(page.locator('#p-create')).toBeVisible();
+  await page.click('#cc');
+  await expect(page.locator('.cpk')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('.cpk')).toHaveCount(0);
+  await expect(page.locator('#p-create')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#p-ask')).toBeVisible();
+  await signIn(page);
+  await page.click('#d-next');
+  await expect(page.locator('#s-book')).toBeVisible();
+  await page.click('#wv-open');
+  await expect(page.locator('#wv')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#wv')).toBeHidden();
+  await expect(page.locator('#s-book')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#v-landing')).toBeVisible();
+  await expect(page.locator('.modal:not([hidden])')).toHaveCount(0);
+  expect(errs).toEqual([]);
+});
+
+test('a booking that gets no answer brings its message into view from the foot of the step', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 460 });
+  await open(page, '', { saturday_book: () => json({ message: 'upstream' }, 503) });
+  await code(page);
+  await signIn(page);
+  await page.click('#d-next');
+  await book(page);
+  await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server. Please try again.');
+  await expect(page.locator('#banner')).toBeInViewport({ ratio: 1 });
+});
+
+test('a long email in the "Did you mean ...?" line does not make a 360 px page wider', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await open(page);
+  await code(page);
+  await page.click('#ask-no');
+  const name = 'abdulrahman.alghamdi.community.riders12';
+  for (const [domain, line] of [['smail.com', '.warn'], ['gmail.con', '.err']]) {
+    await page.fill('#email', `${name}@${domain}`);
+    await page.click('#create');
+    await expect(page.locator(`#f-email ${line}`)).toContainText(`Did you mean ${name}@gmail.com?`);
+    await expect(page.locator('#email-fix')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), domain).toBeLessThanOrEqual(360);
+  }
 });

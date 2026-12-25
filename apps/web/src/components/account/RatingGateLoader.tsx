@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import dynamic from "next/dynamic";
-import type { RatingGateProps } from "./RatingGate";
 import FixGateLoader from "./FixGateLoader";
+import { useGateCode } from "./gate-code";
 import { nothingWaits } from "./pending-any";
 import { RATE_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 import type { RatingForm as Form, RatingPart } from "@/lib/rating";
@@ -34,9 +33,14 @@ type Pending = {
   careLow?: number; askBooked?: boolean; googleReviewUrl?: string | null;
 };
 // The pop-up's own code, words and styles are fetched only when it must show (EmergencyGateLoader.tsx says why).
-const RatingGate = dynamic<RatingGateProps>(() => import("./RatingGate").catch(() => import("./RatingGate")).catch(() => ({ default: () => null })), { ssr: false });
+const loadGate = () => import("./RatingGate");
 const KEY = RATE_QUIET;
 const QUIET_MS = 10 * 60_000;
+// For this page load: the ratings the server refused. Nothing was saved, so such a ride can go on waiting (a rule of the
+// database may refuse the booking itself), and its pop-up came straight back, empty, every time (second reading
+// 2026-12-25): it is not put up again until the page is loaded again, and the tab is quiet as when nothing waits.
+const refused = new Set<string>();
+const rideKey = (p: Pending) => `${p.entryId}-${p.part ?? ""}`;
 
 async function check(locale: string): Promise<Pending | typeof BUSY | null> {
   if (isQuiet(KEY)) return null;
@@ -47,11 +51,12 @@ async function check(locale: string): Promise<Pending | typeof BUSY | null> {
     if (r.status === 429) return BUSY; // the meter is full: not an answer, asked again shortly
     if (!r.ok) return null;
     const b = (await r.json()) as { signedIn?: boolean; pending?: Pending | null };
+    const p = b.pending && !refused.has(rideKey(b.pending)) ? b.pending : null;
     try {
-      if (b.signedIn && !b.pending) sessionStorage.setItem(KEY, String(Date.now() + QUIET_MS));
+      if (b.signedIn && !p) sessionStorage.setItem(KEY, String(Date.now() + QUIET_MS));
       else sessionStorage.removeItem(KEY);
     } catch { /* */ }
-    return b.pending ?? null;
+    return p;
   } catch { return null; } // offline: the next page asks again
 }
 
@@ -61,6 +66,7 @@ export default function RatingGateLoader({ locale }: { locale: string }) {
   const [round, setRound] = useState(0); // bumped once a rating lands, to ask for the next ride
   const [retry, setRetry] = useState(0); // bumped to ask again after the meter turned a check away
   const [clear, setClear] = useState(false); // asked, and no ride waits to be rated
+  const gate = useGateCode(loadGate, !!pending);
 
   useEffect(() => {
     if (pending) return;
@@ -75,6 +81,8 @@ export default function RatingGateLoader({ locale }: { locale: string }) {
     return () => { live = false; clearTimeout(wait); };
   }, [path, locale, pending, round, retry]);
 
+  const done = () => { try { sessionStorage.removeItem(KEY); } catch { /* */ } setPending(null); setRound((n) => n + 1); };
+
   if (!pending) return clear ? <FixGateLoader locale={locale} /> : null;
-  return <RatingGate key={`${pending.entryId}-${pending.part ?? ""}`} {...pending} onDone={() => { try { sessionStorage.removeItem(KEY); } catch { /* */ } setPending(null); setRound((n) => n + 1); }} />;
+  return gate && <gate.default key={rideKey(pending)} {...pending} onDone={done} onStale={() => { refused.add(rideKey(pending)); done(); }} />;
 }

@@ -7,7 +7,8 @@
 //                         the booking app after creating an account or a forgotten password. With {ask: true}
 //                         (a code this browser did not go and fetch itself: any link can carry one) nobody is
 //                         signed in or out: the session waits in its own HttpOnly cookie and the answer names
-//                         the account, for the page to ask "Continue as <name>?" (the website's hand-back rule)
+//                         the account, for the page to ask "Continue as <name>?" (the website's hand-back rule).
+//                         A code that fails signs nobody out: the page asks about the account still open
 //   POST /api/handoff/take   yes: the waiting session becomes the sign-in
 //   POST /api/handoff/drop   no: the waiting session is forgotten
 //   POST /api/logout      clears the cookie. The token stays: it is the account's, and ending it would
@@ -44,6 +45,9 @@ export type Env = {
   LOGIN_LIMIT?: RateLimit;
   /** Sign-ins from one connection whatever the account, far above what an event's volunteers on one Wi-Fi need. */
   SIGNIN_WIDE_LIMIT?: RateLimit;
+  /** A Worker secret (never in wrangler.jsonc), the website's own of the same name: goes with the visitor's address, which
+   *  the database believes only beside a key it holds (public.site_keys). */
+  MM_SITE_KEY?: string;
 };
 
 /** The only database functions the page may call through /api/rpc. */
@@ -212,9 +216,11 @@ async function callDb(env: Env, req: Request, name: string, args: Record<string,
     "Content-Type": "application/json",
     Accept: "application/json",
   };
-  // The visitor's own address, for the database's per-network meter where it is honoured.
-  const ip = req.headers.get("cf-connecting-ip");
-  if (ip) headers["X-Forwarded-For"] = ip;
+  // The visitor's own address, named with the site's key as the website does (visitorHeaders, apps/web/src/lib/account.ts):
+  // it is what the database believes in place of Cloudflare's, so its meters count each visitor's own network. Without
+  // the key nothing is sent.
+  const ip = (req.headers.get("cf-connecting-ip") || "").trim().slice(0, 60);
+  if (ip && env.MM_SITE_KEY) { headers["x-mm-visitor-ip"] = ip; headers["x-mm-site-key"] = env.MM_SITE_KEY; }
   let res: Response;
   let text: string;
   try {
@@ -305,11 +311,10 @@ async function handoff(req: Request, env: Env): Promise<Response> {
   // their own account): it signs nobody in and nobody out until the person has said yes to the account's name.
   const ask = read.body.ask === true;
   const r = await callDb(env, req, "customer_handoff_redeem", { p_code: code });
-  // A hand-over this browser started and that fails leaves nobody signed in: the last person's session on this phone
-  // is never shown to the one handed over.
-  if (!r.ok) return fail(r.code, r.status, ask ? undefined : clearCookie());
+  // A code that fails leaves whoever is signed in as they are, whoever went for it: the page asks about them.
+  if (!r.ok) return fail(r.code, r.status);
   const row = Array.isArray(r.data) ? (r.data[0] as { id?: unknown; name?: unknown; session_token?: unknown } | undefined) : undefined;
-  if (!row || !validSession(row.id, row.session_token)) return fail("BAD_CODE", 400, ask ? undefined : clearCookie());
+  if (!row || !validSession(row.id, row.session_token)) return fail("BAD_CODE", 400);
   const session = { id: row.id, token: row.session_token as string };
   // the account already signed in here: nothing to ask
   if (ask && sessionOf(req)?.id !== session.id) {

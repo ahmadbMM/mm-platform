@@ -63,10 +63,13 @@ html[dir="rtl"] .xa .bk-ic-flip { transform: scaleX(-1); }
 /* the words one layer above the drawing, as they already paint: axe, inside the calendar's sticky pane (/events, a
    computer), otherwise reads the paper behind the card for their background and reports white on paper (CI, 2026-12-21) */
 .xa-hero > :not(.xa-hero-art) { position: relative; z-index: 1; }
-/* (the first background is for a browser with no color-mix, iOS before 16.2: the veil whole, never none) */
-.xa-hero-art::after { content: ""; position: absolute; inset: 0;
-  background: linear-gradient(90deg, var(--kb) 0, transparent 85%);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 78%, transparent) 50%, transparent 85%); }
+/* (a browser with no color-mix, iOS before 16.2, keeps the plain veil: whole, never none. The app's own veil sits behind
+   @supports and not on a second line of the same rule: a background that holds a var() is taken as it is read, so it
+   would win there too and then come to nothing) */
+.xa-hero-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--kb) 0, transparent 85%); }
+@supports (color: color-mix(in srgb, red 10%, white)) {
+  .xa-hero-art::after { background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 78%, transparent) 50%, transparent 85%); }
+}
 .xa .xa-hero-t { margin: 0; font-family: var(--xa-fh); font-size: 26px; font-weight: 800; line-height: 1.15; letter-spacing: 0; color: inherit; overflow-wrap: anywhere;
   transform: skewX(var(--k-lean, 0deg)); transform-origin: 0 100%; }
 /* !important: the site gives every Arabic heading 1.15 that way (site.css), too tight for a title on two lines */
@@ -88,7 +91,7 @@ html:is([lang="ar"], [lang="ur"]) .xa .xa-hero-t { transform: none; line-height:
 .xa .xa-facts .xpk-fact dd { min-width: 0; font-weight: 600; text-align: end; }
 
 /* everything else, behind one disclosure */
-.xa-more { margin: 10px 0 0; border-bottom: 1px solid var(--xa-line); }
+.xa-more { margin: 10px 0 0; border-bottom: 1px solid var(--xa-line); scroll-margin-top: 70px; } /* clear of the header when a link opens it (#about) */
 .xa-more > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 4px 4px; list-style: none; cursor: pointer;
   font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--xa-ink); border-radius: 8px; }
 .xa-more > summary::-webkit-details-marker { display: none; }
@@ -155,9 +158,10 @@ html:is([lang="ar"], [lang="ur"]) .xa-card-time { letter-spacing: 0; }
 /* every other themed kind: its drawing as a band across the top, the date's name on it in the band's ink */
 .xa-card.has-band { padding-top: 98px; }
 .xa-band { position: absolute; inset: 0 0 auto 0; height: 84px; background: var(--k-art); pointer-events: none; }
-.xa-band::after { content: ""; position: absolute; inset: 0;
-  background: linear-gradient(90deg, var(--kb) 0, transparent 72%);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 80%, transparent) 42%, transparent 72%); }
+.xa-band::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--kb) 0, transparent 72%); }
+@supports (color: color-mix(in srgb, red 10%, white)) {
+  .xa-band::after { background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 80%, transparent) 42%, transparent 72%); }
+}
 .xa-band-t { position: absolute; z-index: 1; inset: 0 0 auto 0; height: 84px; display: flex; align-items: flex-end; padding: 10px 16px; padding-inline-end: 46px; box-sizing: border-box;
   color: var(--ko, #fff); font-family: var(--xa-fh); font-size: 20px; font-weight: 800; line-height: 1.1; overflow: hidden; transform: skewX(var(--k-lean, 0deg)); transform-origin: 0 100%; }
 html:is([lang="ar"], [lang="ur"]) .xa-band-t { font-size: 17px; transform: none; line-height: 1.35; }

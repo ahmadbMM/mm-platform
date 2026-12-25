@@ -47,11 +47,11 @@
      them, a network failure as an error, never thrown). */
   // A connection that stalls without failing is given up after 20 seconds and answered as a network failure, so the
   // form unlocks and says "Could not reach the server" (a registration that did reach the database is the same
-  // booking on the next try: rider_register and petromin_guest_book update it).
+  // booking on the next try: rider_register and petromin_guest_book update it). `slow` says it was given up.
   var RPC_WAIT = 20000;
   function rpcFetch(fn, args) {
     var ctl = window.AbortController ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, RPC_WAIT) : 0;
-    var lost = function (e) { clearTimeout(timer); return { data: null, error: { message: "TypeError: " + (e && e.message || "Failed to fetch"), code: "", details: String(e), hint: "" }, status: 0 }; };
+    var lost = function (e) { clearTimeout(timer); return { data: null, error: { message: "TypeError: " + (e && e.message || "Failed to fetch"), code: "", details: String(e), hint: "", slow: !!(ctl && ctl.signal.aborted) }, status: 0 }; };
     return fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(args || {}), signal: ctl ? ctl.signal : undefined })
       .then(function (res) {
         return res.text().then(function (txt) {
@@ -359,7 +359,7 @@
   $("#rd-name").addEventListener("input", function () { setError("rd-f-name", false); onNameInput(this); });
   $("#rd-name").addEventListener("blur", function () { onNameBlur(this); });
   $("#rd-height").addEventListener("input", function () { if ($("#rd-f-height").classList.contains("invalid") && heightOk(this.value)) setError("rd-f-height", false); });
-  $("#rd-height").addEventListener("blur", function () { if (this.value.trim()) setError("rd-f-height", !heightOk(this.value)); });
+  $("#rd-height").addEventListener("blur", function () { onceUp(function () { if ($("#rd-height").value.trim()) setError("rd-f-height", !heightOk($("#rd-height").value)); }); });
   $("#rider-form").addEventListener("submit", function (e) {
     e.preventDefault();
     if (!riderCheck()) return;
@@ -1092,7 +1092,7 @@
       if (FIELD_ERR[d.error] && !(dukan && d.error === "badge")) {
         goStep(stepOf(FIELD_PANE[d.error]) || 1);
         setError("f-" + d.error, true, FIELD_ERR[d.error]);
-        if (d.error === "session") loadSessions();
+        if (d.error === "session") { selectedSession = null; loadSessions(); } // an edit's own night too: setNights would keep it
         focusInvalid(); return;
       }
       failBanner("We could not save this. Please try again."); return;

@@ -63,7 +63,7 @@ export default function WalletButton({ bookingId, groupIds }: { bookingId: strin
     try {
       const r = await fetch("/api/wallet-pass", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ bookingId, groupIds, lang: lang() }) });
       if (r.status === 501) { setHidden(true); return; }
-      if (!r.ok || !/pkpass/.test(r.headers.get("content-type") ?? "")) { setMsg(r.status === 409 ? t.notYet : t.err); return; }
+      if (!r.ok || !/pkpass/.test(r.headers.get("content-type") ?? "")) { setMsg(r.status === 409 ? t.notYet : r.status === 429 ? t.busy : t.err); return; }
       const url = URL.createObjectURL(await r.blob());
       // the booking app's way: an anchor to the pass's own address, which iOS Safari opens in its Add to Apple Wallet sheet
       const a = document.createElement("a");
@@ -84,7 +84,7 @@ export default function WalletButton({ bookingId, groupIds }: { bookingId: strin
       if (r.status === 501) { setHidden(true); return; }
       const b = (await r.json().catch(() => null)) as { ok?: boolean; url?: string } | null;
       if (r.ok && b?.ok && b.url) { window.location.assign(b.url); return; }
-      setMsg(r.status === 409 ? t.notYet : t.err);
+      setMsg(r.status === 409 ? t.notYet : r.status === 429 ? t.busy : t.err);
     } catch {
       setMsg(t.err);
     } finally {

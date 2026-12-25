@@ -249,6 +249,24 @@ describe("Bookings", () => {
     expect(seq).toEqual(["appt:Workshop", "ticket:e1", "appt:Learn to ride", "appt:Your lockers", "ticket:e2", "appt:Volunteering"]);
     expect(findAll(p, "h2").map((h) => (h.props as { children: unknown }).children)).toContain("Past rides");
   });
+  // a bike booked in for last week stood under "Today", and one with no day last, under "Later" (the review of 2026-12-25)
+  it("lists a bike already handed in to the workshop before every day, under no heading", async () => {
+    const { p } = await draw("bookings", (fn) => {
+      if (fn === "my_bookings") return json([ROW("e1", "s-a", day(2)), ROW("e2", "s-b", day(9))]);
+      if (fn === "list_sessions") return json([SESS("s-a", day(2), "20:00-22:00"), SESS("s-b", day(9), "20:00-22:00")]);
+      if (fn === "customer_workshop_jobs") return json([{ id: 42, status: "confirmed", service: "Full service", preferred_date: day(0), preferred_time: "17:00" },
+        { id: 44, status: "ready", service: "Wheel true", preferred_date: null }, { id: 43, status: "in_workshop", service: "Tune-up", preferred_date: day(-6), preferred_time: "17:00" }]);
+      return null;
+    });
+    const grid = findAll(p, "div").find((d) => (d.props as { className?: string }).className === "tk-grid bk-grid");
+    const flat = (n: unknown): ReactElement[] => (Array.isArray(n) ? n.flatMap(flat) : !isValidElement(n) ? []
+      : n.type === Fragment || n.type === TicketFold ? flat((n.props as { children?: unknown }).children) : [n]);
+    const seq = flat((grid?.props as { children: unknown[] }).children).map((k) => {
+      const x = k.props as { children?: unknown; title?: string; rows?: { id: string }[] };
+      return k.type === "h3" ? `[${String(x.children)}]` : k.type === TicketCard ? x.rows?.[0].id : x.title;
+    });
+    expect(seq).toEqual(["Tune-up", "Wheel true", "[Today]", "Full service", "[This week]", "e1", "[Later]", "e2"]);
+  });
   it("with nothing ahead says so, as before, with the way to the dates", async () => {
     const { p } = await draw("bookings");
     expect(JSON.stringify(findAll(p, "p").map((x) => x.props))).toContain("No rides booked yet");

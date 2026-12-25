@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { routeItems } from "../route-names";
-import { addonLines, addonsCost, bookingRef, breakfastFor, cdLine, codeReady, countdownAt, countdownMoments, dayWord, doneToday, entryAddons, meetsAt, ticketRoute, ticketRow, ticketStages, fmtClock, fmtDayDate, icsFor, icsPlace, meetHeld, queueNumbers, revealWhen, rideCompleted, rideEndsAt, spotHeld, ticketCue, ticketGroups, ticketLook, ticketSession, venueOf, venueText, codeKindOf, codeTagsOf, DEFE_RACE_CODE, DEFE_RACE_URL, isDefe, raceRegAsked, type TicketRow } from "../tickets";
+import { addonLines, addonsCost, bookingRef, breakfastFor, cdLine, codeReady, countdownAt, countdownMoments, dayHeads, dayWord, doneToday, entryAddons, meetsAt, ticketRoute, ticketRow, ticketStages, fmtClock, fmtDayDate, icsFor, icsPlace, meetHeld, queueNumbers, revealWhen, rideCompleted, rideEndsAt, spotHeld, ticketCue, ticketGroups, ticketLook, ticketSession, venueOf, venueText, codeKindOf, codeTagsOf, DEFE_RACE_CODE, DEFE_RACE_URL, isDefe, raceRegAsked, type TicketRow } from "../tickets";
 import { T as TICKET } from "@/components/booking/tickets.text";
 import TicketCard from "@/components/booking/TicketCard";
 import { createElement, type ReactElement } from "react";
@@ -9,7 +9,7 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import { loadAddonItems } from "../ticket-addons";
 import { vlDivName } from "../vlap";
-import { bfFor, bfForRows, bfIn, placeLink, qrTone, satNumOk, wlCollectTime, type TicketSession } from "../tickets";
+import { bfFor, bfForRows, bfIn, moreLikely, placeLink, qrTone, satNumOk, wlCollectTime, type TicketSession } from "../tickets";
 import { QR_INK, QR_TICKET_DARK } from "../qr-paint";
 
 const renderToStaticMarkup = renderUntyped as (el: ReactElement) => string;
@@ -1097,6 +1097,18 @@ describe("the full review's ticket fixes", () => {
     expect(qrTone([r({ status: "active", price: 50 })], false, { member: false })).toBe(null);
     expect(qrTone([r({})], false, { member: true })).toBe("paid");
     expect(qrTone([r({ paid: true })], false, null)).toBe("paid");
+    // only a place on the waitlist: nothing is held yet, so it is not green either (the app's _qrTone asks this first)
+    expect(qrTone([r({ status: "waitlist" })], true, { member: true })).toBe(null);
+    expect(qrTone([r({ status: "waitlist" }), r({ id: "q2" })], true, { member: true })).toBe("paid");
+  });
+  it("a ride that gathers is met at its meeting point in the calendar file, with a bike or without, and never sent to the booth", () => {
+    const file = (ride_kind: string) => icsFor(ticketSession({ ...satRow, ride_kind })!, "Ride", "", new Date("2099-01-01T00:00:00Z"));
+    for (const kind of ["saturday", "wed", "snd96"]) {
+      expect(file(kind), kind).toContain(`DESCRIPTION:${TICKET.en.icsMeet}`);
+      expect(file(kind), kind).not.toMatch(/bike rental|at the booth/i);
+      expect(file(kind), kind).toContain(`DESCRIPTION:${TICKET.en.icsAlarmRide}`); // still a ride's reminder
+    }
+    expect(icsFor(jcc, "Ride", "")).toContain(`DESCRIPTION:${TICKET.en.icsBike}`); // the circuit night hands its bikes out at the booth
   });
   it("a session with no times is an all-day calendar entry with no alarm, and the file speaks the page's language", () => {
     const s = { id: "2099-03-01-x", date: "2099-03-01", times: null, gathers: false, bikes: true, kind: "jcc" } as unknown as TicketSession;
@@ -1107,5 +1119,35 @@ describe("the full review's ticket fixes", () => {
     const ar = icsFor(timed, "Ride", "", new Date("2099-01-01T00:00:00Z"), {}, { icsBike: "حجز", icsMeet: "m", icsVisit: "v", icsAlarmRide: "تذكير", icsAlarmBooking: "b", revealSpotsAt: (n) => n, today: "اليوم", tomorrow: "غداً", venueCircuit: "حلبة كورنيش جدة", locale: "ar" });
     expect(ics.includes("bike rental") && ar.includes("DESCRIPTION:حجز") && ar.includes("LOCATION:حلبة كورنيش جدة") && ar.includes("DESCRIPTION:تذكير")).toBe(true);
     expect(ar).toContain("DTSTART:20990301T150000Z");
+  });
+});
+
+// The review of that round, 2026-12-25.
+describe("My Bookings' headings and what More expects", () => {
+  it("puts a day's heading over the first booking of it, and none over a bike already in the workshop", () => {
+    const at = (date: string, first?: boolean) => ({ date, first });
+    // a bike handed in for a day gone by, and one with no day, stand first: "Today" goes over the ride tonight
+    expect(dayHeads([at("2026-12-18", true), at("9999-12-31", true), at("2026-12-24"), at("2026-12-24"), at("2026-12-25"), at("2026-12-30"), at("2027-01-20"), at("9999-12-31")], "2026-12-24"))
+      .toEqual([null, null, "today", null, "tomorrow", "week", "later", null]);
+    expect(dayHeads([], "2026-12-24")).toEqual([]);
+  });
+  it("expects Add-ons where the session sells some or a rider holds one, and Add a locker where it rents them and a rider may take one", () => {
+    const night = (o: Record<string, unknown>) => ticketSession({ ...jccRow, ...o })!;
+    expect(night({ addons: '["gel","bar"]', lockers: true })).toMatchObject({ sells: true, lockers: true });
+    expect(night({ addons: "[]", lockers: null })).toMatchObject({ sells: false, lockers: false });
+    expect("sells" in jcc || "lockers" in jcc).toBe(false); // a read without the columns says nothing, and is taken as yes
+    const gel = { id: "gel", qty: 1, p: 12 }, locker = { id: "locker", qty: 1, p: 10 };
+    expect(moreLikely([row({})], jcc)).toEqual({ addons: true, locker: true });
+    expect(moreLikely([row({})], night({ addons: ["gel"], lockers: true }))).toEqual({ addons: true, locker: true });
+    expect(moreLikely([row({})], night({ addons: [], lockers: false }))).toEqual({ addons: false, locker: false });
+    expect(moreLikely([row({ addonLines: [gel] })], night({ addons: [], lockers: false }))).toEqual({ addons: true, locker: false }); // sold no more, still to take off
+    // a locker is no add-on to edit, and no other is taken beside it, nor on a booking already paid
+    expect(moreLikely([row({ addonLines: [locker] }), row({ id: "q2", paid: true })], night({ addons: [], lockers: true }))).toEqual({ addons: false, locker: false });
+    expect(moreLikely([row({ addonLines: [locker] }), row({ id: "q2" })], night({ addons: [], lockers: true })).locker).toBe(true);
+    // the circuit night and a paid Petromin night rent them, no other ride
+    expect(moreLikely([row({})], sat).locker).toBe(false);
+    const pm = { ...satRow, ride_kind: "petromin", needs_approval: false, lockers: true };
+    expect([moreLikely([row({})], ticketSession({ ...pm, paid_ride: true })!).locker, moreLikely([row({})], ticketSession(pm)!).locker]).toEqual([true, false]);
+    expect(moreLikely([row({})], undefined).locker).toBe(false);
   });
 });

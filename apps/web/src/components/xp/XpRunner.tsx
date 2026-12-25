@@ -141,7 +141,7 @@ export function useRunner({ on, sel, locale, today, sess, onName }: {
             else if (e === "email") say("email", su.errEmail);
             else if (e === "name_chars" || e === "name_short" || e === "name_missing") say("first", nameMsg(e));
             else if (e.startsWith("birth")) say("dob", t.pgErrBirth);
-            else say("all", e === "rate" ? su.errTooMany : su.errConnection);
+            else say("all", e === "rate" || e === "busy" ? su.errTooMany : su.errConnection);
             return;
           }
           if (changes.name) onName(changes.name);

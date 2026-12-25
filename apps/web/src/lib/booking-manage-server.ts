@@ -20,7 +20,7 @@ import { riyadhClock } from "./workshop-days";
 import { vlCat, vlEntry } from "./vlap";
 import { isArenaId } from "./arena";
 import {
-  activeCount, addonStep, cancelPatch, cancelReasons, checkEdit, editPlan, holderOf, ID, liveRows, lkBoard, lkOffer, lkRefusal, lkRentals,
+  activeCount, addonStep, cancelPatch, cancelReasons, capNumber, checkEdit, editPlan, holderOf, ID, liveRows, lkBoard, lkOffer, lkRefusal, lkRentals,
   manageRow, moveRefusal, paidOver, rawAddons, rsTarget, sessionEnded, stockBack, stockChunks, LOCKER_LINE,
   type EditError, type EditRider, type EditType, type LkBoard, type LkOffer, type LkRental, type LockerBody, type ManageError, type ManageRow, type MoveRefusal, type RawAddon, type Reason,
 } from "./booking-manage";
@@ -226,8 +226,8 @@ function editRefusal(r: Refusal): ManageError {
   };
   return m[r] ?? "generic";
 }
-const fieldError = (e: EditError): Fail =>
-  e.field === "paid" ? fail("paid_type", { i: e.i }) : e.field === "waiver" ? fail("waiver") : e.field === "cap" ? fail("cap") : e.field === "closed" ? fail("type_closed", { i: e.i }) : fail("invalid", { field: e.field, i: e.i });
+const fieldError = (e: EditError, cap: number): Fail =>
+  e.field === "paid" ? fail("paid_type", { i: e.i }) : e.field === "waiver" ? fail("waiver") : e.field === "cap" ? fail("cap", { detail: String(cap) }) : e.field === "closed" ? fail("type_closed", { i: e.i }) : fail("invalid", { field: e.field, i: e.i });
 
 /** Saves the edit (submitModifyBooking): the rows kept get their new height, size and type, the rows past the new count
  *  are cancelled, the riders added are booked (customer_create_booking, under the session's waiver), and the removed
@@ -258,7 +258,7 @@ export async function editBooking(acct: Session, body: { session: string; key: s
   const types: EditType[] = offered.map((t) => ({ type: t, closed: s.closed.includes(t), price: null }));
   const fare = (t: string) => (s.free ? 0 : s.seat != null ? s.seat : t === "Own" ? 0 : fares?.price[t] ?? null);
   const bad = checkEdit({ existing, riders: body.riders, bike, cap, types, fare, waiver: body.waiver });
-  if (bad) return fieldError(bad);
+  if (bad) return fieldError(bad, cap);
   const plan = editPlan(existing, body.riders, bike);
   // riders added meet the waitlist cap as a first booking's do: on a full night they land on the waitlist, and a capped
   // one without room for all of them refuses rather than seating riders past the cap
@@ -310,9 +310,14 @@ export async function editBooking(acct: Session, body: { session: string; key: s
   }
   // the removed rows whose cancel landed and that held their place give their add-ons back
   await moveStock(acct, stockBack(plan.removed.filter((_, i) => wrote(rRes[i]))), f);
-  const rBad = rRes.find((r) => !wrote(r));
-  if (rBad) return fail(ended(rBad) ? "signin" : "generic");
-  if (made && made.error) return fail(made.status === 0 ? "generic" : editRefusal(refusalOf(made.error)), { detail: S(made.error.details) || undefined, ...partial });
+  // a cancel refused after changes were saved, or after another rider's landed, says how many did (the form reads the booking again)
+  const rBad = rRes.find((r) => !wrote(r)), kept = saved + rRes.filter(wrote).length;
+  if (rBad) return fail(ended(rBad) ? "signin" : "generic", kept > 0 ? { moved: kept, of: plan.patches.length + plan.removed.length } : {});
+  if (made && made.error) {
+    const why = made.status === 0 ? "generic" : editRefusal(refusalOf(made.error));
+    // the cap's number is in its message (its details are the word GROUP_CAP), as a move reads it below
+    return fail(why, { detail: (why === "cap" ? capNumber(made.error) : S(made.error.details)) || undefined, ...partial });
+  }
   const added = Array.isArray(made?.data) ? made.data : [];
   return { ok: true, added: added.length, waitlisted: added.some((x) => x && x.status === "waitlist") };
 }
@@ -504,7 +509,7 @@ export async function moveBooking(acct: Session, body: { from: string; to: strin
     const r = res[bad];
     const moved = res.filter(wrote).length;
     const why: MoveRefusal = r.error ? moveRefusal(r.error) : "generic";
-    return fail(r.error && ended(r) ? "signin" : why === "no_room" ? "no_room" : why, { moved, of: c.moving.length });
+    return fail(r.error && ended(r) ? "signin" : why === "no_room" ? "no_room" : why, { moved, of: c.moving.length, ...(why === "cap" ? { detail: capNumber(r.error) } : {}) });
   }
   return { ok: true, waitlisted: anyWl };
 }
@@ -554,13 +559,13 @@ const STATUS: Partial<Record<ManageError, number>> = { signin: 401, origin: 403,
 export const manageJson = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store, private" } });
 export const manageAnswer = (r: { ok: boolean; error?: ManageError } & Row) => manageJson(r, r.ok ? 200 : STATUS[r.error as ManageError] ?? 409);
-/** Only this site's own pages, with the account cookie (never an id or token from the body), at most the account checks'
+/** Only this site's own pages, with the account cookie (never an id or token from the body), at most the account saves'
  *  pace (lib/rate-limit.ts): the signed-in session, or the answer that refuses the call. And the body, read once. */
 export async function manageGate(req: Request): Promise<{ acct: Session; body: unknown } | Response> {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return manageJson({ ok: false, error: "origin" }, 403);
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return manageJson({ ok: false, error: "signin" }, 401);
-  if (!(await withinLimit(req, "account-check", undefined, acct.id))) return manageJson({ ok: false, error: "busy" }, 429);
+  if (!(await withinLimit(req, "account-save", undefined, acct.id))) return manageJson({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
   try { body = await jsonBody(req); } catch { /* empty body */ }
   return { acct, body };

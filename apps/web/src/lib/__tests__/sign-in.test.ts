@@ -15,10 +15,11 @@ const post = (fn: (r: Request) => Promise<Response>, path: string, body: unknown
   fn(new Request(`${ORIGIN}${path}`, { method: "POST", headers: { origin: ORIGIN, "content-type": "application/json", ...headers }, body: JSON.stringify(body) }));
 const cookies = (r: Response) => r.headers.getSetCookie();
 const login = [{ id: "c1", name: "Sara Ali", email: "sara@example.com", session_token: OLD }];
-/** The database: customer_login answers `login`, customer_pwd_state `must`, customer_set_own_password `set`. */
-function db(o: { must?: Response; set?: Response } = {}) {
-  const f = vi.fn(async (url: string) => {
-    if (url.endsWith("/rpc/customer_login")) return json(login);
+/** The database: customer_login answers `login` (or what `who` says for the identifier), customer_pwd_state `must`,
+ *  customer_set_own_password `set`. */
+function db(o: { who?: (id: string) => unknown; must?: Response; set?: Response } = {}) {
+  const f = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.endsWith("/rpc/customer_login")) return json(o.who ? o.who(JSON.parse(String(init?.body)).p_identifier) : login);
     if (url.endsWith("/rpc/customer_pwd_state")) return o.must ?? json(false);
     if (url.endsWith("/rpc/customer_set_own_password")) return o.set ?? json(NEW);
     return json(null, 404);
@@ -41,6 +42,18 @@ describe("api/account", () => {
     expect(cookies(res)).toEqual([`mm_acct=c1~${OLD}; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax`, "mm_acct_next=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax"]);
     expect(called(f, "customer_login")).toEqual([{ p_identifier: "sara@example.com", p_pwd: "Secret123" }]);
     expect(called(f, "customer_pwd_state")).toEqual([{ p_id: "c1", p_token: OLD }]);
+  });
+  // The form pages and this site keep the 0 of +225 07...; the booking app stores the number without it.
+  it("asks once more for a number that starts with its own 0, without it, when nobody has it as typed", async () => {
+    const asked = async (identifier: string, who: (id: string) => unknown) => {
+      const f = db({ who });
+      const res = await post(signIn, "/api/account", { identifier, password: "Secret123" });
+      return [res.status, called(f, "customer_login").map((b) => b.p_identifier)];
+    };
+    expect(await asked("+225 07 48 29 15 36", (id) => (id === "+225748291536" ? login : []))).toEqual([200, ["+2250748291536", "+225748291536"]]);
+    expect(await asked("+2250748291536", () => login)).toEqual([200, ["+2250748291536"]]);
+    expect(await asked("+2250748291536", () => [])).toEqual([401, ["+2250748291536", "+225748291536"]]);
+    for (const other of ["+201012345678", "0551234567", "sara@example.com"]) expect((await asked(other, () => []))[1], other).toHaveLength(1);
   });
   it("holds a sign-in with a temporary password: no account cookie, must_change, the held cookie for the password route only", async () => {
     db({ must: json(true) });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HEARD, accountArgs, accountNameOk, accountProblems, ageOn, emailOk, igNorm, learnPayload, liNorm, noticeDue, PASSWORD_COMMON, passwordOk, passwordOldRuleMiss, passwordProblem, phoneOk, riyadhToday, signinIdentifier, wholeNumber, type AccountFields, type LearnFields, type LearnerFields } from "../learn";
+import { HEARD, accountArgs, accountNameOk, accountProblems, ageOn, emailAsk, emailOk, igNorm, learnPayload, liNorm, noticeDue, PASSWORD_COMMON, passwordOk, passwordOldRuleMiss, passwordProblem, phoneOk, riyadhToday, signinIdentifier, wholeNumber, type AccountFields, type LearnFields, type LearnerFields } from "../learn";
 import { learnFrame } from "../learn-page";
 import { natOptions } from "../nationality";
 import { namePartsOk } from "../rpc-client";
@@ -366,8 +366,17 @@ describe("the pieces", () => {
   });
 
   it("emailOk is the database's pattern, on the lower-cased address", () => {
-    for (const e of ["a.b+c@example.co", "o'neil@mail.example.sa", "x_y%z@a-b.io"]) expect(emailOk(e), e).toBe(true);
-    for (const e of ["a@b", "a b@example.com", "a@example.c", "Sara@Example.com", "a@@example.com"]) expect(emailOk(e), e).toBe(false);
+    for (const e of ["a.b+c@example.co", "oneil@mail.example.sa", "x_y%z@a-b.io"]) expect(emailOk(e), e).toBe(true);
+    // an apostrophe: customer_signup refuses it (20261222210300), and the form called that a connection problem
+    for (const e of ["a@b", "a b@example.com", "a@example.c", "Sara@Example.com", "a@@example.com", "o'neil@mail.example.sa"]) expect(emailOk(e), e).toBe(false);
+  });
+
+  it("emailAsk asks about a look-alike domain once, and about a wrong ending every time", () => {
+    expect(emailAsk("n@umail.iu.edu")).toBe("n@gmail.com");
+    expect(emailAsk("n@umail.iu.edu", "n@umail.iu.edu")).toBeNull(); // the same address sent again is kept
+    expect(emailAsk("n@umail.iu.edu", "m@umail.iu.edu")).toBe("n@gmail.com");
+    expect(emailAsk("n@gmail.con", "n@gmail.con")).toBe("n@gmail.com");
+    expect(emailAsk("n@example.com")).toBeNull();
   });
 
   it("phoneOk: +9665 and eight digits for Saudi Arabia, 8 to 15 digits elsewhere", () => {

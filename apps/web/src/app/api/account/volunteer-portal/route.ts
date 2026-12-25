@@ -35,7 +35,7 @@ export async function GET(req: Request) {
   const s = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!s || !p.code) return away(p.to);
   if (req.headers.get("sec-fetch-site") === "cross-site") return away(p.to);
-  if (!(await withinLimit(req, "account-check", undefined, s.id))) return away(p.to);
+  if (!(await withinLimit(req, "account-save", undefined, s.id))) return away(p.to);
   const r = await rpcServer<string>("customer_handoff_create", { p_id: s.id, p_token: s.token });
   return away(typeof r.data === "string" && /^[0-9a-f]{48}$/.test(r.data) ? `${p.to}?signin=${r.data}` : p.to);
 }

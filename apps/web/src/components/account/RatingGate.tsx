@@ -48,6 +48,8 @@ export type RatingGateProps = {
   part?: RatingPart | null;
   entryId: string; name: string; when: string; form: Form; noBike: boolean; restaurant?: string | null; rgLow?: number; run?: boolean; session?: boolean; about?: string;
   careLow?: number; askBooked?: boolean; googleReviewUrl?: string | null; onDone?: () => void;
+  /** The server refused this rating (RatingForm's onStale), so nothing was saved; left out, as onDone. */
+  onStale?: () => void;
 };
 type TmStep = { mine: TmMine; score: number; note: string; fin: Fin | null };
 
@@ -77,7 +79,7 @@ function FinProgress({ n, tg, labelledBy, of }: { n: number; tg: number; labelle
   );
 }
 
-export default function RatingGate({ part, entryId, name, when, form, noBike, restaurant, rgLow, run, session, about, careLow, askBooked, googleReviewUrl, onDone }: RatingGateProps) {
+export default function RatingGate({ part, entryId, name, when, form, noBike, restaurant, rgLow, run, session, about, careLow, askBooked, googleReviewUrl, onDone, onStale }: RatingGateProps) {
   const locale = useTxLocale();
   const t = ratingWords(locale), fw = ratingFinWords(locale);
   // a run says run, a session without a bike says session, a ride says ride (lib/rating.ts rideWord)
@@ -179,7 +181,7 @@ export default function RatingGate({ part, entryId, name, when, form, noBike, re
           <p className="rr-thanks" role="status">{thanks}</p>
         ) : (
           <RatingForm entryId={entryId} part={part} form={form} noBike={noBike} restaurant={restaurant} rgLow={rgLow} careLow={careLow} askBooked={askBooked} run={run} session={session}
-            onRated={(w, sent) => rated(w.thanks, sent)}
+            onRated={(w, sent) => rated(w.thanks, sent)} onStale={onStale ?? finish}
             footer={<button type="button" className="rg-out" onClick={leave} disabled={out}>{t.signOut}</button>} />
         )}
       </div>

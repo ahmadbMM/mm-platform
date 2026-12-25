@@ -27,8 +27,12 @@
    (a photo across the whole card pushed the first row to the screen's very foot for a signed-in rider). */
 .xpl-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 14px; margin-bottom: 16px; padding: 14px; background: #fff;
   border: 1.5px solid rgba(26, 25, 25, .12); border-radius: 16px; }
-.xpl-hero-media { width: 92px; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; display: grid; place-items: center; color: var(--xp-k, #077a4b); background: #eef2ee;
-  background: color-mix(in srgb, var(--xp-k, #077a4b) 12%, #fff); }
+.xpl-hero-media { width: 92px; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; display: grid; place-items: center; color: var(--xp-k, #077a4b); background: #eef2ee; }
+/* (behind @supports, not on a second line of the rule: xp-app.css says why) */
+@supports (color: color-mix(in srgb, red 10%, white)) { .xpl-hero-media { background: color-mix(in srgb, var(--xp-k, #077a4b) 12%, #fff); } }
+/* the photo keeps the tile as its box: the <picture> draws none, and its <source> takes no row of the tile's grid */
+.xpl-hero-media picture { display: contents; }
+.xpl-hero-media source { display: none; }
 .xpl-hero-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .xpl-hero-art { display: grid; place-items: center; }
 .xpl-hero-body { min-width: 0; display: flex; flex-direction: column; gap: 3px; }

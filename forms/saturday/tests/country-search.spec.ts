@@ -22,6 +22,13 @@ test('the dial-code and nationality pickers search by name, English name or digi
   await cc.click();
   await expect(pop).toBeVisible();
   await expect(page.locator('.cpk-q')).toBeFocused();
+  // Tab goes to the close button and back to the search box, never out of the pop-up
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.cpk-x')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.cpk-q')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('.cpk-x')).toBeFocused();
   await page.fill('.cpk-q', 'egy');
   await expect(page.locator('.cpk-opt').first()).toContainText('Egypt');
   await expect(page.locator('.cpk-opt').first()).toContainText('+20');

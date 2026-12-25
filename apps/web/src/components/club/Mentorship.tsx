@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { fill } from "@/i18n/tx";
+import { fill, type L } from "@/i18n/tx";
+import { useL } from "@/i18n/TxProvider";
 import { NATIONALITIES } from "@/content/nationalities";
 import { onBackdrop } from "@/lib/backdrop";
 import { natOptions } from "@/lib/nationality";
@@ -30,6 +31,9 @@ const HELP_K: Record<MtHelp, keyof CommunityWords> = { questions: "hpQuestions",
 const LINK_K: Record<MtLink, keyof CommunityWords> = { uni: "lkUni", field: "lkField", city: "lkCity", industry: "lkIndustry", experience: "lkExperience" };
 const CHECK_K = { yes: "mtYes", not_yet: "mtNotYet", help: "mtNeedHelp" } as const;
 const RULES = ["mtR1", "mtR2", "mtR3", "mtR4", "mtR5"] as const;
+
+/** A refusal in its own words, too many tries (429) in the site's. */
+const refusal = (e: string, w: Words, tx: L) => (e === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.") : w[mtErrKey(e)]);
 
 async function call(body: Record<string, unknown> | null): Promise<{ ok: true; feed: MtFeed } | { ok: false; error: string }> {
   try {
@@ -71,6 +75,7 @@ function Dialog({ title, onClose, children, foot }: { title: string; onClose: ()
 }
 
 export default function Mentorship({ feed: first, locale, w }: { feed: MtFeed; locale: string; w: Words }) {
+  const tx = useL();
   const [d, setD] = useState(first);
   const [open, setOpen] = useState(false);
   const [dlg, setDlg] = useState<Dlg | null>(null);
@@ -97,7 +102,7 @@ export default function Mentorship({ feed: first, locale, w }: { feed: MtFeed; l
     if (a.ok) { setD(a.feed); return; }
     if (a.error === "saved") return;
     if (a.error === "signin") { window.location.reload(); return; }
-    setMsg(w[mtErrKey(a.error)]);
+    setMsg(refusal(a.error, w, tx));
     const b = await call(null);
     if (b.ok) setD(b.feed);
   }
@@ -260,6 +265,7 @@ function ProfileCard({ p, w, onHelp }: { p: MtProfile; w: Words; onHelp: () => v
 // ── The forms ─────────────────────────────────────────────────────────────────────────────────────
 type Done = (f: MtFeed, said?: string) => void; // said: a refusal the form closed on, said on the page instead
 function useForm(onDone: Done, w: Words) {
+  const tx = useL();
   const [err, setErr] = useState<MtFieldErr>({});
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -277,7 +283,7 @@ function useForm(onDone: Done, w: Words) {
     if (a.ok) { onDone(a.feed); return; }
     if (a.error === "saved") return;
     if (a.error === "signin") { window.location.reload(); return; }
-    const said = w[mtErrKey(a.error)];
+    const said = refusal(a.error, w, tx);
     setMsg(said);
     if (a.error === "gone" || a.error === "own" || a.error === "exists") { const b = await call(null); if (b.ok) onDone(b.feed, said); else close(); }
   }

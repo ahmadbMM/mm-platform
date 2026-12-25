@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { Link } from "@/i18n/navigation";
-import { checkEdit, cleanRiderName, KIDS_MAX_CM, nameLocked, type EditError, type EditRider, type EditType } from "@/lib/booking-manage";
+import { capNoted, checkEdit, cleanRiderName, KIDS_MAX_CM, nameLocked, type EditError, type EditRider, type EditType } from "@/lib/booking-manage";
 import type { ManageCtx } from "@/lib/booking-manage-server";
 import type { ManageWords } from "./Manage.words";
 import { ManageDialog, mfWhen, sayError } from "./ManageDialog";
@@ -25,7 +25,10 @@ const Plus = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" s
 type Waiver = { title: string; body: string; agree: string; version: string | null };
 
 type Props = {
-  open: boolean; onClose: () => void; onDone: () => void; ctx: ManageCtx; reload: () => Promise<void>; w: ManageWords;
+  open: boolean; onClose: () => void; onDone: () => void;
+  /** The booking is not as the ticket behind the dialog shows it (saved for some riders only, or changed elsewhere). */
+  onPartial: () => void;
+  ctx: ManageCtx; reload: () => Promise<void>; w: ManageWords;
   typeNames: Record<string, string>; sarWord: string; locale: string;
 };
 
@@ -41,7 +44,7 @@ export default function ManageEdit(p: Props) {
   );
 }
 
-function EditBody({ onClose, onDone, ctx, reload, w, typeNames, sarWord, locale, note, onNote }: Props & { note: string; onNote: (s: string) => void }) {
+function EditBody({ onClose, onDone, onPartial, ctx, reload, w, typeNames, sarWord, locale, note, onNote }: Props & { note: string; onNote: (s: string) => void }) {
   const id = useId();
   const [riders, setRiders] = useState<EditRider[]>(() => ctx.rows.map((r) => ({ name: r.name, height: r.height ? String(r.height) : "", type: r.type === "Any" || r.type === "None" ? "" : r.type })));
   const [capNote, setCapNote] = useState(false);
@@ -71,8 +74,8 @@ function EditBody({ onClose, onDone, ctx, reload, w, typeNames, sarWord, locale,
 
   const set = (i: number, k: keyof EditRider, v: string) => { setRiders((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: v } : r))); setErr(null); onNote(""); };
   function step(d: 1 | -1) {
-    setErr(null);
-    if (d > 0 && riders.length >= ctx.cap) { setCapNote(!["event", "petromin", "farm"].includes(ctx.session.kind)); return; }
+    setErr(null); onNote("");
+    if (d > 0 && riders.length >= ctx.cap) { setCapNote(capNoted(ctx.session.kind)); return; }
     setCapNote(false);
     if (d < 0 && riders.length <= 1) return;
     setRiders((rs) => (d > 0 ? [...rs, { name: "", height: "", type: "" }] : rs.slice(0, -1)));
@@ -92,14 +95,20 @@ function EditBody({ onClose, onDone, ctx, reload, w, typeNames, sarWord, locale,
       if (bad.i >= 0) document.getElementById(`${id}-${bad.field === "name" ? "n" : bad.field === "height" ? "h" : "t"}-${bad.i}`)?.focus();
       return;
     }
-    setBusy(true); setErr(null);
+    setBusy(true); setErr(null); onNote("");
     const a = await postManage("/api/booking/update", { session: ctx.session.id, key: ctx.rows.map((r) => r.id), riders: riders.map((r, i) => ({ ...r, name: nameLocked(i, existing) ? "" : cleanRiderName(r.name) })), waiver: agree });
     setBusy(false);
     if (a.ok) { setAgree(false); onDone(); return; }
-    if (a.error === "changed") { onNote(w.changed); setErr({ msg: w.changed }); await reload(); return; }
-    if (a.moved) await reload(); // some riders' changes were saved before the refusal: the form shows the booking as it is now
+    if (a.error === "changed") { onNote(w.changed); setErr({ msg: w.changed }); onPartial(); await reload(); return; }
+    const msg = sayError(w, a, { members: mfWhen(a.detail, locale) });
+    if (a.moved) {
+      // some riders' changes were saved before the refusal: the form reads the booking as it is now, and the ticket behind
+      // is drawn again. A rider already taken off fills the form again, which still says why it stopped
+      if (riders.length < existing) onNote(msg);
+      onPartial(); await reload();
+    }
     if (a.error === "waiver_outdated") setTimeout(() => { try { window.location.reload(); } catch { /* none */ } }, 2500);
-    setErr({ msg: sayError(w, a, { members: mfWhen(a.detail, locale) }), i: a.i, field: a.error === "paid_type" || a.error === "own_full" || a.error === "type_closed" ? "t" : undefined });
+    setErr({ msg, i: a.i, field: a.error === "paid_type" || a.error === "own_full" || a.error === "type_closed" ? "t" : undefined });
   }
 
   const typePill = (i: number, t: EditType) => {

@@ -176,6 +176,7 @@
   "certNameAr": "Tu nombre en árabe",
   "certNoEvents": "Todavía no hay sesiones con horas.",
   "certOpenErr": "No se pudo abrir el certificado. Inténtalo de nuevo.",
+  "certSlow": "Se han emitido diez certificados en el último día. Inténtalo de nuevo mañana.",
   "checkTitle": "Comprobar un certificado",
   "checkCode": "Código",
   "checkBtn": "Comprobar",

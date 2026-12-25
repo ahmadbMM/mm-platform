@@ -161,7 +161,7 @@ async function signin(c: Ctx): Promise<Response> {
 async function signedIn(c: Ctx): Promise<Session | Response> {
   const s = sessionOf(c.req);
   if (!s) return no("signin", 401);
-  if (!(await withinLimit(c.req, "account-check", undefined, s.id))) return no("slow", 429);
+  if (!(await withinLimit(c.req, "account-save", undefined, s.id))) return no("slow", 429);
   return s;
 }
 

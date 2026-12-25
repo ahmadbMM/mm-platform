@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { json, pickCompany, toCheck, stubAccount, guestSignIn, guestCreate, guestBook, GUEST } from './flow';
+import { json, pickCompany, toCheck, stubAccount, guestSignIn, guestFill, guestCreate, guestBook, GUEST } from './flow';
 import { setLang } from './lang';
 
 // Petromin's invited guests on the Petromin page (the owner, 2026-11-13: guests "create an account and go through the
@@ -261,6 +261,65 @@ test('creating an account is checked as the booking site checks it', async ({ pa
   expect(codes.some((v) => /^IL\+/.test(v))).toBe(false);
 });
 
+// Cote d'Ivoire (+225 07 ...) and Congo (+242 06 ...): the leading 0 is part of the number there (form-community-1-1).
+test('a number whose country keeps its leading 0 (+225 07 ...) is taken with it; a trunk 0 still goes', async ({ page }) => {
+  await nights(page);
+  const acct = await stubAccount(page);
+  await page.goto('/petromin?lang=en');
+  await pickCompany(page, 'Guest');
+  await guestFill(page, { phone: '+225 07 48 29 15 36', em: '06 612 34 56', emCc: 'CG+242' });
+  await expect(page.locator('#ac-cc')).toHaveValue('CI+225'); // the picker follows the code typed
+  await page.fill('#ac-phone', '07 48 29 15 36'); // as it is typed at home, under the code picked
+  await page.click('#ac-create-btn');
+  await expect(page.locator('#ac-details')).toBeVisible();
+  expect(acct.of('customer_exists')[1]).toEqual({ p_email: '', p_phone: '+2250748291536' });
+  expect(acct.of('customer_signup')[0].p_phone).toBe('+2250748291536');
+  expect(acct.of('customer_set_emergency')[0].p_phone).toBe('+242066123456');
+  await page.reload();
+  await pickCompany(page, 'Guest');
+  await guestCreate(page, { phone: '+225 07 48 29 15 36', em: '055 123 4567' });
+  expect(acct.of('customer_signup')[1].p_phone).toBe('+2250748291536');
+  expect(acct.of('customer_set_emergency')[1].p_phone).toBe('+966551234567');
+});
+
+// Every call is given up after 20 s (forms-family-7), and Create account's go one after another: the first one given up is
+// the last one made. That one timer is 300 ms here while an answer stays away.
+test('Create account on a connection that never answers: one lookup is waited for, then the lost connection is said', async ({ page }) => {
+  await nights(page);
+  const acct = await stubAccount(page);
+  const asked: Record<string, unknown>[] = [];
+  let stalled = (b: Record<string, unknown>) => b.p_email !== '';
+  await page.route('**/rest/v1/rpc/customer_exists', async (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fallback();
+    const b = JSON.parse(r.request().postData() || '{}') as Record<string, unknown>;
+    asked.push(b);
+    if (!stalled(b)) await r.fallback();
+  });
+  await page.goto('/petromin?lang=en');
+  await pickCompany(page, 'Guest');
+  await guestFill(page);
+  const quick = (on: boolean) => page.evaluate((x) => {
+    const w = window as unknown as { __st?: typeof window.setTimeout }, st = (w.__st = w.__st || window.setTimeout);
+    window.setTimeout = x ? ((g: TimerHandler, ms?: number, ...a: unknown[]) => st(g, ms === 20000 ? 300 : ms, ...a)) as typeof window.setTimeout : st;
+  }, on);
+  const lost = async (n: number) => {
+    await page.click('#ac-create-btn');
+    await expect(page.locator('#ac-create-btn')).toBeEnabled();
+    await expect(page.locator('#banner')).toBeVisible();
+    await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server');
+    expect(asked).toHaveLength(n);
+    expect(acct.of('customer_signup')).toEqual([]);
+  };
+  await quick(true);
+  await lost(1); // the email's, once
+  stalled = (b) => b.p_phone !== ''; // the email's is answered, the mobile's is not
+  await lost(3);
+  stalled = () => false; await quick(false);
+  await page.click('#ac-create-btn');
+  await expect(page.locator('#ac-details')).toBeVisible();
+  expect(acct.of('customer_signup')).toHaveLength(1);
+});
+
 test('an account that owes an answer is asked it here: an emergency contact, a nationality, a date of birth, a height', async ({ page }) => {
   await nights(page);
   const acct = await stubAccount(page, { owes: ['emergency', 'nationality', 'birth_date'], emergency: false, profile: { height: null } });
@@ -487,4 +546,91 @@ test('the account step speaks the page\'s language: its words, its lists and its
   await setLang(page, 'ja');
   await expect(page.locator('#ac-create .ac-h')).not.toHaveText('Create account');
   expect((await page.locator('#em-rel option').allTextContents()).join(' ')).not.toMatch(/Spouse|Parent|Friend|Choose/);
+});
+
+// What an independent review found in the last fixes (2026-12-25), each with its test.
+
+// gmial.con: an ending that does not exist is never a real domain, so it is not asked about once and then taken.
+test('an email whose ending does not exist, or with an apostrophe, is refused every time; one the database refuses is said on its box', async ({ page }) => {
+  await nights(page);
+  const acct = await stubAccount(page);
+  const made: Record<string, unknown>[] = [];
+  let bad = true;
+  await page.route('**/rest/v1/rpc/customer_signup', (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fallback();
+    made.push(r.request().postDataJSON());
+    return bad ? r.fulfill(json({ code: '22023', message: 'BAD_INPUT', details: 'email', hint: null }, 400)) : r.fallback();
+  });
+  await page.goto('/petromin?lang=en');
+  await pickCompany(page, 'Guest');
+  await guestFill(page);
+  const err = page.locator('#f-ac-email .err');
+  for (const [email, says] of [['sara@gmial.con', 'Did you mean sara@gmail.com?'], ["sara.o'brien@outlook.com", 'Enter a valid email address']]) {
+    await page.fill('#ac-email', email);
+    for (let i = 0; i < 2; i++) {
+      await page.click('#ac-create-btn');
+      await expect(page.locator('#f-ac-email'), email).toHaveClass(/invalid/);
+      await expect(err, email).toHaveText(says);
+    }
+  }
+  expect(acct.of('customer_exists')).toEqual([]);
+  // a look-alike with a real ending is asked about once, then taken as typed
+  await page.fill('#ac-email', 'sara@smail.com');
+  await page.click('#ac-create-btn');
+  await expect(err).toHaveText('Did you mean sara@gmail.com?');
+  expect(acct.of('customer_exists')).toEqual([]);
+  await page.click('#ac-create-btn');
+  await expect(err).toHaveText('Enter a valid email address');
+  await expect(page.locator('#banner')).toBeHidden();
+  expect(made).toHaveLength(1);
+  bad = false;
+  await page.fill('#ac-email', GUEST.email);
+  await page.click('#ac-create-btn');
+  await expect(page.locator('#ac-details')).toBeVisible();
+  expect(made.map((b) => b.p_email)).toEqual(['sara@smail.com', GUEST.email]);
+});
+
+// The night was put back as the nights were read again: picked but shown nowhere, and Save refused for ever.
+test('an Edit whose night was closed since: no night stays picked after the refusal, and Continue asks for one', async ({ page }) => {
+  const SAVED = { kind: 'guest', name: GUEST.name, phone: GUEST.phone, company: 'Aramco Trading', type: 'Hybrid', status: 'waiting', price: 75, ref: 'MMC-41-abcdef', account: true, session: S1, bookingNo: 'I-003', riders: [], submittedAt: '2099-02-01T10:00:00Z' };
+  await page.addInitScript((s) => { if (!localStorage.getItem('mm-petromin-registration')) localStorage.setItem('mm-petromin-registration', JSON.stringify(s)); }, SAVED);
+  await nights(page, [S2]);
+  await stubAccount(page);
+  await page.route('**/rest/v1/rpc/petromin_invite_lookup', (r) => r.abort());
+  const sent = await book(page, (_b, n) => (n === 1 ? { ok: false, error: 'session' } : BOOKED({ session: S2 })));
+  await page.goto('/petromin?lang=en');
+  await page.click('#edit');
+  await page.fill('#ac-ident', GUEST.email); await page.fill('#ac-spwd', 'ridewithme9');
+  await page.click('#ac-signin-btn');
+  await page.click('#next');
+  await page.check('#waiver'); await page.click('#submit');
+  await expect(page.locator('.step[data-pane="session"]')).toBeVisible();
+  await expect(page.locator('#f-session .err')).toHaveText('This session is no longer open');
+  await expect(page.locator('#sessions .session')).toHaveCount(1);
+  await page.click('#next'); // nothing picked: it stays here
+  await expect(page.locator('.step[data-pane="session"]')).toBeVisible();
+  await expect(page.locator('#f-session')).toHaveClass(/invalid/);
+  await page.locator('#sessions .session').first().click();
+  await page.click('#next');
+  await page.check('#waiver'); await page.click('#submit');
+  await expect(page.locator('.done-note')).toHaveText('Your booking was updated.');
+  expect(sent.map((b) => b.p_session_id)).toEqual([S1.id, S2.id]);
+});
+
+test('a long email in "Did you mean ...?" and its button stay inside a 360 px page', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await nights(page);
+  await stubAccount(page);
+  await page.goto('/petromin?lang=en');
+  await pickCompany(page, 'Guest');
+  await page.click('#ac-no');
+  const name = 'abdulrahman.alghamdi.community.riders12';
+  for (const domain of ['smail.com', 'gmail.con']) {
+    await page.fill('#ac-email', `${name}@${domain}`);
+    await page.click('#ac-create-btn');
+    await expect(page.locator('#f-ac-email .err')).toHaveText(`Did you mean ${name}@gmail.com?`);
+    await expect(page.locator('#ac-email-fix')).toBeVisible();
+    expect(await page.evaluate(() => [...document.querySelectorAll('#card *')].filter((el) => el.getBoundingClientRect().right > 360.5).map((el) => `${el.tagName}#${el.id}.${el.className}`)), domain).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), domain).toBeLessThanOrEqual(360);
+  }
 });

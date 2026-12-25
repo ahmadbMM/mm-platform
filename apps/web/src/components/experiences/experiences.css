@@ -598,7 +598,10 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 .sc-chip.has-ic { gap: 8px; font-size: 13px; }
 .sc-chip.has-ic::before { content: none; }
 .k-tile { flex: none; width: 26px; height: 26px; border-radius: 9px; display: inline-grid; place-items: center;
-  background: var(--k-tint, color-mix(in srgb, var(--ev) 12%, #fff)); color: var(--k-ink, var(--ev)); }
+  background: var(--k-tint, #eef2ee); color: var(--k-ink, var(--ev)); }
+/* (a colour mixed from a var() stands behind @supports, or a browser with no color-mix, iOS before 16.2, draws no
+   background at all: xp-app.css says why) */
+@supports (color: color-mix(in srgb, red 10%, white)) { .k-tile { background: var(--k-tint, color-mix(in srgb, var(--ev) 12%, #fff)); } }
 .sc-card.has-motif.ev-jcc { overflow: hidden; padding-bottom: 20px; }
 /* with the Remind me bell at its foot the circuit's card keeps the bell's room too (the rule above is as strong as .has-orm's and later) */
 .sc-wrap.has-orm > .sc-card.has-motif.ev-jcc { padding-bottom: 56px; }
@@ -609,8 +612,11 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 .sc-card.has-motif:not(.ev-jcc) { overflow: hidden; padding-top: 98px; }
 .sc-card:not(.ev-jcc) > .sc-motif, .sc-card > .sc-band { position: absolute; inset: 0 0 auto 0; height: 84px; background: var(--k-art); pointer-events: none; }
 .sc-wrap > .sc-card:is(.sc-yoga, .sc-farm, .sc-paint, .sc-ktri, .sc-defe) { padding-top: 98px; }
-.sc-card:not(.ev-jcc):has(> .sc-kicker) > .sc-motif::after { content: ""; position: absolute; inset: 0;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 80%, transparent) 42%, transparent 72%); }
+.sc-card:not(.ev-jcc):has(> .sc-kicker) > .sc-motif::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--kb) 0, transparent 72%); }
+@supports (color: color-mix(in srgb, red 10%, white)) {
+  .sc-card:not(.ev-jcc):has(> .sc-kicker) > .sc-motif::after {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 80%, transparent) 42%, transparent 72%); }
+}
 [dir="rtl"] .ev-workshop > .sc-motif::after { transform: scaleX(-1); }
 .sc-card.has-motif:not(.ev-jcc) > .sc-kicker { position: absolute; z-index: 1; inset: 0 0 auto 0; box-sizing: border-box; height: 84px; padding: 10px 16px; align-items: flex-end; flex-wrap: nowrap; }
 .sc-card.has-motif:not(.ev-jcc) > .sc-kicker .sc-chip.has-ic { min-width: 0; color: var(--ko); font-size: 17px; line-height: 1.2; font-weight: 700; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform: skewX(var(--k-lean, 0deg)); transform-origin: 0 100%; }

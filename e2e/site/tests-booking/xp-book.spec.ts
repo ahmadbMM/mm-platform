@@ -89,7 +89,7 @@ test("a circuit night for two, one saved rider ticked and one added in place: ri
   // (step one), the step's heading as the one h1, the session named on one line under it
   await expect(page.locator("h1")).toHaveText("Rider details");
   await expect(page.locator("h1")).toHaveCount(1);
-  await expect(page).toHaveTitle(/^Riders · Open Sports Day · Micromobility/);
+  await expect(page).toHaveTitle(/^Riders · Open Sports Day · MicroMobility/);
   await expect(page.locator(".bk-stepper, .sc-list, .sx6-party")).toHaveCount(0);
   await expect(page.locator(".xa-prog")).toHaveAttribute("aria-label", "Step 2 of 3");
   await expect(page.locator(".xa-prog ol li")).toHaveText(["Ride", "Riders", "Confirm"]);
@@ -150,7 +150,7 @@ test("a circuit night for two, one saved rider ticked and one added in place: ri
   await mark(page);
   await page.locator(".bk-foot .bk-btn").click();
   await expect(page.locator("h1")).toHaveText("Review and confirm");
-  await expect(page).toHaveTitle(/^Review · Open Sports Day · Micromobility/);
+  await expect(page).toHaveTitle(/^Review · Open Sports Day · MicroMobility/);
   // the booking's card: the session, who booked, each rider with type, height and price, then the two fact rows
   const card = page.locator(".bk-card").filter({ has: page.locator(".bk-rv-head") });
   await expect(card.locator(".bk-rv-rider .bk-rv-name")).toHaveText(["Omar Khalid", "Lina Mai Khalid"]);
@@ -292,7 +292,7 @@ test("yoga opens straight on the review: free, so no Pay row before or after, an
   await scene(page);
   await page.goto(`/experiences/yoga/${day(5)}/book?lang=en`);
   await expect(page.locator("h1")).toHaveText("Review and confirm");
-  await expect(page).toHaveTitle(/^Review · Hatha Yoga for Cyclists · Micromobility/);
+  await expect(page).toHaveTitle(/^Review · Hatha Yoga for Cyclists · MicroMobility/);
   await expect(page.locator(".xa-prog ol li")).toHaveText(["Session", "Confirm"]); // the date, then the review: no cycling word
   await expect(page.locator(".xa-prog")).toHaveAttribute("aria-label", "Step 2 of 2");
   await expect(page.locator(".xpb-sess")).toContainText("5 PM – 6 PM");
@@ -329,7 +329,7 @@ test("a visitor who is not signed in makes an account inside the steps and books
   await page.goto(`${JCC()}?lang=en`);
   // the first step is Your details, in the page: no pop-up, and no bar fixed to the screen (nothing to continue)
   await expect(page.locator("h1")).toHaveText("Your details");
-  await expect(page).toHaveTitle(/^Your details · Open Sports Day · Micromobility/);
+  await expect(page).toHaveTitle(/^Your details · Open Sports Day · MicroMobility/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator(".xa-prog ol li")).toHaveText(["Ride", "Your details", "Riders", "Confirm"]);
   await expect(page.locator(".xpb-bar")).toHaveCount(0);

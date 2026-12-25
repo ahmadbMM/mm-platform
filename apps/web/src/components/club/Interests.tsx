@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { StarIcon } from "@/components/site/Icons";
+import { useL } from "@/i18n/TxProvider";
 import { intAnswer, intChips, intDraft, intToggle, type IntAnswer, type IntKey, type Interests } from "@/lib/member-interests";
 import type { MemberHubWords } from "./MemberHub.words";
 
@@ -31,6 +32,7 @@ export function InterestsBox({ initial, words, children }: { initial: Interests 
 /** The card where it stands while the member has never saved ("first"), or once they have ("end"). */
 export function InterestsCard({ at }: { at: "first" | "end" }) {
   const c = useContext(Ctx);
+  const tx = useL();
   const change = useRef<HTMLButtonElement>(null);
   const chips = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -59,7 +61,7 @@ export function InterestsCard({ at }: { at: "first" | "end" }) {
     const done = a;
     c.set((st) => (done.ok
       ? { busy: false, err: "", edit: null, x: { ...st.x, saved: true, keys: done.keys, suggested: [] }, focus: "change" }
-      : { busy: false, err: done.error === "limit" ? st.w.intLimit : st.w.err }));
+      : { busy: false, err: done.error === "limit" ? st.w.intLimit : done.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.") : st.w.err }));
   }
 
   if (!draft) {

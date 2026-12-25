@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import dynamic from "next/dynamic";
+import { useGateCode } from "./gate-code";
 import { readMyResult, readPost, type MyResult, type ResultPost } from "@/lib/results";
 
 // Race results' pop-up (the user, 2026-12-01; the booking app's rider-results.js and its start-up chain): a signed-in
@@ -17,19 +17,20 @@ import { readMyResult, readPost, type MyResult, type ResultPost } from "@/lib/re
 // booking app's _rsfLinked) comes once the same way: "Your result is on your account", the event, the contest, the place
 // out of how many and the time (a relay: the rider's legs), See my result (the post on that row) and Close; it is marked
 // seen the moment it shows (result_link_seen through /api/account/results/links).
-// The pop-up's own code, words and styles are fetched only when it must show (EmergencyGateLoader.tsx says why).
-const gone = { ResultsPopup: () => null, LinkedPopup: () => null };
-const pops = () => import("./ResultsPopup").catch(() => import("./ResultsPopup")).catch(() => gone);
-const ResultsPopup = dynamic<{ post: ResultPost; onClose: () => void }>(() => pops().then((m) => m.ResultsPopup), { ssr: false });
-const LinkedPopup = dynamic<{ x: MyResult; onClose: () => void }>(() => pops().then((m) => m.LinkedPopup), { ssr: false });
+// The pop-up's own code, words and styles are fetched only when it must show (EmergencyGateLoader.tsx says why), so the
+// pop-up itself says when it is on the screen (onShown): until then nothing is marked, and one that never got there comes
+// on a later page (review 2026-12-25: a download that failed lost it for good).
+const loadPops = () => import("./ResultsPopup");
 let asked = false;
 
 export default function ResultsPopupLoader() {
   const path = usePathname();
   const [post, setPost] = useState<ResultPost | null>(null);
   const [linked, setLinked] = useState<MyResult | null>(null);
+  const pops = useGateCode(loadPops, !!(post || linked));
   const live = useRef(true); // still on the page: a move to another page keeps the answer, an unmount drops it
-  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
+  const waits = useRef(false); // an answer is here and has not been on the screen: dropped, the next page asks for it again
+  useEffect(() => { live.current = true; return () => { live.current = false; if (waits.current) asked = false; }; }, []);
   useEffect(() => {
     if (asked) return;
     asked = true;
@@ -42,18 +43,19 @@ export default function ResultsPopupLoader() {
       if (!b || b.signedIn !== true) { asked = false; return; } // signed out or no answer: the next page asks again
       const p = readPost(b.item);
       const l = p ? null : readMyResult(b.linked);
-      if (l && live.current) {
-        setLinked(l);
-        fetch("/api/account/results/links", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ do: "seen", link: l.link }) }).catch(() => null);
-        return;
-      }
-      if (!p || !live.current) { if (p) asked = false; return; }
-      setPost(p);
-      // seen the moment it shows: never again, here or in the app
-      fetch("/api/account/results", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: p.id }) }).catch(() => null);
+      if (!p && !l) return;
+      if (!live.current) { asked = false; return; }
+      waits.current = true;
+      if (p) setPost(p); else setLinked(l);
     })();
   }, [path]);
-  if (linked) return <LinkedPopup x={linked} onClose={() => setLinked(null)} />;
+  // on the screen: never again, here or in the app
+  const seen = (url: string, what: Record<string, unknown>) => {
+    waits.current = false;
+    fetch(url, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(what) }).catch(() => null);
+  };
+  if (!pops) return null;
+  if (linked) return <pops.LinkedPopup x={linked} onShown={() => seen("/api/account/results/links", { do: "seen", link: linked.link })} onClose={() => setLinked(null)} />;
   if (!post) return null;
-  return <ResultsPopup post={post} onClose={() => setPost(null)} />;
+  return <pops.ResultsPopup post={post} onShown={() => seen("/api/account/results", { id: post.id })} onClose={() => setPost(null)} />;
 }

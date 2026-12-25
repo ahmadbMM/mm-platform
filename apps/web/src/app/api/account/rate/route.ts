@@ -15,11 +15,19 @@ import { jsonBody } from "@/lib/capped-body";
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
+/** What a "no" from the database means: a session that has ended (customer_profile has no row for its token: the form
+ *  keeps what was typed and says to sign in again), or a booking that cannot be rated. */
+const refusedOrOut = async (acct: { id: string; token: string }) => {
+  const p = await rpcServer<unknown>("customer_profile", { p_id: acct.id, p_token: acct.token });
+  if (p.status === 0 || p.status >= 500) return json({ ok: false, error: "generic" }, 502);
+  return Array.isArray(p.data) && !p.data.length ? json({ ok: false, error: "signin" }, 401) : json({ ok: false, error: "refused" }, 409);
+};
+
 export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
-  if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
+  if (!(await withinLimit(req, "account-save", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
   try { body = await jsonBody(req); } catch { /* empty body */ }
   // A rating at all (no reason asked of any score yet), before the site's content is read; then
@@ -33,10 +41,11 @@ export async function POST(req: Request) {
     const mine = await readBookings(acct);
     if (!mine) return json({ ok: false, error: "generic" }, 502);
     const detail = withBf(mine.find((x) => x.id === ans.entryId)?.rating_detail, ans.bf);
-    if (!detail) return json({ ok: false, error: "refused" }, 409);
+    if (!detail) return refusedOrOut(acct);
     const w = await rpcServer<unknown>("customer_booking_update", { p_id: acct.id, p_token: acct.token, p_entry_id: ans.entryId, p_patch: { rating_detail: detail } });
     if (w.status === 0 || w.status >= 500) return json({ ok: false, error: "generic" }, 502);
-    return w.status >= 400 || w.data === false ? json({ ok: false, error: "refused" }, 409) : json({ ok: true });
+    if (w.status >= 400) return json({ ok: false, error: "refused" }, 409);
+    return w.data === false ? refusedOrOut(acct) : json({ ok: true });
   }
   if (!cleanRating(body, 0)) return json({ ok: false, error: "invalid" }, 400);
   // Care (2026-12-03): what went wrong is kept under a score at or under care_low, as the booking app keeps it
@@ -50,6 +59,6 @@ export async function POST(req: Request) {
   if (/WAIVER_OUTDATED/.test(r.message)) return json({ ok: false, error: "outdated" }, 409);
   if (/PAID_MOVE/.test(r.message)) return json({ ok: false, error: "paid_move" }, 409);
   if (r.status >= 400) return json({ ok: false, error: /denied|token|FORBIDDEN/i.test(r.message) ? "signin" : "refused" }, r.status === 401 || r.status === 403 ? 401 : 400);
-  if (r.data === false) return json({ ok: false, error: "refused" }, 409);
+  if (r.data === false) return refusedOrOut(acct);
   return json({ ok: true });
 }

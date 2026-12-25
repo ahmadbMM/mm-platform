@@ -9,7 +9,7 @@ import { rpc } from "./api";
 import { append, h } from "./dom";
 import { dayLabel, sessionName, t, whenLabel, type Key } from "./i18n";
 import { icon } from "./icons";
-import { render, route, S, say, type Update } from "./state";
+import { render, route, S, say, sessionEnded, type Update } from "./state";
 import { reasonWord } from "./shift";
 import { button, note, skeleton } from "./ui";
 
@@ -49,6 +49,7 @@ async function loadUpdates(): Promise<void> {
   const r = await rpc<{ items: Update[]; unread: number }>("volunteer_updates");
   busy = false;
   if (g !== gen) { if (route().name === "updates") render(); return; } // back on the page already: read it afresh
+  if (!r.ok && sessionEnded(r)) return; // signed out: main.ts draws the sign-in, not a list to try again
   // A list that could not be read says so (it said "No updates" under a lit dot), and is read again on Try again.
   if (!r.ok || !r.data) { S.updates = { items: [], fresh: new Set(), err: r.ok ? t("errServer") : say(r) }; if (route().name === "updates") render(); return; }
   const items = Array.isArray(r.data.items) ? r.data.items : [];

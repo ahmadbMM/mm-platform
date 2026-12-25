@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import dynamic from "next/dynamic";
 import ClubGateLoader from "./ClubGateLoader";
 import type { PendingShare, ShareDone } from "./ShareGate";
+import { useGateCode } from "./gate-code";
 import { nothingWaits } from "./pending-any";
 import { SHARE_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 
@@ -19,7 +19,7 @@ import { SHARE_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 // is asked for at once. The two quiet minutes are the signed-in account's: every sign-in and sign-out
 // forgets them (./quiet.ts).
 // The pop-up's own code, words and styles are fetched only when it must show (EmergencyGateLoader.tsx says why).
-const ShareGate = dynamic<PendingShare & { onDone: (r: ShareDone) => void }>(() => import("./ShareGate").catch(() => import("./ShareGate")).catch(() => ({ default: () => null })), { ssr: false });
+const loadGate = () => import("./ShareGate");
 const KEY = SHARE_QUIET;
 const QUIET_MS = 2 * 60_000;
 // For this page load: the runs agreed to (never asked again, even if the database did not stamp
@@ -53,6 +53,7 @@ export default function ShareGateLoader({ locale }: { locale: string }) {
   const [clear, setClear] = useState(false); // asked, and no run waits: the rating may ask now
   const [retry, setRetry] = useState(0); // bumped to ask again after the meter turned a check away
   const [round, setRound] = useState(0); // bumped once an agreement lands, to ask for the next run
+  const gate = useGateCode(loadGate, !!pending);
 
   useEffect(() => {
     if (pending) return;
@@ -76,6 +77,6 @@ export default function ShareGateLoader({ locale }: { locale: string }) {
     setRound((n) => n + 1);
   };
 
-  if (pending) return <ShareGate key={`${pending.sessionId}-${round}`} {...pending} onDone={(r) => done(pending.sessionId, r)} />;
+  if (pending) return gate && <gate.default key={`${pending.sessionId}-${round}`} {...pending} onDone={(r) => done(pending.sessionId, r)} />;
   return clear ? <ClubGateLoader locale={locale} /> : null; // the club or community question, then the Defe race question's and the rating's
 }

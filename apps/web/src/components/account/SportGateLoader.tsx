@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import dynamic from "next/dynamic";
 import type { SportOption } from "@/lib/sport";
 import type { SportDone } from "./SportGate";
 import WaiverGateLoader from "./WaiverGateLoader";
+import { useGateCode } from "./gate-code";
 import { SPORT_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 
 // Whether a Community member competes in a sport, on every page (the user, 2026-11-10: "force it on community members
@@ -19,7 +19,7 @@ import { SPORT_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 // until the migration is applied) holds nobody until the page is loaded again. The ten quiet minutes are the signed-in
 // account's: every sign-in and sign-out forgets them (./quiet.ts).
 // The pop-up's own code, words and styles are fetched only when it must show (EmergencyGateLoader.tsx says why).
-const SportGate = dynamic<{ added: readonly SportOption[]; onDone: (r: SportDone) => void }>(() => import("./SportGate").catch(() => import("./SportGate")).catch(() => ({ default: () => null })), { ssr: false });
+const loadGate = () => import("./SportGate");
 const KEY = SPORT_QUIET;
 const QUIET_MS = 10 * 60_000;
 let off = false;
@@ -48,6 +48,7 @@ export default function SportGateLoader({ locale }: { locale: string }) {
   const [need, setNeed] = useState<Need | null>(null);
   const [clear, setClear] = useState(false); // asked, and nothing to answer: the next pop-ups may ask now
   const [retry, setRetry] = useState(0); // bumped to ask again after the meter turned a check away
+  const gate = useGateCode(loadGate, !!need);
 
   useEffect(() => {
     if (need) return;
@@ -69,6 +70,6 @@ export default function SportGateLoader({ locale }: { locale: string }) {
     setClear(true);
   };
 
-  if (need) return <SportGate added={need.added} onDone={done} />;
+  if (need) return gate && <gate.default added={need.added} onDone={done} />;
   return clear ? <WaiverGateLoader locale={locale} /> : null;
 }

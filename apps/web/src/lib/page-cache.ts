@@ -1,4 +1,5 @@
 import { LOCALES, LOCALE_CODES } from "../i18n/locales";
+import { notChanged } from "./not-changed";
 
 // Pages kept at Cloudflare's edge for a minute (worker.js wraps the site's Worker with this).
 // Every page used to be rendered afresh for every visitor - 0.3 to 0.9 s before the first byte.
@@ -36,15 +37,19 @@ import { LOCALES, LOCALE_CODES } from "../i18n/locales";
 //
 // Since the review of 2026-12-24:
 //   - a move inside the site (Next asks for the page's data at the same address with ?_rsc= and its own headers) is
-//     kept too, under a key of its own - the address, the language, the deploy and what those headers say - by the same
-//     rules; a page's data is never the answer to a request for the page, nor the reverse;
+//     kept too, under a key of its own - the address, the language, the deploy and what those headers say - and answered
+//     from it for its minute alone, never older: the headers name the page the visitor comes from, so each such pair is
+//     a copy of its own, and an old one outlived the page's own fresh drawing by hours. One that carries an error is
+//     never kept (FAILED_ROW). A page's data is never the answer to a request for the page, nor the reverse;
 //   - the request a kept page is drawn from carries no tracking parameter (a visitor's ad click id never reaches a page
 //     everyone is then given), and on a page that never reads the account (ACCOUNT_FREE) no account cookie;
 //   - on those pages a signed-in rider is answered from the same copies as everyone else;
 //   - two language cookies on one request (the key read the first, the site the last) are drawn, never kept;
 //   - a staff photo (/media) is kept here for an hour, so the site's own Worker is not started for each one;
-//   - when the site cannot answer (it throws, or answers 5xx) the copy in hand is given whatever its age, and with no
-//     copy a throw becomes a plain "back in a moment" page in English and Arabic, not Cloudflare's error page.
+//   - when the site cannot answer (it throws, or answers 5xx) a page's copy in hand is given whatever its age, and with
+//     no copy a throw becomes a plain "back in a moment" page in English and Arabic, not Cloudflare's error page. A move
+//     inside the site fails as it is: Next then loads the page itself, which is answered so;
+//   - a photo the browser holds and asks about ("has it changed?") is answered 304 with no body, from the copy here too.
 
 export const PAGE_TTL = 60;
 export const PAGE_STALE = 6 * 60 * 60;
@@ -63,7 +68,9 @@ const PRIVATE = ["mm_acct", "mm_preview", "mm_acct_next"];
 // The lists that lead there (/experiences, /experiences/<kind>) say the same of each date - places left, fully booked -
 // and were answered up to six hours old: a date shown open that the date's own page then said was full. Live as well.
 // A session's own page (/experiences/s/<id>, the link riders share) says the same places and offers Book: the same.
-const LIVE = /^\/experiences(?:\/s\/[^/]+|\/[^/]+(?:\/\d{4}-\d{2}-\d{2}(?:\/book)?)?)?\/?$/;
+// So are /events, the same list as a calendar, and a day's later sessions, whose address is the date with -2, -3
+// (lib/xp/session.ts xpDateSlugs).
+const LIVE = /^\/(?:events|experiences(?:\/s\/[^/]+|\/[^/]+(?:\/\d{4}-\d{2}-\d{2}(?:-\d{1,2})?(?:\/book)?)?)?)\/?$/;
 const LANG_COOKIE = "NEXT_LOCALE";
 // Tracking parameters (utm_*, fbclid...) change nothing on the page: a link from Instagram or a
 // newsletter is the same page, so they neither stop the copy being used nor give it a key of its own.
@@ -171,10 +178,15 @@ const storable = (r: Response, rsc = false) => r.status === 200 && (r.headers.ge
  *  (NO_PAGE_CACHE) leaves the copy as it is. */
 const gone = (r: Response) => !r.headers.has(NO_PAGE_CACHE) && ((r.status >= 300 && r.status < 400) || r.status === 404 || r.status === 410);
 
-function toStore(r: Response, now: number, body: BodyInit | null = r.body): Response {
+/** A row of a page's data that says something failed. Next answers a move inside the site 200 whatever happens while it is
+ *  drawn (a 404 or a 500 is set on a whole page alone): a thrown error, a page not found and a redirect are each a row,
+ *  3:E{"digest":"..."}, for that visitor's browser to act on. The page's own words do not read as one (quotes escaped). */
+const FAILED_ROW = /[0-9a-f]:E\{"digest"/;
+
+function toStore(r: Response, now: number, body: BodyInit | null = r.body, keep = PAGE_STALE): Response {
   const h = new Headers(r.headers);
   h.delete("set-cookie");
-  h.set("cache-control", `public, max-age=${PAGE_STALE}`);
+  h.set("cache-control", `public, max-age=${keep}`);
   h.set(STORED, String(now));
   return new Response(body, { status: r.status, headers: h });
 }
@@ -235,12 +247,21 @@ const wantsPage = (req: Request) => req.method === "GET" && !isRsc(req) && (req.
 // as before), by its address and the ?w= size alone, per host (the real site and staging share this cache).
 const MEDIA_KEEP = 60 * 60;
 const MEDIA_CC = "x-mm-cache-control";
+// Each ?w= the route answers with a file of its own (WIDTHS in app/media/[...path]/route.ts: two here, four on staging) is
+// a copy of its own; any other is the photo itself.
+const MEDIA_W = new Set(["320", "640", "1280", "1600"]);
 function mediaKey(req: Request): string | null {
   if (req.method !== "GET" || req.headers.has("range")) return null;
   const url = new URL(req.url);
   if (!url.pathname.startsWith("/media/")) return null;
   const w = url.searchParams.get("w") || "";
-  return `https://page-cache.micromobility.sa/__media/${url.host}${url.pathname}?w=${w === "640" || w === "1280" ? w : ""}`;
+  return `https://page-cache.micromobility.sa/__media/${url.host}${url.pathname}?w=${MEDIA_W.has(w) ? w : ""}`;
+}
+/** "It has not changed" (304): the photo's headers and no body, for a browser that asks about the copy it holds. */
+function unchanged(from: Headers): Response {
+  const h = new Headers(from);
+  h.delete("content-length");
+  return new Response(null, { status: 304, headers: h });
 }
 async function serveMedia(key: string, req: Request, env: Env, ctx: Ctx, handler: Handler, cache: Cache): Promise<Response> {
   try {
@@ -250,19 +271,28 @@ async function serveMedia(key: string, req: Request, env: Env, ctx: Ctx, handler
       h.set("cache-control", h.get(MEDIA_CC) || "public, max-age=3600");
       h.delete(MEDIA_CC);
       h.set("x-mm-page-cache", "hit");
+      if (notChanged(req, h.get("etag"), h.get("last-modified"))) {
+        void hit.body?.cancel().catch(() => undefined);
+        return unchanged(h);
+      }
       return new Response(hit.body, { status: hit.status, headers: h });
     }
   } catch { /* the copy is a convenience: ask the site */ }
-  const res = await handler.fetch(req, env as never, ctx as never);
+  // The site is asked for the photo itself, without the browser's "has it changed?": its 304 has nothing to keep, so the
+  // photos browsers hold were never kept here. The whole one is kept, and the browser's question answered from it.
+  const ask = new Request(req);
+  for (const name of ["if-none-match", "if-modified-since"]) ask.headers.delete(name);
+  const res = await handler.fetch(ask, env as never, ctx as never);
+  const same = res.status === 200 && notChanged(req, res.headers.get("etag"), res.headers.get("last-modified"));
   const cc = res.headers.get("cache-control") || "";
   if (res.status === 200 && /^public\b/.test(cc) && !res.headers.has("set-cookie")) {
     const h = new Headers(res.headers);
     h.set(MEDIA_CC, cc);
     h.set("cache-control", `public, max-age=${MEDIA_KEEP}`);
-    const copy = new Response(res.clone().body, { status: 200, headers: h });
+    const copy = new Response(same ? res.body : res.clone().body, { status: 200, headers: h });
     ctx.waitUntil(cache.put(key, copy).catch(() => {}));
-  }
-  return res;
+  } else if (same) void res.body?.cancel().catch(() => undefined);
+  return same ? unchanged(res.headers) : res;
 }
 
 /** Answers a request from the edge's copy when it may, else renders it (and keeps a copy). */
@@ -291,7 +321,9 @@ export async function servePage(req: Request, env: Env, ctx: Ctx, handler: Handl
     if (hit) {
       const stored = Number(hit.headers.get(STORED)) || 0;
       if (now - stored <= PAGE_TTL * 1000) return fromStore(hit, req, "hit");
-      if (now - stored <= PAGE_STALE * 1000 && jeddahDay(stored) === jeddahDay(now) && !LIVE.test(new URL(req.url).pathname)) {
+      // a move inside the site never gets an old copy, not even when the site then fails: Next loads the page itself
+      if (rsc) hit = undefined;
+      else if (now - stored <= PAGE_STALE * 1000 && jeddahDay(stored) === jeddahDay(now) && !LIVE.test(new URL(req.url).pathname)) {
         const k = key as string;
         const began = refreshing.get(k);
         if (began === undefined || now - began > REFRESH_LOST_MS) {
@@ -299,7 +331,7 @@ export async function servePage(req: Request, env: Env, ctx: Ctx, handler: Handl
           ctx.waitUntil((async () => {
             try {
               const res = await handler.fetch(new Request(draw), env as never, ctx as never);
-              if (storable(res, rsc)) await cache.put(k, toStore(res, Date.now()));
+              if (storable(res)) await cache.put(k, toStore(res, Date.now()));
               // a page taken down goes from the edge too: kept, the old page was answered for the rest of the six hours
               else if (gone(res)) await cache.delete(k);
             } catch { /* the next visitor draws it */ } finally { if (refreshing.get(k) === now) refreshing.delete(k); }
@@ -321,7 +353,11 @@ export async function servePage(req: Request, env: Env, ctx: Ctx, handler: Handl
   }
   if (res.status >= 500 && hit && !hit.bodyUsed) return fromStore(hit, req, "stale");
   if (!storable(res, rsc)) return res;
-  if (key) {
+  if (key && rsc) {
+    // read to its end behind the visitor's own answer, which waits for nothing, and kept only when nothing in it failed
+    const k = key, copy = res.clone();
+    ctx.waitUntil(copy.text().then((text) => (FAILED_ROW.test(text) ? undefined : cache.put(k, toStore(copy, now, text, PAGE_TTL)))).catch(() => {}));
+  } else if (key) {
     ctx.waitUntil(cache.put(key, toStore(res.clone(), now)).catch(() => {}));
   } else if (first) {
     // A first visit whose Accept-Language is new here: the page is kept under the language it turns out to be in (read

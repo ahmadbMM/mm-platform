@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { createElement, type ReactElement } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { createElement, isValidElement, type ReactElement } from "react";
 // The site has no @types/react-dom; this test needs one function of it (as rating.test.ts does).
 // @ts-expect-error -- react-dom/server ships without type declarations here
 import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
@@ -13,8 +13,14 @@ import type { TicketRow } from "../tickets";
 import { XP_SLUGS } from "../xp/kinds";
 import { buildXpSessions, resolveXp, xpDateOf, xpDateSlugs, xpDayLabel, xpDays, xpFill, xpKindShown, xpNext, xpOldAddress, xpPrice, xpPublic, xpStatus, xpTime, xpTimes,
   type XpBuildInput, type XpHeld, type XpSession, type XpStatus } from "../xp/session";
+import XpBookPage from "../../app/[locale]/experiences/[kind]/[date]/book/page";
 
 const renderToStaticMarkup = renderUntyped as (el: ReactElement) => string;
+
+// What the booking steps' page reads for a request: the sessions a test gives it.
+const read = vi.hoisted(() => ({ xp: null as unknown, rides: null as unknown }));
+vi.mock("@/lib/xp/load", () => ({ loadXp: async () => read.xp }));
+vi.mock("@/lib/rides-viewer", () => ({ ridesForViewer: async () => read.rides }));
 
 // The one session record of the rebuilt Experiences (lib/xp/session.ts, the owner's pick XF20) and the pieces that draw
 // it (components/xp): who sees a date, its address, its times, its status as a word, its price and unit.
@@ -88,7 +94,8 @@ describe("a session's address", () => {
     const after = buildXpSessions(input([pm], { others: [am] }));
     expect(after.map((s) => [s.id, s.dateSlug])).toEqual([["pm", "2026-12-05-2"]]);
     expect(resolveXp(after, "pool", "2026-12-05-2")?.session?.id).toBe("pm");
-    expect(resolveXp(after, "pool", "2026-12-05")).toMatchObject({ session: null, gone: true });
+    // the plain date, shared before it closed or linked by its day alone (/club's rides), opens the one still listed that day
+    expect(resolveXp(after, "pool", "2026-12-05")).toMatchObject({ session: { id: "pm", href: "/experiences/pool/2026-12-05-2" }, gone: false });
     // one both listed and among the others (a copy read a moment apart) counts once
     expect(buildXpSessions(input([pm], { others: [am, { id: "pm", kind: "swim", date: "2026-12-05", times: ["21:00", "22:00"] }] })).map((s) => s.dateSlug)).toEqual(["2026-12-05-2"]);
   });
@@ -139,6 +146,23 @@ describe("what an address names (resolveXp)", () => {
     const none = resolveXp(xs, "pool", "2026-12-05")!;
     expect([none.gone, none.next, none.dates]).toEqual([true, null, []]);
   });
+  it("a plain date: that day's only listed session whatever its number, its own address first, and nothing guessed between two", () => {
+    const swim = (id: string, time: string) => sess({ id, date: "2026-12-05", kind: "swim", time });
+    // one staff called off (or have as a draft) comes first that day, so it holds the plain date
+    const others: XpBuildInput["others"] = [{ id: "off", kind: "swim", date: "2026-12-05", times: ["06:00", "07:00"] }];
+    const named = (list: XpSession[], d: string) => { const at = resolveXp(list, "pool", d)!; return [at.session?.id ?? null, at.gone, at.next?.id ?? null]; };
+    const one = buildXpSessions(input([swim("a", "17:00 - 18:00")], { others }));
+    expect(one.map((s) => s.dateSlug)).toEqual(["2026-12-05-2"]);
+    expect(named(one, "2026-12-05")).toEqual(["a", false, null]);
+    expect(named(one, "2026-12-05-2")).toEqual(["a", false, null]);
+    expect(named(one, "2026-12-05-3")).toEqual([null, true, "a"]); // a number nobody holds is not that day's plain date
+    expect(named(one, "2026-12-06")).toEqual([null, true, "a"]); // nor is another day
+    const two = buildXpSessions(input([swim("a", "17:00 - 18:00"), swim("b", "21:00 - 22:00")], { others }));
+    expect(two.map((s) => s.dateSlug)).toEqual(["2026-12-05-2", "2026-12-05-3"]);
+    expect(named(two, "2026-12-05")).toEqual([null, true, "a"]);
+    // with none called off before them the plain date is the first one's own
+    expect(named(buildXpSessions(input([swim("a", "17:00 - 18:00"), swim("b", "21:00 - 22:00")])), "2026-12-05")).toEqual(["a", false, "b"]);
+  });
   it("nothing for a word that is no kind's", () => {
     for (const bad of ["learn", "jcc", "Yoga", "", "yoga ", "s"]) expect(resolveXp(xs, bad), bad).toBeNull();
   });
@@ -158,6 +182,41 @@ describe("what an address names (resolveXp)", () => {
     // Petromin Days is its tag holders' alone: nobody else is sent to a page that would name it
     expect(xpOldAddress(xs, "petromin", "2026-12-09-pw", v)).toBeNull();
     expect(xpOldAddress(xs, "petromin", "2026-12-09-pw", { member: false, petromin: true })).toBe("/experiences/petromin/2026-12-09");
+  });
+});
+
+describe("the booking steps' address (app/[locale]/experiences/[kind]/[date]/book)", () => {
+  const swim = (id: string, time: string) => sess({ id, date: "2026-12-05", kind: "swim", time });
+  const a = swim("a", "17:00 - 18:00"), b = swim("b", "21:00 - 22:00");
+  /** The session the steps in a drawn page start on, or null. */
+  const startOf = (n: unknown): string | null => {
+    if (Array.isArray(n)) return n.map(startOf).find((id) => id) ?? null;
+    if (!isValidElement(n)) return null;
+    const p = n.props as { start?: { session?: string }; children?: unknown };
+    return p.start?.session ?? startOf(p.children);
+  };
+  /** The session whose steps an address opens, or the address its visitor is sent to instead. */
+  const book = async (date: string, sessions: RideSession[], o: Partial<XpBuildInput> = {}): Promise<string | null> => {
+    const c = input(sessions, o);
+    read.rides = { prices: PRICES, sessions };
+    read.xp = { locale: "en", content: null, site: { contact: {} }, previewing: false, hidden: [], today: c.now.slice(0, 10), nowMs: c.nowMs, viewer: c.viewer, facts: { general: { payRow: "", cancelRow: "" } }, sessions: buildXpSessions(c) };
+    try {
+      return startOf(await XpBookPage({ params: Promise.resolve({ locale: "en", kind: "pool", date }) }));
+    } catch (e) {
+      const to = /^NEXT_REDIRECT;[a-z]+;(.+);307;$/.exec((e as { digest?: string }).digest ?? "");
+      if (!to) throw e;
+      return to[1];
+    }
+  };
+  it("opens the steps of the session whose own it is", async () => {
+    expect([await book("2026-12-05", [a, b]), await book("2026-12-05-2", [a, b])]).toEqual(["a", "b"]);
+  });
+  it("of one closed or ended since the link was drawn goes to the page of the day's other session, never into its steps", async () => {
+    const others: XpBuildInput["others"] = [{ id: "a", kind: "swim", date: "2026-12-05", times: ["17:00", "18:00"] }];
+    expect(await book("2026-12-05", [b], { others })).toBe("/experiences/pool/2026-12-05-2"); // staff closed the 17:00 one
+    expect(await book("2026-12-05", [a, b], { now: "2026-12-05T18:30", nowMs: Date.parse("2026-12-05T15:30:00Z") })).toBe("/experiences/pool/2026-12-05-2"); // it is over
+    expect(await book("2026-12-05-2", [b], { others })).toBe("b"); // the 21:00 one's own address opens its steps as before
+    expect(await book("2026-12-05", [], { others })).toBe("/experiences/pool/2026-12-05"); // none left that day: the date's page, which says so
   });
 });
 

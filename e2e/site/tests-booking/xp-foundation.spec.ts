@@ -61,7 +61,7 @@ test.describe("with the switch on", () => {
     // the date's own address, with its own title (where a row itself goes is the list's: xp-list.spec.ts)
     await page.goto(`/experiences/yoga/${day(5)}?lang=en`);
     await expect(page.locator("h1")).toHaveText("Hatha Yoga for Cyclists");
-    await expect(page).toHaveTitle(/Hatha Yoga for Cyclists · .*· Micromobility/);
+    await expect(page).toHaveTitle(/Hatha Yoga for Cyclists · .*· MicroMobility/);
     await expect(page.locator('.xa-card[aria-checked="true"]')).toContainText("5 PM – 6 PM");
     await expect(page.locator(".xa-meta")).toContainText("Free");
     await expect(page.locator("[data-gone]")).toHaveCount(0);
@@ -146,7 +146,7 @@ test.describe("with the switch on", () => {
     const fh = page.locator('.xpl-list a.xp-row[data-session="t-fh"]');
     await expect(fh).toHaveAttribute("href", `/experiences/farm-night/${day(6)}`);
     await expect(fh.locator(".xp-row-name")).toHaveText("Farm House Night");
-    await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(12);
+    await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(13); // the 11 anyone is listed, this one and the Build Up Race
     expect((await page.goto(`/experiences/farm-night/${day(6)}?lang=en`))?.status()).toBe(200);
     await expect(page.locator("h1")).toHaveText("Farm House Night");
   });

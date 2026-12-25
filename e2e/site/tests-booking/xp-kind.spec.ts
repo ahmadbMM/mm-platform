@@ -49,7 +49,7 @@ test("a date's own page: the kind's card, short facts, its card picked with Cont
   expect(res?.status()).toBe(200);
 
   // its own title, its line of facts, its picture, and its own address as the one search engines keep
-  await expect(page).toHaveTitle(/^Open Sports Day · \w{3} \d{1,2} \w{3,4} · Micromobility$/);
+  await expect(page).toHaveTitle(/^Open Sports Day · \w{3} \d{1,2} \w{3,4} · MicroMobility$/);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", "8 PM – 10 PM · Jeddah Corniche Circuit · from SAR 57.50 per bike");
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/share\/xp\/open-sports-day\.jpg$/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`${addr}\\?lang=en$`));
@@ -154,7 +154,7 @@ test("a date's own page: the kind's card, short facts, its card picked with Cont
 test("a kind's own page: no date picked, the next date's facts, its calendar, and the way back", async ({ page }) => {
   await scene(page);
   await page.goto("/experiences/yoga?lang=en");
-  await expect(page).toHaveTitle("Hatha Yoga for Cyclists · Micromobility");
+  await expect(page).toHaveTitle("Hatha Yoga for Cyclists · MicroMobility");
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /5 PM – 6 PM · .* · Free$/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/experiences\/yoga\?lang=en$/);
   await expect(page.locator("h1.xpk-title")).toHaveText("Hatha Yoga for Cyclists");
@@ -293,7 +293,7 @@ test("in Arabic: mirrored, Arabic words, Western digits and Gregorian dates", as
   expect(time).toBeGreaterThan(tick);
   const [sum, go] = await page.locator('[data-bar="continue"]').evaluate((e) => [e.querySelector(".xa-bar-sum")!.getBoundingClientRect().left, e.querySelector(".xa-go")!.getBoundingClientRect().left]);
   expect(sum).toBeGreaterThan(go);
-  await expect(page).toHaveTitle(/^يوم الرياضة المفتوح · .* · Micromobility$/);
+  await expect(page).toHaveTitle(/^يوم الرياضة المفتوح · .* · MicroMobility$/);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/share\/xp\/open-sports-day-ar\.jpg$/);
   expect(await fixedParts(page)).toEqual([]);
   expect(await noSideScroll(page)).toBe(true);

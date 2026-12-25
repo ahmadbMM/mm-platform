@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as signUp } from "../../app/api/account/signup/route";
 import { PRIVACY_VERSION } from "@/content/privacy-notice";
@@ -5,7 +7,7 @@ import { EM_EMPTY, type EmFields } from "../emergency";
 import { emailMeant } from "../learn";
 import { normalizePhone, toAsciiDigits } from "../rpc-client";
 import {
-  FORGOT_WA_SHOWN, forgotWaHref, herePath, idDialShown, joinName, nameTyped, newCustomerId, safeNext, signinIdentifier, signupCheck, signupFieldsOf,
+  FORGOT_WA_SHOWN, forgotWaHref, herePath, idDialShown, joinName, nameTyped, newCustomerId, safeNext, signinIdentifier, signupCheck, signupDraft, signupFieldsOf,
   signupProblems, signupRefusal, siteAuthHref, withNext,
   type SignupFields,
 } from "../signup";
@@ -64,12 +66,32 @@ describe("signupCheck", () => {
     for (const [typed, meant] of [["sara@gmial.com", "sara@gmail.com"], ["sara@gmail.con", "sara@gmail.com"], ["sara@gmail.co", "sara@gmail.com"], ["sara@hotmail.co", "sara@hotmail.com"], ["sara@hotmial.co.uk", "sara@hotmail.co.uk"], ["sara@yahooo.com", "sara@yahoo.com"], ["sara@company.con", "sara@company.com"]]) {
       expect(problem({ email: typed }), typed).toEqual({ error: "email_meant", field: "email" });
       expect(signupProblems({ ...ok, email: typed }), typed).toEqual([{ error: "email_meant", field: "email" }]);
-      expect(emailMeant(typed), typed).toBe(meant);
+      expect(emailMeant(typed)?.fix, typed).toBe(meant);
     }
     for (const ok of ["sara@gmail.com", "sara@hotmail.co.uk", "sara@yahoo.fr", "sara@outlook.sa", "sara@mail.com", "sara@live.com", "sara@me.com", "sara@example.com", "sara@micromobility.sa", "s@x.co", "not an email"]) expect(emailMeant(ok), ok).toBeNull();
     // invisible marks an Arabic keyboard brings are taken out, not kept in the address
     const r = check({ email: "‏sara@example.com‎" });
     expect("args" in r && r.args.p_email).toBe("sara@example.com");
+  });
+  // After the review of 2026-12-25: a real domain that only looks like a provider's was refused at every press, on the page
+  // and by the server, so its owner could never sign up; the Petromin form asks once and keeps it.
+  it("asks about a domain that only looks like a provider's once, and keeps the same address sent again", () => {
+    for (const e of ["n@umail.iu.edu", "n@tmail.com", "n@smail.com", "n@mycloud.com", "n@yahooinc.com", "n@gmial.com", "n@hotmial.co.uk"]) {
+      expect(emailMeant(e)?.soft, e).toBe(true);
+      expect(problem({ email: e }), e).toEqual({ error: "email_meant", field: "email" });
+      expect(problem({ email: ` ${e.toUpperCase()} `, emailKept: e }), e).toBeNull();
+      expect(signupProblems({ ...ok, email: e, emailKept: e }), e).toEqual([]);
+      // another address is asked about on its own
+      expect(signupProblems({ ...ok, email: `x${e}`, emailKept: e }), e).toEqual([{ error: "email_meant", field: "email" }]);
+    }
+    // a provider with a wrong ending and an ending that does not exist are never right, however often they are sent
+    for (const e of ["n@gmail.con", "n@hotmail.co", "n@yahoo.co", "n@gmial.con", "n@company.con"]) {
+      expect(emailMeant(e)?.soft, e).toBe(false);
+      expect(problem({ email: e, emailKept: e }), e).toEqual({ error: "email_meant", field: "email" });
+      expect(signupProblems({ ...ok, email: e, emailKept: e }), e).toEqual([{ error: "email_meant", field: "email" }]);
+    }
+    // real mail services with a name near a provider's (the Petromin form's list) are never asked about
+    for (const e of ["n@pcloud.com", "n@myyahoo.com", "n@hostmail.com", "n@postmail.com", "n@fastmail.com", "n@protonmail.com", "n@zohomail.com"]) expect(emailMeant(e), e).toBeNull();
   });
   it("reads the mobile under its dial code, as the booking app stores it", () => {
     expect(problem({ phone: "0551234" })).toEqual({ error: "phone_invalid", field: "phone" });
@@ -120,9 +142,28 @@ describe("the name boxes as typed", () => {
 
 describe("signupFieldsOf", () => {
   it("reads only what the form sends, each to a sane length", () => {
-    expect(signupFieldsOf(null)).toEqual({ first: "", last: "", gender: "", email: "", cc: "+966", phone: "", password: "", height: "", em1: EM_EMPTY, em2: null, privacy: false, news: false });
+    expect(signupFieldsOf(null)).toEqual({ first: "", last: "", gender: "", email: "", cc: "+966", phone: "", password: "", height: "", em1: EM_EMPTY, em2: null, privacy: false, news: false, emailKept: "" });
     const f = signupFieldsOf({ first: "x".repeat(500), gender: "other", privacy: "true", news: true, em1: { name: "A", rel: "boss", cc: 5 }, em2: { name: "B", cc: "+20", phone: "1", rel: "friend" } });
     expect([f.first.length, f.gender, f.privacy, f.news, f.em1, f.em2]).toEqual([80, "", false, true, { name: "A", cc: "+966", phone: "", rel: "" }, { name: "B", cc: "+20", phone: "1", rel: "friend" }]);
+  });
+});
+
+// The boxes kept in the tab while /signup is typed (after the review of 2026-12-25): they came back whenever the page
+// opened, however long after, to whoever opened it.
+describe("signupDraft", () => {
+  const at = Date.UTC(2026, 11, 25, 9);
+  const typed = { first: "Sara", last: "Al Harbi", gender: "female", email: "sara@example.com", cc: "+20", phone: "010 1234 5678", height: "165", em1: em, em2: EM_EMPTY };
+  it("gives the boxes back within half an hour of the last edit, and to no one after", () => {
+    const text = JSON.stringify({ at, ...typed });
+    expect(signupDraft(text, at + 5_000)).toEqual(typed);
+    expect(signupDraft(text, at + 30 * 60_000)).toEqual(typed);
+    expect(signupDraft(text, at + 30 * 60_000 + 1)).toBeNull();
+    expect(signupDraft(JSON.stringify(typed), at)).toBeNull(); // no time on it: kept by the page before this
+    for (const none of [null, "", "{", "null", "[]", "5"]) expect(signupDraft(none, at), String(none)).toBeNull();
+  });
+  it("puts back only what a box takes, never a password or a tick", () => {
+    const text = JSON.stringify({ at, ...typed, gender: "x", cc: "66", password: "ride the corniche", privacy: true, news: true, em1: { name: "Huda", cc: "abc", rel: "boss" }, em2: null });
+    expect(signupDraft(text, at)).toEqual({ ...typed, gender: "", cc: "+966", em1: { ...EM_EMPTY, name: "Huda" }, em2: EM_EMPTY });
   });
 });
 
@@ -255,6 +296,20 @@ describe("api/account/signup", () => {
     expect(await (await post({ ...BODY, em1: { ...EM_EMPTY } })).json()).toEqual({ ok: false, error: "em_name", which: 1 });
     expect(f).not.toHaveBeenCalled();
   });
+  it("asks about a look-alike domain once, and makes the account when the same address is sent again", async () => {
+    let f = db();
+    const body = { ...BODY, email: "Sara@umail.iu.edu" };
+    let res = await post(body);
+    expect([res.status, await res.json()]).toEqual([400, { ok: false, error: "email_meant", field: "email" }]);
+    expect(f).not.toHaveBeenCalled();
+    f = db();
+    res = await post({ ...body, emailKept: "sara@umail.iu.edu" });
+    expect(res.status).toBe(200);
+    expect(calls(f)[2]).toMatchObject(["customer_signup", { p_email: "sara@umail.iu.edu" }]);
+    // an ending that does not exist is refused whatever the page says
+    res = await post({ ...BODY, email: "sara@gmail.con", emailKept: "sara@gmail.con" });
+    expect([res.status, await res.json()]).toEqual([400, { ok: false, error: "email_meant", field: "email" }]);
+  });
   it("words customer_signup's refusals and sets no cookie", async () => {
     db({ signup: json({ message: "RATE_LIMITED" }, 400) });
     let res = await post(BODY);
@@ -374,10 +429,27 @@ describe("the sign-in's dial-code picker", () => {
     expect(signinIdentifier("0551234567", "+966")).toBe("0551234567");
     expect(signinIdentifier("sara@example.com", "+20")).toBe("sara@example.com");
     expect(signinIdentifier("+971501234567", "+20")).toBe("+971501234567");
+    expect(signinIdentifier("07 48 29 15 36", "+225")).toBe("+2250748291536"); // its own 0, as the form pages store it
   });
   it("reads Arabic, Persian, Devanagari and Bengali digits in a mobile", () => {
     expect(toAsciiDigits("٠١۲३৪")).toBe("01234");
     expect(normalizePhone("०५५१२३४५६७")).toBe("+966551234567");
     expect(normalizePhone("০৫৫১২৩৪৫৬৭")).toBe("+966551234567");
+  });
+});
+
+// After the review of 2026-12-25: the booking's details step and Learn to ride's sign-in still refused a tap made while the
+// check was working, where the sign-in and the sign-up wait for its token and go by themselves (Turnstile.tsx useCheckToken).
+describe("the person check", () => {
+  it("is waited for by every form that draws it, never refused on the spot", () => {
+    const dir = join("src", "components");
+    const forms = readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".tsx"))
+      .map((f) => [f, readFileSync(join(dir, f), "utf8")] as const).filter(([, s]) => s.includes("<Turnstile "));
+    expect(forms.length).toBeGreaterThanOrEqual(4);
+    for (const [f, s] of forms) {
+      expect(s, f).toContain("if (busy || ck.held()) return;");
+      expect(s, f).toContain("if (TURNSTILE_SITE_KEY && !check) { setAgain((n) => n + 1); ck.hold(); return; }");
+      expect(s, f).toContain("disabled={busy || ck.waiting}");
+    }
   });
 });

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { Sar } from "@/components/booking/Sar";
 
 // Stylesheets stay loaded after a client-side navigation, so a page's rules must not reach another page's markup
 // (bug hunt 2026-12-09).
@@ -33,9 +34,25 @@ describe("stylesheets that must not leak", () => {
     expect(s).toMatch(/\.tk-card\.tk-card :is\(\.tk-rt-k, \.tk-rt-m, \.tk-rt-osm\) \{ color: var\(--night-ink-2\); \}/);
     expect(s).toMatch(/\.tk-card\.tk-card\.tk-card\.ev-blood \{[^}]*--night-ink-2: rgba\(11,31,22,\.7\);/);
   });
+  // the review of 2026-12-25: an amount is its own left-to-right run, so its inline start is the left on an Arabic page too
+  it("a locker's amount sits at the far side of its line, the left one in Arabic and Urdu", () => {
+    const s = css("components/booking/booking.css");
+    const amount = Sar({ n: 10, word: "SAR" }).props as { className: string; dir: string };
+    expect([amount.className, amount.dir]).toEqual(["tk-amt", "ltr"]);
+    expect(s).toMatch(/\.tk-card\.tk-card \.tk-lk-line \.tk-ad > \.tk-amt \{ margin-inline-start: auto; \}/);
+    expect(s).toMatch(/html\[dir="rtl"\] \.tk-card\.tk-card \.tk-lk-line \.tk-ad > \.tk-amt\[dir="ltr"\] \{ margin-left: 0; margin-right: auto; \}/);
+  });
   it("the ticket's note rules stay under .tk-card, so the community form's own .tk-note keeps its look after a visit to My Account", () => {
     for (const sel of selectors(css("components/booking/booking.css").replace(/@media[^{]*\{/g, "")))
       for (const one of sel.split(/,(?![^(]*\))/)) if (/\.tk-note/.test(one)) expect(one, sel).toMatch(/\.tk-card/);
+  });
+  // the dial code's row is left to right on an Arabic page too, so each look that moves its arrow to the left there puts it
+  // back on the right for that row (after the review of 2026-12-25: Learn to ride's was drawn over "+966")
+  it("a dial code's arrow stays clear of the code on an Arabic page, in every look that dresses it", () => {
+    for (const [f, sel] of [["components/account/emergency.css", "eg-input"], ["components/account/signup.css", "su-input"], ["components/learn/learn.css", "ln-select"]]) {
+      expect(css(f), f).toMatch(new RegExp(`\\[dir="rtl"\\] (select)?\\.${sel} \\{ background-position: left`));
+      expect(css(f), f).toContain(`.em-phone > select.${sel} { background-position: right 8px center; padding-inline-end: 26px; }`);
+    }
   });
   it("form pop-ups inside the site sit above the fixed header, and the forms' script cannot leave body.modal-open behind", () => {
     expect(css("components/forms/forms.css")).toMatch(/\.modal,\s*\.mmf-page \.mmf-community \.pv-backdrop \{ z-index: 80; \}/);

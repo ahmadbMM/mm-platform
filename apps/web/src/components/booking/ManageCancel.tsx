@@ -17,8 +17,8 @@ const REASON_KEY: Record<string, keyof ManageWords> = {
 };
 export const reasonLabel = (r: Reason, w: ManageWords) => r.label ?? (REASON_KEY[r.code] ? w[REASON_KEY[r.code]] : r.code);
 
-export default function ManageCancel({ open, onClose, onDone, booking, count, allWl, noBike, reasons, w, what = "", who = "" }: {
-  open: boolean; onClose: () => void; onDone: () => void; booking: string; count: number; allWl: boolean; noBike: boolean; reasons: Reason[]; w: ManageWords;
+export default function ManageCancel({ open, onClose, onDone, onPartial, booking, count, allWl, noBike, reasons, w, what = "", who = "" }: {
+  open: boolean; onClose: () => void; onDone: () => void; /** Some riders were cancelled and some not, or none is live any more: the booking is read again. */ onPartial?: () => void; booking: string; count: number; allWl: boolean; noBike: boolean; reasons: Reason[]; w: ManageWords;
   /** Which booking (the booking app's #cr-bk, bk9 2026-12-09): the event with its date and time, and the party's names. */
   what?: string; who?: string;
 }) {
@@ -40,6 +40,7 @@ export default function ManageCancel({ open, onClose, onDone, booking, count, al
     setBusy(false);
     if (a.ok) { setPick(null); setNote(""); onDone(); return; }
     setErr(sayError(w, a));
+    if (a.moved || a.error === "gone") onPartial?.();
   }
 
   return (

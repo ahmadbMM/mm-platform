@@ -15,35 +15,51 @@ import { clientIp, ipNet } from "./sign-in-guard";
 
 type Limiter = { limit(o: { key: string }): Promise<{ success: boolean }> };
 
-function limiter(name: "API_LIMIT" | "API_WIDE_LIMIT" = "API_LIMIT"): Limiter | undefined {
-  try { return (getCloudflareContext().env as { API_LIMIT?: Limiter; API_WIDE_LIMIT?: Limiter })[name]; } catch { return undefined; }
+type Binding = "API_LIMIT" | "API_WIDE_LIMIT" | "ASK_WIDE_LIMIT";
+function limiter(name: Binding = "API_LIMIT"): Limiter | undefined {
+  try { return (getCloudflareContext().env as Partial<Record<Binding, Limiter>>)[name]; } catch { return undefined; }
 }
-const wideLimiter = () => limiter("API_WIDE_LIMIT");
+
+export type LimitKind = "log-error" | "account-check" | "account-save" | "booking" | "live" | "claim" | "pay" | "ask" | "feedback" | "market" | "market-photo" | "passkey" | "pass" | "preview";
+/** The kinds counted per signed-in account, each with its ceiling for the connection as a whole. */
+const CEILING: Partial<Record<LimitKind, Binding>> = {
+  "account-check": "API_WIDE_LIMIT", "account-save": "API_WIDE_LIMIT", booking: "API_WIDE_LIMIT", live: "API_WIDE_LIMIT", ask: "ASK_WIDE_LIMIT",
+  market: "API_WIDE_LIMIT", "market-photo": "API_WIDE_LIMIT", pay: "API_WIDE_LIMIT",
+};
 
 /** False once this connection has made the minute's requests of this kind. `who` counts one account on its own
  *  (the Ask pages, "ask": a room answering from one Wi-Fi shares an address, and thirty requests a minute between
- *  them would hold their answers back - each account gets the thirty, a connection with no account shares them).
- *  The signed-in account's checks and actions ("account-check": the pop-ups every page asks for, Wallet, I'm coming, a
- *  bike report...) are counted per account too (bug hunt 2026-11-18: fifteen members on a venue's Wi-Fi used up one
- *  thirty between them, and the pop-ups a rider cannot skip were let through), and the connection as a whole gets a
- *  wider ceiling (API_WIDE_LIMIT, 600 a minute), so a script that makes up a new account id for each request is still
- *  held. The Marketplace's routes ("market", and "market-photo" for its photo uploads, counted apart so a listing's ten
- *  photos never use up the thirty its other requests have; lib/market/route.ts) are counted the same way: per account,
- *  under the connection's wider ceiling. So are the pay and store routes ("pay"; full review 2026-12-24): by the
- *  signed-in account (lib/pay/http.ts), and a payment's return from the gateway by that payment's own id, so one
- *  shopper's return is never refused its settle for what the others on the same Wi-Fi asked. The Ask pages' accounts
- *  are under the same ceiling, counted on its own (`ask:<net>`): the id is the cookie's, not yet checked by the
- *  database, when the request is counted. */
-export type LimitKind = "log-error" | "account-check" | "claim" | "pay" | "ask" | "feedback" | "market" | "market-photo" | "passkey" | "pass" | "preview";
-const PER_ACCOUNT: readonly LimitKind[] = ["account-check", "ask", "market", "market-photo", "pay"];
-export async function withinLimit(req: Request, kind: LimitKind, get: () => Limiter | undefined = limiter, who = "", wide: () => Limiter | undefined = wideLimiter): Promise<boolean> {
+ *  them would hold their answers back - each account gets the thirty; the page read with no account, which can only
+ *  watch, counts on the Ask pages' ceiling alone).
+ *  A signed-in account's other requests are counted per account too (bug hunt 2026-11-18: fifteen members on a venue's
+ *  Wi-Fi used up one thirty between them, and the pop-ups a rider cannot skip were let through), each kind with counts of
+ *  its own (2026-12-25), so what the pages ask by themselves never uses up what a rider presses:
+ *  - "account-check": the pop-ups every page asks for, the marks that one was shown, and the lists a page reads;
+ *  - "account-save": what the rider presses - a pop-up's or a form's Save, a change to a booking, I'm coming, a Wallet pass;
+ *  - "booking": the booking itself (POST /api/booking);
+ *  - "live": the live map, which asks every ten seconds;
+ *  - "market", and "market-photo" for the Marketplace's photo uploads, counted apart so a listing's ten photos never use up
+ *    the thirty its other requests have (lib/market/route.ts);
+ *  - "pay": the pay and store routes, by the signed-in account (lib/pay/http.ts), and a payment's return from the gateway
+ *    by that payment's own id, so one shopper's return is never refused its settle for what the others on the same Wi-Fi
+ *    asked (full review 2026-12-24).
+ *  The connection as a whole gets a wider ceiling for each kind (API_WIDE_LIMIT, 600 a minute), so a script that makes up
+ *  a new account id for each request is still held: the id is the cookie's, not yet checked by the database, when the
+ *  request is counted. The Ask pages' ceiling is wider still (ASK_WIDE_LIMIT, 6000 a minute): on a page staff pace, every
+ *  phone of a room asks at the same moment, about three times a question. */
+export async function withinLimit(req: Request, kind: LimitKind, get: () => Limiter | undefined = limiter, who = "", wide?: () => Limiter | undefined): Promise<boolean> {
   const l = get();
   const ip = clientIp(req);
   if (!l || !ip) return true;
   const net = ipNet(ip); // an IPv6 visitor by its /64
-  if (PER_ACCOUNT.includes(kind) && who) {
-    const w = wide();
+  const ceiling = CEILING[kind];
+  if (ceiling && who) {
+    const w = wide ? wide() : limiter(ceiling);
     try { if (w && !(await w.limit({ key: `${kind}:${net}` })).success) return false; } catch { /* a limiter that fails holds nobody */ }
+  }
+  if (kind === "ask" && !who) {
+    const w = wide ? wide() : limiter("ASK_WIDE_LIMIT");
+    if (w) { try { return (await w.limit({ key: `ask:${net}` })).success; } catch { return true; } }
   }
   try { return (await l.limit({ key: `${kind}:${net}${who ? `:${who}` : ""}` })).success; } catch { return true; }
 }

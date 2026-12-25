@@ -56,7 +56,8 @@ export type MemoOptions<T> = {
    *  start during a failed read must not stand for a whole ttl); unset: the ttl. */
   failTtl?: number;
   /** The read; null when it could not be read. It is given the copy it replaces, so a read of
-   *  several things can keep the parts that failed. */
+   *  several things can keep the parts that failed; its `keep` then leaves the edge's copy as it is, or every other
+   *  instance takes the half read for a fresh one (lib/rides.ts loadRides). */
   read: (prev: T | null) => Promise<T | null>;
   keep?: Keep<T>;
   /** The clock, for tests. */

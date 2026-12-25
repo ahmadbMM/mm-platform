@@ -112,7 +112,7 @@ function Ready({ locale, mine, onChanged, onSignedOut }: { locale: string; mine:
       if (b?.ok) {
         setAbout(null); setStars(0); setBody(""); setPhoto(null); setConsent(false); setSent(true);
         // the thanks line is at the top of a form the rider has scrolled past: brought into view, as a refusal is
-        requestAnimationFrame(() => sentRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }));
+        requestAnimationFrame(() => sentRef.current?.scrollIntoView({ block: "center", behavior: glide() }));
         await onChanged().catch(() => undefined);
         return;
       }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { isLkPeriod, LK_TIMES, lkDoors, lkFee, lkPeriods, lkTaken, type LkBoard, type LkOffer, type LkPeriod, type ManageError } from "@/lib/booking-manage";
+import { isLkPeriod, LK_TIMES, lkDoors, lkFee, lkOpen, lkPeriods, lkTaken, type LkBoard, type LkOffer, type LkPeriod, type ManageError } from "@/lib/booking-manage";
 import { fmtClock } from "@/lib/tickets";
 import { riyadhClock } from "@/lib/workshop-days";
 import { lkTerms, type ManageWords } from "./Manage.words";
@@ -17,7 +17,8 @@ import { Sar } from "./Sar";
 // missing; and "By reserving you accept the locker terms", whose terms open in a pop-up. Reusable: the ticket's Add a
 // locker and Change (LockerDialog, below), and the booking flow's review before a booking exists, which reserves what was
 // picked once the booking is made (reserveLockers). It reads the session's offer and cabinet itself
-// (POST /api/booking/locker {action: "board"}); a door picked that someone reserved meanwhile is dropped and said.
+// (POST /api/booking/locker {action: "board"}); a door picked that someone reserved meanwhile is dropped and said, and so is
+// a time picked that ends while the page is open.
 //
 // For the booking flow (the lead's review step):
 //   const [lk, setLk] = useState<LockerState>({ period: "", codes: [], fee: 0, ready: true, offered: false });
@@ -115,9 +116,23 @@ export default function LockerPick({ sessionId, day, locale, max, value, onChang
   const again = () => { void readBoard(sessionId, day).then((r) => { if (r) apply(r); }); };
 
   const o = read?.offer;
+  const ps = o ? lkOpen(o.kind, (q) => over(o, day, q), current?.period) : []; // tonight's times already over are not offered, nor both once the early one is
+  // A time picked here that has ended since is let go, and said, as the booking app does before it books (_lkPicksFresh):
+  // no longer shown, it was still in the total, sent with the booking and billed. A change keeps the time its locker has.
+  const lapsed = !one && !!o && !!value.period && !ps.includes(value.period);
+  if (lapsed && msg !== w.lkErrEnded) setMsg(w.lkErrEnded);
+  useEffect(() => { if (lapsed) tell({ period: "", codes: [] }, read); }, [lapsed, read, tell]);
+  // The picker is drawn again as the picked time ends (both times with the early one): on a page left open it goes then,
+  // not once Book has sent it.
+  useEffect(() => {
+    const ms = one || !value.period ? 0 : Date.parse(`${day}T${END[value.period === "both" ? "early" : value.period]}:00+03:00`) - Date.now();
+    if (!(ms > 0 && ms < 864e5)) return;
+    const tm = setTimeout(() => setRead((r) => r && { ...r }), ms + 50);
+    return () => clearTimeout(tm);
+  }, [one, value.period, day]);
   if (!o) return !dialog || (read && !failed) ? null : failed ? <p className="tk-brp-err" role="alert">{w.failed}</p> : <p className="mg-wait" aria-busy="true" />;
-  const ps = lkPeriods(o.kind).filter((q) => !over(o, day, q)); // tonight's times already over are not offered
-  if (!ps.length) return null;
+  // no time left tonight: nothing to draw, but why the picked one went
+  if (!ps.length) return one || !msg ? null : <div className="tk-lk-pick">{heading && <p className="tk-lk-h">{w.lkTitle}</p>}<p className="tk-brp-err" role="alert">{msg}</p></div>;
   const p = value.period && ps.includes(value.period) ? value.period : "";
   const b = p ? read?.board ?? null : null;
   const pickPeriod = (q: LkPeriod) => {
@@ -208,6 +223,7 @@ export function lockerSay(w: ManageWords, a: { error: ManageError | "network" },
   if (a.error === "lk_taken") return booked ? w.lkErrJustTaken : code ? fillN(w.lkPickGone, code) : w.lkErrFull;
   if (a.error === "lk_ended") return w.lkErrEnded;
   if (a.error === "lk_not_open") return w.lkErrNotOpen;
+  if (a.error === "busy" && !booked) return w.busy;
   return booked ? w.lkErrOffline : w.failed;
 }
 

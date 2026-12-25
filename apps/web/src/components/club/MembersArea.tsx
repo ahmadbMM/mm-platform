@@ -117,8 +117,10 @@ type Props = {
   bup?: { plan: BupPlan; name: string } | null;
   /** My interests (member_interests_get, lib/member-interests.ts); none: no card. */
   interests?: Interests | null;
-  /** Suggest a ride: the member's own suggestions (ride_suggestions_mine, lib/ride-suggestions.ts); none: no card. */
+  /** Suggest a ride: the member's own suggestions (ride_suggestions_mine, lib/ride-suggestions.ts); none: no card. `me`: the
+   *  member's key in this browser (lib/badge-cheer.ts storeKey), so a suggestion kept across a sign-in is theirs alone. */
   suggestions?: RsgRow[] | null;
+  me?: string;
   /** The Ramadan season today (lib/hub-season.ts seasonKind): its card and look; "" or none: neither. */
   season?: "ramadan" | "eid" | "";
   /** The Community tab's read (hub_feed, lib/hub-feed.ts); none: none of its cards. `recap`: its Saturday report leads. */
@@ -134,7 +136,7 @@ type Props = {
   invite?: string | null;
 };
 
-export default function MembersArea({ locale, L, area: a, tierNames, nameOf, bookAt, today, empty, opens, opensAt, opensWords, sgOf, refusalOf, title, communityHref, chatHref, accountHref, asks, plan, month, kindName, bup, interests, suggestions, season, hub, recap, yearKinds, p5, mentor, invite }: Props) {
+export default function MembersArea({ locale, L, area: a, tierNames, nameOf, bookAt, today, empty, opens, opensAt, opensWords, sgOf, refusalOf, title, communityHref, chatHref, accountHref, asks, plan, month, kindName, bup, interests, suggestions, me, season, hub, recap, yearKinds, p5, mentor, invite }: Props) {
   const t = serverLocalize(T, locale);
   const ask = serverLocalize(ASK_T, locale);
   const N = (n: number) => fmtNum(n, locale);
@@ -260,7 +262,7 @@ export default function MembersArea({ locale, L, area: a, tierNames, nameOf, boo
       )}
       {mentor && <Mentorship feed={mentor} locale={locale} w={{ ...mentorWords(cw), cancel: memberHubWords(locale).intCancel }} />}
       {hub?.volunteer && <VolunteerCallCard id={hub.volunteer} w={cw} />}
-      {suggestions && <SuggestRide locale={locale} rows={suggestions} words={suggestWords(locale)} />}
+      {suggestions && <SuggestRide locale={locale} me={me ?? ""} rows={suggestions} words={suggestWords(locale)} />}
       {invite && <InviteFriend code={invite} locale={locale} label={cw.invBtn} msg={cw.invMsg} />}
     </>
   ) : null;

@@ -148,6 +148,9 @@ export function stockChunks(items: readonly { id: string; delta: number }[]): { 
 /** While editing, a rider who is already on the booking keeps their name: rider 1 is the account holder, and a
  *  customer's own update never renames a rider (_modNameLocked). Riders being added type theirs. */
 export const nameLocked = (i: number, existing: number) => i < existing;
+/** Whether the stepper says the account's cap when it stops ("One account can book up to 3 riders"): the circuit night's own
+ *  limit, so not on a ride that holds a party to another (lib/booking.ts partyRide). */
+export const capNoted = (kind: string) => !["event", "petromin", "wed", "farm"].includes(kind);
 /** One rider as the edit form holds them: the name (an added rider's), the height and the bike type. */
 export type EditRider = { name: string; height: string; type: string };
 export const KIDS_MAX_CM = 144;
@@ -307,8 +310,10 @@ export function rsTarget(s: { id: string; kind: string; full: boolean; fbk?: boo
   return s.id !== fromId && !s.full && !s.fbk && !s.approval && !o.community && s.kind === "jcc" && !o.ended && !o.notOpen && !o.mfHeld && o.genderOk;
 }
 /** A move the server refused, as the booking app says it (_rsRefused): a members-only ride, one not open yet, members book
- *  first, a paid booking onto a ride with another fare (PAID_MOVE), a type closed or full there. */
-export type MoveRefusal = "members" | "fri_tag" | "not_open" | "members_first" | "paid_move" | "type_closed" | "type_full" | "no_room" | "closed" | "generic";
+ *  first, a paid booking onto a ride with another fare (PAID_MOVE), a type closed or full there; and, past the checks made
+ *  before anything moves, a waitlist full there (_wl_cap_guard, which a move meets too since 2026-12-25), more riders there
+ *  than one account may book (GROUP_CAP, with the ones it already holds) and a session for the other gender. */
+export type MoveRefusal = "members" | "fri_tag" | "not_open" | "members_first" | "paid_move" | "waitlist_full" | "type_closed" | "type_full" | "cap" | "no_room" | "closed" | "generic";
 export function moveRefusal(err: { code?: string; message?: string; details?: string } | null | undefined): MoveRefusal {
   const m = `${err?.code ?? ""} ${err?.message ?? ""} ${err?.details ?? ""}`;
   if (/FRI_TAG/.test(m)) return "fri_tag"; // the Friday Ride, its tag's holders' alone (2026-12-10)
@@ -316,11 +321,15 @@ export function moveRefusal(err: { code?: string; message?: string; details?: st
   if (/NOT_OPEN_YET/.test(m)) return "not_open";
   if (/MEMBERS_FIRST/.test(m)) return "members_first";
   if (/PAID_MOVE/.test(m)) return "paid_move";
+  if (/WAITLIST_FULL/.test(m)) return "waitlist_full";
   if (/TYPE_CLOSED/.test(m)) return "type_closed";
   if (/TYPE_FULL/.test(m)) return "type_full";
-  if (/SESSION_CLOSED/.test(m)) return "closed";
+  if (/GROUP_CAP|riders per booking/i.test(m)) return "cap";
+  if (/SESSION_CLOSED|GENDER_ONLY/.test(m)) return "closed"; // the other gender's: as rsTarget says it before anything moves
   return "generic";
 }
+/** The number GROUP_CAP's message says ("Up to 3 riders per booking on this ride."), for the refusal's words; none in another. */
+export const capNumber = (err: { message?: string } | null | undefined): string | undefined => /Up to (\d+) riders/i.exec(err?.message ?? "")?.[1];
 
 // ── Lockers ────────────────────────────────────────────────────────────────────────────────────────
 
@@ -331,6 +340,11 @@ export const LK_TIMES: Record<LkPeriod, [string, string]> = { early: ["18:00", "
 export const LK_SLOTS: Record<LkPeriod, ("e" | "l")[]> = { early: ["e"], late: ["l"], both: ["e", "l"], pm: ["e", "l"] };
 export const isLkPeriod = (v: unknown): v is LkPeriod => v === "early" || v === "late" || v === "both" || v === "pm";
 export const lkPeriods = (kind: string): LkPeriod[] => (kind === "pm" ? ["pm"] : kind === "jcc" ? ["early", "late", "both"] : []);
+/** The times still offered: none that is `over`, and both times only while the early one is still to come (their fee is for
+ *  two, and customer_locker_book and customer_locker_change refuse them after it), as forms/lockers offers them. A locker
+ *  already `held` for both keeps them, to change its door. */
+export const lkOpen = (kind: string, over: (p: LkPeriod) => boolean, held: LkPeriod | null = null): LkPeriod[] =>
+  lkPeriods(kind).filter((p) => !over(p) && (p !== "both" || held === "both" || !over("early")));
 
 /** What a session offers (customer_locker_offer): its kind ('' for none), the fee for one time and for both, the places left
  *  for each time and the times already over tonight. Null when the answer is not one. */
@@ -418,6 +432,34 @@ export function lockerBody(b: unknown): LockerBody | null {
   if (o.action === "cancel") { const list = ids(o.ids); return list ? { action: "cancel", ids: list } : null; }
   return null;
 }
+
+// ── More ───────────────────────────────────────────────────────────────────────────────────────────
+
+/** What the ticket's More offers by the booking's read (components/booking/TicketManage.tsx), for the ticket's own rows
+ *  (`ids`): Edit where the party or a bike may change (on the Farm House Night, while there is family to take off), Add-ons
+ *  where some are sold or still held, and Add a locker on a session offering a time not over yet, for the rows that may
+ *  still take one (`free`: live, not paid, none held). */
+export function moreOffers(c: {
+  session: { bike: boolean }; party: boolean; rows: readonly Pick<ManageRow, "id" | "paid">[]; addons: readonly unknown[];
+  lockers: { kind: string; offer: Pick<LkOffer, "ended"> | null; rentals: readonly Pick<LkRental, "bookingId" | "status">[] };
+}, ids: readonly string[], can: { edit: boolean; farm: boolean; extras: boolean }): { edit: boolean; addons: boolean; locker: boolean; free: string[] } {
+  const held = new Set(c.lockers.rentals.filter((r) => r.status === "reserved" || r.status === "in_use").map((r) => r.bookingId));
+  const free = c.rows.filter((r) => ids.includes(r.id) && !r.paid && !held.has(r.id)).map((r) => r.id);
+  const { kind, offer } = c.lockers;
+  return {
+    edit: can.farm ? c.rows.length > 1 : can.edit && (c.session.bike || c.party),
+    addons: can.extras && c.addons.length > 0,
+    locker: !!offer && free.length > 0 && lkOpen(kind, (p) => offer.ended[p]).length > 0,
+    free,
+  };
+}
+/** Whether a row that waits for the read stands in More, settled as the pop-up opens and kept until it closes, so no row
+ *  comes or goes under the finger: one the read offers, or, while there is no read (`offered` null) or a new one is on its
+ *  way (`reading`), one the ticket expects (`likely`, lib/tickets.ts moreLikely). */
+export const moreDrawn = (offered: boolean | null, likely: boolean, reading: boolean): boolean => !!offered || (likely && (offered === null || reading));
+/** What such a row is while it stands: "on" to press; "wait" while the read is on its way; "off" when the read does not offer
+ *  it after all. After a read that failed it is "on": a tap reads the booking again, and says so when it cannot. */
+export const moreRow = (offered: boolean | null, reading: boolean): "on" | "wait" | "off" => (offered ? "on" : reading ? "wait" : offered === null ? "on" : "off");
 
 // ── The answers ────────────────────────────────────────────────────────────────────────────────────
 

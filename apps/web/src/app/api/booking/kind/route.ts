@@ -1,3 +1,4 @@
+import { visitorHeaders } from "@/lib/account";
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
 import { runnerAccountOf, triCodeOk, triCodeTyped } from "@/lib/booking-kinds";
 import { isTriRelay, triLegsOf, triRaceOf, triTeamErr, triTeamOf } from "@/lib/ktri";
@@ -56,7 +57,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   const s = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!s) return json({ ok: false, error: "signin" }, 401);
-  if (!(await withinLimit(req, "account-check", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);
+  if (!(await withinLimit(req, "account-save", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
   try { body = await jsonBody(req); } catch { /* empty body */ }
   const peek = body && typeof body === "object" ? (body as { peek?: unknown }).peek : null;
@@ -64,7 +65,7 @@ export async function POST(req: Request) {
   const sessionId = typeof p?.sessionId === "string" && ID.test(p.sessionId) ? p.sessionId : "";
   const code = typeof p?.code === "string" ? triCodeTyped(p.code) : "";
   if (!sessionId || !triCodeOk(code)) return json({ ok: false, error: "invalid" }, 400);
-  const r = await rpcCall<Record<string, unknown>[]>("tri_team_peek", { p_id: s.id, p_token: s.token, p_session_id: sessionId, p_code: code });
+  const r = await rpcCall<Record<string, unknown>[]>("tri_team_peek", { p_id: s.id, p_token: s.token, p_session_id: sessionId, p_code: code }, fetch, visitorHeaders(req));
   if (r.error) {
     const e = r.status === 0 || r.status >= 500 ? "generic" : triTeamErr(`${r.error.message ?? ""} ${r.error.details ?? ""}`);
     return json({ ok: false, error: e }, e === "busy" ? 429 : e === "signin" ? 401 : e === "generic" ? 502 : 409);

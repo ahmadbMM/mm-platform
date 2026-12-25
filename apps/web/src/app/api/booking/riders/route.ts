@@ -28,7 +28,7 @@ export async function DELETE(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false }, 403);
   const s = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!s) return json({ ok: false }, 401);
-  if (!(await withinLimit(req, "account-check", undefined, s.id))) return json({ ok: false }, 429);
+  if (!(await withinLimit(req, "account-save", undefined, s.id))) return json({ ok: false }, 429);
   let id: unknown = null;
   try { id = ((await jsonBody(req)) as { id?: unknown })?.id; } catch { /* no body */ }
   if (!riderIdOk(id)) return json({ ok: false }, 400);

@@ -184,4 +184,43 @@ describe("the registration forms", () => {
       expect(back(true, true)).toEqual([true, true]); // a page left for another of the site's
     }
   });
+
+  // On the website a form's words in the page's language are a file of their own, fetched before its scripts run. Someone
+  // who left while that file was on its way (another page, or this one in another language) has taken the form's box with
+  // them, so the late answer starts nothing and loads nothing again; for one still there a file that is gone loads the
+  // page again (once).
+  it.each(["community", "petromin", "saturday", "lockers", "farmhouse"])("%s: a page left while its words were on their way starts nothing and reloads nothing", async (name) => {
+    const source = readFileSync(resolve(__dirname, `../../forms/site/${name}.run.js`), "utf8").replace("export default function run(", "return function run(");
+    const settle = () => new Promise((done) => setTimeout(done, 0));
+    const visit = async (status: number, leaves: "never" | "before the answer" | "before the words") => {
+      const did: string[] = [];
+      const box = { isConnected: true };
+      const started = () => {
+        did.push("started");
+        return null;
+      };
+      const document = new Proxy({} as Record<string | symbol, unknown>, {
+        get: (_t, key) => (key === "querySelector" ? (s: string) => (s === `.mmf-${name}` ? box : started()) : started()),
+      });
+      let answer: (r: unknown) => void = () => {};
+      let words: (w: unknown) => void = () => {};
+      const fetch = () => new Promise((done) => (answer = done));
+      const sessionStorage = { getItem: () => null, setItem: () => {} };
+      const location = { reload: () => did.push("reloaded") };
+      const run = new Function("window", "document", "fetch", "sessionStorage", "location", source)({ fetch }, document, fetch, sessionStorage, location) as (site: object) => unknown;
+      run({ lang: "ar", db: { url: "", key: "" }, booking: "" });
+      did.length = 0; // from here on it is the answer's doing (Petromin's hand-over script is on the page before it)
+      if (leaves === "before the answer") box.isConnected = false;
+      answer({ status, ok: status === 200, json: () => new Promise((done) => (words = done)) });
+      await settle();
+      if (leaves === "before the words") box.isConnected = false;
+      words({ lang: "ar", T: {}, S: {} });
+      await settle();
+      return did;
+    };
+    expect(await visit(404, "never")).toEqual(["reloaded"]);
+    expect(await visit(404, "before the answer")).toEqual([]);
+    expect(await visit(200, "before the answer")).toEqual([]);
+    expect(await visit(200, "before the words")).toEqual([]);
+  });
 });

@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import dynamic from "next/dynamic";
 import type { PendingClub, ClubDone } from "./ClubGate";
 import RaceGateLoader from "./RaceGateLoader";
+import { useGateCode } from "./gate-code";
 import { nothingWaits } from "./pending-any";
 import { CLUB_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 
@@ -13,7 +13,7 @@ import { CLUB_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 // to share and before the Defe race question and the rating. It asks as ShareGateLoader does: a signed-in "nothing to answer"
 // is kept for two minutes in this tab (./quiet.ts forgets it at every sign-in and sign-out).
 // The pop-up's own code, words and styles are fetched only when it must show (EmergencyGateLoader.tsx says why).
-const ClubGate = dynamic<PendingClub & { onDone: (r: ClubDone) => void }>(() => import("./ClubGate").catch(() => import("./ClubGate")).catch(() => ({ default: () => null })), { ssr: false });
+const loadGate = () => import("./ClubGate");
 const QUIET_MS = 2 * 60_000;
 // For this page load: the sessions answered (never asked again, even if the database did not record it), and whether the
 // database cannot record an answer yet: then nobody is held until the page is loaded again.
@@ -45,6 +45,7 @@ export default function ClubGateLoader({ locale }: { locale: string }) {
   const [clear, setClear] = useState(false); // asked, and nothing waits: the next pop-ups may ask now
   const [retry, setRetry] = useState(0); // bumped to ask again after the meter turned a check away
   const [round, setRound] = useState(0);
+  const gate = useGateCode(loadGate, !!pending);
 
   useEffect(() => {
     if (pending) return;
@@ -68,6 +69,6 @@ export default function ClubGateLoader({ locale }: { locale: string }) {
     setRound((n) => n + 1);
   };
 
-  if (pending) return <ClubGate key={`${pending.sessionId}-${round}`} {...pending} onDone={(r) => done(pending.sessionId, r)} />;
+  if (pending) return gate && <gate.default key={`${pending.sessionId}-${round}`} {...pending} onDone={(r) => done(pending.sessionId, r)} />;
   return clear ? <RaceGateLoader locale={locale} /> : null;
 }
