@@ -5,6 +5,10 @@
    shared.js FARM_WAIVER, the booking app's words in each language. */
 var FORM_T = {
  "ar": {
+  "There is a problem": "هناك مشكلة",
+  "Error:": "خطأ:",
+  "Your answers are kept on this device.": "إجاباتك محفوظة على هذا الجهاز.",
+  "Start over": "ابدأ من جديد",
   "Show password": "إظهار كلمة المرور",
   "Hide password": "إخفاء كلمة المرور",
   "Language": "اللغة",
@@ -141,6 +145,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "تجده في «حجوزاتي» في تطبيق MicroMobility."
  },
  "id": {
+  "There is a problem": "Ada masalah",
+  "Error:": "Kesalahan:",
+  "Your answers are kept on this device.": "Jawaban Anda tersimpan di perangkat ini.",
+  "Start over": "Mulai dari awal",
   "Show password": "Tampilkan kata sandi",
   "Hide password": "Sembunyikan kata sandi",
   "Language": "Bahasa",
@@ -277,6 +285,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Ada di “Pemesanan Saya” pada aplikasi MicroMobility."
  },
  "ms": {
+  "There is a problem": "Terdapat masalah",
+  "Error:": "Ralat:",
+  "Your answers are kept on this device.": "Jawapan anda disimpan pada peranti ini.",
+  "Start over": "Mula semula",
   "Show password": "Tunjukkan kata laluan",
   "Hide password": "Sembunyikan kata laluan",
   "Language": "Bahasa",
@@ -413,6 +425,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Ia ada di “Tempahan Saya” dalam aplikasi MicroMobility."
  },
  "de": {
+  "There is a problem": "Es gibt ein Problem",
+  "Error:": "Fehler:",
+  "Your answers are kept on this device.": "Deine Antworten bleiben auf diesem Gerät gespeichert.",
+  "Start over": "Neu beginnen",
   "Show password": "Passwort anzeigen",
   "Hide password": "Passwort verbergen",
   "Language": "Sprache",
@@ -549,6 +565,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Du findest sie unter „Meine Buchungen“ in der MicroMobility-App."
  },
  "es": {
+  "There is a problem": "Hay un problema",
+  "Error:": "Error:",
+  "Your answers are kept on this device.": "Tus respuestas se guardan en este dispositivo.",
+  "Start over": "Empezar de nuevo",
   "Show password": "Mostrar contraseña",
   "Hide password": "Ocultar contraseña",
   "Language": "Idioma",
@@ -685,6 +705,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Está en Mis reservas, en la app de MicroMobility."
  },
  "fr": {
+  "There is a problem": "Il y a un problème",
+  "Error:": "Erreur :",
+  "Your answers are kept on this device.": "Vos réponses sont conservées sur cet appareil.",
+  "Start over": "Recommencer",
   "Show password": "Afficher le mot de passe",
   "Hide password": "Masquer le mot de passe",
   "Language": "Langue",
@@ -821,6 +845,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Elle se trouve dans Mes réservations, dans l’appli MicroMobility."
  },
  "pt": {
+  "There is a problem": "Há um problema",
+  "Error:": "Erro:",
+  "Your answers are kept on this device.": "Suas respostas ficam salvas neste dispositivo.",
+  "Start over": "Começar de novo",
   "Show password": "Mostrar senha",
   "Hide password": "Ocultar senha",
   "Language": "Idioma",
@@ -957,6 +985,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Está em Minhas reservas, no app da MicroMobility."
  },
  "tl": {
+  "There is a problem": "May problema",
+  "Error:": "Error:",
+  "Your answers are kept on this device.": "Naka-save ang mga sagot mo sa device na ito.",
+  "Start over": "Magsimula ulit",
   "Show password": "Ipakita ang password",
   "Hide password": "Itago ang password",
   "Language": "Wika",
@@ -1093,6 +1125,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Nasa Aking mga Booking ito sa MicroMobility app."
  },
  "ru": {
+  "There is a problem": "Есть проблема",
+  "Error:": "Ошибка:",
+  "Your answers are kept on this device.": "Ваши ответы сохраняются на этом устройстве.",
+  "Start over": "Начать заново",
   "Show password": "Показать пароль",
   "Hide password": "Скрыть пароль",
   "Language": "Язык",
@@ -1229,6 +1265,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Смотрите в разделе «Мои бронирования» в приложении MicroMobility."
  },
  "ur": {
+  "There is a problem": "ایک مسئلہ ہے",
+  "Error:": "غلطی:",
+  "Your answers are kept on this device.": "آپ کے جوابات اسی ڈیوائس پر محفوظ ہیں۔",
+  "Start over": "نئے سرے سے شروع کریں",
   "Show password": "پاس ورڈ دکھائیں",
   "Hide password": "پاس ورڈ چھپائیں",
   "Language": "زبان",
@@ -1365,6 +1405,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "یہ MicroMobility ایپ میں «میری بکنگز» میں ہے۔"
  },
  "hi": {
+  "There is a problem": "एक समस्या है",
+  "Error:": "त्रुटि:",
+  "Your answers are kept on this device.": "आपके जवाब इसी डिवाइस पर सहेजे गए हैं।",
+  "Start over": "फिर से शुरू करें",
   "Show password": "पासवर्ड दिखाएँ",
   "Hide password": "पासवर्ड छिपाएँ",
   "Language": "भाषा",
@@ -1501,6 +1545,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "यह MicroMobility ऐप में “मेरी बुकिंग” में है।"
  },
  "ne": {
+  "There is a problem": "एउटा समस्या छ",
+  "Error:": "त्रुटि:",
+  "Your answers are kept on this device.": "तपाईंका उत्तरहरू यही डिभाइसमा राखिएका छन्।",
+  "Start over": "फेरि सुरु गर्नुहोस्",
   "Show password": "पासवर्ड देखाउनुहोस्",
   "Hide password": "पासवर्ड लुकाउनुहोस्",
   "Language": "भाषा",
@@ -1637,6 +1685,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "यो MicroMobility एपको मेरा बुकिङमा छ।"
  },
  "bn": {
+  "There is a problem": "একটি সমস্যা আছে",
+  "Error:": "ত্রুটি:",
+  "Your answers are kept on this device.": "আপনার উত্তরগুলো এই ডিভাইসে রাখা আছে।",
+  "Start over": "নতুন করে শুরু করুন",
   "Show password": "পাসওয়ার্ড দেখান",
   "Hide password": "পাসওয়ার্ড লুকান",
   "Language": "ভাষা",
@@ -1773,6 +1825,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "এটি MicroMobility অ্যাপের আমার বুকিং-এ আছে।"
  },
  "zh": {
+  "There is a problem": "出现问题",
+  "Error:": "错误：",
+  "Your answers are kept on this device.": "您的回答已保存在此设备上。",
+  "Start over": "重新开始",
   "Show password": "显示密码",
   "Hide password": "隐藏密码",
   "Language": "语言",
@@ -1909,6 +1965,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "可在 MicroMobility App 的“我的预订”中查看。"
  },
  "ja": {
+  "There is a problem": "問題があります",
+  "Error:": "エラー：",
+  "Your answers are kept on this device.": "回答はこの端末に保存されています。",
+  "Start over": "最初からやり直す",
   "Show password": "パスワードを表示",
   "Hide password": "パスワードを隠す",
   "Language": "言語",

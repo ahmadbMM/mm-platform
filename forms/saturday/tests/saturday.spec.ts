@@ -802,7 +802,9 @@ test('a call that is never answered is given up and said; less motion asked for,
   await code(page);
   await expect(page.locator('#p-ask')).toBeVisible();
   await page.click('#ask-yes');
-  await page.click('#signin'); // both boxes empty
+  await page.click('#signin'); // both boxes empty: the summary, and a line of it goes to its box
+  await expect(page.locator('#errsum')).toBeFocused();
+  await page.locator('#errsum a').first().click();
   await expect(page.locator('#ident')).toBeFocused();
   expect(await page.evaluate(() => (window as unknown as { __into: string[] }).__into)).toContain('auto');
   expect(await page.evaluate(() => (window as unknown as { __into: string[] }).__into)).not.toContain('smooth');
@@ -855,7 +857,11 @@ test('Create account on a connection that never answers: one lookup is waited fo
 test('an email whose domain only looks like a big provider\'s is asked about once, then taken as typed; an ending that does not exist stays refused', async ({ page }) => {
   const { errs, of } = await open(page);
   await code(page);
-  await signUp(page, undefined, undefined, 'Sara@pcloud.com');
+  await signUp(page, undefined, undefined, 'sara@gmail.con');
+  await expect(page.locator('#f-email .err')).toBeVisible();
+  // straight from its box, as below: one that was left has asked already, and the button takes it at the first press
+  await page.fill('#email', 'Sara@pcloud.com');
+  await page.click('#create');
   const warn = page.locator('#f-email .warn');
   await expect(warn).toHaveText('Did you mean sara@icloud.com? If sara@pcloud.com is right, press the button again.');
   await expect(page.locator('#email-fix')).toHaveText('Use sara@icloud.com');
@@ -1066,4 +1072,280 @@ test('a long email in the "Did you mean ...?" line does not make a 360 px page w
     await expect(page.locator('#email-fix')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth), domain).toBeLessThanOrEqual(360);
   }
+});
+
+/* ── What is kept on the phone, and what is said as a box is left (After the review of 2026-12-25) ── */
+const DRAFT = 'mm-saturday-draft';
+const keptAt = (page: Page) => page.evaluate((k) => (JSON.parse(localStorage.getItem(k) || 'null') as { at: number } | null)?.at ?? null, DRAFT);
+async function toAsk(page: Page) {
+  await code(page);
+  await expect(page.locator('#p-ask')).toBeVisible();
+}
+
+test('a half-filled sign-up is put back after a reload, the page says so, and Start over empties it', async ({ page }) => {
+  const { errs } = await open(page);
+  await toAsk(page);
+  await page.click('#ask-no');
+  await expect(page.locator('#draft-note')).toBeHidden(); // nothing kept yet
+  await page.fill('#first', 'Huda');
+  await page.fill('#last', 'Salem');
+  await page.click('#genders .tile[data-v="female"]');
+  await page.fill('#email', 'huda.salem@gmail.com');
+  await page.fill('#phone', '0552468013');
+  await page.fill('#pwd', 'Ride2Work');
+  await page.fill('#em-name', 'Layla Salem');
+  await page.selectOption('#em-rel', 'sibling');
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) || '', DRAFT)).toContain('sibling');
+  expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).not.toContain('Ride2Work');
+  // kept since yesterday: opening the page puts the answers back and never makes them a day younger
+  const at = await page.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)!); d.at -= 86400000; localStorage.setItem(k, JSON.stringify(d)); return d.at as number; }, DRAFT);
+  await page.reload();
+  await toAsk(page);
+  await page.click('#ask-no');
+  await expect(page.locator('#draft-note')).toContainText('Your answers are kept on this device.');
+  for (const [id, v] of [['first', 'Huda'], ['last', 'Salem'], ['email', 'huda.salem@gmail.com'], ['em-name', 'Layla Salem'], ['em-rel', 'sibling'], ['pwd', '']]) await expect(page.locator('#' + id), id).toHaveValue(v);
+  await expect(page.locator('#genders .tile[data-v="female"]')).toHaveAttribute('aria-checked', 'true');
+  expect(await keptAt(page)).toBe(at);
+  // the next person on this phone
+  await page.click('#draft-clear');
+  await expect(page.locator('#draft-note')).toBeHidden();
+  await expect(page.locator('#first')).toBeFocused();
+  for (const id of ['first', 'last', 'email', 'phone', 'em-name', 'em-phone', 'em-rel']) await expect(page.locator('#' + id), id).toHaveValue('');
+  await expect(page.locator('#genders .tile[aria-checked="true"]')).toHaveCount(0);
+  expect(await keptAt(page)).toBeNull();
+  await page.reload();
+  await toAsk(page);
+  await page.click('#ask-no');
+  await expect(page.locator('#first')).toHaveValue('');
+  expect(errs).toEqual([]);
+});
+
+test('answers kept longer than three days are gone as the page opens', async ({ page }) => {
+  await open(page);
+  await page.evaluate((k) => { for (const x of [k, k.replace('-draft', '-details')]) localStorage.setItem(x, JSON.stringify({ at: Date.now() - 4 * 86400000, data: { first: 'Huda', id: 'c-huda', v: { xheight: '150' } } })); }, DRAFT);
+  await page.reload();
+  await toAsk(page);
+  await page.click('#ask-no');
+  await expect(page.locator('#first')).toHaveValue('');
+  await expect(page.locator('#draft-note')).toBeHidden();
+  expect(await keptAt(page)).toBeNull();
+  expect(await page.evaluate((k) => localStorage.getItem(k), DRAFT.replace('-draft', '-details'))).toBeNull();
+});
+
+test('a wrong password is still said after its box is left, or its eye pressed, until it is typed again', async ({ page }) => {
+  await open(page, '', { customer_login: () => json([]) });
+  await toAsk(page);
+  await signIn(page);
+  const said = page.locator('#f-spwd .err');
+  await expect(said).toContainText('sign-in details');
+  const words = await said.textContent();
+  await page.locator('#spwd').focus();
+  await page.locator('#spwd').blur();
+  await page.waitForTimeout(50);
+  await expect(said).toHaveText(words!);
+  await page.click('#f-spwd .pw-eye');
+  await page.locator('#ident').focus();
+  await page.waitForTimeout(50);
+  await expect(said).toHaveText(words!);
+  await page.fill('#spwd', 'Another1x');
+  await expect(said).toHaveText('');
+});
+
+test('a refused sign-up names every problem at once, and a line goes to its box: the number, not its country code', async ({ page }) => {
+  const { of } = await open(page);
+  await toAsk(page);
+  await page.click('#ask-no');
+  await page.fill('#em-phone', '12');
+  await page.locator('#em-phone').blur();
+  await expect(page.locator('#f-em-phone .err')).not.toHaveText(''); // said at once, though the name above is empty
+  await page.click('#create');
+  await expect(page.locator('#errsum')).toBeFocused();
+  await expect(page).toHaveTitle(/^Error: /);
+  const lines = page.locator('#errsum a');
+  const ids = await lines.evaluateAll((a) => a.map((x) => x.getAttribute('data-f')));
+  expect(ids).toEqual(expect.arrayContaining(['f-name', 'f-gender', 'f-email', 'f-phone', 'f-pwd', 'f-em-name', 'f-em-phone', 'f-em-rel', 'f-ack']));
+  await page.click('#errsum a[data-f="f-phone"]');
+  await expect(page.locator('#phone')).toBeFocused();
+  // corrected, then straight to the next line with the mouse: the box is left and the press still lands
+  await page.fill('#phone', '0552468013');
+  await expect(page.locator('#errsum a[data-f="f-phone"]')).toHaveCount(0);
+  await page.click('#errsum a[data-f="f-em-phone"]');
+  await expect(page.locator('#em-phone')).toBeFocused();
+  // a letter typed in a box with nothing said of it leaves the list as it is
+  await page.evaluate(() => { const w = window as unknown as { drawn: number }; w.drawn = 0; new MutationObserver(() => { w.drawn++; }).observe(document.querySelector('.errsum-list')!, { childList: true }); });
+  await page.locator('#phone').press('End');
+  await page.locator('#phone').press('Backspace');
+  await page.locator('#phone').press('3');
+  await page.locator('#phone').blur();
+  await page.waitForTimeout(50);
+  expect(await page.evaluate(() => (window as unknown as { drawn: number }).drawn)).toBe(0);
+  // off the steps, the summary and the title's "Error:" go
+  await page.click('#back-land');
+  await expect(page).not.toHaveTitle(/^Error: /);
+  expect(of('customer_signup')).toEqual([]);
+});
+
+test('a question of two boxes waits for both, and the password is checked as its eye is left with the keyboard', async ({ page }) => {
+  await open(page);
+  await toAsk(page);
+  await page.click('#ask-no');
+  await page.fill('#first', 'Huda');
+  await page.locator('#first').blur();
+  await page.waitForTimeout(50);
+  await expect(page.locator('#f-name .err')).toHaveText('');
+  await page.fill('#pwd', 'short');
+  await page.locator('#pwd').press('Tab');
+  await expect(page.locator('#f-pwd .pw-eye')).toBeFocused();
+  await page.waitForTimeout(50);
+  await expect(page.locator('#f-pwd .err')).toHaveText('');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#f-pwd .err')).not.toHaveText('');
+});
+
+test('a height to confirm, already shown as its box was left, takes one press', async ({ page }) => {
+  const { of } = await open(page);
+  await toAsk(page);
+  await page.click('#ask-no');
+  await page.fill('#height', '132');
+  await page.locator('#height').blur();
+  await expect(page.locator('#f-height .warn')).toContainText('Is 132 cm right?');
+  for (const [id, v] of [['first', 'Sara'], ['last', 'Alharbi'], ['email', 'sara.alharbi@gmail.com'], ['phone', '0552468013'], ['pwd', 'Ride2Work'], ['em-name', 'Layla Alharbi'], ['em-phone', '0551234567']]) await page.fill('#' + id, v);
+  await page.selectOption('#em-rel', 'sibling');
+  await page.click('#genders .tile[data-v="female"]');
+  await page.click('#ack .tick-box');
+  await page.click('#create');
+  await expect.poll(() => of('customer_signup').map((b) => b.p_height)).toEqual([132]);
+});
+
+test('a height to confirm is shown once when the button is pressed straight from its box', async ({ page }) => {
+  const { of } = await open(page);
+  await toAsk(page);
+  await page.click('#ask-no');
+  for (const [id, v] of [['first', 'Sara'], ['last', 'Alharbi'], ['email', 'sara.alharbi@gmail.com'], ['phone', '0552468013'], ['pwd', 'Ride2Work'], ['em-name', 'Layla Alharbi'], ['em-phone', '0551234567']]) await page.fill('#' + id, v);
+  await page.selectOption('#em-rel', 'sibling');
+  await page.click('#genders .tile[data-v="female"]');
+  await page.click('#ack .tick-box');
+  await page.fill('#height', '132');
+  await page.click('#create');
+  await expect(page.locator('#f-height .warn')).toContainText('Is 132 cm right?');
+  expect(of('customer_signup')).toEqual([]);
+  await page.click('#create');
+  await expect.poll(() => of('customer_signup').map((b) => b.p_height)).toEqual([132]);
+});
+
+test("the details step's answers wait for the account that typed them: a foreign WhatsApp number and a whole date come back, for nobody else", async ({ page }) => {
+  let who = 'c-sara';
+  const { errs, of } = await open(page, '', {
+    customer_login: () => json([{ id: who, name: 'Sara Alharbi', email: SARA.email, phone: SARA.phone, height: 165, session_token: 'tok-in' }]),
+    customer_profile: () => json([{ ...SARA, id: who, birth_date: '2001-02-15' }]),
+    customer_whatsapp: () => json([{ phone: SARA.phone, whatsapp_same: null, whatsapp: null }]),
+    customer_fix_fields: () => json(['birth_date']),
+    customer_fix_save: () => json([]),
+  });
+  await toAsk(page);
+  await signIn(page);
+  await expect(page.locator('#s-details')).toBeVisible();
+  await page.click('#was .tile[data-v="no"]');
+  await page.fill('#wa', '+971 50 248 6179');
+  await expect(page.locator('#wacc')).toHaveValue('AE+971');
+  await page.selectOption('#birth-m', '3');
+  await page.selectOption('#birth-d', '31');
+  const typed = await page.locator('#wa').inputValue();
+  // the tab is put away; another account signs in first
+  who = 'c-huda';
+  await page.reload();
+  await toAsk(page);
+  await signIn(page);
+  await expect(page.locator('#s-details')).toBeVisible();
+  await expect(page.locator('#wa')).toHaveValue('');
+  await expect(page.locator('#birth-m')).toHaveValue('2');
+  who = 'c-sara';
+  await page.reload();
+  await toAsk(page);
+  await signIn(page);
+  await expect(page.locator('#s-details')).toBeVisible();
+  await expect(page.locator('#wacc')).toHaveValue('AE+971');
+  await expect(page.locator('#wa')).toHaveValue(typed);
+  for (const [id, v] of [['birth-y', '2001'], ['birth-m', '3'], ['birth-d', '31']]) await expect(page.locator('#' + id), id).toHaveValue(v);
+  await page.click('#d-next');
+  await expect.poll(() => of('customer_set_whatsapp').map((b) => b.p_phone ?? b.p_whatsapp ?? b.p_number)).toEqual(['+971502486179']);
+  expect(of('customer_set_birth_nat')[0].p_birth_date).toBe('2001-03-31');
+  // saved on the account: nothing of it is kept any more, though the account still owes an answer
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), DRAFT.replace('-draft', '-details'))).toBeNull();
+  expect(errs).toEqual([]);
+});
+
+test("a flagged contact's right name is not told off as its box is left; Continue says it", async ({ page }) => {
+  await open(page, '', { customer_fix_fields: () => json(['emergency']) });
+  await toAsk(page);
+  await signIn(page);
+  await expect(page.locator('#xem-name')).toHaveValue('Layla Alharbi');
+  await page.locator('#xem-name').focus();
+  await page.locator('#xem-name').blur();
+  await page.waitForTimeout(50);
+  await expect(page.locator('#f-xem-name .err')).toHaveText('');
+  await page.click('#d-next');
+  await expect(page.locator('#f-xem-name .err')).toHaveText('This is the same as what is on your account. Please correct it.');
+});
+
+test('a birth date is not called missing while it is still being picked', async ({ page }) => {
+  await open(page, '', { customer_fix_fields: () => json(['birth_date']), customer_profile: () => json([{ ...SARA, birth_date: null }]) });
+  await toAsk(page);
+  await signIn(page);
+  await expect(page.locator('#f-birth')).toBeVisible();
+  await page.selectOption('#birth-d', '12');
+  await page.locator('#birth-d').focus();
+  await page.locator('#birth-d').blur();
+  await page.waitForTimeout(50);
+  await expect(page.locator('#f-birth .err')).toHaveText('');
+});
+
+test('a long misspelt email and its suggestion stay inside a 320 px screen, in both directions', async ({ page }) => {
+  await open(page);
+  for (const lang of ['en', 'ar']) {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/saturday?lang=' + lang);
+    await toAsk(page);
+    await page.click('#ask-no');
+    await page.fill('#email', 'mohammed.alshehri.1990.riyadh@gmial.com');
+    await page.click('#create');
+    await expect(page.locator('#errsum')).toBeVisible();
+    await expect(page.locator('#email-fix')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), lang).toBeLessThanOrEqual(320);
+  }
+});
+
+// On the website the tab's title is the page's own (its ending, and the language staff wrote it in): the form only puts
+// "Error:" before it, and takes it away again.
+test('the website\'s own title is kept: "Error:" comes before it and goes', async ({ page }) => {
+  await page.addInitScript(() => { (window as unknown as { MM_SITE_FORM: unknown }).MM_SITE_FORM = { lang: 'en' }; });
+  await open(page);
+  await page.evaluate(() => { document.title = 'Saturday rides · MicroMobility'; });
+  await toAsk(page);
+  await expect(page).toHaveTitle('Saturday rides · MicroMobility');
+  await page.click('#ask-no');
+  await page.click('#create');
+  await expect(page).toHaveTitle('Error: Saturday rides · MicroMobility');
+  await page.click('#create'); // refused again: said once
+  await expect(page).toHaveTitle('Error: Saturday rides · MicroMobility');
+  await page.click('#back-land');
+  await expect(page).toHaveTitle('Saturday rides · MicroMobility');
+});
+
+// The line of a box left pushes down what is under it: shown while the mouse button was still down, the click was lost.
+test('a box left with a mistake in it: the mouse click that leaves it lands, and the line shows after it', async ({ page }) => {
+  await open(page);
+  await toAsk(page);
+  await page.click('#ask-no');
+  await page.fill('#email', 'nope');
+  await page.locator('#ack .tick-box').scrollIntoViewIfNeeded();
+  await page.locator('#email').evaluate((e) => (e as HTMLElement).focus({ preventScroll: true }));
+  const b = (await page.locator('#ack .tick-box').boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + 2);
+  await page.mouse.down();
+  await page.waitForTimeout(80); // as long as a hand holds it
+  await expect(page.locator('#f-email .err')).toBeHidden();
+  await page.mouse.up();
+  await expect(page.locator('#ack .tick-box')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#f-email .err')).toBeVisible();
 });

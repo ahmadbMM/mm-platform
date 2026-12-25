@@ -39,6 +39,12 @@
       <img class="partner-petromin" src="petromin-logo.png" alt="Petromin" width="150" height="62">
     </div>
 
+    <!-- Every problem of a refused step at once, at the top, each a link to its question (as the other forms). -->
+    <div id="errsum" class="errsum" role="alert" tabindex="-1" hidden>
+      <h2 class="errsum-h" data-t="There is a problem">There is a problem</h2>
+      <ul class="errsum-list"></ul>
+    </div>
+
     <div id="banner" class="banner" role="alert" tabindex="-1" hidden>
       <svg class="banner-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5v.01"></path></svg>
       <span class="banner-text" data-t="Could not reach the server">Could not reach the server</span>
@@ -57,6 +63,8 @@
         <li class="stepper-item" data-step="4"><span class="stepper-bar"></span><span class="stepper-label" data-t="Bike">Bike</span></li>
         <li class="stepper-item" data-step="5"><span class="stepper-bar"></span><span class="stepper-label" data-t="Check and agree">Check and agree</span></li>
       </ol>
+
+      <p id="draft-note" class="draft-note" hidden><span data-t="Your answers are kept on this device.">Your answers are kept on this device.</span> <button type="button" id="draft-clear" class="quiet" data-t="Start over">Start over</button></p>
 
       <!-- The first step for everyone: the company. What follows depends on it (data-pane; the script numbers the steps). -->
       <fieldset class="step" data-pane="company" data-step="1">
@@ -94,7 +102,7 @@
           </div>
           <div id="f-ac-spwd" class="field">
             <label for="ac-spwd" data-t="Password">Password</label>
-            <div class="pw-wrap" dir="ltr"><input id="ac-spwd" name="current-password" type="password" autocomplete="current-password" maxlength="72" dir="ltr" enterkeyhint="go"><button type="button" class="pw-eye" aria-pressed="false" aria-controls="ac-spwd"></button></div>
+            <div class="pw-wrap" dir="ltr"><input id="ac-spwd" name="current-password" type="password" autocomplete="current-password" maxlength="72" dir="ltr" enterkeyhint="go"><button type="button" class="pw-eye" aria-pressed="false" aria-controls="ac-spwd" aria-label="Show password"></button></div>
             <p class="err" aria-live="polite" data-t="Enter your password.">Enter your password.</p>
           </div>
           <div id="ac-temp" class="ac-note" hidden>
@@ -145,13 +153,8 @@
           </div>
           <div id="f-ac-pwd" class="field">
             <label for="ac-pwd" data-t="Password">Password</label>
-            <div class="pw-wrap" dir="ltr"><input id="ac-pwd" name="password" type="password" autocomplete="new-password" maxlength="72" dir="ltr" enterkeyhint="next"><button type="button" class="pw-eye" aria-pressed="false" aria-controls="ac-pwd"></button></div>
+            <div class="pw-wrap" dir="ltr"><input id="ac-pwd" name="password" type="password" autocomplete="new-password" maxlength="72" dir="ltr" enterkeyhint="next"><button type="button" class="pw-eye" aria-pressed="false" aria-controls="ac-pwd" aria-label="Show password"></button></div>
             <p class="err" aria-live="polite" data-t="Use at least 8 characters.">Use at least 8 characters.</p>
-          </div>
-          <div id="f-ac-pwd2" class="field">
-            <label for="ac-pwd2" data-t="Confirm password">Confirm password</label>
-            <div class="pw-wrap" dir="ltr"><input id="ac-pwd2" name="password2" type="password" autocomplete="new-password" maxlength="72" dir="ltr" enterkeyhint="next"><button type="button" class="pw-eye" aria-pressed="false" aria-controls="ac-pwd2"></button></div>
-            <p class="err" aria-live="polite" data-t="Passwords do not match.">Passwords do not match.</p>
           </div>
           <div id="f-ac-height" class="field">
             <label for="ac-height" data-t="Height in cm">Height in cm</label>

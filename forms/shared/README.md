@@ -21,11 +21,20 @@ lands on every form at once). It has no page of its own; each form draws its box
   refuses it on that question. The booking app's rule: words with their spaces tidied, an email in any case, a number
   by its last nine digits, a handle in any case without its @, the rest exactly; an empty answer never.
 - `MMAccount.draft(key, days)`: a half-filled form kept on the device (`load`, `save`, `clear`).
+  Every form keeps one for three days: never a password (a box shown by its eye is a text box, so it is told by its
+  `.pw-wrap`), a tick or a session; an account's own answers are put back for that account alone.
 - `MMAccount.enterNext(box)`: Enter moves to the next box shown, and the phone keyboard's key says Next, or Go in the last.
   A box that is always the last of its step says `enterkeyhint="go"` in its own markup too (an iPhone reads the word before
   the focus).
 - `MMAccount.eyes(root, words)`: the show / hide button (`.pw-eye`) on the password boxes. `{paint, hide}`.
 - `MMAccount.scrollBehavior()`: "smooth", or "auto" when the phone asks for reduced motion.
+- `MMAccount.errorSummary(box, {focus, changed})`: the list of what is wrong at the top of a refused step, each line a
+  link to its question, the page title starting "Error:" (Saturday, lockers, farmhouse and Petromin; the Community form
+  draws its own, with its soft warnings). `refresh(items)` draws the list again only when a line or its words changed, so
+  a press on a line is never lost as a box is left.
+- `MMAccount.press(button, own)`: the press under way, for a check made as a box is left: `step()` says the step's own
+  button is being pressed (the step is checked then, not the box), `onceUp(fn)` waits for the mouse button to come up, so
+  a line that appears never moves what is being clicked.
 
 Who uses it:
 - `forms/community`, `forms/saturday`, `forms/lockers` and `forms/farmhouse` inline it (their `scripts/build.mjs`, through

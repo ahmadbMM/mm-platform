@@ -248,3 +248,46 @@ describe("the forms' keyboard and password boxes", () => {
     expect(page).not.toContain('querySelectorAll(".pw-eye")');
   });
 });
+
+// The summary of a refused step the forms share: read from the source, on a box with just what it touches.
+describe("the forms' error summary", () => {
+  const src = readFileSync(new URL("../../../../../forms/shared/account.js", import.meta.url), "utf8");
+  const make = () => {
+    const list = { innerHTML: "" };
+    let click: (e: unknown) => void = () => {};
+    const box = { hidden: true, focused: 0, querySelector: () => list, focus() { this.focused++; }, scrollIntoView() {}, addEventListener: (_: string, f: (e: unknown) => void) => { click = f; } };
+    const went: string[] = [], changed = vi.fn();
+    const sum = (new Function(src + ";return MMAccount;")() as { errorSummary: (b: unknown, o: unknown) => { show: (i: unknown[]) => void; refresh: (i: unknown[]) => void; hide: () => void; on: () => boolean } })
+      .errorSummary(box, { focus: (id: string) => went.push(id), changed });
+    return { list, box, went, changed, sum, click: (e: unknown) => click(e) };
+  };
+  const a = { id: "f-name", text: "Enter <your> name" }, b = { id: "f-email", text: "Enter your email" };
+  it("lists every problem as a link, takes the focus, and goes when the last one is corrected", () => {
+    const { list, box, sum, changed } = make();
+    sum.show([a, b]);
+    expect([box.hidden, box.focused, sum.on()]).toEqual([false, 1, true]);
+    expect(list.innerHTML).toBe('<li><a href="#f-name" data-f="f-name">Enter &lt;your&gt; name</a></li><li><a href="#f-email" data-f="f-email">Enter your email</a></li>');
+    sum.refresh([b, { id: "f-late", text: "Not in the list" }]); // a box flagged since is not added
+    expect(list.innerHTML).toBe('<li><a href="#f-email" data-f="f-email">Enter your email</a></li>');
+    sum.refresh([]);
+    expect([box.hidden, changed.mock.calls.length]).toEqual([true, 2]);
+  });
+  // Drawn again as a box is left, the line under the mouse lost its press and a screen reader read the whole list out again
+  // (After the review of 2026-12-25).
+  it("leaves the list alone while it says the same, and draws it again when a line's words change", () => {
+    const { list, sum } = make();
+    sum.show([a, b]);
+    const shown = list.innerHTML;
+    list.innerHTML = "untouched";
+    sum.refresh([a, b]);
+    expect(list.innerHTML).toBe("untouched");
+    sum.refresh([a, { id: "f-email", text: "أدخل بريدك" }]); // the page's language changed
+    expect(list.innerHTML).toBe(shown.replace("Enter your email", "أدخل بريدك"));
+  });
+  it("brings the question up from its line", () => {
+    const { went, sum, click } = make(), preventDefault = vi.fn();
+    sum.show([a]);
+    click({ preventDefault, target: { closest: () => ({ getAttribute: () => "f-name" }) } });
+    expect([went, preventDefault.mock.calls.length]).toEqual([["f-name"], 1]);
+  });
+});

@@ -136,6 +136,7 @@ html:is([lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .title { font-family
 .notice b { font-size: 14.5px; }
 .notice .d-btn { margin-top: 4px; }
 .who { margin: 0; padding: 9px 12px; background: var(--wash); border: 1px solid var(--line); border-radius: var(--r-ctl); color: var(--mute); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+#draft-clear { margin-block: -10px; } /* 40 px to tap, the line no taller */
 .small { margin: 0; color: var(--mute); font-size: 13.5px; text-align: center; }
 .small.start { text-align: start; }
 
@@ -214,7 +215,7 @@ input:focus, .sel-wrap select:focus { outline: none; border-color: var(--brand);
 .dob-row { display: grid; grid-template-columns: .8fr 1.4fr 1fr; gap: 6px; }
 .dob-row .sel-wrap select { padding-inline: 8px 24px; }
 .dob-row .sel-wrap::after { inset-inline-end: 9px; }
-.fix { justify-self: start; min-height: 40px; padding: 6px 12px; border: 1px solid var(--brand); border-radius: var(--r-pill); background: var(--wash); color: var(--accent); font-weight: 700; font-size: 14px; text-align: start; overflow-wrap: anywhere; }
+.fix { justify-self: start; max-width: 100%; min-height: 40px; padding: 6px 12px; border: 1px solid var(--brand); border-radius: var(--r-pill); background: var(--wash); color: var(--accent); font-weight: 700; font-size: 14px; text-align: start; overflow-wrap: anywhere; }
 
 /* Choices: tiles (two across), the group and ride options and the bike pills. */
 .tiles.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -340,3 +341,12 @@ input.locked { background: var(--wash); color: var(--mute); }
 .wv-link { justify-self: start; text-align: start; }
 /* The done step's line above its title is on the page, not the plate: the page's own accent. */
 .done-view .eyebrow { color: var(--accent); }
+
+/* The summary of a refused step (as the Community form): every problem, each a link to its question. */
+.errsum { scroll-margin-top: 84px; min-width: 0; overflow-wrap: anywhere; margin: 0 0 20px; padding: 14px 16px; border-radius: var(--r-ctl); border: 2px solid var(--err); background: var(--surface); }
+.errsum[hidden] { display: none; }
+.errsum:focus { outline: none; }
+.errsum-h { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--err); }
+.errsum-list { margin: 0; padding-inline-start: 18px; }
+.errsum-list li { margin: 0; }
+.errsum-list a { color: var(--err); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 40px; }

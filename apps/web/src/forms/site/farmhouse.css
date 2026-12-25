@@ -110,6 +110,7 @@ html:is([lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .mmf-farmhouse .titl
 .mmf-farmhouse .notice b { font-size: 14.5px; }
 .mmf-farmhouse .notice .d-btn { margin-top: 4px; }
 .mmf-farmhouse .who { margin: 0; padding: 9px 12px; background: var(--wash); border: 1px solid var(--line); border-radius: var(--r-ctl); color: var(--mute); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.mmf-farmhouse #draft-clear { margin-block: -10px; }
 .mmf-farmhouse .small { margin: 0; color: var(--mute); font-size: 13.5px; text-align: center; }
 .mmf-farmhouse .small.start { text-align: start; }
 .mmf-farmhouse .d-btn {
@@ -180,7 +181,7 @@ html[dir="rtl"] .mmf-farmhouse .opt.choice::after { transform: rotate(-45deg); }
 .mmf-farmhouse .dob-row { display: grid; grid-template-columns: .8fr 1.4fr 1fr; gap: 6px; }
 .mmf-farmhouse .dob-row .sel-wrap select { padding-inline: 8px 24px; }
 .mmf-farmhouse .dob-row .sel-wrap::after { inset-inline-end: 9px; }
-.mmf-farmhouse .fix { justify-self: start; min-height: 40px; padding: 6px 12px; border: 1px solid var(--brand); border-radius: var(--r-pill); background: var(--wash); color: var(--accent); font-weight: 700; font-size: 14px; text-align: start; overflow-wrap: anywhere; }
+.mmf-farmhouse .fix { justify-self: start; max-width: 100%; min-height: 40px; padding: 6px 12px; border: 1px solid var(--brand); border-radius: var(--r-pill); background: var(--wash); color: var(--accent); font-weight: 700; font-size: 14px; text-align: start; overflow-wrap: anywhere; }
 .mmf-farmhouse .tiles.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .mmf-farmhouse .tile { min-height: 46px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); font-weight: 600; font-size: 14.5px; }
 .mmf-farmhouse .tile[aria-checked="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
@@ -284,3 +285,10 @@ html:is([lang="ar"], [lang="ur"]) .mmf-farmhouse .landing .title { font-size: cl
 .mmf-farmhouse input.locked { background: var(--wash); color: var(--mute); }
 .mmf-farmhouse .wv-link { justify-self: start; text-align: start; }
 .mmf-farmhouse .done-view .eyebrow { color: var(--accent); }
+.mmf-farmhouse .errsum { scroll-margin-top: 84px; min-width: 0; overflow-wrap: anywhere; margin: 0 0 20px; padding: 14px 16px; border-radius: var(--r-ctl); border: 2px solid var(--err); background: var(--surface); }
+.mmf-farmhouse .errsum[hidden] { display: none; }
+.mmf-farmhouse .errsum:focus { outline: none; }
+.mmf-farmhouse .errsum-h { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--err); }
+.mmf-farmhouse .errsum-list { margin: 0; padding-inline-start: 18px; }
+.mmf-farmhouse .errsum-list li { margin: 0; }
+.mmf-farmhouse .errsum-list a { color: var(--err); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 40px; }

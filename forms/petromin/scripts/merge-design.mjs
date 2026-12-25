@@ -76,7 +76,7 @@ const keys = new Set();
 for (const m of html.matchAll(/data-t(?:-placeholder|-label)?="([^"]+)"/g)) keys.add(unent(m[1]));
 const PATTERNS = [/\bt\("((?:[^"\\]|\\.)+)"/g, /\bsetError\([^;\n]*?, (?:true|!?[a-z][\w.()!&| ]*), "((?:[^"\\]|\\.)+)"/g, /\b(?:showBanner|failBanner|setNote|setNotice|fdMiss)\("((?:[^"\\]|\\.)+)"/g, /\bfail\("[a-z0-9-]+", "((?:[^"\\]|\\.)+)"/g,
   /[?:] "([A-Z][^"]*[a-z][^"]*)"/g, /\bvar [A-Z_]+ = "([A-Z][^"]* [^"]*)"/g, /\breturn "([A-Z][^"]* [^"]*)"/g, /\[\s*"([A-Z][^"]* [^"]*)"/g, /: \["[a-z]+", "([A-Z][^"]* [^"]*)"\]/g, /"data-t", "([^"]+)"/g,
-  /\b[a-z_]+: "([A-Z][^"]* [^"]*[a-z.])"/g, /err: \["f-" \+ p \+ "-[a-z]+", "([^"]+)"\]/g, /data-t="([^"]+)"/g];
+  /\b[a-z_]+: "([A-Z][^"]* [^"]*[a-z.])"/g, /errs\.push\(\["f-" \+ p \+ "-[a-z]+", "([^"]+)"\]\)/g, /data-t="([^"]+)"/g];
 for (const re of PATTERNS) for (const m of code.matchAll(re)) {
   const k = unent(m[1].replace(/\\"/g, '"').replace(/\\n/g, '\n'));
   if (!NOT_TEXT.has(k) && /[A-Za-z]{2}/.test(k) && !/^(https?:|BEGIN:|END:|VERSION:|PRODID:|CALSCALE:|METHOD:|TRIGGER:|ACTION:|URL:|UID:|DTSTART:|DTEND:|DTSTAMP:|SUMMARY:|LOCATION:|DESCRIPTION:)/.test(k)) keys.add(k);
@@ -148,7 +148,7 @@ html = html.replace('<script src="app.js"></script>',
 
 // 5. Sanity: the ids the live submit relies on must exist.
 for (const id of ['form', 'card', 'banner', 'edit', 'cancel-edit', 'qr', 'riders', 'add-rider', 'chip-riders', 'chip-riders-value', 'riders-note', 'ticket', 'tk-name', 'sessions', 'f-session', 'companies', 'f-company', 'badge', 'name', 'cc', 'phone', 'height', 'types', 'submit', 'next', 'back', 'success', 'result', 'chip-booking-value', 'chip-value', 'chip-company-value', 'chip-session-value', 'f-badge', 'f-name', 'f-phone', 'f-height', 'f-type', 'f-waiver', 'waiver', 'another', 'others', 'others-list',
-  'tk-type', 'tk-price', 'tk-status', 'waiver-label', 'bike-title', 'type-label', 'f-riders', 'ac-ask', 'ac-signin', 'ac-create', 'ac-details', 'ac-ident', 'ac-spwd', 'ac-first', 'ac-last', 'ac-genders', 'ac-email', 'ac-cc', 'ac-phone', 'ac-pwd', 'ac-pwd2', 'ac-height', 'em-slot', 'xem-slot', 'ac-ack', 'ac-news', 'ac-company', 'ac-xheight', 'ac-nat', 'ac-birth-d', 'ac-birth-m', 'ac-birth-y', 'ac-who', 'ac-blocked', 'ac-temp', 'ac-email-fix']) {
+  'tk-type', 'tk-price', 'tk-status', 'waiver-label', 'bike-title', 'type-label', 'f-riders', 'ac-ask', 'ac-signin', 'ac-create', 'ac-details', 'ac-ident', 'ac-spwd', 'ac-first', 'ac-last', 'ac-genders', 'ac-email', 'ac-cc', 'ac-phone', 'ac-pwd', 'ac-height', 'em-slot', 'xem-slot', 'ac-ack', 'ac-news', 'ac-company', 'ac-xheight', 'ac-nat', 'ac-birth-d', 'ac-birth-m', 'ac-birth-y', 'ac-who', 'ac-blocked', 'ac-temp', 'ac-email-fix']) {
   if (!html.includes(`id="${id}"`)) { console.error(`design/index.html is missing id="${id}" (the live submit needs it)`); process.exit(1); }
 }
 for (const p of ['company', 'account', 'session', 'details', 'bike', 'check']) if (!html.includes(`data-pane="${p}"`)) { console.error(`design/index.html is missing the "${p}" step (data-pane)`); process.exit(1); }

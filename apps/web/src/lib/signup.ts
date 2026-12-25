@@ -1,6 +1,6 @@
 import { ACCOUNT_HEIGHT, GENDERS, emailAsk, emailOk, passwordOldRuleMiss, passwordProblem, phoneOk, wholeNumber, type Gender } from "./learn";
 import { toAsciiDigits } from "./rpc-client";
-import { EM_EMPTY, EM_RELS, emBlank, emPhone, emProblems, emReadBoth, type EmContact, type EmError, type EmFields, type EmRel } from "./emergency";
+import { EM_EMPTY, EM_FIELD, EM_RELS, emBlank, emPhone, emProblems, emReadBoth, type EmContact, type EmError, type EmFields, type EmRel } from "./emergency";
 
 // Create account on micromobility.sa (the user, 2026-11-19: "make sure all customers can do everything they want in the
 // booking app to do it on the main website"): the booking app's own sign-up (its doSignup), at /signup
@@ -187,6 +187,22 @@ export function signupProblems(f: SignupFields): SignupProblem[] {
   }
   if (!f.privacy) put("privacy", "privacy");
   return out;
+}
+
+/**
+ * The problem to say as a box is left, or null: that box's own, by signupProblems' rules. An empty box waits for Create
+ * account (the booking app's _vBlur). `at` is a box of the form, or an emergency contact's name or number.
+ */
+export function signupLeft(f: SignupFields, at: SignupField | `${1 | 2}-${"name" | "phone"}`): SignupProblem | null {
+  if (at === "1-name" || at === "1-phone" || at === "2-name" || at === "2-phone") {
+    const which = at[0] === "1" ? 1 : 2, k = at.slice(2) as "name" | "phone";
+    const em = which === 1 ? f.em1 : f.em2;
+    if (!em?.[k].trim()) return null;
+    return signupProblems(f).find((p) => "which" in p && p.which === which && EM_FIELD[p.error] === k) ?? null;
+  }
+  const typed = f[at];
+  if (typeof typed !== "string" || !typed.trim()) return null;
+  return signupProblems(f).find((p) => !("which" in p) && p.field === at) ?? null;
 }
 
 /** Whether the sign-in's box holds a mobile number typed without its country code (no + or 00), so the dial-code picker

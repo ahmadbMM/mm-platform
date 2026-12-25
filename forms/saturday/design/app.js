@@ -101,8 +101,18 @@
   /* ── Messages on fields ──────────────────────────────────────────────────
      Kept as keys, not text, so a language change repaints them in the new language. */
   var msgs = {};
+  var softSeen = {}; // field -> the value to confirm that the rider has been shown there already
   function setErr(id, k, a, fromSite) { (msgs[id] = msgs[id] || {}).err = { k: k, a: a, site: !!fromSite }; paintField(id); }
-  function clearMsg(id) { delete msgs[id]; paintField(id); }
+  // The answer changed: what was said of it goes, and a value to confirm is asked about again.
+  function clearMsg(id) { delete softSeen[id]; if (!msgs[id]) return; delete msgs[id]; paintField(id); refreshSummary(); }
+  // The page's title, "Error:" first while a refused step's summary shows (GOV.UK, as the Community form). On the
+  // website's page the title is that page's own: "Error:" only comes before it, and goes.
+  var errPrefix = "";
+  function paintTitle() {
+    var now = document.title, own = SITE_FORM ? (errPrefix && now.indexOf(errPrefix) === 0 ? now.slice(errPrefix.length) : now) : tr("Saturday Social Ride | MicroMobility");
+    errPrefix = errsum && errsum.on() ? tr("Error:") + " " : "";
+    if (now !== errPrefix + own) document.title = errPrefix + own;
+  }
   // What the button does after a soft problem: it takes the answer as typed. The email's question offers another address,
   // so its line says which of the two is kept ("Did you mean a@gmail.com? If a@smail.com is right, press the button again.").
   function goOnText(w) { return w.a && w.a.typed ? tr("If {typed} is right, press the button again.", w.a) : tr("If it is right, press the button again."); }
@@ -162,7 +172,7 @@
     try { var u = new URL(location.href); u.searchParams.set("lang", next); history.replaceState(null, "", u); } catch (e) {}
   });
   function paint() {
-    if (!SITE_FORM) document.title = tr("Saturday Social Ride | MicroMobility");
+    paintTitle();
     $$("[data-t]").forEach(function (el) { el.textContent = tr(el.getAttribute("data-t")); });
     $$("[data-t-aria]").forEach(function (el) { el.setAttribute("aria-label", tr(el.getAttribute("data-t-aria"))); });
     $$("[data-site]").forEach(function (el) { el.textContent = site(el.getAttribute("data-site")); });
@@ -173,7 +183,7 @@
     $("#ack-lbl").innerHTML = ackLabel();
     $("#waiver-lbl").innerHTML = esc(tr("I have read and accept the {waiver}.")).replace("{waiver}", '<button type="button" class="d-link" id="wv-open">' + esc(tr("ride waiver")) + "</button>") + ' <span class="req" aria-hidden="true">*</span>';
     buildNationalities(); buildDob(); buildCc(); buildEm(); paintWa(); paintEyes(); paintGroups();
-    $$(".field").forEach(function (f) { paintField(f.id); });
+    $$(".field").forEach(function (f) { paintField(f.id); }); refreshSummary();
     if (!$("#pv").hidden) renderNotice();
     paintLanding(); paintStep(); paintRides(); paintReview(); paintDone(); paintWho();
     if (bannerKey) showBanner(bannerKey);
@@ -390,7 +400,7 @@
     backToLanding();
   }, OWN);
   function showView(v) {
-    if (v === "steps") histPush(); else histDrop();
+    if (v === "steps") histPush(); else { histDrop(); if (errsum) errsum.hide(); } // off the steps, their summary and the title's "Error:" go
     view = v;
     $("#v-landing").hidden = v !== "landing";
     $("#v-steps").hidden = v !== "steps";
@@ -398,6 +408,8 @@
     window.scrollTo(0, 0);
   }
   function goStep(n) {
+    if (n === 3) DDRAFT.clear(); // the details are on the account now
+    if (errsum) errsum.hide();
     step = n;
     showView("steps");
     $$(".step").forEach(function (s) { s.hidden = +s.getAttribute("data-step") !== n; });
@@ -575,10 +587,11 @@
     return d && m && y ? y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0") : "";
   }
   function setBirth(iso) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return;
-    var b = iso.split("-").map(Number);
-    $("#birth-y").value = String(b[0]); buildDob(); $("#birth-m").value = String(b[1]); buildDob(); $("#birth-d").value = String(b[2]); buildDob();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) putBirth(iso.split("-").map(Number));
   }
+  // Year, month and day together, in that order, the lists drawn again after each: a day is there to pick only once its
+  // month is, and one not given is emptied, never left from the date the boxes held.
+  function putBirth(b) { ["#birth-y", "#birth-m", "#birth-d"].forEach(function (s, i) { $(s).value = b[i] ? String(b[i]) : ""; buildDob(); }); }
   ["#birth-d", "#birth-m", "#birth-y"].forEach(function (s) { $(s).addEventListener("change", function () { buildDob(); clearMsg("f-birth"); }); });
   function ageAt(iso) {
     var p = iso.split("-").map(Number), t = todayKsa().split("-").map(Number);
@@ -676,7 +689,7 @@
   // country's own mobile rule takes the number with it, so it stays.
   function zeroKept(ccd, nat) { return !!RULES[ccd] && mobileOk(ccd, nat); }
   function callingCode(d) { for (var n = 3; n >= 1; n--) if (RULES[d.slice(0, n)] || CC_DIGITS[d.slice(0, n)]) return d.slice(0, n); return ""; }
-  $("#phone").addEventListener("input", function (e) { onPhoneInput(PK, e); clearMsg("f-phone"); acked.create = null; });
+  $("#phone").addEventListener("input", function (e) { onPhoneInput(PK, e); clearMsg("f-phone"); });
   $("#cc").addEventListener("change", function () { ccFace(PK); $("#phone").placeholder = ccDigits(PK) === "966" ? "5X XXX XXXX" : ""; clearMsg("f-phone"); });
   function checkMobile(raw, p, wa) {
     var d = p.replace(/\D/g, "");
@@ -705,13 +718,13 @@
     pickWa(b.getAttribute("data-v") === "yes", !byArrow);
   });
   function pickWa(same, typed) {
-    waSame = same; acked.details = null;
+    waSame = same;
     $$("#was .tile").forEach(function (x) { x.setAttribute("aria-checked", String((x.getAttribute("data-v") === "yes") === same)); });
     rove($("#was"));
     $("#f-wanum").hidden = same; clearMsg("f-wa");
     if (same) clearMsg("f-wanum"); else if (typed) $("#wa").focus({ preventScroll: true });
   }
-  $("#wa").addEventListener("input", function (e) { onPhoneInput(WPK, e); clearMsg("f-wanum"); acked.details = null; });
+  $("#wa").addEventListener("input", function (e) { onPhoneInput(WPK, e); clearMsg("f-wanum"); });
   $("#wacc").addEventListener("change", function () { ccFace(WPK); $("#wa").placeholder = ccDigits(WPK) === "966" ? "5X XXX XXXX" : ""; clearMsg("f-wanum"); });
 
   /* ── The emergency contact (the owner, 2026-10-07: the first required, a second optional), as the
@@ -766,29 +779,29 @@
   function emOpen2(pre, on) { $("#" + pre + "2-box").hidden = !on; $("#" + pre + "2-add").hidden = on; }
   function emFieldIds(pre) { var o = []; ["", "2"].forEach(function (n) { ["name", "phone", "rel"].forEach(function (k) { o.push("f-" + pre + n + "-" + k); }); }); return o; }
   function last9(v) { return String(v || "").replace(/\D/g, "").slice(-9); }
+  // One contact as typed: {name, phone, rel}; null for a second one left wholly empty; or {errs: [[field id, the site's
+  // message key], ...]}, every problem of the contact at once (as the Community form).
   function emRead(p, own, other, optional) {
     var raw = toAscii($("#" + p + "-phone").value).replace(/[^\d+]/g, "");
     var n = clean($("#" + p + "-name").value.replace(DASHES, " ")), rel = $("#" + p + "-rel").value;
     if (optional && !n && !raw && !rel) return null;
-    var nm = nameDots(n);
-    if (Array.from(nm).length < 2 || Array.from(nm).length > 80) return { err: ["f-" + p + "-name", "errEmName"] };
-    if (NAME_BAD.test(n) || n !== nm || !/\p{L}/u.test(nm)) return { err: ["f-" + p + "-name", "errNameChars"] };
-    if (nm.split(/[\s.]+/).some(function (w) { return w && Array.from(w).length < 2 && !ONE_CHAR_OK.test(w); })) return { err: ["f-" + p + "-name", "errNameShort"] };
+    var errs = [], nm = nameDots(n);
+    if (Array.from(nm).length < 2 || Array.from(nm).length > 80) errs.push(["f-" + p + "-name", "errEmName"]);
+    else if (NAME_BAD.test(n) || n !== nm || !/\p{L}/u.test(nm)) errs.push(["f-" + p + "-name", "errNameChars"]);
+    else if (nm.split(/[\s.]+/).some(function (w) { return w && Array.from(w).length < 2 && !ONE_CHAR_OK.test(w); })) errs.push(["f-" + p + "-name", "errNameShort"]);
     var ph = toAscii($("#" + p + "-phone").value).trim() ? toE164(emCcDigits(p), $("#" + p + "-phone").value) : "";
-    if (!/^\+?[0-9]{8,15}$/.test(ph)) return { err: ["f-" + p + "-phone", "errEmPhone"] };
-    if (last9(own).length === 9 && last9(ph) === last9(own)) return { err: ["f-" + p + "-phone", "errEmSelf"] };
-    if (last9(other).length === 9 && last9(ph) === last9(other)) return { err: ["f-" + p + "-phone", "errEmSame"] };
-    if (EM_RELS.indexOf(rel) < 0) return { err: ["f-" + p + "-rel", "errEmRelation"] };
-    return { name: nm, phone: ph, rel: rel };
+    if (!/^\+?[0-9]{8,15}$/.test(ph)) errs.push(["f-" + p + "-phone", "errEmPhone"]);
+    else if (last9(own).length === 9 && last9(ph) === last9(own)) errs.push(["f-" + p + "-phone", "errEmSelf"]);
+    else if (last9(other).length === 9 && last9(ph) === last9(other)) errs.push(["f-" + p + "-phone", "errEmSame"]);
+    if (EM_RELS.indexOf(rel) < 0) errs.push(["f-" + p + "-rel", "errEmRelation"]);
+    return errs.length ? { errs: errs } : { name: nm, phone: ph, rel: rel };
   }
   // Both contacts of a block checked into `hard`; what to save, or null. need2: the second is asked for.
   function emCheck(pre, own, hard, need2) {
-    var one = emRead(pre, own, "", false);
-    if (one.err) { hard[one.err[0]] = [one.err[1], null, true]; return null; }
-    if ($("#" + pre + "2-box").hidden) return { one: one, two: null };
-    var two = emRead(pre + "2", own, one.phone, !need2);
-    if (two && two.err) { hard[two.err[0]] = [two.err[1], null, true]; return null; }
-    return { one: one, two: two };
+    var one = emRead(pre, own, "", false), two = $("#" + pre + "2-box").hidden ? null : emRead(pre + "2", own, one.phone, !need2);
+    var bad = (one.errs || []).concat((two && two.errs) || []);
+    bad.forEach(function (x) { hard[x[0]] = [x[1], null, true]; });
+    return bad.length ? null : { one: one, two: two };
   }
   var EM_DETAIL = { em_name: ["name", "errEmName"], em_phone: ["phone", "errEmPhone"], em_relation: ["rel", "errEmRelation"], em_self: ["phone", "errEmSelf"], em_same: ["phone", "errEmSame"], em_required: ["name", "errEmName"] };
   // Saves a block's contacts on the signed-in account: {ok:true}, {field, key} for a refused box,
@@ -859,7 +872,7 @@
     if (emailFix) b.textContent = tr("Use {s}", { s: emailFix });
   }
   $("#email-fix").addEventListener("click", function () { if (!emailFix) return; $("#email").value = emailFix; emailFix = null; clearMsg("f-email"); $("#email").focus(); });
-  $("#email").addEventListener("input", function () { emailFix = null; clearMsg("f-email"); acked.create = null; });
+  $("#email").addEventListener("input", function () { emailFix = null; clearMsg("f-email"); });
 
   /* ── Names: letters, spaces and periods; a dash becomes a space (the owner's rule) ── */
   var NAME_BAD = /[^\p{L}\p{M}\s.]/u;
@@ -885,8 +898,8 @@
   function nameInput() {
     var el = this, raw = el.value, v = raw.replace(DASHES, " "), k = v.replace(/[^\p{L}\p{M}\s.]/gu, ""), c = nameDots(k);
     if (c !== raw) { var at = Math.max(0, (el.selectionStart == null ? c.length : el.selectionStart) - (raw.length - c.length)); el.value = c; try { el.setSelectionRange(at, at); } catch (e) {} }
-    if (k !== v) { setErr("f-name", "Names can only contain letters, spaces and periods."); return; }
-    clearMsg("f-name"); acked.create = null;
+    if (k !== v) { setErr("f-name", "Names can only contain letters, spaces and periods."); msgs["f-name"].err.own = true; return; }
+    clearMsg("f-name");
   }
   $("#first").addEventListener("input", nameInput);
   $("#last").addEventListener("input", nameInput);
@@ -899,9 +912,9 @@
     return v.slice(0, 100);
   }
   $("#ig").addEventListener("input", function () { clearMsg("f-ig"); });
-  function heightInput(id, step) { return function () { var v = toAscii(this.value).replace(/\D/g, "").slice(0, 3); if (v !== this.value) this.value = v; clearMsg(id); acked[step] = null; }; }
-  $("#height").addEventListener("input", heightInput("f-height", "create"));
-  $("#xheight").addEventListener("input", heightInput("f-xheight", "details"));
+  function heightInput(id) { return function () { var v = toAscii(this.value).replace(/\D/g, "").slice(0, 3); if (v !== this.value) this.value = v; clearMsg(id); }; }
+  $("#height").addEventListener("input", heightInput("f-height"));
+  $("#xheight").addEventListener("input", heightInput("f-xheight"));
   $("#pwd").addEventListener("input", function () { clearMsg("f-pwd"); });
   // One password box, shown or hidden by its eye (as the Community form and the website's sign-up; no second box).
   // The show / hide eye on the password boxes: every form's own is forms/shared/account.js
@@ -1010,7 +1023,6 @@
 
 
   /* ── Checking a step: {hard:{field:[k,a,site]}, soft:{field:[k,a]}} ─────── */
-  var acked = {};
   var FIELDS = {
     create: ["f-name", "f-gender", "f-email", "f-phone", "f-pwd", "f-height"].concat(emFieldIds("em"), ["f-ack"]),
     signin: ["f-ident", "f-spwd"],
@@ -1119,18 +1131,137 @@
   function passStep(n) {
     var r = check(n), hk = Object.keys(r.hard), sk = Object.keys(r.soft);
     FIELDS[n].forEach(function (id) { delete msgs[id]; });
-    hk.forEach(function (id) { var h = r.hard[id]; (msgs[id] = msgs[id] || {}).err = { k: h[0], a: h[1], site: !!h[2] }; });
+    hk.forEach(function (id) { var h = r.hard[id]; (msgs[id] = msgs[id] || {}).err = { k: h[0], a: h[1], site: !!h[2], own: true }; });
     sk.forEach(function (id) { (msgs[id] = msgs[id] || {}).warn = { k: r.soft[id][0], a: r.soft[id][1] }; });
     FIELDS[n].forEach(paintField);
-    if (hk.length) { focusField(hk[0]); return false; }
-    var sig = JSON.stringify(r.soft);
-    if (sk.length && acked[n] !== sig) { acked[n] = sig; focusField(sk[0]); return false; }
+    if (hk.length) { errsum.show(sumItems(hk)); return false; }
+    errsum.hide();
+    // A value to confirm stops the step once: not when its box has shown it already, as it was left or at an earlier press.
+    var fresh = sk.filter(function (id) { return softSeen[id] !== JSON.stringify(r.soft[id]); });
+    sk.forEach(function (id) { softSeen[id] = JSON.stringify(r.soft[id]); });
+    if (fresh.length) { focusField(fresh[0]); return false; }
     return true;
   }
+  // A question's text box first, then its buttons or its tick, then its list: never the country code before a number.
   function focusField(id) {
     var f = document.getElementById(id); if (!f) return;
-    var el = $("input, select, [role=radio], .tick-box", f); if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ behavior: MMAccount.scrollBehavior(), block: "center" }); }
+    var el = $("input:not([type=hidden])", f) || $("[role=radio], .tick-box", f) || $("select:not(.cc)", f); if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ behavior: MMAccount.scrollBehavior(), block: "center" }); }
   }
+
+  /* ── The summary of a refused step, and a box checked as it is left (as the Community form) ─────── */
+  // A refused step lists every problem at the top, each a link to its question, and the page title says "Error:".
+  function msgText(id) { var m = msgs[id]; return m && m.err ? (m.err.site ? fill(site(m.err.k), m.err.a) : tr(m.err.k, m.err.a)) + tailOf(m.err.tail) : ""; }
+  function sumItems(ids) { return ids.filter(function (id) { return msgs[id] && msgs[id].err; }).map(function (id) { return { id: id, text: msgText(id) }; }); }
+  var errsum = MMAccount.errorSummary($("#errsum"), { focus: focusField, changed: paintTitle });
+  function refreshSummary() { if (errsum) errsum.refresh(sumItems(errsum.ids())); }
+  // As a box is left: its own problem shown at once; an empty box waits for the step's button (the booking app's rule), and a
+  // question of several boxes (first and last name; day, month and year) until all of them are filled in.
+  function stepOfField(id) { for (var n in FIELDS) if (FIELDS[n].indexOf(id) >= 0) return n; return null; }
+  function hasValue(f) { var b = $$("input:not([type=hidden]):not([type=checkbox]), select:not(.cc)", f); return b.length > 0 && b.every(function (c) { return c.value.trim(); }); }
+  function blurCheck(id) {
+    var f = document.getElementById(id), n = stepOfField(id);
+    if (!f || !n || busy || (n === "details" && !acct) || !hasValue(f)) return;
+    var r = check(n), h = r.hard[id], s = r.soft[id], was = msgs[id] && msgs[id].err;
+    // a flagged contact is "the same" as a whole (its name may be right, its number the wrong part): left to Continue
+    if (h && h[0] === SAME_AGAIN && /^f-xem2?-name$/.test(id)) return;
+    // nothing the page itself can see: what the server said of this answer (a wrong password) stays until the answer changes
+    if (!h && was && !was.own) return;
+    if (h) msgs[id] = { err: { k: h[0], a: h[1], site: !!h[2], own: true } };
+    else if (s) { msgs[id] = { warn: { k: s[0], a: s[1] } }; softSeen[id] = JSON.stringify(s); }
+    else if (msgs[id]) delete msgs[id]; else return;
+    paintField(id); refreshSummary();
+  }
+  // Pressing the step's own button takes the focus out of a box too: the step is checked at that press then, not the box
+  // (PRESS.step), and a line waits for the mouse button to come up (PRESS.onceUp), so it never moves what is being clicked.
+  var PRESS = MMAccount.press("button[type=submit]", OWN);
+  // The password's eye belongs to its box: the box is left as the eye is left for somewhere else.
+  document.addEventListener("focusout", function (e) {
+    var t = e.target; if (gone() || PRESS.step() || !t || !t.matches || !t.matches("input:not([type=hidden]):not([type=checkbox]), select:not(.cc), .pw-eye")) return;
+    var f = t.closest(".field"); if (!f || !f.id || f.closest(".modal, [role=dialog]")) return;
+    PRESS.onceUp(function () { if (!gone() && !f.contains(document.activeElement)) blurCheck(f.id); });
+  }, OWN);
+
+  /* ── The sign-up's answers kept on this device (MMAccount.draft, as the Community form) ─────── */
+  // Three days, never the password; put back when the page opens again, gone once an account is made or signed into. The
+  // page says so above the boxes, with Start over: on a shared phone they may be someone else's.
+  var DRAFT = MMAccount.draft("mm-saturday-draft", 3), drafting = false;
+  // The password is told by its box, not its type: shown by the eye, it is a text box.
+  function draftBoxes() { return $$("#p-create input, #p-create select").filter(function (el) { return el.id && !el.closest(".pw-wrap") && !/^(password|hidden|checkbox)$/.test(el.type); }); }
+  function draftSave() {
+    if (drafting || acct) return;
+    var v = {}, typed = !!gender;
+    draftBoxes().forEach(function (el) { if (el.value) { v[el.id] = el.value; if (el.tagName !== "SELECT") typed = true; } });
+    if (gender) v._gender = gender;
+    if (typed) DRAFT.save(v); else DRAFT.clear();
+  }
+  function draftPut() {
+    var d = DRAFT.load(); if (!d || acct) return;
+    drafting = true;
+    try {
+      if (d["em2-name"] || d["em2-phone"] || d["em2-rel"]) { emOpen2("em", true); }
+      draftBoxes().forEach(function (el) {
+        var v = d[el.id]; if (typeof v !== "string" || (el.value && el.tagName !== "SELECT")) return;
+        if (el.tagName === "SELECT" && !Array.prototype.some.call(el.options, function (o) { return o.value === v; })) return;
+        el.value = v; el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+      });
+      var g = d._gender && $('#genders .tile[data-v="' + String(d._gender).replace(/[^a-z]/g, "") + '"]'); if (g && !gender) g.click();
+    } finally { drafting = false; }
+    $("#draft-note").hidden = false;
+  }
+  // The sign-up empty again, and nothing of it kept: Start over, and a rider signed out (the next person never finds, nor
+  // saves on their own account, the last one's answers; as the lockers page, bug hunt 2026-11-18). reset() alone could
+  // bring back a code picked before the lists were redrawn.
+  function resetSignUp() {
+    $("#p-create").reset(); hidePwds();
+    setCcDigits("966", PK); $("#phone").placeholder = "5X XXX XXXX";
+    ["em", "em2"].forEach(function (p) {
+      $("#" + p + "-name").value = ""; $("#" + p + "-phone").value = "";
+      $("#" + p + "-cc").value = "SA+966"; emCcFace(p);
+      $("#" + p + "-rel").value = ""; $("#" + p + "-rel").classList.add("ph");
+    });
+    emOpen2("em", false);
+    gender = null; ack = false; news = false; pickRadio("#genders", null); setTick("ack", false); setTick("news", false);
+    emailFix = null; paintEmailFix();
+    FIELDS.create.forEach(function (id) { clearMsg(id); });
+    DRAFT.clear(); $("#draft-note").hidden = true;
+  }
+  $("#draft-clear").addEventListener("click", function () { resetSignUp(); DDRAFT.clear(); $("#first").focus(); });
+  ["input", "change"].forEach(function (x) { $("#p-create").addEventListener(x, draftSave); });
+  // The details step's answers, for the account that typed them and nobody else: only the boxes touched, put back over
+  // what the account holds when it signs in again, gone once the step is saved.
+  var DDRAFT = MMAccount.draft("mm-saturday-details", 3), dTouched = {}, dFor = "";
+  var BIRTH = ["birth-y", "birth-m", "birth-d"];
+  function detailsKeep(e) {
+    if (drafting || !acct) return;
+    if (dFor !== acct.id) { dTouched = {}; dFor = acct.id; }
+    var t = e.target; if (t && t.id && /^(INPUT|SELECT)$/.test(t.tagName) && t.type !== "checkbox") dTouched[t.id] = 1;
+    if (t && t.id === "wa") dTouched.wacc = 1; // a number typed with its country's code moves that list by script, with no event
+    if (t && BIRTH.indexOf(t.id) >= 0) BIRTH.forEach(function (id) { dTouched[id] = 1; }); // one date: never half of it over the account's
+    if (e.type === "click") dTouched._wa = 1;
+    var v = {};
+    Object.keys(dTouched).forEach(function (id) { var el = id !== "_wa" && document.getElementById(id); if (el && el.value) v[el.id] = el.value; });
+    if (dTouched._wa && waSame !== null) v._wa = waSame;
+    if (Object.keys(v).length) DDRAFT.save({ id: acct.id, v: v });
+  }
+  function detailsPut() {
+    var d = DDRAFT.load(); if (!d || !acct || d.id !== acct.id || !d.v) return;
+    drafting = true; dFor = acct.id; dTouched = {};
+    try {
+      if (typeof d.v._wa === "boolean" && need.wa) { pickWa(d.v._wa, false); dTouched._wa = 1; }
+      if (need.em && (d.v["xem2-name"] || d.v["xem2-phone"] || d.v["xem2-rel"])) emOpen2("xem", true);
+      if (BIRTH.some(function (id) { return d.v[id]; })) { putBirth(BIRTH.map(function (id) { return d.v[id]; })); BIRTH.forEach(function (id) { dTouched[id] = 1; }); }
+      $$("#s-details input, #s-details select").forEach(function (el) {
+        var v = el.id && d.v[el.id]; if (typeof v !== "string" || BIRTH.indexOf(el.id) >= 0) return;
+        if (el.tagName === "SELECT" && !$$("option", el).some(function (o) { return o.value === v; })) return;
+        el.value = v; dTouched[el.id] = 1;
+        el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+      });
+    } finally { drafting = false; }
+  }
+  ["input", "change"].forEach(function (x) { $("#s-details").addEventListener(x, detailsKeep); });
+  $("#was").addEventListener("click", function (e) { if (e.target.closest(".tile")) setTimeout(function () { detailsKeep(e); }, 0); });
+  // Not the tile draftPut presses: opening the page never keeps the answers three days more.
+  $("#p-create").addEventListener("click", function (e) { if (!drafting && e.target.closest(".tile")) setTimeout(draftSave, 0); });
 
   /* ── Step 1: the account ───────────────────────────────────────────────── */
   var acct = null; // {id, token, name, email, phone, made}
@@ -1140,6 +1271,7 @@
   var accPanel = "ask";
   function openAccount(t) { setTab(t); goStep(1); }
   function setTab(t) {
+    if (errsum) errsum.hide();
     accPanel = t;
     $("#p-ask").hidden = t !== "ask";
     $("#p-create").hidden = t !== "create"; $("#p-signin").hidden = t !== "signin";
@@ -1183,7 +1315,7 @@
       if (r.error) { signupRefused(r.error); return; }
       var tok = r.data && r.data[0] && r.data[0].session_token;
       if (!tok) { showBanner(NET); return; }
-      acct = { id: id, token: tok, name: name, email: email, phone: phone, made: true };
+      acct = { id: id, token: tok, name: name, email: email, phone: phone, made: true }; DRAFT.clear();
       $("#pwd").value = ""; hidePwds();
       // The notice they confirmed and their ride-news answer, recorded the moment the account exists.
       var body = { p_id: id, p_token: tok, p_privacy: SH.PRIVACY_VERSION, p_ride_news: news };
@@ -1229,7 +1361,7 @@
     try {
       var r = await MMAccount.signIn(rpc, $("#ident").value, $("#spwd").value);
       if (r.row) {
-        acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: r.row.email || "", phone: r.row.phone || "", made: false };
+        acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: r.row.email || "", phone: r.row.phone || "", made: false }; DRAFT.clear();
         $("#spwd").value = ""; hidePwds();
         await enterDetails();
         return;
@@ -1251,7 +1383,7 @@
     var r = await MMAccount.redeem(rpc, code);
     // "declined": the person said "Not me" to the account's name (MMAccount.redeem): nothing to say, signed out as before
     if (!r.row) { if (r.error === "network") showBanner(NET); else if (r.error !== "declined") showBanner("This sign-in link has expired. Sign in again to continue."); return false; }
-    acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: "", phone: "", made: false };
+    acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: "", phone: "", made: false }; DRAFT.clear();
     return true;
   }
 
@@ -1266,7 +1398,8 @@
   // The waiver is accepted by the person booking, each time they sign in: never left ticked for the next account.
   function untickWaiver() { waiverOk = false; setTick("waiver", false); clearMsg("f-waiver"); }
   function signedOut() {
-    acct = null; prof = null; emRetry = false; shirt = null; shirtHeld = null; shirtRead = null; untickWaiver(); hidePwds();
+    acct = null; prof = null; emRetry = false; shirt = null; shirtHeld = null; shirtRead = null; untickWaiver();
+    resetSignUp(); softSeen = {};
     showBanner("You were signed out. Sign in again to book.");
     paintWho(); openAccount("signin");
   }
@@ -1371,6 +1504,7 @@
       if (a.em.emergency2_name) { fillEm("xem2", a.em.emergency2_name, a.em.emergency2_phone, a.em.emergency2_relation); emOpen2("xem", true); }
     }
     if (need.em2) emOpen2("xem", true);
+    detailsPut();
     paintDetails();
     goStep(2);
     if (acct.made) $("#acct-made").focus({ preventScroll: true });
@@ -1444,6 +1578,7 @@
       prof.height = h;
     }
     saved.push("height");
+    DDRAFT.clear(); dTouched = {}; // on the account now, whatever it still owes: never put back over a later answer
     // What the account still owes, read again: one this page just answered, or one it cannot ask,
     // is finished on the booking site.
     var fx = await rpc("customer_fix_fields", { p_id: acct.id, p_token: acct.token });
@@ -1761,6 +1896,7 @@
   window.SaturdayForm = { setLang: setLang, e164: function () { return e164(PK); }, igNorm: igNorm, sizeFor: sizeFor, loginIdent: loginIdent, checkName: checkName };
 
   setLang(pickLang(), false);
+  draftPut(); DDRAFT.load(); // details older than three days go as the page opens, not at the next sign-in
   showView("landing");
   (async function start() {
     var kept = null; try { kept = sessionStorage.getItem(CODE_KEY); sessionStorage.removeItem(CODE_KEY); } catch (e) {}

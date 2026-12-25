@@ -2320,6 +2320,10 @@ var qrcode = function() {
                               owner, 2026-11-09: "don't allow a flagged account field to type in the same info in
                               the field again"): the form refuses it on that question
      draft(key, days)        a half-filled form kept on this device for a few days: {load, save, clear}
+     errorSummary(box, opts)  the summary of a refused step at the top of the screen (GOV.UK's error summary, the
+                              Community form's): show(items) with [{id, text}], each a link to its question; hide();
+                              refresh(items) after a box is corrected; on() while it shows (the page title starts
+                              "Error:"). opts: {focus(id), changed()}
 
    rpc(fn, body) is the form's own: it answers {data} or {error: {message, code}} and never throws. */
 var MMAccount = (function () {
@@ -2618,12 +2622,58 @@ var MMAccount = (function () {
     return { paint: paint, hide: hide };
   }
 
-  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext, scrollBehavior: scrollBehavior, eyes: eyes };
+  // The summary of a refused step: box holds an .errsum-h heading and an .errsum-list list (the form's own words);
+  // a line is a link that brings its question up (opts.focus); opts.changed runs as it shows or goes (the title).
+  function errorSummary(box, opts) {
+    opts = opts || {};
+    var list = box && box.querySelector(".errsum-list"), ids = [], shown = "";
+    function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+    function lines(items) { return items.map(function (x) { return '<li><a href="#' + esc(x.id) + '" data-f="' + esc(x.id) + '">' + esc(x.text) + "</a></li>"; }).join(""); }
+    function paint(items) { ids = items.map(function (x) { return x.id; }); shown = lines(items); list.innerHTML = shown; }
+    function on() { return !!box && !box.hidden; }
+    function hide() { if (!on()) return; box.hidden = true; ids = []; if (opts.changed) opts.changed(); }
+    function show(items) {
+      if (!box) return;
+      if (!items.length) { hide(); return; }
+      paint(items); box.hidden = false; if (opts.changed) opts.changed();
+      try { box.focus({ preventScroll: true }); box.scrollIntoView({ block: "nearest" }); } catch (e) {}
+    }
+    // The lines still wrong, in their words now (a box corrected leaves the list; the last one gone, the summary goes).
+    // While they say what is shown already the list is left alone: drawn again as a box is left, the line under the mouse
+    // would lose its press, and a screen reader would read the whole list out again.
+    function refresh(items) {
+      if (!on()) return;
+      items = items.filter(function (x) { return ids.indexOf(x.id) >= 0; });
+      if (!items.length) hide(); else if (lines(items) !== shown) paint(items);
+    }
+    if (box) box.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[data-f]"); if (!a) return;
+      e.preventDefault(); if (opts.focus) opts.focus(a.getAttribute("data-f"));
+    });
+    return { show: show, hide: hide, refresh: refresh, on: on, ids: function () { return ids.slice(); } };
+  }
+
+  // The press under way, for the checks a form makes as a box is left. button: the step's own button (a selector); own: the
+  // form run's listener options ({signal}). step(): that button is being pressed. The press takes the focus out of a box
+  // too, and the step is checked at that press, not the box, or a value to confirm would count as shown the moment before.
+  // onceUp(fn): fn once no mouse button is down. A line shown under a box while it still is moved the tile being clicked
+  // away, and the click was lost.
+  function press(button, own) {
+    var o = { capture: true }, down = false, step = false, waiting = [];
+    if (own && own.signal) o.signal = own.signal;
+    function on(kinds, fn) { kinds.forEach(function (k) { document.addEventListener(k, fn, o); }); }
+    on(["pointerdown"], function (e) { down = true; step = !!(e.target.closest && e.target.closest(button)); });
+    on(["pointerup", "pointercancel", "contextmenu", "keydown"], function () { if (down) setTimeout(function () { down = false; waiting.splice(0).forEach(function (f) { f(); }); }, 0); });
+    on(["click", "pointercancel", "keydown"], function () { step = false; });
+    return { step: function () { return step; }, onceUp: function (fn) { setTimeout(function () { if (down) waiting.push(fn); else fn(); }, 0); } };
+  }
+
+  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext, scrollBehavior: scrollBehavior, eyes: eyes, errorSummary: errorSummary, press: press };
 })();
 
 ; window.MMAccount = MMAccount;
 (function () {
-  var site = window.MM_SITE_FORM || {}, files = {"ar":"/forms/petromin/t/ar.67d8c59cde.json","hi":"/forms/petromin/t/hi.3edf3bd7a8.json","tl":"/forms/petromin/t/tl.b1acaf6bfa.json","es":"/forms/petromin/t/es.3f9bffdcfe.json","ne":"/forms/petromin/t/ne.70a198cdf5.json","fr":"/forms/petromin/t/fr.1653529002.json","pt":"/forms/petromin/t/pt.b75426fcf1.json","bn":"/forms/petromin/t/bn.31bb4f6006.json","ur":"/forms/petromin/t/ur.1586af621b.json","id":"/forms/petromin/t/id.3fb046efcc.json","ms":"/forms/petromin/t/ms.b3f77e95c3.json","de":"/forms/petromin/t/de.55f7beaa49.json","ru":"/forms/petromin/t/ru.c0c27048c2.json","zh":"/forms/petromin/t/zh.fbd98640ca.json","ja":"/forms/petromin/t/ja.c6b44cad14.json"};
+  var site = window.MM_SITE_FORM || {}, files = {"ar":"/forms/petromin/t/ar.d6659fb538.json","hi":"/forms/petromin/t/hi.05da2cb49b.json","tl":"/forms/petromin/t/tl.c55d556b53.json","es":"/forms/petromin/t/es.e1cabd76cf.json","ne":"/forms/petromin/t/ne.6922061230.json","fr":"/forms/petromin/t/fr.10ffc85aa3.json","pt":"/forms/petromin/t/pt.9e27ac9e07.json","bn":"/forms/petromin/t/bn.41e66a4653.json","ur":"/forms/petromin/t/ur.326caad7d4.json","id":"/forms/petromin/t/id.76626cbc9e.json","ms":"/forms/petromin/t/ms.a6fd3b5d61.json","de":"/forms/petromin/t/de.19ea37773d.json","ru":"/forms/petromin/t/ru.c7d984f39b.json","zh":"/forms/petromin/t/zh.f530cc9d81.json","ja":"/forms/petromin/t/ja.29caf60360.json"};
   site.tBase = files;
   var box = document.querySelector(".mmf-petromin");
   function left() { return !!box && !box.isConnected; }
@@ -3359,10 +3409,32 @@ var MMAccount = (function () {
     return ok;
   };
   // The box to focus is on the step on screen: a message left on another step is not jumped to.
-  focusInvalid = function () {
-    var first = $('.step:not([hidden]) .field.invalid input:not([type=hidden]), .step:not([hidden]) .field.invalid [role=radio]');
-    if (first) first.focus();
-  };
+  // Every wrong box of that step is listed at the top, each a link to it (the summary the other forms show,
+  // forms/shared/account.js); a companion's dialog, open on what is wrong with them, keeps the focus.
+  function wrongBoxes() {
+    return Array.prototype.filter.call(document.querySelectorAll(".step:not([hidden]) .field.invalid[id]"), function (f) { return f.getClientRects().length > 0; })
+      .map(function (f) { var e = f.querySelector(".err"); return { id: f.id, text: e ? e.textContent : "" }; }).filter(function (x) { return x.text; });
+  }
+  var errPrefix = "";
+  var errsum = MMAccount.errorSummary($("#errsum"), {
+    // A question's text box (or tick) first, then its choices, then its list: never the country code before a number.
+    focus: function (id) {
+      var f = document.getElementById(id), el = f && (f.querySelector("input:not([type=hidden])") || f.querySelector("[role=radio]") || f.querySelector("select:not(.cc)")); if (!el) return;
+      el.focus({ preventScroll: true }); f.scrollIntoView({ block: "center", behavior: REDUCED ? "auto" : "smooth" });
+    },
+    // The page's title starts "Error:" while the summary shows.
+    changed: errTitle
+  });
+  function errTitle() {
+    if (errPrefix && document.title.indexOf(errPrefix) === 0) document.title = document.title.slice(errPrefix.length);
+    errPrefix = errsum.on() ? t("Error:") + " " : "";
+    if (errPrefix) document.title = errPrefix + document.title;
+  }
+  focusInvalid = function () { if (!$("#rider-dialog").open) errsum.show(wrongBoxes()); };
+  var _setErrorDesign = setError;
+  setError = function (id, on, msg, args) { _setErrorDesign(id, on, msg, args); if (errsum.on()) errsum.refresh(wrongBoxes()); };
+  stepHooks.push(function () { errsum.hide(); });
+  langHooks.push(function () { if (errsum.on()) { errsum.refresh(wrongBoxes()); errTitle(); } });
   // While a registration is on its way, nothing that changes the form underneath it can be pressed.
   var submitting = false;
   var _setLoadingDesign = setLoading;
@@ -3407,6 +3479,7 @@ var MMAccount = (function () {
     }
   };
   // Only the latest ask paints: an older, slower answer (boot, then Edit) never replaces a newer one.
+  var draftNight = null;
   async function loadSessions() {
     var mine = ++sessionsAsked;
     sessionsLoading++; renderSessions();
@@ -3422,6 +3495,9 @@ var MMAccount = (function () {
     var keep = editing && editing.session && editing.session.id === selectedSession ? selectedSession : null;
     setSessions(list);
     if (keep && !selectedSession) selectedSession = keep;
+    // The night a half-filled form was kept with (guest.js draftPut), while the calendar still lists it.
+    if (draftNight && !editing && !selectedSession && sessions.some(function (s) { return s.id === draftNight; })) { selectedSession = draftNight; renderSessions(); }
+    if (selectedSession) draftNight = null;
   }
   // The night step asks the calendar again when the last ask got no answer (a weak signal at boot).
   stepHooks.push(function (n) { if (paneAt(n) === "session" && sessionsFailed && !sessionsLoading) loadSessions(); });
@@ -3683,6 +3759,7 @@ var MMAccount = (function () {
   var _showSuccessDesign = showSuccess;
   showSuccess = function (d) {
     setNotice(null); // "Your booking was cancelled." is about the booking before (the cancel sets it again after)
+    errsum.hide(); // what was wrong on the form left behind (Cancel on Register another) is not about this ticket
     _showSuccessDesign(d); drawQr(current); showParty(current); paintFacts(current); paintSession(current); paintBooking(current);
     var n = $("#tk-name"); if (n) n.textContent = (current && current.name) || "";
     setNote(null); drawOthers(); paintWallet();
@@ -4356,7 +4433,7 @@ var MMAccount = (function () {
   /* The panels of the step: the question, sign in, create, and (signed in) what the booking needs. Continue belongs to
      the last one alone; the others have their own button. */
   function acShow(p) {
-    acPanel = p;
+    acPanel = p; errsum.hide();
     ["ask", "signin", "create", "details"].forEach(function (k) { $("#ac-" + k).hidden = k !== p; });
     paintAcctNav();
   }
@@ -4499,24 +4576,25 @@ var MMAccount = (function () {
   $("#xem-slot").outerHTML = emBlock("xem", true);
   var EM_PRE = ["em", "xem"];
   function last9(v) { return String(v || "").replace(/\D/g, "").slice(-9); }
-  // A contact's three answers: {name, phone, rel}, or {err: [its box, the message]}.
+  // A contact's three answers: {name, phone, rel}, or {errs: [[its box, the message], ...]}, every problem at once.
   function emRead(p, own) {
     var n = tidyName($("#" + p + "-name").value), rel = $("#" + p + "-rel").value;
     $("#" + p + "-name").value = n;
-    if (Array.from(n).length < 2 || Array.from(n).length > 80) return { err: ["f-" + p + "-name", "Enter your contact’s name."] };
-    if (!/\p{L}/u.test(n)) return { err: ["f-" + p + "-name", NAME_CHARS] };
-    if (nameShort(n)) return { err: ["f-" + p + "-name", "Enter your contact’s name."] }; // an initial is not a name; the box's own words (they are not a rider)
+    var errs = [];
+    if (Array.from(n).length < 2 || Array.from(n).length > 80) errs.push(["f-" + p + "-name", "Enter your contact’s name."]);
+    else if (!/\p{L}/u.test(n)) errs.push(["f-" + p + "-name", NAME_CHARS]);
+    else if (nameShort(n)) errs.push(["f-" + p + "-name", "Enter your contact’s name."]); // an initial is not a name; the box's own words (they are not a rider)
     var ph = toAscii($("#" + p + "-phone").value).trim() ? toE164(ccDigitsOf($("#" + p + "-cc")), $("#" + p + "-phone").value) : "";
-    if (!/^\+?[0-9]{8,15}$/.test(ph)) return { err: ["f-" + p + "-phone", "Enter your contact’s mobile number."] };
-    if (last9(own).length === 9 && last9(ph) === last9(own)) return { err: ["f-" + p + "-phone", "Your contact’s number can’t be your own."] };
-    if (EM_RELS.indexOf(rel) < 0) return { err: ["f-" + p + "-rel", "Choose how they are related to you."] };
-    return { name: n, phone: ph, rel: rel };
+    if (!/^\+?[0-9]{8,15}$/.test(ph)) errs.push(["f-" + p + "-phone", "Enter your contact’s mobile number."]);
+    else if (last9(own).length === 9 && last9(ph) === last9(own)) errs.push(["f-" + p + "-phone", "Your contact’s number can’t be your own."]);
+    if (EM_RELS.indexOf(rel) < 0) errs.push(["f-" + p + "-rel", "Choose how they are related to you."]);
+    return errs.length ? { errs: errs } : { name: n, phone: ph, rel: rel };
   }
   var EM_DETAIL = { em_name: ["name", "Enter your contact’s name."], em_phone: ["phone", "Enter your contact’s mobile number."], em_relation: ["rel", "Choose how they are related to you."], em_self: ["phone", "Your contact’s number can’t be your own."], em_same: ["phone", "The two emergency contacts can’t have the same number."], em_required: ["name", "Enter your contact’s name."] };
   // Saves a block's contact on the signed-in account: {ok:true}, {field, key} for a refused box, {signedOut:true} or {banner}.
   async function emSave(p) {
     var c = emRead(p, acct.phone);
-    if (c.err) return { field: c.err[0], key: c.err[1] };
+    if (c.errs) return { field: c.errs[0][0], key: c.errs[0][1] };
     var r = await arpc("customer_set_emergency", { p_id: acct.id, p_token: acct.token, p_name: c.name, p_phone: c.phone, p_relation: c.rel });
     if (r.error) {
       if (absent(r.error)) return { ok: true };
@@ -4577,10 +4655,12 @@ var MMAccount = (function () {
     return d && m && y ? y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0") : "";
   }
   function setBirth(iso) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return;
-    var b = iso.split("-").map(Number);
-    $("#ac-birth-y").value = String(b[0]); buildDob(); $("#ac-birth-m").value = String(b[1]); buildDob(); $("#ac-birth-d").value = String(b[2]); buildDob();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) putBirth(iso.split("-").map(Number));
   }
+  // Year, month and day together, in that order, the lists drawn again after each: a day is there to pick only once its
+  // month is, and one not given is emptied, never left from the date the boxes held.
+  var BIRTH = ["ac-birth-y", "ac-birth-m", "ac-birth-d"];
+  function putBirth(b) { BIRTH.forEach(function (id, i) { $("#" + id).value = b[i] ? String(b[i]) : ""; buildDob(); }); }
   function clearBirth() { $("#ac-birth-d").value = ""; $("#ac-birth-m").value = ""; $("#ac-birth-y").value = ""; buildDob(); }
   ["#ac-birth-d", "#ac-birth-m", "#ac-birth-y"].forEach(function (s) { $(s).addEventListener("change", function () { buildDob(); setError("f-ac-birth", false); }); });
   $("#ac-nat").addEventListener("change", function () { setError("f-ac-nat", false); });
@@ -4617,11 +4697,11 @@ var MMAccount = (function () {
   $("#ac-cc").addEventListener("change", function () { ccFace(this); setError("f-ac-phone", false); });
   function digitsOnly(id, field) { $("#" + id).addEventListener("input", function () { var v = toAscii(this.value).replace(/\D/g, "").slice(0, 3); if (v !== this.value) this.value = v; setError(field, false); }); }
   digitsOnly("ac-height", "f-ac-height"); digitsOnly("ac-xheight", "f-ac-xheight");
-  [["ac-ident", "f-ac-ident"], ["ac-spwd", "f-ac-spwd"], ["ac-pwd", "f-ac-pwd"], ["ac-pwd2", "f-ac-pwd2"], ["ac-company", "f-ac-company"]].forEach(function (x) {
+  [["ac-ident", "f-ac-ident"], ["ac-spwd", "f-ac-spwd"], ["ac-pwd", "f-ac-pwd"], ["ac-company", "f-ac-company"]].forEach(function (x) {
     $("#" + x[0]).addEventListener("input", function () { setError(x[1], false); });
   });
   $("#ac-ack").addEventListener("change", function () { setError("f-ac-ack", false); });
-  // The show / hide eye on the password boxes, every form's own (forms/shared/account.js). Wired in this file, not in
+  // One password box, shown or hidden by its eye: every form's own (forms/shared/account.js). Wired in this file, not in
   // design/app.js: the build replaces what follows that file's demo submit. A box emptied is hidden again (hidePwds), so
   // the next guest on the same phone never types a password in clear.
   var pwEyes = MMAccount.eyes($("#form"), function (on) { return on ? t("Hide password") : t("Show password"); });
@@ -4732,7 +4812,7 @@ var MMAccount = (function () {
   /* ── Create account: every box judged at once, each message under its box ── */
   function createCheck() {
     var bad = [], fail = function (id, msg, args) { setError(id, true, msg, args); bad.push(id); };
-    ["f-ac-name", "f-ac-gender", "f-ac-email", "f-ac-phone", "f-ac-pwd", "f-ac-pwd2", "f-ac-height", "f-em-name", "f-em-phone", "f-em-rel", "f-ac-ack"].forEach(function (id) { setError(id, false); });
+    ["f-ac-name", "f-ac-gender", "f-ac-email", "f-ac-phone", "f-ac-pwd", "f-ac-height", "f-em-name", "f-em-phone", "f-em-rel", "f-ac-ack"].forEach(function (id) { setError(id, false); });
     $("#ac-first").value = tidyName($("#ac-first").value); $("#ac-last").value = tidyName($("#ac-last").value);
     var first = $("#ac-first").value, last = $("#ac-last").value;
     var nf = !first || !last ? "Enter your first and last name" : nameFault(first + " " + last);
@@ -4750,10 +4830,8 @@ var MMAccount = (function () {
     if (mf) fail("f-ac-phone", mf[0], mf[1]);
     var pw = $("#ac-pwd").value, pf = passwordFault(pw);
     if (pf) fail("f-ac-pwd", pf);
-    else if ($("#ac-pwd2").value !== pw) fail("f-ac-pwd2", "Passwords do not match.");
     if (!heightOk($("#ac-height").value)) fail("f-ac-height");
-    var ec = emRead("em", phone);
-    if (ec.err) fail(ec.err[0], ec.err[1]);
+    (emRead("em", phone).errs || []).forEach(function (x) { fail(x[0], x[1]); });
     if (!$("#ac-ack").checked) fail("f-ac-ack");
     bad.forEach(function (id) { track(step, "error", id.replace(/^f-(ac-)?/, "").replace(/-/g, "_")); });
     return bad.length ? null : { name: fullName(), email: em, phone: phone, pwd: pw, height: heightOf($("#ac-height").value) };
@@ -4790,14 +4868,14 @@ var MMAccount = (function () {
         var xcc = $("#xem-cc"); xcc.value = "SA+966"; ccFace(xcc);
         outId = null;
       }
-      $("#ac-pwd").value = ""; $("#ac-pwd2").value = ""; hidePwds();
+      $("#ac-pwd").value = ""; hidePwds();
       // The notice they confirmed and their ride-news answer, recorded the moment the account exists.
       var body = { p_id: id, p_token: tok, p_privacy: ACCT.PRIVACY_VERSION, p_ride_news: $("#ac-news").checked };
       var c = await arpc("customer_consents", body);
       if (c.error) await arpc("customer_consents", body);
       // Then the emergency contact typed with it. Should it not save, the next panel asks for it again.
       var em = await emSave("em");
-      if (!em.ok) { emRetry = true; ["name", "cc", "phone", "rel"].forEach(function (k) { $("#xem-" + k).value = $("#em-" + k).value; }); ccFace($("#xem-cc")); }
+      if (!em.ok) { emRetry = true; ["name", "cc", "phone", "rel"].forEach(function (k) { $("#xem-" + k).value = $("#em-" + k).value; detTouch("xem-" + k); }); ccFace($("#xem-cc")); }
       await enterDetails();
       if (acct) setNotice("Your account has been created");
       if (!em.ok && em.field) setError(em.field.replace("f-em-", "f-xem-"), true, em.key);
@@ -4824,8 +4902,10 @@ var MMAccount = (function () {
   // that account's company, height or emergency contact (the same person signing in again keeps what was typed).
   var outId = null;
   function guestSignedOut() {
-    if (acct) outId = acct.id;
-    acct = null; prof = null; emRetry = false; hidePwds();
+    // The next password is typed hidden, and the sign-up panel is empty for whoever creates an account next.
+    if (acct) { outId = acct.id; emptySignUp(); }
+    hidePwds();
+    acct = null; prof = null; emRetry = false;
     if (paneAt(step) !== "account") { returnTo = step; goStep(stepOf("account")); }
     acShow("signin"); paintWho();
     showBanner("You were signed out. Sign in again to book.");
@@ -4873,8 +4953,10 @@ var MMAccount = (function () {
     $("#ac-nat").value = prof.nationality && Array.prototype.some.call($("#ac-nat").options, function (o) { return o.value === prof.nationality; }) ? prof.nationality : "";
     if (hasHeight && !$("#ac-xheight").value) $("#ac-xheight").value = String(prof.height);
     if (a.em && a.em !== "absent" && $("#xem-name").value === "") fillEm("xem", a.em.emergency_name, a.em.emergency_phone, a.em.emergency_relation);
+    draftPutDetails();
     paintDetails();
     acShow("details");
+    draftSave();
     acFocus(blocked ? "#ac-blocked" : "#ac-company");
   }
   function paintDetails() {
@@ -4893,7 +4975,7 @@ var MMAccount = (function () {
     if (owe.birth) put("birth_date", birthValue());
     if (owe.nat) put("nationality", $("#ac-nat").value);
     if (owe.height) put("height", String(heightOf($("#ac-xheight").value)));
-    if (ec && !ec.err) put("emergency", { name: ec.name, phone: ec.phone, relation: ec.rel });
+    if (ec && !ec.errs) put("emergency", { name: ec.name, phone: ec.phone, relation: ec.rel });
     return out;
   }
   var SAME_AGAIN = "This is the same as what is on your account. Please correct it.";
@@ -4905,7 +4987,7 @@ var MMAccount = (function () {
     if (!companyOk()) fail("f-ac-company");
     if (owe.height && !heightOk($("#ac-xheight").value)) fail("f-ac-xheight");
     var ec = owe.em ? emRead("xem", acct.phone) : null;
-    if (ec && ec.err) fail(ec.err[0], ec.err[1]);
+    if (ec && ec.errs) ec.errs.forEach(function (x) { fail(x[0], x[1]); });
     if (owe.nat && !$("#ac-nat").value) fail("f-ac-nat");
     if (owe.birth) {
       var b = birthValue();
@@ -4953,6 +5035,8 @@ var MMAccount = (function () {
       }
       saved.push("height");
     }
+    // On the account now, whatever it still owes: never put back over a later answer. The company is the booking's own.
+    dTouched = dTouched["ac-company"] ? { "ac-company": 1 } : {}; draftSave();
     // What the account still owes, read again: one this page just answered, or one it cannot ask, is finished in the
     // booking app.
     var fx = await arpc("customer_fix_fields", { p_id: acct.id, p_token: acct.token });
@@ -4998,20 +5082,27 @@ var MMAccount = (function () {
     $("#ac-company").value = d && d.company ? d.company : "";
     setError("f-ac-company", false);
   }
-  // The account is forgotten: Register another, or a booking of another kind brought on the screen.
-  function guestForget() {
-    acct = null; outId = null; prof = null; emRetry = false; blocked = false; owe = { height: false, em: false, nat: false, birth: false };
-    ["ac-ident", "ac-spwd", "ac-first", "ac-last", "ac-email", "ac-phone", "ac-pwd", "ac-pwd2", "ac-height", "ac-company", "ac-xheight", "em-name", "em-phone", "xem-name", "xem-phone"].forEach(function (id) { $("#" + id).value = ""; });
-    hidePwds();
-    // The lists too: the next person never sees the last one's birth date, nationality, relations or calling codes.
-    ["ac-nat", "em-rel", "xem-rel"].forEach(function (id) { $("#" + id).value = ""; }); clearBirth();
-    ["ac-cc", "em-cc", "xem-cc"].forEach(function (id) { var sel = $("#" + id); sel.value = "SA+966"; ccFace(sel); });
+  // The sign-up empty again, its lists, ticks and messages too: the next person on this phone never finds the last one's
+  // answers, nor saves them on their own account.
+  function emptySignUp() {
+    ["ac-first", "ac-last", "ac-email", "ac-phone", "ac-pwd", "ac-height", "em-name", "em-phone", "em-rel"].forEach(function (id) { $("#" + id).value = ""; });
+    ["ac-cc", "em-cc"].forEach(function (id) { var sel = $("#" + id); sel.value = "SA+966"; ccFace(sel); });
     $("#ac-ack").checked = false; $("#ac-news").checked = false; acGender = null;
     acGenders.querySelectorAll(".tile").forEach(function (x) { x.setAttribute("aria-checked", "false"); }); syncRoving(acGenders);
-    $("#ac-temp").hidden = true; emailFix = null; emailAsked = null; paintEmailFix();
+    emailFix = null; emailAsked = null; paintEmailFix();
+    ["f-ac-name", "f-ac-gender", "f-ac-email", "f-ac-phone", "f-ac-pwd", "f-ac-height", "f-em-name", "f-em-phone", "f-em-rel", "f-ac-ack"].forEach(function (id) { setError(id, false); });
+  }
+  // The account is forgotten: Register another, or a booking of another kind brought on the screen.
+  function guestForget() {
+    acct = null; outId = null; prof = null; emRetry = false; blocked = false; owe = { height: false, em: false, nat: false, birth: false }; dTouched = {};
+    emptySignUp();
+    ["ac-ident", "ac-spwd", "ac-company", "ac-xheight", "xem-name", "xem-phone"].forEach(function (id) { $("#" + id).value = ""; }); hidePwds();
+    // The lists too: the next person never sees the last one's birth date, nationality, relations or calling codes.
+    ["ac-nat", "xem-rel"].forEach(function (id) { $("#" + id).value = ""; }); clearBirth();
+    var xcc = $("#xem-cc"); xcc.value = "SA+966"; ccFace(xcc);
+    $("#ac-temp").hidden = true;
     // The last person's messages go with their answers (an "already exists" or a sign-in refusal stays until its own button is pressed).
-    ["f-ac-ident", "f-ac-spwd", "f-ac-name", "f-ac-gender", "f-ac-email", "f-ac-phone", "f-ac-pwd", "f-ac-pwd2", "f-ac-height", "f-em-name", "f-em-phone", "f-em-rel", "f-ac-ack",
-      "f-ac-company", "f-ac-xheight", "f-xem-name", "f-xem-phone", "f-xem-rel", "f-ac-nat", "f-ac-birth"].forEach(function (id) { if (document.getElementById(id)) setError(id, false); });
+    ["f-ac-ident", "f-ac-spwd", "f-ac-company", "f-ac-xheight", "f-xem-name", "f-xem-phone", "f-xem-rel", "f-ac-nat", "f-ac-birth"].forEach(function (id) { if (document.getElementById(id)) setError(id, false); });
     acShow("ask"); paintDetails();
   }
   // The account in memory belongs to the ticket on screen: a ticket of another kind, or one booked with another mobile
@@ -5096,6 +5187,87 @@ var MMAccount = (function () {
   }
   buildLists();
   acShow("ask");
+
+  /* ── A half-filled form kept on this phone (MMAccount.draft, as the other forms) ──
+     Three days, never a password, a tick or the session. A new registration only: an Edit, or Register another beside a
+     ticket, is not kept. Put back when the page opens again on the form, which then says so with Start over (on a shared
+     phone they may be someone else's); gone once a ticket shows. What an account's own panel asks is put back for that
+     account alone, and only the boxes touched there: the rest is what the account holds. */
+  var PDRAFT = MMAccount.draft("mm-petromin-draft", 3), drafting = false;
+  var dTouched = {}, dFor = "";
+  function detTouch(id) {
+    if (!acct) return;
+    if (dFor !== acct.id) { dTouched = {}; dFor = acct.id; }
+    dTouched[id] = 1;
+    if (id === "xem-phone") dTouched["xem-cc"] = 1; // a number typed with its country's code moves that list by script, with no event
+    if (BIRTH.indexOf(id) >= 0) BIRTH.forEach(function (x) { dTouched[x] = 1; }); // one date: never half of it over the account's
+  }
+  function detRead() { var v = draftRead("#ac-details"), out = {}; if (dFor === acct.id) Object.keys(v).forEach(function (id) { if (dTouched[id]) out[id] = v[id]; }); return out; }
+  // The password is told by its box, not its type: shown by the eye, it is a text box.
+  function draftBoxes(box) { return Array.prototype.filter.call($(box).querySelectorAll("input, select"), function (el) { return el.id && !el.closest(".pw-wrap") && !/^(password|hidden|checkbox)$/.test(el.type); }); }
+  function draftRead(box) { var v = {}; draftBoxes(box).forEach(function (el) { if (el.value) v[el.id] = el.value; }); return v; }
+  function draftWrite(box, v) {
+    draftBoxes(box).forEach(function (el) {
+      var x = v && v[el.id]; if (typeof x !== "string") return;
+      if (el.tagName === "SELECT" && !Array.prototype.some.call(el.options, function (o) { return o.value === x; })) return;
+      el.value = x; el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+    });
+  }
+  function draftSave() {
+    if (drafting || editing || another || !$("#success").hidden || !selectedCompany) return;
+    var d = { co: selectedCompany, night: selectedSession || draftNight, type: selectedType, badge: $("#badge").value, name: $("#name").value, cc: cc.value, phone: phoneIn.value, height: $("#height").value,
+      riders: companions.map(function (c) { return { name: c.name, height: c.height, type: c.type }; }) };
+    if (acct) d.det = { id: acct.id, v: detRead() };
+    else {
+      d.create = draftRead("#ac-create"); d.gender = acGender;
+      var was = PDRAFT.load(); if (was && was.det) d.det = was.det; // until that account signs in again
+    }
+    PDRAFT.save(d);
+  }
+  function draftPutDetails() {
+    var d = PDRAFT.load(); if (!d || !d.det || !acct || d.det.id !== acct.id || editing || another) return;
+    var was = drafting, v = d.det.v || {}; drafting = true;
+    try {
+      if (BIRTH.some(function (id) { return v[id]; })) { putBirth(BIRTH.map(function (id) { return v[id]; })); detTouch(BIRTH[0]); }
+      draftWrite("#ac-details", v);
+    } finally { drafting = was; }
+  }
+  function draftPut() {
+    if (!$("#success").hidden) { PDRAFT.clear(); return; }
+    var d = PDRAFT.load(); if (!d) return;
+    var str = function (x) { return typeof x === "string" ? x : ""; };
+    drafting = true;
+    try {
+      if (!Array.prototype.some.call(companies.querySelectorAll(".company"), function (b) { return b.getAttribute("data-v") === d.co; })) return;
+      draftNight = str(d.night) || null;
+      setCompany(d.co);
+      $("#badge").value = str(d.badge); $("#name").value = tidyName(str(d.name)); $("#height").value = str(d.height);
+      if (Array.prototype.some.call(cc.options, function (o) { return o.value === d.cc; })) cc.value = d.cc;
+      phoneIn.value = str(d.phone); syncPhone();
+      types.querySelectorAll(".tile").forEach(function (b) { if (b.getAttribute("data-v") === d.type && !b.hidden && !b.disabled) b.click(); });
+      if (Array.isArray(d.riders)) { companions = d.riders.filter(Boolean).slice(0, 4).map(function (c) { return { name: tidyName(str(c.name)), height: str(c.height), type: str(c.type) }; }); renderCompanions(); }
+      draftWrite("#ac-create", d.create);
+      acGenders.querySelectorAll(".tile").forEach(function (b) { if (b.getAttribute("data-v") === d.gender) b.click(); });
+      $("#draft-note").hidden = false;
+    } finally { drafting = false; }
+  }
+  // Start over: every step empty, nothing kept, back to the first question.
+  $("#draft-clear").addEventListener("click", function () {
+    if (acBusy || submitting) return;
+    draftNight = null; guestForget(); prefill({}); setSubmitLabels(false);
+    $("#privacy").checked = false; setError("f-privacy", false);
+    hideBanner(); setNotice(null); returnTo = 0; goStep(1);
+    PDRAFT.clear(); $("#draft-note").hidden = true;
+  });
+  ["input", "change"].forEach(function (x) { $("#ac-details").addEventListener(x, function (e) { if (e.target.id) detTouch(e.target.id); }); });
+  ["input", "change"].forEach(function (x) { $("#form").addEventListener(x, draftSave); });
+  // Not the tiles draftPut presses: opening the page never keeps the answers three days more.
+  $("#form").addEventListener("click", function (e) { if (!drafting && e.target.closest(".tile, .company, .session")) setTimeout(draftSave, 0); });
+  var _renderCompanionsKept = renderCompanions;
+  renderCompanions = function () { _renderCompanionsKept(); draftSave(); };
+  var _showSuccessKept = showSuccess;
+  showSuccess = function (d) { _showSuccessKept(d); PDRAFT.clear(); $("#draft-note").hidden = true; };
+  draftPut();
   window.RiderRegistration = { languages: LANGS, translations: T, applyLang: applyLang, setSessions: setSessions, goStep: goStep, getSelection: function () { return { session: selectedSession, company: selectedCompany, kind: KIND, type: selectedType, phone: phoneE164() }; }, getPhone: phoneE164, setError: setError, showBanner: showBanner, hideBanner: hideBanner, setLoading: setLoading, showSuccess: showSuccess, reset: reset, validate: validate, collect: collect, restore: restore, getSaved: function () { return current; } };
 })();
 

@@ -4,7 +4,7 @@
 // @ts-nocheck
 export default function run(site) {
   window.MM_SITE_FORM = site;
-  window.MM_FORM_PACKS = {"dir":"/forms/lockers/lang/","files":{"ar":"ar.d4bb69da5c.json","id":"id.b00f425d94.json","ms":"ms.d17f843b0a.json","de":"de.020caa5b4e.json","es":"es.1c2b9f14cf.json","fr":"fr.8586838482.json","pt":"pt.a9828cd079.json","tl":"tl.3b560350d6.json","ru":"ru.c5b86280de.json","ur":"ur.f3ddd7368c.json","hi":"hi.2c9ede7f4e.json","ne":"ne.598e8ad645.json","bn":"bn.c8eb5c2142.json","zh":"zh.b2e7700034.json","ja":"ja.0d53fa6dc4.json"}};
+  window.MM_FORM_PACKS = {"dir":"/forms/lockers/lang/","files":{"ar":"ar.56c1ac025c.json","id":"id.ce815b71d1.json","ms":"ms.69c4f379a2.json","de":"de.8e42448b9a.json","es":"es.e97fdd801d.json","fr":"fr.be73179839.json","pt":"pt.402dc3dff1.json","tl":"tl.bb9e6f6ec8.json","ru":"ru.1de757a8fe.json","ur":"ur.0414889086.json","hi":"hi.b118ea1339.json","ne":"ne.301497ad80.json","bn":"bn.5b31d4a4b2.json","zh":"zh.4374347327.json","ja":"ja.25bca696ee.json"}};
   var box = document.querySelector(".mmf-lockers");
   function left() { return !!box && !box.isConnected; }
   var go = function (pack) {
@@ -42,6 +42,10 @@ var FORM_T = {};
                               owner, 2026-11-09: "don't allow a flagged account field to type in the same info in
                               the field again"): the form refuses it on that question
      draft(key, days)        a half-filled form kept on this device for a few days: {load, save, clear}
+     errorSummary(box, opts)  the summary of a refused step at the top of the screen (GOV.UK's error summary, the
+                              Community form's): show(items) with [{id, text}], each a link to its question; hide();
+                              refresh(items) after a box is corrected; on() while it shows (the page title starts
+                              "Error:"). opts: {focus(id), changed()}
 
    rpc(fn, body) is the form's own: it answers {data} or {error: {message, code}} and never throws. */
 var MMAccount = (function () {
@@ -340,7 +344,53 @@ var MMAccount = (function () {
     return { paint: paint, hide: hide };
   }
 
-  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext, scrollBehavior: scrollBehavior, eyes: eyes };
+  // The summary of a refused step: box holds an .errsum-h heading and an .errsum-list list (the form's own words);
+  // a line is a link that brings its question up (opts.focus); opts.changed runs as it shows or goes (the title).
+  function errorSummary(box, opts) {
+    opts = opts || {};
+    var list = box && box.querySelector(".errsum-list"), ids = [], shown = "";
+    function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+    function lines(items) { return items.map(function (x) { return '<li><a href="#' + esc(x.id) + '" data-f="' + esc(x.id) + '">' + esc(x.text) + "</a></li>"; }).join(""); }
+    function paint(items) { ids = items.map(function (x) { return x.id; }); shown = lines(items); list.innerHTML = shown; }
+    function on() { return !!box && !box.hidden; }
+    function hide() { if (!on()) return; box.hidden = true; ids = []; if (opts.changed) opts.changed(); }
+    function show(items) {
+      if (!box) return;
+      if (!items.length) { hide(); return; }
+      paint(items); box.hidden = false; if (opts.changed) opts.changed();
+      try { box.focus({ preventScroll: true }); box.scrollIntoView({ block: "nearest" }); } catch (e) {}
+    }
+    // The lines still wrong, in their words now (a box corrected leaves the list; the last one gone, the summary goes).
+    // While they say what is shown already the list is left alone: drawn again as a box is left, the line under the mouse
+    // would lose its press, and a screen reader would read the whole list out again.
+    function refresh(items) {
+      if (!on()) return;
+      items = items.filter(function (x) { return ids.indexOf(x.id) >= 0; });
+      if (!items.length) hide(); else if (lines(items) !== shown) paint(items);
+    }
+    if (box) box.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[data-f]"); if (!a) return;
+      e.preventDefault(); if (opts.focus) opts.focus(a.getAttribute("data-f"));
+    });
+    return { show: show, hide: hide, refresh: refresh, on: on, ids: function () { return ids.slice(); } };
+  }
+
+  // The press under way, for the checks a form makes as a box is left. button: the step's own button (a selector); own: the
+  // form run's listener options ({signal}). step(): that button is being pressed. The press takes the focus out of a box
+  // too, and the step is checked at that press, not the box, or a value to confirm would count as shown the moment before.
+  // onceUp(fn): fn once no mouse button is down. A line shown under a box while it still is moved the tile being clicked
+  // away, and the click was lost.
+  function press(button, own) {
+    var o = { capture: true }, down = false, step = false, waiting = [];
+    if (own && own.signal) o.signal = own.signal;
+    function on(kinds, fn) { kinds.forEach(function (k) { document.addEventListener(k, fn, o); }); }
+    on(["pointerdown"], function (e) { down = true; step = !!(e.target.closest && e.target.closest(button)); });
+    on(["pointerup", "pointercancel", "contextmenu", "keydown"], function () { if (down) setTimeout(function () { down = false; waiting.splice(0).forEach(function (f) { f(); }); }, 0); });
+    on(["click", "pointercancel", "keydown"], function () { step = false; });
+    return { step: function () { return step; }, onceUp: function (fn) { setTimeout(function () { if (down) waiting.push(fn); else fn(); }, 0); } };
+  }
+
+  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext, scrollBehavior: scrollBehavior, eyes: eyes, errorSummary: errorSummary, press: press };
 })();
 
 ; window.MMAccount = MMAccount;
@@ -2730,8 +2780,18 @@ var qrcode = function() {
   /* ── Messages on fields ──────────────────────────────────────────────────
      Kept as keys, not text, so a language change repaints them in the new language. */
   var msgs = {};
+  var softSeen = {}; // field -> the value to confirm that the rider has been shown there already
   function setErr(id, k, a, fromSite) { (msgs[id] = msgs[id] || {}).err = { k: k, a: a, site: !!fromSite }; paintField(id); }
-  function clearMsg(id) { delete msgs[id]; paintField(id); }
+  // The answer changed: what was said of it goes, and a value to confirm is asked about again.
+  function clearMsg(id) { delete softSeen[id]; if (!msgs[id]) return; delete msgs[id]; paintField(id); refreshSummary(); }
+  // The page's title, "Error:" first while a refused step's summary shows (GOV.UK, as the Community form). On the
+  // website's page the title is that page's own: "Error:" only comes before it, and goes.
+  var errPrefix = "";
+  function paintTitle() {
+    var now = document.title, own = SITE_FORM ? (errPrefix && now.indexOf(errPrefix) === 0 ? now.slice(errPrefix.length) : now) : tr("Lockers | MicroMobility");
+    errPrefix = errsum && errsum.on() ? tr("Error:") + " " : "";
+    if (now !== errPrefix + own) document.title = errPrefix + own;
+  }
   // What the button does after a soft problem: it takes the answer as typed. The email's question offers another address,
   // so its line says which of the two is kept ("Did you mean a@gmail.com? If a@smail.com is right, press the button again.").
   function goOnText(w) { return w.a && w.a.typed ? tr("If {typed} is right, press the button again.", w.a) : tr("If it is right, press the button again."); }
@@ -2791,7 +2851,7 @@ var qrcode = function() {
   var OBJECT_FIRST = ["ja", "hi", "ur", "ne", "bn"]; // "a locker" then "Reserve"
   function paint() {
     paintEyes();
-    if (!SITE_FORM) document.title = tr("Lockers | MicroMobility");
+    paintTitle();
     $$("[data-t]").forEach(function (el) { el.textContent = tr(el.getAttribute("data-t")); });
     // The headline's two lines in the language's own order: the locker first where the verb comes last.
     var h1 = $("#title"), h1a = h1 && $("span", h1), h1b = h1 && $("em", h1), h1br = h1 && $("br", h1);
@@ -2803,7 +2863,7 @@ var qrcode = function() {
     $$("#si-other, #si-temp-a").forEach(function (a) { a.href = handoffUrl() + (a.id === "si-other" ? "&auth=forgot" : ""); }); // si-other is Forgot password (no Google or Apple sign-in, 2026-11-09)
     $("#ack-lbl").innerHTML = ackLabel();
     buildCc(); buildEm();
-    $$(".field").forEach(function (f) { paintField(f.id); });
+    $$(".field").forEach(function (f) { paintField(f.id); }); refreshSummary();
     if (!$("#pv").hidden) renderNotice();
     if (!$("#rm").hidden) paintRemove();
     paintPick(); paintStep(); paintReview(); paintDone(); paintMine(); paintWho();
@@ -2848,6 +2908,7 @@ var qrcode = function() {
   var view = "landing", step = 1;
   var STEP_TITLES = { 1: "Your account", 2: "Review and pay" };
   function showView(v) {
+    if (v !== "steps" && errsum) errsum.hide(); // off the steps, their summary and the title's "Error:" go
     view = v;
     $("#v-landing").hidden = v !== "landing";
     $("#v-steps").hidden = v !== "steps";
@@ -2855,6 +2916,7 @@ var qrcode = function() {
     window.scrollTo(0, 0);
   }
   function goStep(n) {
+    if (errsum) errsum.hide();
     step = n;
     showView("steps");
     $$(".step").forEach(function (s) { s.hidden = +s.getAttribute("data-step") !== n; });
@@ -3270,7 +3332,7 @@ var qrcode = function() {
   // country's own mobile rule takes the number with it, so it stays.
   function zeroKept(ccd, nat) { return !!RULES[ccd] && mobileOk(ccd, nat); }
   function callingCode(d) { for (var n = 3; n >= 1; n--) if (RULES[d.slice(0, n)] || CC_DIGITS[d.slice(0, n)]) return d.slice(0, n); return ""; }
-  $("#phone").addEventListener("input", function (e) { onPhoneInput(e); clearMsg("f-phone"); acked.create = null; });
+  $("#phone").addEventListener("input", function (e) { onPhoneInput(e); clearMsg("f-phone"); });
   $("#cc").addEventListener("change", function () { ccFace(); $("#phone").placeholder = ccDigits() === "966" ? "5X XXX XXXX" : ""; clearMsg("f-phone"); });
   function checkMobile(raw, p) {
     var d = p.replace(/\D/g, "");
@@ -3335,29 +3397,29 @@ var qrcode = function() {
   $("#em2-add").addEventListener("click", function () { $("#em2-box").hidden = false; this.hidden = true; $("#em2-name").focus(); });
   function emFieldIds(pre) { var o = []; ["", "2"].forEach(function (n) { ["name", "phone", "rel"].forEach(function (k) { o.push("f-" + pre + n + "-" + k); }); }); return o; }
   function last9(v) { return String(v || "").replace(/\D/g, "").slice(-9); }
+  // One contact as typed: {name, phone, rel}; null for a second one left wholly empty; or {errs: [[field id, the site's
+  // message key], ...]}, every problem of the contact at once (as the Community form).
   function emRead(p, own, other, optional) {
     var raw = toAscii($("#" + p + "-phone").value).replace(/[^\d+]/g, "");
     var n = clean($("#" + p + "-name").value.replace(DASHES, " ")), rel = $("#" + p + "-rel").value;
     if (optional && !n && !raw && !rel) return null;
-    var nm = nameDots(n);
-    if (Array.from(nm).length < 2 || Array.from(nm).length > 80) return { err: ["f-" + p + "-name", "errEmName"] };
-    if (NAME_BAD.test(n) || n !== nm || !/\p{L}/u.test(nm)) return { err: ["f-" + p + "-name", "errNameChars"] };
-    if (nm.split(/[\s.]+/).some(function (w) { return w && Array.from(w).length < 2 && !ONE_CHAR_OK.test(w); })) return { err: ["f-" + p + "-name", "errNameShort"] };
+    var errs = [], nm = nameDots(n);
+    if (Array.from(nm).length < 2 || Array.from(nm).length > 80) errs.push(["f-" + p + "-name", "errEmName"]);
+    else if (NAME_BAD.test(n) || n !== nm || !/\p{L}/u.test(nm)) errs.push(["f-" + p + "-name", "errNameChars"]);
+    else if (nm.split(/[\s.]+/).some(function (w) { return w && Array.from(w).length < 2 && !ONE_CHAR_OK.test(w); })) errs.push(["f-" + p + "-name", "errNameShort"]);
     var ph = toAscii($("#" + p + "-phone").value).trim() ? toE164(emCcDigits(p), $("#" + p + "-phone").value) : "";
-    if (!/^\+?[0-9]{8,15}$/.test(ph)) return { err: ["f-" + p + "-phone", "errEmPhone"] };
-    if (last9(own).length === 9 && last9(ph) === last9(own)) return { err: ["f-" + p + "-phone", "errEmSelf"] };
-    if (last9(other).length === 9 && last9(ph) === last9(other)) return { err: ["f-" + p + "-phone", "errEmSame"] };
-    if (EM_RELS.indexOf(rel) < 0) return { err: ["f-" + p + "-rel", "errEmRelation"] };
-    return { name: nm, phone: ph, rel: rel };
+    if (!/^\+?[0-9]{8,15}$/.test(ph)) errs.push(["f-" + p + "-phone", "errEmPhone"]);
+    else if (last9(own).length === 9 && last9(ph) === last9(own)) errs.push(["f-" + p + "-phone", "errEmSelf"]);
+    else if (last9(other).length === 9 && last9(ph) === last9(other)) errs.push(["f-" + p + "-phone", "errEmSame"]);
+    if (EM_RELS.indexOf(rel) < 0) errs.push(["f-" + p + "-rel", "errEmRelation"]);
+    return errs.length ? { errs: errs } : { name: nm, phone: ph, rel: rel };
   }
   // Both contacts checked into `hard`; what to save, or null.
   function emCheck(own, hard) {
-    var one = emRead("em", own, "", false);
-    if (one.err) { hard[one.err[0]] = [one.err[1], null, true]; return null; }
-    if ($("#em2-box").hidden) return { one: one, two: null };
-    var two = emRead("em2", own, one.phone, true);
-    if (two && two.err) { hard[two.err[0]] = [two.err[1], null, true]; return null; }
-    return { one: one, two: two };
+    var one = emRead("em", own, "", false), two = $("#em2-box").hidden ? null : emRead("em2", own, one.phone, true);
+    var bad = (one.errs || []).concat((two && two.errs) || []);
+    bad.forEach(function (x) { hard[x[0]] = [x[1], null, true]; });
+    return bad.length ? null : { one: one, two: two };
   }
   // Saves the contacts typed with the sign-up on the new account. Should it not save, the booking app's check-up
   // asks for them again; a locker needs only the account.
@@ -3419,7 +3481,7 @@ var qrcode = function() {
     if (emailFix) b.textContent = tr("Use {s}", { s: emailFix });
   }
   $("#email-fix").addEventListener("click", function () { if (!emailFix) return; $("#email").value = emailFix; emailFix = null; clearMsg("f-email"); $("#email").focus(); });
-  $("#email").addEventListener("input", function () { emailFix = null; clearMsg("f-email"); acked.create = null; });
+  $("#email").addEventListener("input", function () { emailFix = null; clearMsg("f-email"); });
 
   /* ── Names: letters, spaces and periods; a dash becomes a space (the owner's rule) ── */
   var NAME_BAD = /[^\p{L}\p{M}\s.]/u;
@@ -3445,14 +3507,14 @@ var qrcode = function() {
   function nameInput() {
     var el = this, raw = el.value, v = raw.replace(DASHES, " "), k = v.replace(/[^\p{L}\p{M}\s.]/gu, ""), c = nameDots(k);
     if (c !== raw) { var at = Math.max(0, (el.selectionStart == null ? c.length : el.selectionStart) - (raw.length - c.length)); el.value = c; try { el.setSelectionRange(at, at); } catch (e) {} }
-    if (k !== v) { setErr("f-name", "Names can only contain letters, spaces and periods."); return; }
-    clearMsg("f-name"); acked.create = null;
+    if (k !== v) { setErr("f-name", "Names can only contain letters, spaces and periods."); msgs["f-name"].err.own = true; return; }
+    clearMsg("f-name");
   }
   $("#first").addEventListener("input", nameInput);
   $("#last").addEventListener("input", nameInput);
   function nameParts() { return { first: clean($("#first").value), last: clean($("#last").value) }; }
   function fullName() { var n = nameParts(); return titleCase(n.first + " " + n.last); }
-  $("#height").addEventListener("input", function () { var v = toAscii(this.value).replace(/\D/g, "").slice(0, 3); if (v !== this.value) this.value = v; clearMsg("f-height"); acked.create = null; });
+  $("#height").addEventListener("input", function () { var v = toAscii(this.value).replace(/\D/g, "").slice(0, 3); if (v !== this.value) this.value = v; clearMsg("f-height"); });
   $("#pwd").addEventListener("input", function () { clearMsg("f-pwd"); });
   // One password box, shown or hidden by its eye (as the Community form and the website's sign-up; no second box).
   // The show / hide eye on the password boxes: every form's own is forms/shared/account.js
@@ -3542,7 +3604,6 @@ var qrcode = function() {
   }, OWN);
 
   /* ── Checking a step: {hard:{field:[k,a,site]}, soft:{field:[k,a]}} ─────── */
-  var acked = {};
   var FIELDS = {
     create: ["f-name", "f-gender", "f-email", "f-phone", "f-pwd", "f-height"].concat(emFieldIds("em"), ["f-ack"]),
     signin: ["f-ident", "f-spwd"]
@@ -3594,18 +3655,86 @@ var qrcode = function() {
   function passStep(n) {
     var r = check(n), hk = Object.keys(r.hard), sk = Object.keys(r.soft);
     FIELDS[n].forEach(function (id) { delete msgs[id]; });
-    hk.forEach(function (id) { var h = r.hard[id]; (msgs[id] = msgs[id] || {}).err = { k: h[0], a: h[1], site: !!h[2] }; });
+    hk.forEach(function (id) { var h = r.hard[id]; (msgs[id] = msgs[id] || {}).err = { k: h[0], a: h[1], site: !!h[2], own: true }; });
     sk.forEach(function (id) { (msgs[id] = msgs[id] || {}).warn = { k: r.soft[id][0], a: r.soft[id][1] }; });
     FIELDS[n].forEach(paintField);
-    if (hk.length) { focusField(hk[0]); return false; }
-    var sig = JSON.stringify(r.soft);
-    if (sk.length && acked[n] !== sig) { acked[n] = sig; focusField(sk[0]); return false; }
+    if (hk.length) { errsum.show(sumItems(hk)); return false; }
+    errsum.hide();
+    // A value to confirm stops the step once: not when its box has shown it already, as it was left or at an earlier press.
+    var fresh = sk.filter(function (id) { return softSeen[id] !== JSON.stringify(r.soft[id]); });
+    sk.forEach(function (id) { softSeen[id] = JSON.stringify(r.soft[id]); });
+    if (fresh.length) { focusField(fresh[0]); return false; }
     return true;
   }
+  // A question's text box first, then its buttons or its tick, then its list: never the country code before a number.
   function focusField(id) {
     var f = document.getElementById(id); if (!f) return;
-    var el = $("input, select, [role=radio]:not([disabled]), .tick", f); if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ behavior: MMAccount.scrollBehavior(), block: "center" }); }
+    var el = $("input:not([type=hidden])", f) || $("[role=radio]:not([disabled]), .tick", f) || $("select:not(.cc)", f); if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ behavior: MMAccount.scrollBehavior(), block: "center" }); }
   }
+
+  /* ── The summary of a refused step, and a box checked as it is left (as the Community form) ─────── */
+  // A refused step lists every problem at the top, each a link to its question, and the page title says "Error:".
+  function msgText(id) { var m = msgs[id]; return m && m.err ? (m.err.site ? fill(site(m.err.k), m.err.a) : tr(m.err.k, m.err.a)) : ""; }
+  function sumItems(ids) { return ids.filter(function (id) { return msgs[id] && msgs[id].err; }).map(function (id) { return { id: id, text: msgText(id) }; }); }
+  var errsum = MMAccount.errorSummary($("#errsum"), { focus: focusField, changed: paintTitle });
+  function refreshSummary() { if (errsum) errsum.refresh(sumItems(errsum.ids())); }
+  // As a box is left: its own problem shown at once; an empty box waits for the step's button (the booking app's rule), and a
+  // question of several boxes (first and last name) until all of them are filled in. The name on a locker has no check here:
+  // its box takes letters and spaces only (nameClean), so all it can be is empty.
+  function stepOfField(id) { for (var n in FIELDS) if (FIELDS[n].indexOf(id) >= 0) return n; return null; }
+  function hasValue(f) { var b = $$("input:not([type=hidden]):not([type=checkbox]), select:not(.cc)", f); return b.length > 0 && b.every(function (c) { return c.value.trim(); }); }
+  function blurCheck(id) {
+    var f = document.getElementById(id), n = stepOfField(id);
+    if (!f || !n || busy || !hasValue(f)) return;
+    var r = check(n), h = r.hard[id], s = r.soft[id], was = msgs[id] && msgs[id].err;
+    // nothing the page itself can see: what the server said of this answer (a wrong password) stays until the answer changes
+    if (!h && was && !was.own) return;
+    if (h) msgs[id] = { err: { k: h[0], a: h[1], site: !!h[2], own: true } };
+    else if (s) { msgs[id] = { warn: { k: s[0], a: s[1] } }; softSeen[id] = JSON.stringify(s); }
+    else if (msgs[id]) delete msgs[id]; else return;
+    paintField(id); refreshSummary();
+  }
+  // Pressing the step's own button takes the focus out of a box too: the step is checked at that press then, not the box
+  // (PRESS.step), and a line waits for the mouse button to come up (PRESS.onceUp), so it never moves what is being clicked.
+  var PRESS = MMAccount.press("button[type=submit]", OWN);
+  // The password's eye belongs to its box: the box is left as the eye is left for somewhere else.
+  document.addEventListener("focusout", function (e) {
+    var t = e.target; if (gone() || PRESS.step() || !t || !t.matches || !t.matches("input:not([type=hidden]):not([type=checkbox]), select:not(.cc), .pw-eye")) return;
+    var f = t.closest(".field"); if (!f || !f.id || f.closest(".modal, [role=dialog]")) return;
+    PRESS.onceUp(function () { if (!gone() && !f.contains(document.activeElement)) blurCheck(f.id); });
+  }, OWN);
+
+  /* ── The sign-up's answers kept on this device (MMAccount.draft, as the Community form) ─────── */
+  // Three days, never the password; put back when the page opens again, gone once an account is made or signed into. The
+  // page says so above the boxes, with Start over: on a shared phone they may be someone else's.
+  var DRAFT = MMAccount.draft("mm-lockers-draft", 3), drafting = false;
+  // The password is told by its box, not its type: shown by the eye, it is a text box.
+  function draftBoxes() { return $$("#p-create input, #p-create select").filter(function (el) { return el.id && !el.closest(".pw-wrap") && !/^(password|hidden|checkbox)$/.test(el.type); }); }
+  function draftSave() {
+    if (drafting || acct) return;
+    var v = {}, typed = !!gender;
+    draftBoxes().forEach(function (el) { if (el.value) { v[el.id] = el.value; if (el.tagName !== "SELECT") typed = true; } });
+    if (gender) v._gender = gender;
+    if (typed) DRAFT.save(v); else DRAFT.clear();
+  }
+  function draftPut() {
+    var d = DRAFT.load(); if (!d || acct) return;
+    drafting = true;
+    try {
+      if (d["em2-name"] || d["em2-phone"] || d["em2-rel"]) { $("#em2-box").hidden = false; $("#em2-add").hidden = true; }
+      draftBoxes().forEach(function (el) {
+        var v = d[el.id]; if (typeof v !== "string" || (el.value && el.tagName !== "SELECT")) return;
+        if (el.tagName === "SELECT" && !Array.prototype.some.call(el.options, function (o) { return o.value === v; })) return;
+        el.value = v; el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+      });
+      var g = d._gender && $('#genders .tile[data-v="' + String(d._gender).replace(/[^a-z]/g, "") + '"]'); if (g && !gender) g.click();
+    } finally { drafting = false; }
+    $("#draft-note").hidden = false;
+  }
+  $("#draft-clear").addEventListener("click", function () { resetAccountForms(); $("#first").focus(); });
+  ["input", "change"].forEach(function (x) { $("#p-create").addEventListener(x, draftSave); });
+  // Not the tile draftPut presses: opening the page never keeps the answers three days more.
+  $("#p-create").addEventListener("click", function (e) { if (!drafting && e.target.closest(".tile")) setTimeout(draftSave, 0); });
 
   /* ── Step 1: the account ───────────────────────────────────────────────── */
   var acct = null; // {id, token, name, email, phone, made}
@@ -3614,6 +3743,7 @@ var qrcode = function() {
   var accPanel = "ask";
   function openAccount(t) { setTab(t); goStep(1); }
   function setTab(t) {
+    if (errsum) errsum.hide();
     accPanel = t;
     $("#p-ask").hidden = t !== "ask";
     $("#p-create").hidden = t !== "create"; $("#p-signin").hidden = t !== "signin";
@@ -3647,7 +3777,7 @@ var qrcode = function() {
       if (r.error) { signupRefused(r.error); return; }
       var tok = r.data && r.data[0] && r.data[0].session_token;
       if (!tok) { showBanner(NET); return; }
-      acct = { id: id, token: tok, name: name, email: email, phone: phone, made: true };
+      acct = { id: id, token: tok, name: name, email: email, phone: phone, made: true }; DRAFT.clear();
       $("#pwd").value = ""; hidePwds();
       // The notice they confirmed and their ride-news answer, recorded the moment the account exists.
       var body = { p_id: id, p_token: tok, p_privacy: SH.PRIVACY_VERSION, p_ride_news: news };
@@ -3681,7 +3811,7 @@ var qrcode = function() {
     try {
       var r = await MMAccount.signIn(rpc, $("#ident").value, $("#spwd").value);
       if (r.row) {
-        acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: r.row.email || "", phone: r.row.phone || "", made: false };
+        acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: r.row.email || "", phone: r.row.phone || "", made: false }; DRAFT.clear();
         $("#spwd").value = ""; hidePwds();
         await signedIn();
         return;
@@ -3703,7 +3833,7 @@ var qrcode = function() {
     var r = await MMAccount.redeem(rpc, hc);
     // "declined": the person said "Not me" to the account's name (MMAccount.redeem): nothing to say, signed out as before
     if (!r.row) { if (r.error === "network") showBanner(NET); else if (r.error !== "declined") showBanner("This sign-in link has expired. Sign in again to continue."); return false; }
-    acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: "", phone: "", made: false };
+    acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: "", phone: "", made: false }; DRAFT.clear();
     keepAcct();
     return true;
   }
@@ -3728,12 +3858,12 @@ var qrcode = function() {
     resetAccountForms();
     paintWho(); paintMine(); paintPick();
   }
-  // Signed out (a shared or family phone, a desk device): the sign-up and sign-in boxes are emptied, so the next person
+  // Signed out (a shared or family phone, a desk device), or Start over: the sign-up and sign-in boxes are emptied, so the next person
   // never finds, nor saves on their own account, the last one's name, email, mobile, height, gender, emergency contacts
   // or ticked notice (bug hunt 2026-11-18). reset() alone could bring back a code picked before the lists were redrawn.
   function resetAccountForms() {
     $("#p-create").reset(); $("#p-signin").reset(); hidePwds();
-    $(PK.sel).value = "SA+966"; ccFace();
+    $(PK.sel).value = "SA+966"; ccFace(); $("#phone").placeholder = "5X XXX XXXX";
     EM_PRE.forEach(function (p) {
       $("#" + p + "-name").value = ""; $("#" + p + "-phone").value = "";
       $("#" + p + "-cc").value = "SA+966"; emCcFace(p);
@@ -3744,7 +3874,8 @@ var qrcode = function() {
     $("#ack").setAttribute("aria-checked", "false"); $("#news").setAttribute("aria-checked", "false");
     emailFix = null; paintEmailFix(); $("#si-temp").hidden = true;
     $$("#p-create .field[id], #p-signin .field[id]").forEach(function (f) { clearMsg(f.id); });
-    acked.create = null; acked.signin = null;
+    softSeen = {};
+    DRAFT.clear(); $("#draft-note").hidden = true;
   }
   $$(".who-out").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -4046,8 +4177,7 @@ var qrcode = function() {
     if (codes.length < 2) return null;
     var out = codes.map(function (c) { return clean(names[c]); }), bad = codes.filter(function (c, i) { return !/\p{L}/u.test(out[i]); });
     bad.forEach(function (c) { setErr("f-nm-" + c, "Enter a name for locker {n}", { n: c }); });
-    if (bad.length) { focusField("f-nm-" + bad[0]); return false; }
-    return out;
+    return bad.length ? false : out;
   }
   $("#pays").addEventListener("click", function (e) {
     var b = e.target.closest("[role=radio]"); if (!b || b.disabled) return;
@@ -4057,8 +4187,10 @@ var qrcode = function() {
     e.preventDefault(); hideBanner(); if (busy || !acct) return;
     if (!picked.length) { backToPick(); setErr("f-cab", "Pick a locker"); return; }
     var codes = namedCodes(), nm = namesFor(codes);
-    if (nm === false) return;
-    if (!pay) { setErr("f-pay", "Choose how to pay"); focusField("f-pay"); return; }
+    if (!pay) setErr("f-pay", "Choose how to pay");
+    // the names missing and no way to pay chosen, all said at the one press
+    if (nm === false || !pay) { errsum.show(sumItems(codes.map(function (c) { return "f-nm-" + c; }).concat(pay ? [] : ["f-pay"]))); return; }
+    errsum.hide();
     var d = day, p = period, k = kindNow(), price = priceOf(p), how = pay;
     var body = { p_id: acct.id, p_token: acct.token, p_day: d, p_period: p, p_codes: codes, p_pay: how };
     if (nm) body.p_names = nm;
@@ -4230,6 +4362,7 @@ var qrcode = function() {
   window.LockersForm = { setLang: setLang, tagCode: tagCode, spanOf: spanOf, nameClean: nameClean, cells: function (units) { return cabinetCells({ units: units }).map(function (u) { return u ? String(u.code) : null; }); } };
 
   setLang(pickLang(), false);
+  draftPut();
   showView("landing");
   var kept = readPick(), tag = takeTag();
   pendingChange = takeChange();

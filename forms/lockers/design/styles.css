@@ -202,7 +202,7 @@ input:focus, .sel-wrap select:focus { outline: none; border-color: var(--brand);
 .dob-row { display: grid; grid-template-columns: .8fr 1.4fr 1fr; gap: 6px; }
 .dob-row .sel-wrap select { padding-inline: 8px 24px; }
 .dob-row .sel-wrap::after { inset-inline-end: 9px; }
-.fix { justify-self: start; min-height: 38px; padding: 6px 12px; border: 1px solid var(--brand); border-radius: var(--r-pill); background: var(--wash); color: var(--accent); font-weight: 700; font-size: 14px; text-align: start; overflow-wrap: anywhere; }
+.fix { justify-self: start; max-width: 100%; min-height: 38px; padding: 6px 12px; border: 1px solid var(--brand); border-radius: var(--r-pill); background: var(--wash); color: var(--accent); font-weight: 700; font-size: 14px; text-align: start; overflow-wrap: anywhere; }
 
 /* Choices: tiles (two across), the times and the ways to pay, and the evenings' pills. */
 .tiles.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -400,7 +400,7 @@ html:is([lang="ar"], [lang="ur"]) .desk-h { font-family: var(--f-ar); font-weigh
 .chg-title:focus { outline: none; }
 html:is([lang="ar"], [lang="ur"]) .chg-title { font-family: var(--f-ar); font-weight: 700; text-transform: none; }
 .d-btn.ghost.sm { width: auto; min-height: 38px; padding: 4px 16px; flex: none; }
-.who .who-out { margin-inline-start: 6px; font-size: 13.5px; display: inline-flex; align-items: center; min-height: 40px; margin-block: -10px; } /* 40 px to tap, the line no taller */
+.who .who-out, #draft-clear { margin-inline-start: 6px; font-size: 13.5px; display: inline-flex; align-items: center; min-height: 40px; margin-block: -10px; } /* 40 px to tap, the line no taller */
 .names { display: grid; gap: 12px; }
 .terms-line { font-size: 13.5px; }
 
@@ -412,3 +412,12 @@ html:is([lang="ar"], [lang="ur"]) .chg-title { font-family: var(--f-ar); font-we
 .vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .done-view .d-body { gap: 16px; }
 .lt-list { margin: 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 8px; line-height: 1.5; }
+
+/* The summary of a refused step (as the Community form): every problem, each a link to its question. */
+.errsum { scroll-margin-top: 84px; min-width: 0; overflow-wrap: anywhere; margin: 0 0 20px; padding: 14px 16px; border-radius: var(--r-ctl); border: 2px solid var(--err); background: var(--surface); }
+.errsum[hidden] { display: none; }
+.errsum:focus { outline: none; }
+.errsum-h { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--err); }
+.errsum-list { margin: 0; padding-inline-start: 18px; }
+.errsum-list li { margin: 0; }
+.errsum-list a { color: var(--err); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 40px; }

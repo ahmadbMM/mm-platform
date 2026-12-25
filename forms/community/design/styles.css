@@ -133,7 +133,7 @@ html[dir="rtl"] .screen { animation-name: screen-in-rtl; }
 @keyframes screen-in-rtl { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
 
 /* The error summary: every problem of a refused Continue, each a link to its question */
-.errsum { margin: 0 0 20px; padding: 14px 16px; border-radius: var(--r-ctl); border: 2px solid var(--red); background: var(--red-wash); }
+.errsum { min-width: 0; overflow-wrap: anywhere; margin: 0 0 20px; padding: 14px 16px; border-radius: var(--r-ctl); border: 2px solid var(--red); background: var(--red-wash); }
 .errsum[hidden] { display: none; }
 .errsum-h { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--red); }
 .errsum-list { margin: 0; padding-inline-start: 18px; overflow-wrap: anywhere; }
@@ -179,7 +179,7 @@ input:focus { outline: none; border-color: var(--go); box-shadow: 0 0 0 3px var(
 .field.warned .warn { display: block; }
 .field.warned input { border-color: var(--amber); }
 .fix {
-  align-self: flex-start; min-height: 40px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--go);
+  align-self: flex-start; max-width: 100%; min-height: 40px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--go);
   background: var(--go-wash); color: var(--go); font-weight: 600; font-size: 13px; text-align: start; overflow-wrap: anywhere;
 }
 .fix[hidden] { display: none; }

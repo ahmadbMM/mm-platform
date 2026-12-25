@@ -254,12 +254,16 @@ test('creating an account is checked as the booking site checks it', async ({ pa
   await page.click('#ac-create-btn');
   await expect(page.locator('#f-ac-phone .err')).toHaveText('This is not a mobile number for +971. Please check it.');
   await page.fill('#ac-phone', '501234567');
-  // Passwords: eight or more, typed the same twice.
+  // The password: eight or more, in one box with an eye that shows it (no second box).
+  await expect(page.locator('#ac-pwd2')).toHaveCount(0);
   await page.fill('#ac-pwd', 'short'); await page.click('#ac-create-btn');
   await expect(page.locator('#f-ac-pwd .err')).toHaveText('Use at least 8 characters.');
-  await page.fill('#ac-pwd', 'ridewithme9'); await page.fill('#ac-pwd2', 'ridewithme8'); await page.click('#ac-create-btn');
-  await expect(page.locator('#f-ac-pwd2 .err')).toHaveText('Passwords do not match.');
-  await page.fill('#ac-pwd2', 'ridewithme9');
+  await page.fill('#ac-pwd', 'ridewithme9');
+  await page.click('#f-ac-pwd .pw-eye');
+  await expect(page.locator('#ac-pwd')).toHaveAttribute('type', 'text');
+  await expect(page.locator('#f-ac-pwd .pw-eye')).toHaveAttribute('aria-label', 'Hide password');
+  await page.click('#f-ac-pwd .pw-eye');
+  await expect(page.locator('#ac-pwd')).toHaveAttribute('type', 'password');
   await page.fill('#ac-height', '99'); await page.click('#ac-create-btn');
   await expect(page.locator('#f-ac-height .err')).toHaveText('Enter your height in cm (100 to 250)');
   await page.fill('#ac-height', '170');
@@ -661,5 +665,144 @@ test('a long email in "Did you mean ...?" and its button stay inside a 360 px pa
     await expect(page.locator('#ac-email-fix')).toBeVisible();
     expect(await page.evaluate(() => [...document.querySelectorAll('#card *')].filter((el) => el.getBoundingClientRect().right > 360.5).map((el) => `${el.tagName}#${el.id}.${el.className}`)), domain).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), domain).toBeLessThanOrEqual(360);
+  }
+});
+
+/* ── What is kept on the phone, and the summary (After the review of 2026-12-25) ── */
+const PDRAFT = 'mm-petromin-draft';
+const kept = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null') as { at: number; data: Record<string, unknown> } | null, PDRAFT);
+
+test('a half-filled form is put back after a reload, the page says so, and Start over empties every step', async ({ page }) => {
+  await nights(page);
+  await stubAccount(page);
+  const errs: string[] = []; page.on('pageerror', (e) => errs.push(e.message));
+  await page.goto('/petromin?lang=en');
+  await expect(page.locator('#draft-note')).toBeHidden();
+  await pickCompany(page, 'Guest');
+  await page.click('#ac-no');
+  await page.fill('#ac-first', 'Huda');
+  await page.click('#ac-genders .tile[data-v="female"]');
+  await page.fill('#ac-email', 'huda@gmail.com');
+  await page.fill('#ac-pwd', 'ridewithme9');
+  await page.fill('#em-name', 'Layla Salem');
+  await expect.poll(async () => JSON.stringify(await kept(page))).toContain('Layla Salem');
+  expect(JSON.stringify(await kept(page))).not.toContain('ridewithme9');
+  const at = await page.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)!); d.at -= 86400000; localStorage.setItem(k, JSON.stringify(d)); return d.at as number; }, PDRAFT);
+  await page.reload();
+  await expect(page.locator('#draft-note')).toContainText('Your answers are kept on this device.');
+  await expect(page.locator('#companies .company[data-v="Guest"]')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#ac-first')).toHaveValue('Huda');
+  await page.waitForTimeout(50);
+  expect((await kept(page))!.at).toBe(at); // opening the page never keeps them longer
+  await page.click('#next');
+  await page.click('#ac-no');
+  await page.click('#draft-clear');
+  await expect(page.locator('.step[data-pane="company"]')).toBeVisible();
+  await expect(page.locator('#next')).toBeVisible();
+  await expect(page.locator('#draft-note')).toBeHidden();
+  await expect(page.locator('#companies .company[aria-checked="true"]')).toHaveCount(0);
+  for (const id of ['ac-first', 'ac-email', 'ac-pwd', 'em-name']) await expect(page.locator('#' + id), id).toHaveValue('');
+  await expect(page.locator('#ac-genders .tile[aria-checked="true"]')).toHaveCount(0);
+  expect(await kept(page)).toBeNull();
+  expect(errs).toEqual([]);
+});
+
+test("the account's own questions: a date comes back whole, only what was typed is kept, and it goes once it is saved", async ({ page }) => {
+  await nights(page);
+  let height = 170;
+  await stubAccount(page, { owes: ['birth_date', 'height', 'photo'], profile: { birth_date: '2001-02-15' } });
+  await page.route('**/rest/v1/rpc/customer_profile', (r) => r.fulfill(json([{ id: GUEST.id, name: GUEST.name, email: GUEST.email, phone: GUEST.phone, height, birth_date: '2001-02-15', nationality: '' }])));
+  await page.goto('/petromin?lang=en');
+  await pickCompany(page, 'Guest');
+  await guestSignIn(page);
+  await page.fill('#ac-company', 'Aramco Trading');
+  await page.selectOption('#ac-birth-m', '3'); await page.selectOption('#ac-birth-d', '31');
+  height = 171; // corrected on the booking site meanwhile
+  await page.reload();
+  await page.click('#next');
+  await guestSignIn(page);
+  for (const [id, v] of [['ac-birth-y', '2001'], ['ac-birth-m', '3'], ['ac-birth-d', '31'], ['ac-company', 'Aramco Trading'], ['ac-xheight', '171']]) await expect(page.locator('#' + id), id).toHaveValue(v);
+  await page.fill('#ac-xheight', '172');
+  await page.click('#next');
+  await expect(page.locator('#ac-blocked')).toBeVisible(); // a photo is left, on the booking site
+  await expect.poll(async () => (await kept(page))!.data.det).toEqual({ id: GUEST.id, v: { 'ac-company': 'Aramco Trading' } });
+});
+
+test('a refused sign-up names every problem of the contact too, and a line goes to the number, not its country code', async ({ page }) => {
+  await nights(page);
+  await stubAccount(page);
+  await page.goto('/petromin?lang=en');
+  await pickCompany(page, 'Guest');
+  await page.click('#ac-no');
+  await page.click('#ac-create-btn');
+  const ids = await page.locator('#errsum a').evaluateAll((a) => a.map((x) => x.getAttribute('data-f')));
+  expect(ids).toEqual(['f-ac-name', 'f-ac-gender', 'f-ac-email', 'f-ac-phone', 'f-ac-pwd', 'f-ac-height', 'f-em-name', 'f-em-phone', 'f-em-rel', 'f-ac-ack']);
+  await page.click('#errsum a[data-f="f-em-phone"]');
+  await expect(page.locator('#em-phone')).toBeFocused();
+  await page.click('#errsum a[data-f="f-em-rel"]');
+  await expect(page.locator('#em-rel')).toBeFocused();
+});
+
+test('signed out: the next password is typed hidden, and the last sign-up is not there for the next person', async ({ page }) => {
+  await nights(page);
+  await stubAccount(page);
+  await book(page, () => ({ ok: false, error: 'signin' }));
+  await page.goto('/petromin?lang=en');
+  await pickCompany(page, 'Guest');
+  await page.click('#ac-no');
+  await page.fill('#ac-first', 'Sara');
+  await page.fill('#em-name', 'Omar Alharbi');
+  await page.click('.ac-to-signin');
+  await page.fill('#ac-ident', GUEST.email);
+  await page.fill('#ac-spwd', 'ridewithme9');
+  await page.click('#f-ac-spwd .pw-eye');
+  await expect(page.locator('#ac-spwd')).toHaveAttribute('type', 'text');
+  await page.click('#ac-signin-btn');
+  await expect(page.locator('#ac-details')).toBeVisible();
+  await expect(page.locator('#ac-spwd')).toHaveAttribute('type', 'password');
+  await page.fill('#ac-company', 'Aramco Trading');
+  await page.click('#next');
+  await page.locator('#sessions .session').first().click();
+  await page.click('#next');
+  await page.click('#types .tile[data-v="Hybrid"]');
+  await toCheck(page);
+  await page.check('#waiver');
+  await page.click('#submit');
+  await expect(page.locator('#ac-signin')).toBeVisible();
+  await expect(page.locator('#ac-spwd')).toHaveAttribute('type', 'password');
+  await page.click('.ac-to-create');
+  for (const id of ['ac-first', 'em-name']) await expect(page.locator('#' + id), id).toHaveValue('');
+});
+
+test('Cancel on Register another brings the ticket back without the summary or "Error:"', async ({ page }) => {
+  await nights(page);
+  const SAVED = { badge: 'A-12', name: 'Amal Booked', company: 'Petromin', phone: '+966512345678', height: 175, type: 'Hybrid', session: S1, bookingNo: 'P-001', riders: [], submittedAt: '2099-02-01T10:00:00Z' };
+  await page.addInitScript((s) => localStorage.setItem('mm-petromin-registration', JSON.stringify(s)), SAVED);
+  await page.goto('/petromin?lang=en');
+  await page.click('#another');
+  await page.click('#next');
+  await expect(page.locator('#errsum')).toBeVisible();
+  await expect(page).toHaveTitle(/^Error: /);
+  await page.click('#cancel-edit');
+  await expect(page.locator('#success')).toBeVisible();
+  await expect(page.locator('#errsum')).toBeHidden();
+  await expect(page).not.toHaveTitle(/^Error: /);
+});
+
+test('a long misspelt email and its suggestion stay inside a 320 px screen, in both directions', async ({ page }) => {
+  await nights(page);
+  await stubAccount(page);
+  for (const lang of ['en', 'ar']) {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/petromin?lang=' + lang);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await pickCompany(page, 'Guest');
+    await page.click('#ac-no');
+    await page.fill('#ac-email', 'mohammed.alshehri.1990.riyadh@gmial.com');
+    await page.click('#ac-create-btn');
+    await expect(page.locator('#errsum')).toBeVisible();
+    await expect(page.locator('#ac-email-fix')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), lang).toBeLessThanOrEqual(320);
   }
 });

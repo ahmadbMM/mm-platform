@@ -314,7 +314,7 @@
     var q = norm(this.value); if (!q) return;
     var m = natMatches(this.value), exact = m.filter(function (it) { return it.keys.indexOf(q) >= 0; });
     if (exact.length === 1) natPick(exact[0].name); else if (m.length === 1) natPick(m[0].name);
-    else onceUp(function () { if (document.activeElement !== $("#nat-q")) blurCheck("f-nat"); });
+    else PRESS.onceUp(function () { if (document.activeElement !== $("#nat-q")) blurCheck("f-nat"); });
   });
 
   /* ── How they heard of us: the booking site's answers (customers.heard_from's codes), in its words ── */
@@ -683,7 +683,7 @@
     return function () {
       var el = this, raw = el.value, v = raw.replace(DASHES, " "), x = v.replace(/[^\p{L}\p{M}\s.]/gu, ""), c = nameDots(x);
       if (c !== raw) { var at = Math.max(0, (el.selectionStart == null ? c.length : el.selectionStart) - (raw.length - c.length)); el.value = c; try { el.setSelectionRange(at, at); } catch (e) {} }
-      if (x !== v) { setErr(fieldId, k("Names can only contain letters, spaces and periods.")); return; }
+      if (x !== v) { setErr(fieldId, k("Names can only contain letters, spaces and periods.")); msgs[fieldId].err.own = true; return; }
       clearMsg(fieldId);
     };
   }
@@ -1121,6 +1121,7 @@
   // MMAccount.same is the rule. Said on the question once its answer passes the other checks.
   var SAME_FIELD = { birth_date: "f-birth", nationality: "f-nat", instagram: "f-ig", linkedin: "f-li", profession: "f-prof", workplace: "f-work",
     heard_from: "f-heard", height: "f-xheight", emergency: "f-xem-name", emergency2: "f-xem2-name", type_preference: "f-type" };
+  var SAME_AGAIN = k("This is the same as what is on your account. Please correct it.");
   function sameAgain(H) {
     var ans = {}, em = function (x) { return { name: x.name, phone: x.phone, relation: x.rel }; };
     ans.birth_date = qOn("birth_date") ? birthValue() : "";
@@ -1137,13 +1138,13 @@
     Object.keys(ans).forEach(function (x) {
       if (fixed.indexOf(x) < 0) return;
       var id = x === "whatsapp" ? (ans[x].same ? "f-wa" : "f-wanum") : SAME_FIELD[x];
-      if (!H[id] && MMAccount.same(x, ans[x], held)) H[id] = [k("This is the same as what is on your account. Please correct it.")];
+      if (!H[id] && MMAccount.same(x, ans[x], held)) H[id] = [SAME_AGAIN];
     });
   }
   var softSeen = {}; // field -> the soft problem the applicant has already been shown there
   function setMsgs(ids, r) {
     ids.forEach(function (id) { delete msgs[id]; });
-    Object.keys(r.hard).forEach(function (id) { var h = r.hard[id]; msgs[id] = { err: { k: h[0], a: h[1], site: h[2] || false } }; });
+    Object.keys(r.hard).forEach(function (id) { var h = r.hard[id]; msgs[id] = { err: { k: h[0], a: h[1], site: h[2] || false, own: true } }; });
     Object.keys(r.soft).forEach(function (id) { msgs[id] = { warn: { k: r.soft[id][0], a: r.soft[id][1] } }; });
     // an answer the account holds comes back into view when it does not pass
     Object.keys(r.hard).concat(Object.keys(r.soft)).forEach(function (id) { var el = document.getElementById(id); var sk = el && (el.hasAttribute("data-skipped") ? el : el.closest("[data-skipped]")); if (sk) { sk.hidden = false; sk.removeAttribute("data-skipped"); } });
@@ -1174,37 +1175,34 @@
     }
     return true;
   }
-  // As a box is left: its own problem shown at once (an empty box waits for Continue).
-  function hasValue(id) { var f = document.getElementById(id); return !!f && $$("input:not([type=hidden]), select", f).some(function (c) { return !c.classList.contains("cc") && c.value.trim(); }); }
+  // As a box is left: its own problem shown at once. An empty box waits for Continue, and a question of several boxes (first
+  // and last name; day, month and year) until all of them are filled in.
+  function hasValue(id) { var f = document.getElementById(id), b = f ? $$("input:not([type=hidden]), select:not(.cc)", f) : []; return b.length > 0 && b.every(function (c) { return c.value.trim(); }); }
   function blurCheck(id) {
     if (!hasValue(id) || busy) return;
-    var r = runChecks([id]);
-    delete msgs[id];
-    if (r.hard[id]) msgs[id] = { err: { k: r.hard[id][0], a: r.hard[id][1], site: r.hard[id][2] || false } };
-    else if (r.soft[id]) { msgs[id] = { warn: { k: r.soft[id][0], a: r.soft[id][1] } }; softSeen[id] = JSON.stringify(r.soft[id]); }
+    var r = runChecks([id]), h = r.hard[id], s = r.soft[id], was = msgs[id] && msgs[id].err;
+    // a flagged contact is "the same" as a whole (its name may be right, its number the wrong part): left to Continue
+    if (h && h[0] === SAME_AGAIN && /^f-xem2?-name$/.test(id)) return;
+    // nothing the page itself can see: what the server said of this answer (a wrong password) stays until the answer changes
+    if (!h && was && !was.own) return;
+    if (h) msgs[id] = { err: { k: h[0], a: h[1], site: h[2] || false, own: true } };
+    else if (s) { msgs[id] = { warn: { k: s[0], a: s[1] } }; softSeen[id] = JSON.stringify(s); }
+    else if (msgs[id]) delete msgs[id]; else return;
     paintField(id); refreshSummary();
   }
-  // Pressing Continue leaves the box too, and Continue says the box's problem itself: counted here as said, "Did you mean
-  // ...?" went by unread while a mouse held the button down.
-  var pressing = false;
-  $("#next").addEventListener("pointerdown", function () { pressing = true; setTimeout(function () { pressing = false; }, 0); });
+  // Pressing Continue takes the focus out of a box too: that step's check says its problem, not the box's (PRESS.step). A
+  // box's own line waits for the mouse button to come up (PRESS.onceUp): it pushes down what is under the box, and the
+  // tile being clicked away lost its click (the first click on WhatsApp's Yes after a wrong number). forms/shared/account.js
+  var PRESS = MMAccount.press("#next");
+  // The password's eye belongs to its box: the box is left as the eye is left for somewhere else.
   $("#form").addEventListener("focusout", function (e) {
-    if (pressing) return;
-    var t = e.target; if (!t.matches || !t.matches("input:not([type=hidden]), select") || t.id === "nat-q" || t.classList.contains("cc")) return;
+    var t = e.target; if (PRESS.step() || !t.matches || !t.matches("input:not([type=hidden]), select:not(.cc), .pw-eye") || t.id === "nat-q") return;
     var f = t.closest(".field"); if (!f || !f.id) return;
-    onceUp(function () { if (!f.contains(document.activeElement)) blurCheck(f.id); });
-  });
-  // Its line pushes down what is under the box: shown while the mouse button is still down, it moved the tile being
-  // clicked away and the click was lost (the first click on WhatsApp's Yes after a wrong number). It waits for the button.
-  var isDown = false, waiting = [];
-  function onceUp(fn) { setTimeout(function () { if (isDown) waiting.push(fn); else fn(); }, 0); }
-  document.addEventListener("pointerdown", function () { isDown = true; }, true);
-  ["pointerup", "pointercancel", "contextmenu", "keydown"].forEach(function (x) {
-    document.addEventListener(x, function () { if (isDown) setTimeout(function () { isDown = false; waiting.splice(0).forEach(function (f) { f(); }); }, 0); }, true);
+    PRESS.onceUp(function () { if (!f.contains(document.activeElement)) blurCheck(f.id); });
   });
 
   /* ── The summary of a refused Continue ───────────────────────────────────── */
-  var errsumOn = false, sumIds = [], sumSoft = false, sumSignIn = null;
+  var errsumOn = false, sumIds = [], sumSoft = false, sumSignIn = null, sumShown = "";
   function showSummary(ids, soft, signIn) {
     sumIds = ids.slice(); sumSoft = !!soft; sumSignIn = signIn || null; errsumOn = !soft;
     paintSummary();
@@ -1212,15 +1210,18 @@
     $("#errsum").focus({ preventScroll: true });
     var c = $("#card"); if (c.getBoundingClientRect().top < 0) c.scrollIntoView({ block: "start" });
   }
+  // The list is drawn again only when its lines or their words differ: drawn again as a box is left, the line under the
+  // mouse would lose its press, and a screen reader would read the whole list out again.
   function paintSummary() {
-    $(".errsum-h").textContent = sumSoft ? tr("Please check") : tr("There is a problem");
-    $("#errsum-list").innerHTML = sumIds.map(function (id) {
+    var h = sumSoft ? tr("Please check") : tr("There is a problem"), list = sumIds.map(function (id) {
       var m = msgs[id]; if (!m) return "";
       var txt = m.err ? msgText(m.err) : tr(m.warn.k, m.warn.a);
       return '<li><a href="#' + id + '" data-f="' + id + '">' + esc(txt) + "</a></li>";
     }).join("") + (sumSoft ? sumIds.map(function (id) { return msgs[id] && msgs[id].warn ? goOnText(msgs[id].warn) : ""; })
       .filter(function (x, i, a) { return x && a.indexOf(x) === i; }).map(function (x) { return '<li class="errsum-soft">' + esc(x) + "</li>"; }).join("") : "") +
       (sumSignIn ? '<li><button type="button" class="pv-link" id="errsum-signin">' + esc(tr("Sign in instead")) + "</button></li>" : "");
+    if (h + list === sumShown) return;
+    sumShown = h + list; $(".errsum-h").textContent = h; $("#errsum-list").innerHTML = list;
   }
   function refreshSummary() {
     if ($("#errsum").hidden) return;
@@ -1234,9 +1235,10 @@
     if (a) { e.preventDefault(); focusField(a.getAttribute("data-f")); return; }
     if (e.target.closest("#errsum-signin")) { var who = sumSignIn; hideSummary(); toLogin(who); }
   });
+  // A question's text box first, then its buttons or its tick, then its list: never the country code before a number.
   function focusField(id) {
     var f = document.getElementById(id); if (!f) return;
-    var el = $("input:not([type=hidden]), select, .tile[tabindex='0'], .tile, .tick", f);
+    var el = $("input:not([type=hidden])", f) || $(".tile[tabindex='0']", f) || $(".tile, .tick", f) || $("select:not(.cc)", f);
     if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ block: "center" }); }
   }
   // A problem the server found, said on its question and in the summary, its screen brought up if it is another.

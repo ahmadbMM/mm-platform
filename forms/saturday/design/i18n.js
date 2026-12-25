@@ -4,6 +4,10 @@
    contact, ride waiver) come from shared/shared.js, in all sixteen with forms/shared/langs16.js. */
 var FORM_T = {
  "ar": {
+  "There is a problem": "هناك مشكلة",
+  "Error:": "خطأ:",
+  "Your answers are kept on this device.": "إجاباتك محفوظة على هذا الجهاز.",
+  "Start over": "ابدأ من جديد",
   "First-timers": "لأول مرة",
   "Beginners": "المبتدئون",
   "Intermediates": "المتوسطون",
@@ -191,6 +195,10 @@ var FORM_T = {
   "Language": "اللغة"
  },
  "id": {
+  "There is a problem": "Ada masalah",
+  "Error:": "Kesalahan:",
+  "Your answers are kept on this device.": "Jawaban Anda tersimpan di perangkat ini.",
+  "Start over": "Mulai dari awal",
   "First-timers": "Baru pertama kali",
   "Beginners": "Pemula",
   "Intermediates": "Menengah",
@@ -378,6 +386,10 @@ var FORM_T = {
   "Language": "Bahasa"
  },
  "ms": {
+  "There is a problem": "Terdapat masalah",
+  "Error:": "Ralat:",
+  "Your answers are kept on this device.": "Jawapan anda disimpan pada peranti ini.",
+  "Start over": "Mula semula",
   "First-timers": "Kali pertama",
   "Beginners": "Pemula",
   "Intermediates": "Pertengahan",
@@ -565,6 +577,10 @@ var FORM_T = {
   "Language": "Bahasa"
  },
  "de": {
+  "There is a problem": "Es gibt ein Problem",
+  "Error:": "Fehler:",
+  "Your answers are kept on this device.": "Deine Antworten bleiben auf diesem Gerät gespeichert.",
+  "Start over": "Neu beginnen",
   "First-timers": "Erstmals Fahrende",
   "Beginners": "Einsteiger",
   "Intermediates": "Mittleres Niveau",
@@ -752,6 +768,10 @@ var FORM_T = {
   "Language": "Sprache"
  },
  "es": {
+  "There is a problem": "Hay un problema",
+  "Error:": "Error:",
+  "Your answers are kept on this device.": "Tus respuestas se guardan en este dispositivo.",
+  "Start over": "Empezar de nuevo",
   "First-timers": "Primera vez",
   "Beginners": "Principiantes",
   "Intermediates": "Intermedios",
@@ -939,6 +959,10 @@ var FORM_T = {
   "Language": "Idioma"
  },
  "fr": {
+  "There is a problem": "Il y a un problème",
+  "Error:": "Erreur :",
+  "Your answers are kept on this device.": "Vos réponses sont conservées sur cet appareil.",
+  "Start over": "Recommencer",
   "First-timers": "Premières fois",
   "Beginners": "Débutants",
   "Intermediates": "Intermédiaires",
@@ -1126,6 +1150,10 @@ var FORM_T = {
   "Language": "Langue"
  },
  "pt": {
+  "There is a problem": "Há um problema",
+  "Error:": "Erro:",
+  "Your answers are kept on this device.": "Suas respostas ficam salvas neste dispositivo.",
+  "Start over": "Começar de novo",
   "First-timers": "Primeira vez",
   "Beginners": "Iniciantes",
   "Intermediates": "Intermédios",
@@ -1313,6 +1341,10 @@ var FORM_T = {
   "Language": "Idioma"
  },
  "tl": {
+  "There is a problem": "May problema",
+  "Error:": "Error:",
+  "Your answers are kept on this device.": "Naka-save ang mga sagot mo sa device na ito.",
+  "Start over": "Magsimula ulit",
   "First-timers": "Unang beses",
   "Beginners": "Baguhan",
   "Intermediates": "Katamtaman",
@@ -1500,6 +1532,10 @@ var FORM_T = {
   "Language": "Wika"
  },
  "ru": {
+  "There is a problem": "Есть проблема",
+  "Error:": "Ошибка:",
+  "Your answers are kept on this device.": "Ваши ответы сохраняются на этом устройстве.",
+  "Start over": "Начать заново",
   "First-timers": "Впервые на велосипеде",
   "Beginners": "Новички",
   "Intermediates": "Средний уровень",
@@ -1687,6 +1723,10 @@ var FORM_T = {
   "Language": "Язык"
  },
  "ur": {
+  "There is a problem": "ایک مسئلہ ہے",
+  "Error:": "غلطی:",
+  "Your answers are kept on this device.": "آپ کے جوابات اسی ڈیوائس پر محفوظ ہیں۔",
+  "Start over": "نئے سرے سے شروع کریں",
   "First-timers": "پہلی بار والے",
   "Beginners": "مبتدی",
   "Intermediates": "درمیانے",
@@ -1874,6 +1914,10 @@ var FORM_T = {
   "Language": "زبان"
  },
  "hi": {
+  "There is a problem": "एक समस्या है",
+  "Error:": "त्रुटि:",
+  "Your answers are kept on this device.": "आपके जवाब इसी डिवाइस पर सहेजे गए हैं।",
+  "Start over": "फिर से शुरू करें",
   "First-timers": "पहली बार वाले",
   "Beginners": "शुरुआती",
   "Intermediates": "मध्यम स्तर",
@@ -2061,6 +2105,10 @@ var FORM_T = {
   "Language": "भाषा"
  },
  "ne": {
+  "There is a problem": "एउटा समस्या छ",
+  "Error:": "त्रुटि:",
+  "Your answers are kept on this device.": "तपाईंका उत्तरहरू यही डिभाइसमा राखिएका छन्।",
+  "Start over": "फेरि सुरु गर्नुहोस्",
   "First-timers": "पहिलो पटक",
   "Beginners": "सुरुआती",
   "Intermediates": "मध्यम तह",
@@ -2248,6 +2296,10 @@ var FORM_T = {
   "Language": "भाषा"
  },
  "bn": {
+  "There is a problem": "একটি সমস্যা আছে",
+  "Error:": "ত্রুটি:",
+  "Your answers are kept on this device.": "আপনার উত্তরগুলো এই ডিভাইসে রাখা আছে।",
+  "Start over": "নতুন করে শুরু করুন",
   "First-timers": "প্রথমবার",
   "Beginners": "নবীন",
   "Intermediates": "মাঝারি",
@@ -2435,6 +2487,10 @@ var FORM_T = {
   "Language": "ভাষা"
  },
  "zh": {
+  "There is a problem": "出现问题",
+  "Error:": "错误：",
+  "Your answers are kept on this device.": "您的回答已保存在此设备上。",
+  "Start over": "重新开始",
   "First-timers": "首次骑行者",
   "Beginners": "初学者",
   "Intermediates": "中级",
@@ -2622,6 +2678,10 @@ var FORM_T = {
   "Language": "语言"
  },
  "ja": {
+  "There is a problem": "問題があります",
+  "Error:": "エラー：",
+  "Your answers are kept on this device.": "回答はこの端末に保存されています。",
+  "Start over": "最初からやり直す",
   "First-timers": "初めての方",
   "Beginners": "初心者",
   "Intermediates": "中級者",

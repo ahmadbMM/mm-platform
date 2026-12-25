@@ -170,7 +170,7 @@ html[dir="rtl"] .mmf-petromin .back-arrow { transform: scaleX(-1); }
 .mmf-petromin input::-webkit-outer-spin-button, .mmf-petromin input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .mmf-petromin input::placeholder { color: var(--faint); font-weight: 400; }
 .mmf-petromin .pw-wrap { position: relative; }
-.mmf-petromin .pw-wrap input { padding-inline-end: 50px; }
+.mmf-petromin .pw-wrap input { padding-inline-end: 54px; }
 .mmf-petromin .pw-eye { position: absolute; top: 3px; inset-inline-end: 3px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
 .mmf-petromin .pw-eye:hover { color: var(--green); }
 .mmf-petromin .pw-eye:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
@@ -275,7 +275,7 @@ html[dir="rtl"] .mmf-petromin .back-arrow { transform: scaleX(-1); }
 .mmf-petromin .result { margin: 0; color: var(--muted); }
 .mmf-petromin .done-note { margin: 4px 0 0; padding: 12px 14px; border-radius: 16px; background: var(--chip); font-size: 14.5px; font-weight: var(--w6); color: var(--ink); }
 .mmf-petromin .done-note[hidden] { display: none; }
-.mmf-petromin .card[data-state="success"] .form, .mmf-petromin .card[data-state="success"] .banner { display: none; }
+.mmf-petromin .card[data-state="success"] .form, .mmf-petromin .card[data-state="success"] .banner, .mmf-petromin .card[data-state="success"] .errsum { display: none; }
 .mmf-petromin .nw { white-space: nowrap; unicode-bidi: isolate; }
 .mmf-petromin .save-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .mmf-petromin .pill {
@@ -459,3 +459,13 @@ html[data-co="dukan"] .mmf-petromin .privacy-dialog::backdrop, html[data-co="duk
 .mmf-petromin, .mmf-petromin *, .mmf-petromin::before, .mmf-petromin *::before, .mmf-petromin::after, .mmf-petromin *::after { animation-duration: 1e-5s !important; transition-duration: 1e-5s !important; }
 .mmf-petromin .session:active, .mmf-petromin .company:active, .mmf-petromin .tile:active, .mmf-petromin .submit:active { transform: none; }
 }
+.mmf-petromin .draft-note { margin: 0 0 16px; padding: 10px 14px; border-radius: 14px; background: var(--chip); font-weight: var(--w6); font-size: 14.5px; }
+.mmf-petromin .draft-note[hidden] { display: none; }
+.mmf-petromin .draft-note .quiet { margin-top: 0; margin-block: -10px; }
+.mmf-petromin .errsum { scroll-margin-top: 84px; min-width: 0; overflow-wrap: anywhere; margin: 0 0 20px; padding: 14px 16px; border-radius: var(--r-ctl); border: 2px solid var(--red); background: var(--red-bg); }
+.mmf-petromin .errsum[hidden] { display: none; }
+.mmf-petromin .errsum:focus { outline: none; }
+.mmf-petromin .errsum-h { margin: 0 0 6px; font-size: 15px; font-weight: var(--w7); color: var(--red); }
+.mmf-petromin .errsum-list { margin: 0; padding-inline-start: 18px; }
+.mmf-petromin .errsum-list li { margin: 0; }
+.mmf-petromin .errsum-list a { color: var(--red); font-weight: var(--w6); text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 40px; }

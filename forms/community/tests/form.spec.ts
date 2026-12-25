@@ -2412,3 +2412,56 @@ test('a long email stays inside a 360 px page: its question, its button, the sum
   await expect(page.locator('#success')).toContainText(`${name}@smail.com`);
   expect(await over()).toEqual([]);
 });
+
+/* ── After the review of 2026-12-25 ── */
+test('a wrong password is still said after its box is left, until it is typed again', async ({ page }) => {
+  await open(page, '?lang=en', { customer_login: () => json([]) }, null, true);
+  await page.click('#haves .tile[data-v="yes"]');
+  await page.fill('#lid', 'karim.mansour@gmail.com');
+  await page.fill('#lpw', 'wrong-one');
+  await page.press('#lpw', 'Enter');
+  const said = page.locator('#f-lpw .err');
+  await expect(said).toHaveText('Those sign-in details aren’t right. Try again.');
+  await page.locator('#lpw').blur();
+  await page.waitForTimeout(50);
+  await expect(said).toHaveText('Those sign-in details aren’t right. Try again.');
+  await page.fill('#lpw', 'another-one');
+  await expect(said).toHaveText('');
+});
+
+test('first and last name wait for both boxes; a line of the summary takes the press as a box is left, and goes to the number, not its code', async ({ page }) => {
+  await open(page);
+  await page.fill('#first', 'karim');
+  await page.locator('#first').blur();
+  await page.waitForTimeout(50);
+  await expect(page.locator('#f-name .err')).toHaveText('');
+  await fillAbout(page); await next(page, 'about');
+  await page.click('#next');
+  await expect(page.locator('#errsum a[data-f="f-phone"]')).toBeVisible();
+  await page.fill('#email', 'karim.mansour@gmail.com'); // corrected, then the next line pressed with the box still in focus
+  await page.click('#errsum a[data-f="f-phone"]');
+  await expect(page.locator('#phone')).toBeFocused();
+});
+
+test('a long misspelt email and its suggestion stay inside a 320 px screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await open(page);
+  await fillAbout(page); await next(page, 'about');
+  await fillReach(page);
+  await page.fill('#email', 'mohammed.alshehri.1990.riyadh@gmial.com');
+  await page.click('#next');
+  await expect(page.locator('#errsum')).toBeVisible();
+  await expect(page.locator('#email-fix')).toBeVisible();
+  // the form itself (this copy's own header, with the logo and the languages in one line, is wider than that)
+  expect(await page.locator('#card').evaluate((c) => [c.scrollWidth <= c.clientWidth, c.getBoundingClientRect().right <= 320])).toEqual([true, true]);
+});
+
+test('a height to confirm is shown once when Continue is pressed straight from its box', async ({ page }) => {
+  await open(page);
+  await fillAbout(page);
+  await page.fill('#height', '212');
+  await page.click('#next');
+  await expect(page.locator('#f-height .warn')).toHaveText('Is 212 cm right? If it is right, press Continue.');
+  await expect(scr(page, 'about')).toBeVisible();
+  await next(page, 'about');
+});

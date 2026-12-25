@@ -6,6 +6,10 @@
    website say it). */
 var FORM_T = {
  "ar": {
+  "There is a problem": "هناك مشكلة",
+  "Error:": "خطأ:",
+  "Your answers are kept on this device.": "إجاباتك محفوظة على هذا الجهاز.",
+  "Start over": "ابدأ من جديد",
   "Show password": "إظهار كلمة المرور",
   "Hide password": "إخفاء كلمة المرور",
   "Dismiss": "إغلاق",
@@ -149,6 +153,10 @@ var FORM_T = {
   "Language": "اللغة"
  },
  "id": {
+  "There is a problem": "Ada masalah",
+  "Error:": "Kesalahan:",
+  "Your answers are kept on this device.": "Jawaban Anda tersimpan di perangkat ini.",
+  "Start over": "Mulai dari awal",
   "Show password": "Tampilkan kata sandi",
   "Hide password": "Sembunyikan kata sandi",
   "Dismiss": "Tutup",
@@ -292,6 +300,10 @@ var FORM_T = {
   "Locker changed": "Loker diganti"
  },
  "ms": {
+  "There is a problem": "Terdapat masalah",
+  "Error:": "Ralat:",
+  "Your answers are kept on this device.": "Jawapan anda disimpan pada peranti ini.",
+  "Start over": "Mula semula",
   "Show password": "Tunjukkan kata laluan",
   "Hide password": "Sembunyikan kata laluan",
   "Dismiss": "Tutup",
@@ -435,6 +447,10 @@ var FORM_T = {
   "Locker changed": "Loker ditukar"
  },
  "de": {
+  "There is a problem": "Es gibt ein Problem",
+  "Error:": "Fehler:",
+  "Your answers are kept on this device.": "Deine Antworten bleiben auf diesem Gerät gespeichert.",
+  "Start over": "Neu beginnen",
   "Show password": "Passwort anzeigen",
   "Hide password": "Passwort verbergen",
   "Dismiss": "Schließen",
@@ -578,6 +594,10 @@ var FORM_T = {
   "Locker changed": "Schließfach geändert"
  },
  "es": {
+  "There is a problem": "Hay un problema",
+  "Error:": "Error:",
+  "Your answers are kept on this device.": "Tus respuestas se guardan en este dispositivo.",
+  "Start over": "Empezar de nuevo",
   "Show password": "Mostrar contraseña",
   "Hide password": "Ocultar contraseña",
   "Dismiss": "Cerrar",
@@ -721,6 +741,10 @@ var FORM_T = {
   "Locker changed": "Taquilla cambiada"
  },
  "fr": {
+  "There is a problem": "Il y a un problème",
+  "Error:": "Erreur :",
+  "Your answers are kept on this device.": "Vos réponses sont conservées sur cet appareil.",
+  "Start over": "Recommencer",
   "Show password": "Afficher le mot de passe",
   "Hide password": "Masquer le mot de passe",
   "Dismiss": "Fermer",
@@ -864,6 +888,10 @@ var FORM_T = {
   "Locker changed": "Casier changé"
  },
  "pt": {
+  "There is a problem": "Há um problema",
+  "Error:": "Erro:",
+  "Your answers are kept on this device.": "Suas respostas ficam salvas neste dispositivo.",
+  "Start over": "Começar de novo",
   "Show password": "Mostrar senha",
   "Hide password": "Ocultar senha",
   "Dismiss": "Fechar",
@@ -1007,6 +1035,10 @@ var FORM_T = {
   "Locker changed": "Cacifo mudado"
  },
  "tl": {
+  "There is a problem": "May problema",
+  "Error:": "Error:",
+  "Your answers are kept on this device.": "Naka-save ang mga sagot mo sa device na ito.",
+  "Start over": "Magsimula ulit",
   "Show password": "Ipakita ang password",
   "Hide password": "Itago ang password",
   "Dismiss": "Isara",
@@ -1150,6 +1182,10 @@ var FORM_T = {
   "Locker changed": "Napalitan ang locker"
  },
  "ru": {
+  "There is a problem": "Есть проблема",
+  "Error:": "Ошибка:",
+  "Your answers are kept on this device.": "Ваши ответы сохраняются на этом устройстве.",
+  "Start over": "Начать заново",
   "Show password": "Показать пароль",
   "Hide password": "Скрыть пароль",
   "Dismiss": "Закрыть",
@@ -1293,6 +1329,10 @@ var FORM_T = {
   "Locker changed": "Шкафчик изменён"
  },
  "ur": {
+  "There is a problem": "ایک مسئلہ ہے",
+  "Error:": "غلطی:",
+  "Your answers are kept on this device.": "آپ کے جوابات اسی ڈیوائس پر محفوظ ہیں۔",
+  "Start over": "نئے سرے سے شروع کریں",
   "Show password": "پاس ورڈ دکھائیں",
   "Hide password": "پاس ورڈ چھپائیں",
   "Dismiss": "بند کریں",
@@ -1436,6 +1476,10 @@ var FORM_T = {
   "Locker changed": "لاکر تبدیل ہو گیا"
  },
  "hi": {
+  "There is a problem": "एक समस्या है",
+  "Error:": "त्रुटि:",
+  "Your answers are kept on this device.": "आपके जवाब इसी डिवाइस पर सहेजे गए हैं।",
+  "Start over": "फिर से शुरू करें",
   "Show password": "पासवर्ड दिखाएँ",
   "Hide password": "पासवर्ड छिपाएँ",
   "Dismiss": "बंद करें",
@@ -1579,6 +1623,10 @@ var FORM_T = {
   "Locker changed": "लॉकर बदल गया"
  },
  "ne": {
+  "There is a problem": "एउटा समस्या छ",
+  "Error:": "त्रुटि:",
+  "Your answers are kept on this device.": "तपाईंका उत्तरहरू यही डिभाइसमा राखिएका छन्।",
+  "Start over": "फेरि सुरु गर्नुहोस्",
   "Show password": "पासवर्ड देखाउनुहोस्",
   "Hide password": "पासवर्ड लुकाउनुहोस्",
   "Dismiss": "बन्द गर्नुहोस्",
@@ -1722,6 +1770,10 @@ var FORM_T = {
   "Locker changed": "लकर बदलियो"
  },
  "bn": {
+  "There is a problem": "একটি সমস্যা আছে",
+  "Error:": "ত্রুটি:",
+  "Your answers are kept on this device.": "আপনার উত্তরগুলো এই ডিভাইসে রাখা আছে।",
+  "Start over": "নতুন করে শুরু করুন",
   "Show password": "পাসওয়ার্ড দেখান",
   "Hide password": "পাসওয়ার্ড লুকান",
   "Dismiss": "বন্ধ করুন",
@@ -1865,6 +1917,10 @@ var FORM_T = {
   "Locker changed": "লকার বদলানো হয়েছে"
  },
  "zh": {
+  "There is a problem": "出现问题",
+  "Error:": "错误：",
+  "Your answers are kept on this device.": "您的回答已保存在此设备上。",
+  "Start over": "重新开始",
   "Show password": "显示密码",
   "Hide password": "隐藏密码",
   "Dismiss": "关闭",
@@ -2008,6 +2064,10 @@ var FORM_T = {
   "Locker changed": "储物柜已更换"
  },
  "ja": {
+  "There is a problem": "問題があります",
+  "Error:": "エラー：",
+  "Your answers are kept on this device.": "回答はこの端末に保存されています。",
+  "Start over": "最初からやり直す",
   "Show password": "パスワードを表示",
   "Hide password": "パスワードを隠す",
   "Dismiss": "閉じる",

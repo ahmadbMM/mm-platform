@@ -168,7 +168,7 @@ html[dir="rtl"] .screen { animation-name: screen-in-rtl; }
 @keyframes screen-in-rtl { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
 
 /* The error summary: every problem of a refused Continue, each a link to its question */
-.errsum { margin: 0 0 20px; padding: 14px 16px; border-radius: var(--r-ctl); border: 2px solid var(--red); background: var(--red-wash); }
+.errsum { min-width: 0; overflow-wrap: anywhere; margin: 0 0 20px; padding: 14px 16px; border-radius: var(--r-ctl); border: 2px solid var(--red); background: var(--red-wash); }
 .errsum[hidden] { display: none; }
 .errsum-h { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--red); }
 .errsum-list { margin: 0; padding-inline-start: 18px; overflow-wrap: anywhere; }
@@ -214,7 +214,7 @@ input:focus { outline: none; border-color: var(--go); box-shadow: 0 0 0 3px var(
 .field.warned .warn { display: block; }
 .field.warned input { border-color: var(--amber); }
 .fix {
-  align-self: flex-start; min-height: 40px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--go);
+  align-self: flex-start; max-width: 100%; min-height: 40px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--go);
   background: var(--go-wash); color: var(--go); font-weight: 600; font-size: 13px; text-align: start; overflow-wrap: anywhere;
 }
 .fix[hidden] { display: none; }
@@ -4799,6 +4799,10 @@ var FORM_T = {
                               owner, 2026-11-09: "don't allow a flagged account field to type in the same info in
                               the field again"): the form refuses it on that question
      draft(key, days)        a half-filled form kept on this device for a few days: {load, save, clear}
+     errorSummary(box, opts)  the summary of a refused step at the top of the screen (GOV.UK's error summary, the
+                              Community form's): show(items) with [{id, text}], each a link to its question; hide();
+                              refresh(items) after a box is corrected; on() while it shows (the page title starts
+                              "Error:"). opts: {focus(id), changed()}
 
    rpc(fn, body) is the form's own: it answers {data} or {error: {message, code}} and never throws. */
 var MMAccount = (function () {
@@ -5097,7 +5101,53 @@ var MMAccount = (function () {
     return { paint: paint, hide: hide };
   }
 
-  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext, scrollBehavior: scrollBehavior, eyes: eyes };
+  // The summary of a refused step: box holds an .errsum-h heading and an .errsum-list list (the form's own words);
+  // a line is a link that brings its question up (opts.focus); opts.changed runs as it shows or goes (the title).
+  function errorSummary(box, opts) {
+    opts = opts || {};
+    var list = box && box.querySelector(".errsum-list"), ids = [], shown = "";
+    function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+    function lines(items) { return items.map(function (x) { return '<li><a href="#' + esc(x.id) + '" data-f="' + esc(x.id) + '">' + esc(x.text) + "</a></li>"; }).join(""); }
+    function paint(items) { ids = items.map(function (x) { return x.id; }); shown = lines(items); list.innerHTML = shown; }
+    function on() { return !!box && !box.hidden; }
+    function hide() { if (!on()) return; box.hidden = true; ids = []; if (opts.changed) opts.changed(); }
+    function show(items) {
+      if (!box) return;
+      if (!items.length) { hide(); return; }
+      paint(items); box.hidden = false; if (opts.changed) opts.changed();
+      try { box.focus({ preventScroll: true }); box.scrollIntoView({ block: "nearest" }); } catch (e) {}
+    }
+    // The lines still wrong, in their words now (a box corrected leaves the list; the last one gone, the summary goes).
+    // While they say what is shown already the list is left alone: drawn again as a box is left, the line under the mouse
+    // would lose its press, and a screen reader would read the whole list out again.
+    function refresh(items) {
+      if (!on()) return;
+      items = items.filter(function (x) { return ids.indexOf(x.id) >= 0; });
+      if (!items.length) hide(); else if (lines(items) !== shown) paint(items);
+    }
+    if (box) box.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[data-f]"); if (!a) return;
+      e.preventDefault(); if (opts.focus) opts.focus(a.getAttribute("data-f"));
+    });
+    return { show: show, hide: hide, refresh: refresh, on: on, ids: function () { return ids.slice(); } };
+  }
+
+  // The press under way, for the checks a form makes as a box is left. button: the step's own button (a selector); own: the
+  // form run's listener options ({signal}). step(): that button is being pressed. The press takes the focus out of a box
+  // too, and the step is checked at that press, not the box, or a value to confirm would count as shown the moment before.
+  // onceUp(fn): fn once no mouse button is down. A line shown under a box while it still is moved the tile being clicked
+  // away, and the click was lost.
+  function press(button, own) {
+    var o = { capture: true }, down = false, step = false, waiting = [];
+    if (own && own.signal) o.signal = own.signal;
+    function on(kinds, fn) { kinds.forEach(function (k) { document.addEventListener(k, fn, o); }); }
+    on(["pointerdown"], function (e) { down = true; step = !!(e.target.closest && e.target.closest(button)); });
+    on(["pointerup", "pointercancel", "contextmenu", "keydown"], function () { if (down) setTimeout(function () { down = false; waiting.splice(0).forEach(function (f) { f(); }); }, 0); });
+    on(["click", "pointercancel", "keydown"], function () { step = false; });
+    return { step: function () { return step; }, onceUp: function (fn) { setTimeout(function () { if (down) waiting.push(fn); else fn(); }, 0); } };
+  }
+
+  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext, scrollBehavior: scrollBehavior, eyes: eyes, errorSummary: errorSummary, press: press };
 })();
 
 // Search in the country pickers (the user, 2026-12-20: "add the same search to the website forms and everywhere it can
@@ -5650,7 +5700,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var q = norm(this.value); if (!q) return;
     var m = natMatches(this.value), exact = m.filter(function (it) { return it.keys.indexOf(q) >= 0; });
     if (exact.length === 1) natPick(exact[0].name); else if (m.length === 1) natPick(m[0].name);
-    else onceUp(function () { if (document.activeElement !== $("#nat-q")) blurCheck("f-nat"); });
+    else PRESS.onceUp(function () { if (document.activeElement !== $("#nat-q")) blurCheck("f-nat"); });
   });
 
   /* ── How they heard of us: the booking site's answers (customers.heard_from's codes), in its words ── */
@@ -6019,7 +6069,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     return function () {
       var el = this, raw = el.value, v = raw.replace(DASHES, " "), x = v.replace(/[^\p{L}\p{M}\s.]/gu, ""), c = nameDots(x);
       if (c !== raw) { var at = Math.max(0, (el.selectionStart == null ? c.length : el.selectionStart) - (raw.length - c.length)); el.value = c; try { el.setSelectionRange(at, at); } catch (e) {} }
-      if (x !== v) { setErr(fieldId, k("Names can only contain letters, spaces and periods.")); return; }
+      if (x !== v) { setErr(fieldId, k("Names can only contain letters, spaces and periods.")); msgs[fieldId].err.own = true; return; }
       clearMsg(fieldId);
     };
   }
@@ -6457,6 +6507,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   // MMAccount.same is the rule. Said on the question once its answer passes the other checks.
   var SAME_FIELD = { birth_date: "f-birth", nationality: "f-nat", instagram: "f-ig", linkedin: "f-li", profession: "f-prof", workplace: "f-work",
     heard_from: "f-heard", height: "f-xheight", emergency: "f-xem-name", emergency2: "f-xem2-name", type_preference: "f-type" };
+  var SAME_AGAIN = k("This is the same as what is on your account. Please correct it.");
   function sameAgain(H) {
     var ans = {}, em = function (x) { return { name: x.name, phone: x.phone, relation: x.rel }; };
     ans.birth_date = qOn("birth_date") ? birthValue() : "";
@@ -6473,13 +6524,13 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     Object.keys(ans).forEach(function (x) {
       if (fixed.indexOf(x) < 0) return;
       var id = x === "whatsapp" ? (ans[x].same ? "f-wa" : "f-wanum") : SAME_FIELD[x];
-      if (!H[id] && MMAccount.same(x, ans[x], held)) H[id] = [k("This is the same as what is on your account. Please correct it.")];
+      if (!H[id] && MMAccount.same(x, ans[x], held)) H[id] = [SAME_AGAIN];
     });
   }
   var softSeen = {}; // field -> the soft problem the applicant has already been shown there
   function setMsgs(ids, r) {
     ids.forEach(function (id) { delete msgs[id]; });
-    Object.keys(r.hard).forEach(function (id) { var h = r.hard[id]; msgs[id] = { err: { k: h[0], a: h[1], site: h[2] || false } }; });
+    Object.keys(r.hard).forEach(function (id) { var h = r.hard[id]; msgs[id] = { err: { k: h[0], a: h[1], site: h[2] || false, own: true } }; });
     Object.keys(r.soft).forEach(function (id) { msgs[id] = { warn: { k: r.soft[id][0], a: r.soft[id][1] } }; });
     // an answer the account holds comes back into view when it does not pass
     Object.keys(r.hard).concat(Object.keys(r.soft)).forEach(function (id) { var el = document.getElementById(id); var sk = el && (el.hasAttribute("data-skipped") ? el : el.closest("[data-skipped]")); if (sk) { sk.hidden = false; sk.removeAttribute("data-skipped"); } });
@@ -6510,37 +6561,34 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     }
     return true;
   }
-  // As a box is left: its own problem shown at once (an empty box waits for Continue).
-  function hasValue(id) { var f = document.getElementById(id); return !!f && $$("input:not([type=hidden]), select", f).some(function (c) { return !c.classList.contains("cc") && c.value.trim(); }); }
+  // As a box is left: its own problem shown at once. An empty box waits for Continue, and a question of several boxes (first
+  // and last name; day, month and year) until all of them are filled in.
+  function hasValue(id) { var f = document.getElementById(id), b = f ? $$("input:not([type=hidden]), select:not(.cc)", f) : []; return b.length > 0 && b.every(function (c) { return c.value.trim(); }); }
   function blurCheck(id) {
     if (!hasValue(id) || busy) return;
-    var r = runChecks([id]);
-    delete msgs[id];
-    if (r.hard[id]) msgs[id] = { err: { k: r.hard[id][0], a: r.hard[id][1], site: r.hard[id][2] || false } };
-    else if (r.soft[id]) { msgs[id] = { warn: { k: r.soft[id][0], a: r.soft[id][1] } }; softSeen[id] = JSON.stringify(r.soft[id]); }
+    var r = runChecks([id]), h = r.hard[id], s = r.soft[id], was = msgs[id] && msgs[id].err;
+    // a flagged contact is "the same" as a whole (its name may be right, its number the wrong part): left to Continue
+    if (h && h[0] === SAME_AGAIN && /^f-xem2?-name$/.test(id)) return;
+    // nothing the page itself can see: what the server said of this answer (a wrong password) stays until the answer changes
+    if (!h && was && !was.own) return;
+    if (h) msgs[id] = { err: { k: h[0], a: h[1], site: h[2] || false, own: true } };
+    else if (s) { msgs[id] = { warn: { k: s[0], a: s[1] } }; softSeen[id] = JSON.stringify(s); }
+    else if (msgs[id]) delete msgs[id]; else return;
     paintField(id); refreshSummary();
   }
-  // Pressing Continue leaves the box too, and Continue says the box's problem itself: counted here as said, "Did you mean
-  // ...?" went by unread while a mouse held the button down.
-  var pressing = false;
-  $("#next").addEventListener("pointerdown", function () { pressing = true; setTimeout(function () { pressing = false; }, 0); });
+  // Pressing Continue takes the focus out of a box too: that step's check says its problem, not the box's (PRESS.step). A
+  // box's own line waits for the mouse button to come up (PRESS.onceUp): it pushes down what is under the box, and the
+  // tile being clicked away lost its click (the first click on WhatsApp's Yes after a wrong number). forms/shared/account.js
+  var PRESS = MMAccount.press("#next");
+  // The password's eye belongs to its box: the box is left as the eye is left for somewhere else.
   $("#form").addEventListener("focusout", function (e) {
-    if (pressing) return;
-    var t = e.target; if (!t.matches || !t.matches("input:not([type=hidden]), select") || t.id === "nat-q" || t.classList.contains("cc")) return;
+    var t = e.target; if (PRESS.step() || !t.matches || !t.matches("input:not([type=hidden]), select:not(.cc), .pw-eye") || t.id === "nat-q") return;
     var f = t.closest(".field"); if (!f || !f.id) return;
-    onceUp(function () { if (!f.contains(document.activeElement)) blurCheck(f.id); });
-  });
-  // Its line pushes down what is under the box: shown while the mouse button is still down, it moved the tile being
-  // clicked away and the click was lost (the first click on WhatsApp's Yes after a wrong number). It waits for the button.
-  var isDown = false, waiting = [];
-  function onceUp(fn) { setTimeout(function () { if (isDown) waiting.push(fn); else fn(); }, 0); }
-  document.addEventListener("pointerdown", function () { isDown = true; }, true);
-  ["pointerup", "pointercancel", "contextmenu", "keydown"].forEach(function (x) {
-    document.addEventListener(x, function () { if (isDown) setTimeout(function () { isDown = false; waiting.splice(0).forEach(function (f) { f(); }); }, 0); }, true);
+    PRESS.onceUp(function () { if (!f.contains(document.activeElement)) blurCheck(f.id); });
   });
 
   /* ── The summary of a refused Continue ───────────────────────────────────── */
-  var errsumOn = false, sumIds = [], sumSoft = false, sumSignIn = null;
+  var errsumOn = false, sumIds = [], sumSoft = false, sumSignIn = null, sumShown = "";
   function showSummary(ids, soft, signIn) {
     sumIds = ids.slice(); sumSoft = !!soft; sumSignIn = signIn || null; errsumOn = !soft;
     paintSummary();
@@ -6548,15 +6596,18 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     $("#errsum").focus({ preventScroll: true });
     var c = $("#card"); if (c.getBoundingClientRect().top < 0) c.scrollIntoView({ block: "start" });
   }
+  // The list is drawn again only when its lines or their words differ: drawn again as a box is left, the line under the
+  // mouse would lose its press, and a screen reader would read the whole list out again.
   function paintSummary() {
-    $(".errsum-h").textContent = sumSoft ? tr("Please check") : tr("There is a problem");
-    $("#errsum-list").innerHTML = sumIds.map(function (id) {
+    var h = sumSoft ? tr("Please check") : tr("There is a problem"), list = sumIds.map(function (id) {
       var m = msgs[id]; if (!m) return "";
       var txt = m.err ? msgText(m.err) : tr(m.warn.k, m.warn.a);
       return '<li><a href="#' + id + '" data-f="' + id + '">' + esc(txt) + "</a></li>";
     }).join("") + (sumSoft ? sumIds.map(function (id) { return msgs[id] && msgs[id].warn ? goOnText(msgs[id].warn) : ""; })
       .filter(function (x, i, a) { return x && a.indexOf(x) === i; }).map(function (x) { return '<li class="errsum-soft">' + esc(x) + "</li>"; }).join("") : "") +
       (sumSignIn ? '<li><button type="button" class="pv-link" id="errsum-signin">' + esc(tr("Sign in instead")) + "</button></li>" : "");
+    if (h + list === sumShown) return;
+    sumShown = h + list; $(".errsum-h").textContent = h; $("#errsum-list").innerHTML = list;
   }
   function refreshSummary() {
     if ($("#errsum").hidden) return;
@@ -6570,9 +6621,10 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     if (a) { e.preventDefault(); focusField(a.getAttribute("data-f")); return; }
     if (e.target.closest("#errsum-signin")) { var who = sumSignIn; hideSummary(); toLogin(who); }
   });
+  // A question's text box first, then its buttons or its tick, then its list: never the country code before a number.
   function focusField(id) {
     var f = document.getElementById(id); if (!f) return;
-    var el = $("input:not([type=hidden]), select, .tile[tabindex='0'], .tile, .tick", f);
+    var el = $("input:not([type=hidden])", f) || $(".tile[tabindex='0']", f) || $(".tile, .tick", f) || $("select:not(.cc)", f);
     if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ block: "center" }); }
   }
   // A problem the server found, said on its question and in the summary, its screen brought up if it is another.

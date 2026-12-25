@@ -31,6 +31,10 @@ test('a registration without the waiver is refused and nothing is sent; ticked, 
   await page.click('#submit');
   await expect(page.locator('#f-waiver')).toHaveClass(/invalid/);
   await expect(page.locator('#f-waiver .err')).toHaveText('Please accept the waiver to continue.');
+  // The summary at the top takes the focus and its line goes to the box.
+  await expect(page.locator('#errsum')).toBeFocused();
+  await expect(page.locator('#errsum a')).toHaveText(['Please accept the waiver to continue.']);
+  await page.click('#errsum a');
   await expect(page.locator('#waiver')).toBeFocused();
   expect(regs).toHaveLength(0);
 
