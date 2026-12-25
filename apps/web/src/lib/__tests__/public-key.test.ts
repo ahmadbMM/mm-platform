@@ -28,7 +28,7 @@ describe("the public key's headers", () => {
   it.each([[LEGACY, `Bearer ${LEGACY}`], [NEW, null]])("go with a call from the server and one from the browser (%s)", async (key, bearer) => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", key);
-    const sent = vi.fn(async (_url: string, _init: RequestInit) => Response.json([]));
+    const sent = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => Response.json([]));
     vi.stubGlobal("fetch", sent);
     await rpcServer("customer_profile", { p_id: "1", p_token: "t" });
     await rpc("customer_profile", { p_id: "1", p_token: "t" });
@@ -42,7 +42,7 @@ describe("the public key's headers", () => {
     const files = execFileSync("git", ["ls-files", "-co", "--exclude-standard", "apps/*/src/*.ts", "apps/*/src/*.tsx", "apps/web/src/forms/site/*.run.js", "forms/*/design/app.js", "forms/petromin/src/live-submit.js"], { cwd: root, encoding: "utf8" })
       .split("\n").filter((f) => f && !f.includes("__tests__"));
     expect(files.length).toBeGreaterThan(100);
-    const own = files.filter((f) => /Bearer (\$\{key\}|\$\{env\.SUPABASE_ANON_KEY\}|" \+ SUPABASE_KEY)/.test(readFileSync(resolve(root, f), "utf8")));
+    const own = files.filter((f) => /apikey: (key|env\.SUPABASE_ANON_KEY|SUPABASE_KEY),\s*Authorization: (`Bearer \$\{\1\}`|"Bearer " \+ \1)/.test(readFileSync(resolve(root, f), "utf8")));
     expect(own).toEqual(["apps/web/src/lib/public-key.ts"]);
   });
 });
