@@ -40,6 +40,7 @@ import type { T100Words } from "@/content/t100-words";
 import { KTRI_MARK, KTRI_REG_URL, KTRI_REPORT, ktriBike, ktriBikeText, ktriRaceOpts, type TriTeam } from "@/lib/ktri";
 import { igUrl } from "@/lib/instagram";
 import { genderChip } from "@/lib/session-gender";
+import BuBib from "@/components/rm10k/BuBib";
 import { BU_MAP_URL, BU_RACE_URL, buRegText } from "@/lib/rm10k";
 import { DEFE_RACE_URL, raceRegAsked, rowCodes, type CodeKind, addonLines, addonsCost, lockerText, type TicketLocker, type OwnLocker, bookingRef, ticketTypeShown, bfIn, breakfastFor, cdLine, codeReady, qrTone, countdownMoments, dayWord, fmtClock, icsFor, icsPlace, kmText, meetsAt, partnerPlace, meetHeld, moreLikely, queueNumbers, revealWhen, spotHeld, ticketLook, wlCollectTime, ticketStages, venueOf, venueText, type AddonItem, type Cue, type TicketRoute, type TicketRow, type TicketSession, satNumOk, BOOTH_APPLE, BOOTH_DIR, todayCode, lockerChip } from "@/lib/tickets";
 import { TickIcon } from "@/components/site/Icons";
@@ -390,7 +391,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   const big = (num.length <= 4 ? (num.length <= 3 ? "big n3" : "big") : num.length <= 9 ? "mid" : "small") + (!hideNum && num.length <= 10 ? ` nw nw${Math.max(3, num.length)}` : "");
   // a session that did not load reads by its id: a kind without a bike never shows bike words (2026-10-18)
   const bikes = s ? s.bikes : !isNonBike(null, primary.sessionId);
-  const bu = s?.kind === "rm10k"; // the Riyadh Marathon Build Up Race: a run's ticket in the race's orange, the race pack and the race question (2026-12-24)
+  const bu = s?.kind === "rm10k"; // the Riyadh Marathon Build Up Race: a run's ticket in the race's orange, the bib and kit collection and the race question (2026-12-24)
   const run = s?.kind === "runher" || s?.kind === "defe5k" || bu; // Run for Her, the DEFE 5KM Run: a runner's number, a distance, cancel only
   const defe = s?.kind === "defe5k";
   const vlap = s?.kind === "vlap"; // Victory Lap: an athlete's number, the race and team, how to pay
@@ -865,11 +866,14 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
           </>
         )}
         {bu && !past && (
-          // where and when the race pack goes out, with its map, and when the race starts, then the race question in the
-          // race's words, with no discount code (the booking app's _buKitHtml, _defeRegHtml)
+          // where and when the race bib and the kit are collected, with its map, and when the race starts, then the race
+          // question in the race's words, with no discount code (the booking app's _buKitHtml, _defeRegHtml)
           <>
             <div className="tk-defe-when tk-bu-when">
-              <p><span className="tk-defe-k">{t.defeKitLabel}</span><span className="tk-defe-v">{t.buKitTxt} · <a href={BU_MAP_URL} target="_blank" rel="noopener">{t.mapWord}</a></span></p>
+              <div className="bu-bib">
+                <BuBib label={t.buKitLabel} txt={t.buKitTxt} today={today} day={{ today: t.today, tomorrow: t.tomorrow }} />
+                <a className="bu-bib-map" href={BU_MAP_URL} target="_blank" rel="noopener">{t.mapWord}</a>
+              </div>
               <p><span className="tk-defe-k">{t.defeRaceLabel}</span><span className="tk-defe-v">{t.buRaceTxt}</span></p>
             </div>
             {raceRegAsked(primary, s, today) && (

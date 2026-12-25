@@ -17,3 +17,4 @@ import "@/components/site/skeleton.css";
 import "@/components/site/empty-state.css";
 import "./booking-flow.css";
 import "@/components/account/shirt.css";
+import "@/components/rm10k/bib.css";

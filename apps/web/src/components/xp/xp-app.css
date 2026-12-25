@@ -38,7 +38,7 @@ html:is([lang="ar"], [lang="ur"]) :is(.xa, .xpb) { --xa-fh: var(--cs-font-ar), v
 .xa-k.ev-snd96 { --kb: #03301C; --ko: #FFFFFF; --k-art: var(--art2-snd); --k-motif: var(--motif2-snd); }
 .xa-k.ev-runher { --kb: #C2416E; --ko: #FFFFFF; --k-art: var(--art2-run); --k-motif: var(--motif2-run); }
 .xa-k.ev-vlap { --kb: #0D0D0D; --ko: #FFFFFF; --k-art: var(--art2-vl); --k-motif: var(--motif2-vl); --k-lean: -9deg; }
-.xa-k.ev-rm10k { --kb: #B3200F; --ko: #FFFFFF; --k-art: var(--art2-rmb); --k-motif: var(--motif2-rmb); }
+.xa-k.ev-rm10k { --kb: #B3200F; --ko: #FFFFFF; --k-art: var(--art2-rmb), var(--bu-heat); --k-motif: var(--motif2-rmb); }
 .xa-k.ev-defe5k { --kb: #FBEAF2; --ko: #4A1230; --k-art: var(--art2-defe); --k-motif: var(--motif2-defe); }
 .xa-k.ev-ktri { --kb: #F8FAFC; --ko: #0B2F57; --k-art: var(--art2-ktri); --k-motif: var(--motif2-ktri); }
 .xa-k.ev-t100r { --kb: #02162D; --ko: #FFFFFF; --k-art: var(--art2-race); --k-motif: var(--motif2-race); }
@@ -172,6 +172,20 @@ html:is([lang="ar"], [lang="ur"]) .xa-card-time { letter-spacing: 0; }
   color: var(--ko, #fff); font-family: var(--xa-fh); font-size: var(--mm-fs-20); font-weight: 800; line-height: 1.1; overflow: hidden; transform: skewX(var(--k-lean, 0deg)); transform-origin: 0 100%; }
 html:is([lang="ar"], [lang="ur"]) .xa-band-t { font-size: var(--mm-fs-17); transform: none; line-height: 1.35; }
 .xa-wrap:has(.xa-band) .xa-i { bottom: auto; top: 92px; }
+/* the Build Up Race's band is taller: its whole course over the heat, its name under it on the band's red (kind-art.css --rt-rmb) */
+.xa-card.has-band.ev-rm10k { padding-top: 134px; }
+.xa-card.ev-rm10k > :is(.xa-band, .xa-band-t) { height: 120px; }
+.xa-card.ev-rm10k > .xa-band::after { background: var(--rt-rmb) var(--bu-side) 16px top 10px / min(226px, 100% - 60px) auto no-repeat, linear-gradient(0deg, rgba(179, 32, 15, .96) 0, rgba(179, 32, 15, .86) 32%, rgba(179, 32, 15, 0) 58%); }
+.xa-card.ev-rm10k > .xa-band-t { padding-inline-end: 16px; font-size: var(--mm-fs-17); }
+.xa-wrap:has(.ev-rm10k > .xa-band) .xa-i { top: 128px; }
+/* and on its page's card: north up beside a phone's words, along the card where there is room */
+.xa-k.ev-rm10k .xa-hero-art::after { background: var(--rt-rmb-n) var(--bu-side) 16px center / auto calc(100% - 24px) no-repeat, linear-gradient(var(--bu-turn), rgba(179, 32, 15, .95) 0, rgba(179, 32, 15, .88) 56%, rgba(179, 32, 15, .35) 100%); }
+.xa-k.ev-rm10k .xa-hero { padding-inline-end: 76px; }
+.xa-k.ev-rm10k .xa-hero-t { text-wrap: balance; }
+@media (min-width: 640px) {
+  .xa-k.ev-rm10k:not(.pane) .xa-hero-art::after { background: var(--rt-rmb) var(--bu-side) 24px center / 250px auto no-repeat, linear-gradient(var(--bu-turn), rgba(179, 32, 15, .94) 0, rgba(179, 32, 15, .8) 40%, rgba(179, 32, 15, 0) 78%); }
+  .xa-k.ev-rm10k:not(.pane) .xa-hero { padding-inline-end: 290px; }
+}
 
 /* the Continue bar (the app's mm-reg-foot): it floats over the screen's foot while the dates are on it and settles under
    the last one; the day and time picked at its start, the green Continue at its end */

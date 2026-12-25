@@ -76,7 +76,7 @@ export type XpKindExtra = {
   calHref: string | null;
   /** The kind's own facts, as labelled rows (a triathlon's races and entry fees, a run's distance): the booking app's
    *  Details say the same (_infoFacts). */
-  own?: readonly { k: string; label: string; value: string }[];
+  own?: readonly { k: string; label: string; value: string | readonly string[] }[];
 };
 
 export type XpKindViewProps = {

@@ -1,18 +1,21 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { T as TICKET } from "@/components/booking/tickets.text";
 import { Ic } from "@/components/experiences/BookIcons";
 import { KindIcon } from "@/components/experiences/KindArt";
 import { kindThemeWords } from "@/components/experiences/KindTheme.words";
 import LearnTeaser, { learnTeaser } from "@/components/learn/LearnTeaser";
+import BuBib from "@/components/rm10k/BuBib";
 import { ArrowIcon } from "@/components/site/Icons";
 import PageShell from "@/components/site/PageShell";
 import { experiencesSchema } from "@/content/pages/experiences";
-import { serverL } from "@/i18n/dicts";
+import { serverL, serverLocalize } from "@/i18n/dicts";
 import { Link } from "@/i18n/navigation";
 import { fill } from "@/i18n/tx";
 import { resolvePage } from "@/lib/content";
 import { kindNames } from "@/lib/rides";
+import { buBibOn, isBu } from "@/lib/rm10k";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { fmtClock } from "@/lib/tickets";
 import { xpChips, xpHeroOf, xpListHref, xpListQuery, xpNextBooking, xpOfChip, xpPaneOf, xpWhatsApp, type XpHome } from "@/lib/xp-list";
@@ -88,6 +91,7 @@ export default function XpListPage({ xp, query, home = "/experiences", score = n
   // beside the list on a computer: the session the address names, else the one that leads the page, else the first listed
   const pane = picked ?? hero ?? shown[0] ?? null;
   const mine = xpNextBooking(xp.sessions);
+  const bib = isBu(mine) && buBibOn(xp.nowMs) ? serverLocalize(TICKET, locale) : null; // the race's bib and kit collection, as XpAppHome says it (2026-12-25)
   const rows = { all: xp.sessions, locale, today: xp.today, words, own, q, current: pane?.id ?? null, picked: !!picked, viewer: xp.viewer };
   const manyDays = new Set(xp.sessions.map((s) => s.date)).size > 1;
 
@@ -118,6 +122,7 @@ export default function XpListPage({ xp, query, home = "/experiences", score = n
                   <span className="xpl-mine-main">
                     <span className="xpl-mine-k">{own.yourNext}</span>
                     <span className="xpl-mine-v">{mine.start ? fill(own.dayTime, xpDayLabel(mine.date, locale, xp.today, words.day), fmtClock(mine.gather ?? mine.start, locale)) : xpDayLabel(mine.date, locale, xp.today, words.day)}</span>
+                    {bib && <span className="bu-bib xpl-mine-bib"><BuBib label={bib.buKitLabel} txt={bib.buKitTxt} today={xp.today} day={words.day} /></span>}
                   </span>
                   <Ic name="go" size={16} className="xpl-go" />
                 </Link>
