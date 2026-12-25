@@ -32,7 +32,7 @@ import { Sk } from "@/components/site/Sk";
 // reserved, marked sold, edited, shared or deleted, and renewed in its last week; a reserved one goes back on sale; a
 // sold one can go back on sale while the sale can still fall through; an expired one is reposted in one tap. A listing
 // our team is checking, or one our team removed, says so on its chip (a held one that buyers cannot see it, a removed
-// one the reason staff wrote) and offers nothing.
+// one the reason staff wrote, one whose serial number is on the list of stolen items that it is) and offers nothing.
 // Marking a listing sold asks who bought it (one of its conversations, or "Someone else") and what it sold for, and
 // then - when the honour commission is above 0 - a centred pop-up: "Sold! If the Marketplace helped, you can pay 1%"
 // with the way staff ask for it to be paid (round 2, K13: ../r2/SoldFlow.tsx). Nothing is enforced and nothing is
@@ -212,6 +212,7 @@ export default function MyListings({ locale, items, next = null, error, how, now
               </div>
               {acts.includes("view") ? <Link className="mk-w2-item-top" href={listingHref(l.id)}>{top}</Link> : <div className="mk-w2-item-top">{top}</div>}
               {l.status === "hidden" && l.hidden_reason?.trim() && <p className="mk-w2-reason"><b>{m.reason}</b><span className="mk-user" dir="auto">{l.hidden_reason}</span></p>}
+              {l.status === "held" && l.hold_reason === "stolen" && <p className="mk-w2-reason"><b>{m.reason}</b><span>{t.errors.stolen}</span></p>}
               {l.status === "sold" && l.sold_price !== null && (
                 <p className="mk-w2-soldfor">
                   <span>{m.soldFor} <MkAmt n={l.sold_price} word={t.sar} /></span>

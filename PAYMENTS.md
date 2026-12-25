@@ -24,7 +24,8 @@ Never online: free rides, races (Victory Lap, Arena Heros: the organiser's money
    database writes a `payments` row with the amount it computed itself (`pay_*_start`, `store_checkout`) and holds
    what is being bought. The browser never sends a price.
 2. `/pay/<id>` shows what is paid, the total, the hold's countdown, the refund policy (before the button, Saudi
-   E-Commerce Law art. 7) and Moyasar's own form (moyasar-payment-form 2.3.1 from jsDelivr, pinned in the CSP).
+   E-Commerce Law art. 7) and Moyasar's own form (moyasar-payment-form 2.3.1 from jsDelivr: its two files alone are
+   allowed by the CSP, and each is pinned by hash, so the browser refuses a file that was changed).
    The card goes straight from the browser to Moyasar with the publishable key; this site never sees it (PCI). The
    form carries `metadata.pay_id` and a fresh `given_id` (Moyasar's idempotency key), and `apply_coupon: false`.
 3. After 3-D Secure (or at once for Apple Pay and STC Pay) Moyasar sends the rider to `/api/pay/return`. The
@@ -49,6 +50,11 @@ Never online: free rides, races (Victory Lap, Arena Heros: the organiser's money
    The whole of a card payment made in the last two hours is voided at Moyasar, not refunded (the card is let go at once,
    and Moyasar takes no fee); what Moyasar will not void is refunded as usual. A void Moyasar did not answer and did not do is sent as a refund by
    the reconcile run minutes later. Either way the refund is recorded the same.
+
+A refund or a void made on Moyasar's (or Tabby's) own dashboard comes back by webhook: this server reads how much the
+provider has given back in all and tells the database (`pay_refund_seen`), which records what our own refunds do not
+account for as a refund made there, with no money sent. Refund from the staff page all the same: it asks for the right,
+the PIN and the reason.
 
 The website's server reaches the database's money functions with its own key (`PAY_SERVER_KEY`); the database
 keeps only its SHA-256 (`pay_server_keys`). The public key alone opens none of them.
@@ -95,7 +101,8 @@ wave has started until the service is connected.
    staging workflow after adding them.
 4. Moyasar dashboard > Settings > Webhooks > Add: URL `https://staging.micromobility.sa/api/pay/webhook`, method POST,
    Secret Token = the same text as `STAGING_MOYASAR_WEBHOOK_SECRET`, events: payment_paid, payment_failed,
-   payment_refunded, payment_voided (or all). A new webhook gets no events until it is verified: Moyasar sends a
+   payment_refunded, payment_voided (or all; the last two are how a refund made on Moyasar's dashboard reaches our
+   records). A new webhook gets no events until it is verified: Moyasar sends a
    6-digit code once to the webhook's own address, and `/api/pay/webhook` sends it back by itself (2026-11-14), so the
    keys must be deployed BEFORE the webhook is added. If the dashboard still says unverified, press Resend code there.
 5. Apple Pay (optional on staging): Moyasar dashboard > Settings > Apple Pay Domains > add `staging.micromobility.sa`
@@ -145,6 +152,16 @@ Law fill in the rest. What the site shows for that, on staging:
   can be used (click-to-accept); an itemised summary and, once paid, a receipt number.
 - mada first in every row of payment marks, never smaller than the others, at least 60px wide, never in a white box,
   in its own colours; Visa and Mastercard in theirs (components/pay/PayMarks.tsx, the footer's strip).
+- For the acquirer's PCI questionnaire (PCI DSS 4.0.1, 6.4.3: every script on the payment page authorised, and its
+  integrity assured; which questionnaire applies is the acquirer's to say): Moyasar's card form runs inside our own
+  payment page, not in a frame, so the page's scripts are in scope. They are the site's own (Next.js, from the site
+  itself), Moyasar's form, Apple's Apple Pay script (loaded by Moyasar's form) and, where its token is set, Cloudflare
+  Web Analytics. Moyasar's script and stylesheet are pinned by version and by hash (`lib/pay/config.ts`): the browser
+  refuses either if a byte differs, and the page says the form could not be loaded. Apple's and Cloudflare's scripts
+  are served without a fixed version, so they are held by address alone (the CSP). The CSP is the whole site's and
+  allows inline scripts (Next.js writes its own), so it is not by itself proof against an injected one.
+  A new version of the form changes in three places at once: the version and both hashes in `lib/pay/config.ts`, the
+  address in `lib/security-headers.ts`, and `lib/__tests__/pay-provider.test.ts`, which fails until they agree.
 - Card details only ever in Moyasar's form; every payment fetched again on the server and checked for status, amount
   and currency before anything counts as paid; webhook token compared in constant time, answered at once, idempotent.
 

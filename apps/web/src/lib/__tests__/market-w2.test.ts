@@ -82,7 +82,8 @@ describe("the form and the listing it saves", () => {
     expect(shoes.serial).toBeNull();
     const ebike = w2Fields(full({ declarations: { complete: true, unmodified: false, speed_25: true, charger: false } }), EBIKE, NOW);
     expect(ebike.declarations).toEqual({ complete: true, speed_25: true });
-    expect(w2Fields(f, null, NOW)).toMatchObject({ category: null, facts: {}, serial: null });
+    // no product type chosen (a change of sport empties it): the number waits for the next one
+    expect(w2Fields(f, null, NOW)).toMatchObject({ category: null, facts: {}, serial: "WSBC-600123" });
   });
   it("keeps a value that cannot be read out of what is sent", () => {
     const f = w2Fields(full({ price: "lots", title: "   ", city: "atlantis", facts: { ...w2Empty().facts, year: "1850", wheel_size: "31" } }), cat(), NOW);
@@ -853,7 +854,7 @@ describe("asking the site's own routes", () => {
     expect(signal?.aborted).toBe(true);
     expect(await waiting).toEqual({ ok: false, error: "generic", detail: "" });
     // AbortSignal.timeout is not in Safari before 16: calling it there would fail every request before it was sent
-    for (const f of ["api.ts", "photo-client.ts", "SellApp.tsx", "SellForm.tsx", "PhotoGrid.tsx", "MyListings.tsx", "ShareButton.tsx"]) {
+    for (const f of ["api.ts", "photo-client.ts", "SellApp.tsx", "SellForm.tsx", "PhotoGrid.tsx", "SerialPhoto.tsx", "MyListings.tsx", "ShareButton.tsx"]) {
       expect(readFileSync(fileURLToPath(new URL(`../../components/market/w2/${f}`, import.meta.url)), "utf8"), f).not.toMatch(/AbortSignal\.timeout\(/);
     }
   });
@@ -934,7 +935,7 @@ describe("the selling pages", () => {
     expect(read(pages[1])).toContain("notFound()");
   });
   it("keep the server's own code out of the browser's", () => {
-    for (const f of ["SellApp.tsx", "SellForm.tsx", "PhotoGrid.tsx", "MyListings.tsx", "ShareButton.tsx", "ConfirmDelete.tsx", "photo-client.ts", "api.ts", "say.ts"]) {
+    for (const f of ["SellApp.tsx", "SellForm.tsx", "PhotoGrid.tsx", "SerialPhoto.tsx", "MyListings.tsx", "ShareButton.tsx", "ConfirmDelete.tsx", "photo-client.ts", "api.ts", "say.ts"]) {
       const src = read(`components/market/w2/${f}`);
       expect(src, f).not.toMatch(/lib\/market\/(server|route|w2-server)|from "@\/lib\/account"|supabase/i);
     }
@@ -949,7 +950,8 @@ describe("the selling pages", () => {
   it("write no line under a choice or beside a chip beyond the ones the build names", () => {
     // the condition's definitions are the only lines written inside an option: "No name" stands alone
     expect(read("components/market/w2/SellForm.tsx").match(/className="mk-w2-def"/g)?.length).toBe(1);
-    // a held or removed listing's chip already says which it is: no line under a held one, staff's reason for a removed one
+    // a held or removed listing's chip already says which it is: no line under a held one (but why, when its serial number
+    // is on the list of stolen items), staff's reason for a removed one
     const mineSrc = read("components/market/w2/MyListings.tsx");
     expect(mineSrc).not.toContain('className="mk-w2-note"');
     expect(mineSrc).not.toContain("m.heldBody");
@@ -958,7 +960,7 @@ describe("the selling pages", () => {
   });
   it("open every pop-up centred, through the one pop-up the Marketplace has", () => {
     for (const f of ["MyListings.tsx", "ConfirmDelete.tsx"]) expect(read(`components/market/w2/${f}`), f).toContain("<MkModal ");
-    for (const f of ["SellApp.tsx", "SellForm.tsx", "PhotoGrid.tsx", "MyListings.tsx", "ShareButton.tsx", "ConfirmDelete.tsx"]) {
+    for (const f of ["SellApp.tsx", "SellForm.tsx", "PhotoGrid.tsx", "SerialPhoto.tsx", "MyListings.tsx", "ShareButton.tsx", "ConfirmDelete.tsx"]) {
       expect(read(`components/market/w2/${f}`), f).not.toMatch(/role="dialog"|<dialog|window\.(alert|confirm|prompt)\(/);
     }
   });

@@ -1,5 +1,5 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { payRpc, payView, refusal, type PayView, type Refund, type Settled } from "./server";
+import { payRpc, payView, refundSeen, refusal, type PayView, type Refund, type Settled } from "./server";
 import { safeEqual } from "./moyasar";
 
 // Tabby's "Pay in 4" for a store order (F84; store build 2026-11-15, chain w4). Built but off: it is offered only while
@@ -177,9 +177,11 @@ export async function tabbyCheckout(v: PayView & TabbyOrder, a: { origin: string
   return { ok: true, data: { url } };
 }
 
-export type TabbyPayment = { id: string; status: string; amount: string; currency: string; order?: { reference_id?: string }; captures?: { amount?: string }[] };
+export type TabbyPayment = { id: string; status: string; amount: string; currency: string; order?: { reference_id?: string }; captures?: { amount?: string }[]; refunds?: { amount?: string }[] };
 const TABBY_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isTabbyId = (s: string) => TABBY_ID.test(s);
+/** What Tabby has given back of a payment so far, in halalas: the sum of its refunds, whatever their order. */
+const tabbyGivenBack = (p: Pick<TabbyPayment, "refunds">) => (p.refunds ?? []).reduce((n, x) => n + (halalas(x.amount) || 0), 0);
 
 /** Settles one Tabby payment for our payment `payId`: read from Tabby (the address or the webhook is never believed),
  *  captured while it is only approved, then given to the database (pay_settle, provider "tabby"). A payment of another
@@ -259,7 +261,10 @@ export async function tabbySettle(payId: string, tabbyId: string, source: "retur
   let r = await settle("captured", captured);
   for (let i = 0; i < 2 && (r.status !== 200 || !r.data) && !refusal(r); i++) r = await settle("captured", captured);
   if (r.status !== 200 || !r.data) return { ok: false, status: "unknown", error: refusal(r) || "gateway" };
+  // What Tabby has given back of it since is recorded too (2026-12-25): staff refunding it on Tabby's own dashboard, which
+  // Tabby posts as "closed" once more, its refunds in the payment. Not recorded just now: "gateway", so it is sent again.
   if (r.data.refund) await tabbyRefund(r.data.refund, env, f);
+  else if (!(await refundSeen("tabby", tabbyId, tabbyGivenBack(p)))) return { ok: false, status: r.data.status, error: "gateway" };
   return { ok: r.data.ok, status: r.data.status, error: r.data.error };
 }
 
@@ -301,16 +306,21 @@ export async function tabbyLetGo(payId: string, paidBy: string, settled: Settled
  *  reference per refund, so a refund sent twice is one refund. */
 export async function tabbyRefund(rf: { id: string; provider_id: string; amount: number }, env: TabbyEnv, f: typeof fetch = fetch): Promise<boolean> {
   if (!env.TABBY_SECRET_KEY || !isTabbyId(rf.provider_id)) return false;
-  const r = await call<TabbyPayment & { refunds?: { amount?: string }[] }>(env.TABBY_SECRET_KEY, `/payments/${rf.provider_id}/refunds`,
+  const r = await call<TabbyPayment>(env.TABBY_SECRET_KEY, `/payments/${rf.provider_id}/refunds`,
     { method: "POST", body: { amount: money(rf.amount), reference_id: rf.id } }, f);
   if (!r.ok) {
     if (r.status === 0 || r.status >= 500) return false; // left pending: it may have gone through
     await payRpc("pay_refund_done", { p_refund: rf.id, p_ok: false, p_refunded_halalas: 0, p_error: `tabby ${r.status} ${r.message}`.slice(0, 300) });
+    // refused, often because it was given back on Tabby's own dashboard already: then it is recorded so, as sendRefund does
+    const now = await call<TabbyPayment>(env.TABBY_SECRET_KEY, `/payments/${rf.provider_id}`, {}, f);
+    if (now.ok) await refundSeen("tabby", rf.provider_id, tabbyGivenBack(now.data));
     return false;
   }
-  const total = (r.data.refunds ?? []).reduce((n, x) => n + halalas(x.amount), 0) || halalas(rf.amount);
+  const total = tabbyGivenBack(r.data) || halalas(rf.amount);
   const d = await payRpc<{ status?: string }>("pay_refund_done", { p_refund: rf.id, p_ok: true, p_refunded_halalas: total, p_error: null });
-  return d.status === 200 && d.data?.status === "done";
+  if (d.status !== 200 || d.data?.status !== "done") return false;
+  if (total > halalas(rf.amount)) await refundSeen("tabby", rf.provider_id, total); // more than this refund: as sendRefund does
+  return true;
 }
 
 /** A refund whose payment Moyasar does not know (lib/pay/server.ts RefundElsewhere): sent through Tabby when Tabby holds

@@ -27,6 +27,8 @@ export type W2Form = {
   negotiable: boolean;
   city: string;
   serial: string;
+  /** The photo of that number, for our team alone (2026-12-25): its name, or "" (never one of `photos`). */
+  serialPhoto: string;
   declarations: Record<MkDeclaration, boolean>;
   /** "Can ship within KSA" (round 2, K19): information only, the seller and the buyer arrange it. */
   ships: boolean;
@@ -37,7 +39,7 @@ export type W2Fields = Required<MkListingFields>;
 const noFacts = (): Record<MkFactKey, string> => ({ brand: "", model: "", year: "", frame_size: "", wheel_size: "", size: "", for_whom: "" });
 const noTicks = (): Record<MkDeclaration, boolean> => ({ complete: false, unmodified: false, speed_25: false, charger: false });
 export const w2Empty = (): W2Form => ({
-  photos: [], category: "", facts: noFacts(), condition: "", faults: "", title: "", description: "", price: "", negotiable: false, city: "", serial: "",
+  photos: [], category: "", facts: noFacts(), condition: "", faults: "", title: "", description: "", price: "", negotiable: false, city: "", serial: "", serialPhoto: "",
   declarations: noTicks(), ships: false,
 });
 
@@ -52,9 +54,12 @@ export function w2FormOf(l: MkListingMine | null | undefined): W2Form {
     photos: Array.isArray(l.photos) ? l.photos.filter((p): p is string => typeof p === "string") : [],
     category: l.category ?? "", condition: isMkCondition(l.condition) ? l.condition : "", faults: l.faults ?? "", title: l.title ?? "",
     description: l.description ?? "", price: typeof l.price === "number" ? String(l.price) : "", negotiable: l.negotiable === true,
-    city: l.city ?? "", serial: l.serial ?? "", ships: l.ships === true,
+    city: l.city ?? "", serial: l.serial ?? "", serialPhoto: l.serial_photo ?? "", ships: l.ships === true,
   };
 }
+
+/** A seller's own photo: one of the marketplace's bucket, under a listing (never a shop's logo or a site path). */
+const isListingPhoto = (v: unknown): v is string => isMkPhotoName(v) && v[0] === "l";
 
 /** A form as this browser kept it (the copy the selling form writes beside itself, so a reload or a lost connection
  *  costs nothing typed): read back key by key, each value of its kind and inside its limits, anything else as
@@ -63,7 +68,8 @@ export function w2FormRead(raw: unknown, fallback: W2Form): W2Form {
   if (!mkIsObj(raw)) return fallback;
   const text = (v: unknown, d: string, max: number) => (typeof v === "string" ? v.slice(0, max) : d);
   const out: W2Form = { ...fallback, facts: { ...fallback.facts }, declarations: { ...fallback.declarations }, photos: [...fallback.photos] };
-  if (Array.isArray(raw.photos)) out.photos = [...new Set(raw.photos.filter((p): p is string => isMkPhotoName(p) && p[0] === "l"))].slice(0, MK_PHOTOS_MAX);
+  if (Array.isArray(raw.photos)) out.photos = [...new Set(raw.photos.filter(isListingPhoto))].slice(0, MK_PHOTOS_MAX);
+  if (raw.serialPhoto === "" || isListingPhoto(raw.serialPhoto)) out.serialPhoto = raw.serialPhoto;
   out.category = text(raw.category, out.category, 60);
   if (mkIsObj(raw.facts)) for (const k of MK_FACT_KEYS) out.facts[k] = text(raw.facts[k], out.facts[k], 80);
   if (raw.condition === "" || isMkCondition(raw.condition)) out.condition = raw.condition;
@@ -102,9 +108,15 @@ const trueOnly = (d: MkDeclarations | null | undefined): MkDeclarations => {
   return out;
 };
 
+/** Whether the form's serial number and its photo are the listing's: where the category takes them, and while none is
+ *  chosen. A change of sport empties the product type, and until the next one is chosen both are kept: a photo the
+ *  database lets go of leaves the storage and does not come back. */
+const numbered = (cat: MkCategory | null): boolean => !cat || cat.needs_serial;
+
 /** What the form would have the listing hold, in the database's own values: the facts the category asks for and no
- *  others, a serial only where the category takes one, the four ticks only for a "declare" category, every text as the
- *  database cleans it. A value that cannot be read (a price that is not a number) is null here; w2Issues says so. */
+ *  others, a serial and its photo only where the category takes one (or none is chosen yet), the four ticks only for a
+ *  "declare" category, every text as the database cleans it. A value that cannot be read (a price that is not a number)
+ *  is null here; w2Issues says so. */
 export function w2Fields(form: W2Form, cat: MkCategory | null, now: number = Date.now()): W2Fields {
   const facts: MkFacts = {};
   for (const k of MK_FACT_KEYS) {
@@ -134,7 +146,8 @@ export function w2Fields(form: W2Form, cat: MkCategory | null, now: number = Dat
     negotiable: form.negotiable,
     city: isMkCity(form.city) ? form.city : null,
     facts,
-    serial: cat?.needs_serial ? w2SerialText(form.serial) || null : null,
+    serial: numbered(cat) ? w2SerialText(form.serial) || null : null,
+    serial_photo: numbered(cat) ? form.serialPhoto || null : null,
     declarations: cat?.tier === "declare" ? trueOnly(form.declarations) : {},
     ships: form.ships,
   };
@@ -147,7 +160,7 @@ export function w2Stored(l: MkListingMine | null | undefined): W2Fields {
   return {
     photos: Array.isArray(l?.photos) ? [...l.photos] : [], category: l?.category ?? null, title: l?.title ?? null, description: l?.description ?? null,
     condition: l?.condition ?? null, faults: l?.faults ?? null, price: l?.price ?? null, negotiable: l?.negotiable === true, city: l?.city ?? null,
-    facts, serial: l?.serial ?? null, declarations: trueOnly(l?.declarations), ships: l?.ships === true,
+    facts, serial: l?.serial ?? null, serial_photo: l?.serial_photo ?? null, declarations: trueOnly(l?.declarations), ships: l?.ships === true,
   };
 }
 
@@ -160,6 +173,12 @@ export function w2Changes(base: W2Fields, want: W2Fields): MkListingFields {
   return out as MkListingFields;
 }
 export const w2HasChanges = (c: MkListingFields): boolean => Object.keys(c).length > 0;
+/** The form once a save is answered: `l` the listing as the database now has it, `had` the photo of the serial number it
+ *  held before. A photo it no longer holds (the product type became one without a number) is gone from the storage, so
+ *  the form lets go of its name, which every later save would be refused for; the number typed stays, and so does a
+ *  photo added since. */
+export const w2FormSaved = (form: W2Form, had: string | null, l: Pick<MkListingMine, "serial_photo">): W2Form =>
+  had && form.serialPhoto === had && !l.serial_photo ? { ...form, serialPhoto: "" } : form;
 
 /* ------------------------------------------------------------------ the steps, and what each still needs */
 
@@ -270,10 +289,11 @@ export function w2Issues(form: W2Form, cat: MkCategory | null, ctx: W2Ctx): W2Is
   else if (price > ctx.priceMax) out.push({ step: "price", field: "price", key: "price_max", n: ctx.priceMax, hard: false });
   if (!isMkCity(form.city)) out.push({ step: "price", field: "city", key: "city", hard: false });
 
-  // the serial number, the declarations, the name and the ticks
-  if (cat?.needs_serial) {
+  // the serial number, the declarations, the name and the ticks (a number is missing only where the category needs one;
+  // one the database would refuse is held back while no category is chosen too, because w2Fields sends it then)
+  if (numbered(cat)) {
     const s = w2SerialText(form.serial);
-    if (!s) out.push({ step: "price", field: "serial", key: "serial", hard: false });
+    if (!s) { if (cat) out.push({ step: "price", field: "serial", key: "serial", hard: false }); }
     else if (!mkSerial(s)) out.push({ step: "price", field: "serial", key: "serial", hard: true });
   }
   if (cat?.tier === "declare" && !MK_DECLARATIONS.every((k) => form.declarations[k])) out.push({ step: "price", field: "declarations", key: "declare", hard: false });
@@ -339,11 +359,11 @@ export function w2Place(error: string, detail: string): { step: W2Step; field: s
     title: { step: "details", field: "title" }, description: { step: "details", field: "description" },
     price: { step: "price", field: "price" }, negotiable: { step: "price", field: "price" }, city: { step: "price", field: "city" },
     serial: { step: "price", field: "serial" }, declarations: { step: "price", field: "declarations" }, name_mode: { step: "price", field: "name_mode" },
-    ships: { step: "price", field: "ships" },
+    ships: { step: "price", field: "ships" }, serial_photo: { step: "price", field: "serial_photo" },
   };
   if (error === "input" || error === "link" || error === "phone") return byKey[detail] ?? null;
   if (error === "photos") return byKey.photos;
-  if (error === "serial") return byKey.serial;
+  if (error === "serial" || error === "stolen") return byKey.serial;
   if (error === "declare") return byKey.declarations;
   if (error === "new_only") return byKey.condition;
   if (error === "price") return byKey.price;
@@ -416,10 +436,12 @@ export type W2Shot = (typeof W2_SHOTS)[number];
 /** A whole bicycle (an e-bike too): its empty photo slots are drawn as labelled shot outlines. */
 export const w2IsBike = (cat: Pick<MkCategory, "slug"> | null | undefined): boolean => !!cat && /^cycling-bike-/.test(cat.slug);
 /** The empty slots drawn after `taken` photos (stored and on their way): for a bike the shots not yet filled, by
- *  place; for anything else, and for a bike once its shots are filled, one plain slot while there is room. */
-export function w2Slots(taken: number, cat: MkCategory | null): (W2Shot | "plain")[] {
+ *  place; for anything else, and for a bike once its shots are filled, one plain slot while there is room.
+ *  `serialApart`: the frame number has a place of its own beside the serial number, for our team alone, so it is not
+ *  asked for among the photos buyers see (which would show in full the number the page masks). */
+export function w2Slots(taken: number, cat: MkCategory | null, serialApart = false): (W2Shot | "plain")[] {
   if (taken >= MK_PHOTOS_MAX) return [];
-  const shots = w2IsBike(cat) ? W2_SHOTS.slice(Math.min(taken, W2_SHOTS.length)) : [];
+  const shots = w2IsBike(cat) ? W2_SHOTS.filter((s) => !(serialApart && s === "frame")).slice(taken) : [];
   return shots.length ? shots : ["plain"];
 }
 /** A list with the item at `from` put at `to`; the same list when either is outside it. */
@@ -476,7 +498,7 @@ export const w2GroupsIn = (items: readonly Pick<MkListingMine, "status">[]): W2G
 /* ------------------------------------------------------------------ what the routes take */
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const FIELD_KEYS = ["category", "title", "description", "condition", "faults", "price", "negotiable", "city", "facts", "serial", "declarations", "photos", "ships"] as const;
+const FIELD_KEYS = ["category", "title", "description", "condition", "faults", "price", "negotiable", "city", "facts", "serial", "declarations", "photos", "ships", "serial_photo"] as const;
 const str = (v: unknown, max: number): v is string => typeof v === "string" && v.length <= max;
 
 /** POST /api/market/listing/save's `fields`, checked: only the keys market_listing_save takes, each of its shape (a
@@ -510,9 +532,9 @@ export function w2BodyFields(raw: unknown): MkListingFields | null {
         break;
       case "photos":
         if (!Array.isArray(v) || v.length > MK_PHOTOS_MAX || new Set(v).size !== v.length) return null;
-        // a seller's photo is one of the marketplace's own bucket, under a listing (never a shop's logo or a site path)
-        for (const p of v) if (!isMkPhotoName(p) || p[0] !== "l") return null;
+        for (const p of v) if (!isListingPhoto(p)) return null;
         break;
+      case "serial_photo": if (v !== null && !isListingPhoto(v)) return null; break;
     }
     out[k] = v;
   }

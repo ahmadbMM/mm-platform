@@ -183,7 +183,8 @@ describe("refunds against Moyasar's one total", () => {
     expect(told).toEqual([]);
     told = stub(2500);
     expect(await confirmRefunds([rf("a", 20, 0, "2026-11-10T10:00:00Z"), rf("b", 30, 20, "2026-11-10T10:01:00Z")], env)).toBe(0);
-    expect(told.map((b) => [b.p_refund, b.p_ok])).toEqual([["a", false], ["b", false]]);
+    // both failed, and what Moyasar did give back is told as given back there
+    expect(told.map((b) => [b.p_refund, b.p_ok, b.p_provider_id, b.p_refunded_halalas])).toEqual([["a", false, undefined, 0], ["b", false, undefined, 0], [undefined, undefined, MID, 2500]]);
   });
   it("hands a refund on a payment Moyasar does not know to the provider that holds it (Tabby; bug hunt 2026-11-18)", async () => {
     const told: Record<string, unknown>[] = [];

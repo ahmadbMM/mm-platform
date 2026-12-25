@@ -3561,5 +3561,8 @@
   "Items returned": "Ibinalik ang mga item",
   "Credit note": "Credit note",
   "Order cancelled": "Kinansela ang order",
-  "Simplified credit note": "Pinasimpleng credit note"
+  "Simplified credit note": "Pinasimpleng credit note",
+  "This frame or serial number is on our list of stolen items. Contact our team.": "Nasa listahan namin ng mga nakaw na gamit ang frame number o serial number na ito. Kontakin ang aming team.",
+  "Photo of the number, for our team only": "Larawan ng numero, para lang sa aming team",
+  "Add the photo of the number again.": "Idagdag muli ang larawan ng numero."
 }

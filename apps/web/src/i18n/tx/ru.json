@@ -3561,5 +3561,8 @@
   "Items returned": "Товары возвращены",
   "Credit note": "Кредит-нота",
   "Order cancelled": "Заказ отменён",
-  "Simplified credit note": "Упрощённая кредит-нота"
+  "Simplified credit note": "Упрощённая кредит-нота",
+  "This frame or serial number is on our list of stolen items. Contact our team.": "Этот номер рамы или серийный номер есть в нашем списке украденных вещей. Свяжитесь с нашей командой.",
+  "Photo of the number, for our team only": "Фото номера, только для нашей команды",
+  "Add the photo of the number again.": "Добавьте фото номера ещё раз."
 }

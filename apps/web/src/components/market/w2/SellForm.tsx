@@ -9,7 +9,7 @@ import {
   type MkCategory, type MkFactKey, type MkListingFields, type MkListingMine, type MkMe, type MkNameMode,
 } from "@/lib/market/core";
 import {
-  W2_CONDITIONS, W2_FACT_MAX, W2_HARD_ONLY, w2Changes, w2Fields, w2HasChanges, w2Issues, w2KeptOld, w2KeptRead, w2KeptValue, w2LostDraft, w2Place, w2SaveWhat,
+  W2_CONDITIONS, W2_FACT_MAX, W2_HARD_ONLY, w2Changes, w2Fields, w2FormSaved, w2HasChanges, w2Issues, w2KeptOld, w2KeptRead, w2KeptValue, w2LostDraft, w2Place, w2SaveWhat,
   w2StartStep, w2StepFrom, w2Steps, w2Stored, type W2Ctx, type W2Fields, type W2Form, type W2Issue, type W2Kept, type W2Step,
 } from "@/lib/market/w2";
 import MkIcon from "../MkIcon";
@@ -18,6 +18,7 @@ import { T as M } from "../Market.text";
 import { T } from "../w2.text";
 import RulesLink from "../w4/RulesLink";
 import PhotoGrid from "./PhotoGrid";
+import SerialPhoto from "./SerialPhoto";
 import ShareButton from "./ShareButton";
 import { w2Get, w2Post, type W2Refused } from "./api";
 import { W2_BIRTH_HREF, w2IssueText, w2RefusalText } from "./say";
@@ -27,7 +28,8 @@ import { W2_BIRTH_HREF, w2IssueText, w2RefusalText } from "./say";
 //   2 Details          the facts the category asks for, the condition (the six, each with its meaning, and the tip
 //                      "If unsure, pick the lower one": K14-A), known faults, the title and the description
 //   3 Price and place  the price with its Negotiable tick, the city, "Can ship within KSA" (K19), and where they apply
-//                      the frame or serial number and the declarations; for a draft how the seller is named and the ticks
+//                      the frame or serial number (with a photo of it for our team alone, on a database that keeps
+//                      one: SerialPhoto) and the declarations; for a draft how the seller is named and the ticks
 // A draft is the account's from its first photo: it is saved as the seller goes (on every step, and a moment after
 // they stop typing), so it can be carried on from any device, and the page's address becomes the draft's own. A
 // listing already on sale is edited in the same steps and saved in one go (Save changes, on every step), because the
@@ -42,7 +44,7 @@ type Saved = { ok: true; listing: MkListingMine | null } | W2Refused;
 // The controls each step shows, so a refusal about one of them is said beside it.
 const STEP_FIELDS: Record<W2Step, readonly string[]> = {
   item: ["photos", "category"], details: ["facts", "condition", "faults", "title", "description"],
-  price: ["price", "city", "ships", "serial", "declarations", "name_mode", "consent", "terms"],
+  price: ["price", "city", "ships", "serial", "serial_photo", "declarations", "name_mode", "consent", "terms"],
 };
 
 /* ------------------------------------------------------------------ the form kept in this browser */
@@ -126,6 +128,7 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
   const cat = mkCategoryOf(cats, form.category);
   const draft = !listing || listing.status === "draft";
   const shop = acct.shop?.status === "approved";
+  const serialApart = cat?.needs_serial === true && acct.serial_photo === true; // the number's photo is our team's alone
   const steps = w2Steps(draft, cat);
   const ctx: W2Ctx = { draft, priceMax: acct.limits.price_max, shop, shortName: acct.names.short, nameMode, consent, termsNeeded: termsAsk, termsTick, now };
   const [step, setStep] = useState<W2Step>(() => {
@@ -193,6 +196,9 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
       setSaveState("failed");
       return r;
     }
+    // the form as it is now (it may have changed since the save was sent), without a photo this save took off
+    const after = w2FormSaved(formRef.current, baseRef.current.serial_photo, r.listing);
+    if (after !== formRef.current) { formRef.current = after; setForm(after); }
     const nextBase = { ...baseRef.current, ...changes } as W2Fields;
     baseRef.current = nextBase;
     setBase(nextBase);
@@ -284,6 +290,8 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
     if (why !== "move") saveQuiet(); // a new order waits for the seller to stop moving
   }, [update, saveQuiet]);
   const onPhotoRefused = useCallback((r: W2Refused) => { refusedRef.current(r, "photos"); }, []);
+  const onSerialPhoto = useCallback((serialPhoto: string) => { update({ serialPhoto }); saveQuiet(); }, [update, saveQuiet]);
+  const onSerialPhotoRefused = useCallback((r: W2Refused) => { refusedRef.current(r, "serial_photo"); }, []);
 
   async function next() {
     if (busy) return;
@@ -344,6 +352,7 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
       <section className="mk-box mk-w2-done" aria-labelledby={`${uid}-done`}>
         <span className={`mk-w2-done-mark${done.kind === "held" ? " mk-w2-done-held" : ""}`}><MkIcon name={done.kind === "held" ? "clock" : "tick"} size={26} /></span>
         <h1 id={`${uid}-done`} ref={head} tabIndex={-1}>{done.kind === "held" ? m.heldTitle : done.kind === "live" ? m.liveTitle : m.savedTitle}</h1>
+        {done.kind === "held" && l.hold_reason === "stolen" && <p>{t.errors.stolen}</p>}
         {done.kind === "held" && <p>{m.heldBody}</p>}
         <div className="mk-w2-done-acts">
           {open && <Link className="mk-btn" href={listingHref(l.id)}>{m.viewListing}</Link>}
@@ -401,7 +410,7 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
 
       {at === "item" && (
         <>
-          <PhotoGrid photos={form.photos} cat={cat} m={m} retry={t.retry} invalid={err?.field === "photos"} ensureId={ensureId} onChange={onPhotos} onRefused={onPhotoRefused} onPending={setPending} />
+          <PhotoGrid photos={form.photos} cat={cat} serialApart={serialApart} m={m} retry={t.retry} invalid={err?.field === "photos"} ensureId={ensureId} onChange={onPhotos} onRefused={onPhotoRefused} onPending={setPending} />
           {said("photos")}
           <div className="mk-w2-two" data-f="category">
             <div className="mk-field">
@@ -484,6 +493,8 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
                 autoCorrect="off" spellCheck={false} aria-invalid={bad("serial")} />
             </Field>
           )}
+          {serialApart && <SerialPhoto name={form.serialPhoto} m={m} retry={t.retry} ensureId={ensureId} onChange={onSerialPhoto} onRefused={onSerialPhotoRefused} onPending={setPending} />}
+          {serialApart && said("serial_photo")}
           {cat?.tier === "declare" && (
             <fieldset className="mk-set mk-w2-fs" data-f="declarations">
               <legend>{m.declarations}</legend>

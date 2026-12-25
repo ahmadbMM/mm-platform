@@ -3561,5 +3561,8 @@
   "Items returned": "Barang dikembalikan",
   "Credit note": "Nota kredit",
   "Order cancelled": "Pesanan dibatalkan",
-  "Simplified credit note": "Nota kredit sederhana"
+  "Simplified credit note": "Nota kredit sederhana",
+  "This frame or serial number is on our list of stolen items. Contact our team.": "Nomor rangka atau nomor seri ini ada dalam daftar barang curian kami. Hubungi tim kami.",
+  "Photo of the number, for our team only": "Foto nomornya, hanya untuk tim kami",
+  "Add the photo of the number again.": "Tambahkan lagi foto nomornya."
 }

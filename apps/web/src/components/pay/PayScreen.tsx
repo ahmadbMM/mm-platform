@@ -22,9 +22,10 @@ function timeoutSignal(ms: number): AbortSignal {
 }
 
 // The payment page's live part (micromobility.sa/pay/<id>): the hold's countdown and Moyasar's own form
-// (moyasar-payment-form, pinned in lib/pay/config.ts). The form posts the card straight to Moyasar with the
-// publishable key - the card never reaches this site - and carries our payment's id in its metadata and a
-// fresh given_id per page load (Moyasar's idempotency key: a retried request never charges twice). The
+// (moyasar-payment-form, pinned in lib/pay/config.ts by its version and by a hash of each of its two files: the
+// browser takes nothing else in their place, and the page then says the form could not be loaded). The form posts the
+// card straight to Moyasar with the publishable key - the card never reaches this site - and carries our payment's id
+// in its metadata and a fresh given_id per page load (Moyasar's idempotency key: a retried request never charges twice). The
 // amount it shows is the database's; whatever it charges, the server checks it against ours before
 // anything counts as paid (lib/pay/server.ts). After 3-D Secure (or at once for Apple Pay and STC Pay)
 // Moyasar sends the rider to /api/pay/return, which settles it and brings them back here.
@@ -49,6 +50,9 @@ export type PayScreenProps = {
   testMode: boolean;
   formJs: string;
   formCss: string;
+  /** What is in those two files, by hash (Subresource Integrity). */
+  formJsSri: string;
+  formCssSri: string;
   declined: string | null;
   tried: boolean;
   /** Where Start again goes when the hold runs out, when the page knows better than the kind (a store order's own page). */
@@ -86,7 +90,7 @@ function uuid4(): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
-export default function PayScreen({ locale, pay, publishableKey, testMode, formJs, formCss, declined, tried, againHref = null, termsHref = null, applePay = false, tabby = null, tabbyBack = null }: PayScreenProps) {
+export default function PayScreen({ locale, pay, publishableKey, testMode, formJs, formCss, formJsSri, formCssSri, declined, tried, againHref = null, termsHref = null, applePay = false, tabby = null, tabbyBack = null }: PayScreenProps) {
   const t = useLocalize(T);
   const w = useLocalize(W);
   const s6 = useLocalize(SX6);
@@ -166,7 +170,9 @@ export default function PayScreen({ locale, pay, publishableKey, testMode, formJ
     if (over) return;
     let gone = false;
     if (!document.querySelector(`link[href="${formCss}"]`)) {
-      const l = document.createElement("link"); l.rel = "stylesheet"; l.href = formCss; document.head.appendChild(l);
+      const l = document.createElement("link"); l.rel = "stylesheet"; l.integrity = formCssSri; l.crossOrigin = "anonymous"; l.href = formCss;
+      l.addEventListener("error", () => { l.remove(); setFailed(true); }); // not the file that was pinned (or not reached): a tag that failed is not kept, so the form drawn again asks once more
+      document.head.appendChild(l);
     }
     const start = () => {
       if (gone || !el.current || !window.Moyasar) return;
@@ -223,9 +229,9 @@ export default function PayScreen({ locale, pay, publishableKey, testMode, formJ
     if (window.Moyasar) start();
     else {
       let s = document.querySelector<HTMLScriptElement>(`script[src="${formJs}"]`);
-      if (!s) { s = document.createElement("script"); s.src = formJs; s.async = true; document.head.appendChild(s); }
+      if (!s) { s = document.createElement("script"); s.integrity = formJsSri; s.crossOrigin = "anonymous"; s.src = formJs; s.async = true; document.head.appendChild(s); }
       s.addEventListener("load", start);
-      s.addEventListener("error", () => setFailed(true));
+      s.addEventListener("error", () => { s?.remove(); setFailed(true); });
       const late = window.setTimeout(() => { if (!window.Moyasar) setFailed(true); }, 15000);
       return () => { gone = true; window.clearTimeout(late); s?.removeEventListener("load", start); };
     }

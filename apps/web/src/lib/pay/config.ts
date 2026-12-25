@@ -45,3 +45,10 @@ export const payMode = (e: PayEnv = payEnv()): "test" | "live" => (/^pk_live_/.t
 export const MOYASAR_FORM_VERSION = "2.3.1";
 export const MOYASAR_FORM_JS = `https://cdn.jsdelivr.net/npm/moyasar-payment-form@${MOYASAR_FORM_VERSION}/dist/moyasar.umd.js`;
 export const MOYASAR_FORM_CSS = `https://cdn.jsdelivr.net/npm/moyasar-payment-form@${MOYASAR_FORM_VERSION}/dist/moyasar.css`;
+/** ... and pinned by what is in them (Subresource Integrity, 2026-12-25): the sha384 of each file as npm's own package
+ *  holds it. The browser runs neither if the CDN hands over anything else, and the payment page says the form could not
+ *  be loaded, so a changed file never sees a card. A new version needs both hashes again (a test holds the three
+ *  together): `curl -s <the file's address> | openssl dgst -sha384 -binary | openssl base64 -A`, compared with the same
+ *  file in the npm package. */
+export const MOYASAR_FORM_JS_SRI = "sha384-Yw0SJJLPRrlQhtpLguEnZJDCfn0+hFBJ1cj1ZYGC8iUx4bZUd+qCJazzvE6lI2kw";
+export const MOYASAR_FORM_CSS_SRI = "sha384-8xmocx41kQKlYH5d4hks2PDITkdEzjB9/md8m+PMgZITQzMzwS6IUo9xlf+RGQW7";

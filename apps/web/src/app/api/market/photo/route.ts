@@ -20,8 +20,8 @@ import { W2_PHOTO_TYPE, w2PairRefusal, w2Photo } from "@/lib/market/w2-photo";
 //      minutes; its refusals come back as they are ("gone", "state", "suspended", "limit" + "photos");
 //   5. the two copies are stored at that name and its small name with the public key: the bucket takes a file only at
 //      an issued, unused name.
-// Answers {ok: true, name} (the full copy's name, to put in the listing's `photos` or the shop's `logo`), or
-// {ok: false, error}: "invalid" 400, "too_big" 413, "generic" 502 (the storage did not keep it).
+// Answers {ok: true, name} (the full copy's name, to put in the listing's `photos` or its `serial_photo`, or the shop's
+// `logo`), or {ok: false, error}: "invalid" 400, "too_big" 413, "generic" 502 (the storage did not keep it).
 export const dynamic = "force-dynamic";
 
 const MAX = 1_050_000; // the two copies and the form around them

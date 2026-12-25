@@ -633,6 +633,52 @@ describe("the server's calls (gift cards, the address lookup, Tabby)", () => {
     expect(calls.find((c) => c.url.endsWith("/pay_refund_done"))?.body).toMatchObject({ p_refund: U(88), p_ok: true, p_refunded_halalas: 40000 });
   });
 
+  it("records a refund made on Tabby's own dashboard by what Tabby has given back in all, in any order and however often it is told (2026-12-25)", async () => {
+    const { tabbyRefund, tabbySettle } = await import("../pay/tabby");
+    const { POST } = await import("../../app/api/pay/tabby/webhook/route");
+    for (const [k, v] of Object.entries(TB)) vi.stubEnv(k, v);
+    const paid = { ...view, status: "paid", refunded: 0 };
+    const held = (refunds: unknown[]) => (url: string) => (url.endsWith(`/payments/${TID}`) ? new Response(JSON.stringify({ id: TID, status: "CLOSED", amount: "400.00", currency: "SAR", order: { reference_id: PAY }, captures: [{ amount: "400.00" }], refunds }), { status: 200 }) : null);
+    const two = [{ amount: "50.00", created_at: "2026-12-02T10:00:00Z", reference_id: "b" }, { amount: "25.50", created_at: "2026-12-01T10:00:00Z", reference_id: "a" }];
+    const settled = { ok: true, status: "paid", refund: null };
+    let calls = db({ pay_settle: settled, pay_refund_seen: { ok: true } }, held(two));
+    expect(await tabbySettle(PAY, TID, "webhook", paid as never, TB)).toEqual({ ok: true, status: "paid", error: undefined });
+    expect(calls.find((c) => c.url.endsWith("/pay_refund_seen"))?.body).toMatchObject({ p_provider: "tabby", p_provider_id: TID, p_refunded_halalas: 7550 });
+    // none made: nothing told
+    calls = db({ pay_settle: settled }, held([]));
+    expect((await tabbySettle(PAY, TID, "webhook", paid as never, TB)).ok).toBe(true);
+    expect(calls.some((c) => c.url.endsWith("/pay_refund_seen"))).toBe(false);
+    // a refund of ours: Tabby's total is told after it when it holds more than that one, and not when it does not
+    for (const [refunds, total] of [[two, 7550], [[two[0]], null]] as const) {
+      calls = db({ pay_refund_done: { ok: true, status: "done" }, pay_refund_seen: { ok: true } }, (url) => (url.endsWith("/refunds") ? new Response(JSON.stringify({ id: TID, refunds }), { status: 200 }) : null));
+      expect(await tabbyRefund({ id: U(88), provider_id: TID, amount: 50 }, TB)).toBe(true);
+      expect(calls.find((c) => c.url.endsWith("/pay_refund_seen"))?.body.p_refunded_halalas ?? null).toBe(total);
+    }
+    // one Tabby refuses is recorded failed, then Tabby is asked what it has given back and that is told; nothing is told when
+    // it gave nothing back or could not be asked, nor when it gave no clear answer (that refund stays pending)
+    const refused = (status: number, refunds: unknown[] | null) => (url: string) => {
+      if (url.endsWith("/refunds")) return new Response(JSON.stringify({ error: "nothing left to refund" }), { status });
+      if (!refunds) return url.endsWith(`/payments/${TID}`) ? new Response("{}", { status: 503 }) : null;
+      return held(refunds)(url);
+    };
+    for (const [status, refunds, told] of [
+      [400, [{ amount: "50.00" }], [["pay_refund_done", false, 0], ["pay_refund_seen", undefined, 5000]]],
+      [400, [], [["pay_refund_done", false, 0]]],
+      [400, null, [["pay_refund_done", false, 0]]],
+      [503, [{ amount: "50.00" }], []],
+    ] as [number, unknown[] | null, unknown[]][]) {
+      calls = db({ pay_refund_done: { ok: true, status: "failed" }, pay_refund_seen: { ok: true } }, refused(status, refunds));
+      expect(await tabbyRefund({ id: U(88), provider_id: TID, amount: 50 }, TB)).toBe(false);
+      expect(calls.filter((c) => c.url.includes("/rpc/")).map((c) => [c.url.replace(/^.*\/rpc\//, ""), c.body.p_ok, c.body.p_refunded_halalas])).toEqual(told);
+    }
+    // Tabby posts a refund as "closed" once more; one that could not be recorded is asked for again
+    const hook = () => POST(new Request("https://staging.micromobility.sa/api/pay/tabby/webhook", { method: "POST", headers: { "x-webhook-secret": TB.TABBY_WEBHOOK_SECRET }, body: JSON.stringify({ id: TID, status: "closed", order: { reference_id: PAY } }) }));
+    db({ pay_view: paid, pay_settle: settled, pay_refund_seen: { ok: true } }, held(two));
+    expect((await hook()).status).toBe(200);
+    db({ pay_view: paid, pay_settle: settled, pay_refund_seen: new Response(JSON.stringify({ message: "canceling statement" }), { status: 500 }) }, held(two));
+    expect((await hook()).status).toBe(503);
+  });
+
   it("sends a staff refund of a Tabby-paid order through Tabby, once Moyasar does not know its payment (bug hunt 2026-11-18)", async () => {
     const { tabbyRefundHeld } = await import("../pay/tabby");
     const held = (url: string) => {
@@ -700,7 +746,7 @@ describe("Tabby's tile on the payment page (F84)", () => {
   it("stands under the card form, and a shopper back from Tabby without paying reads Tabby's sentence above it", async () => {
     const { default: PayScreen } = await import("@/components/pay/PayScreen");
     const page = (tabbyBack: string, locale = "en") => render(wrap(locale, createElement(PayScreen, {
-      locale, pay: { id: U(77), kind: "order", ref: U(9), amount: 400, description: "Order MM-1042", hold: false, leftMs: 0 }, publishableKey: "pk_test_x", testMode: false, formJs: "", formCss: "",
+      locale, pay: { id: U(77), kind: "order", ref: U(9), amount: 400, description: "Order MM-1042", hold: false, leftMs: 0 }, publishableKey: "pk_test_x", testMode: false, formJs: "", formCss: "", formJsSri: "", formCssSri: "",
       declined: null, tried: false, tabby: Promise.resolve(null), tabbyBack,
     })));
     const back = page("cancel");

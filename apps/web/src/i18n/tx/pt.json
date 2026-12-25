@@ -3561,5 +3561,8 @@
   "Items returned": "Itens devolvidos",
   "Credit note": "Nota de crédito",
   "Order cancelled": "Pedido cancelado",
-  "Simplified credit note": "Nota de crédito simplificada"
+  "Simplified credit note": "Nota de crédito simplificada",
+  "This frame or serial number is on our list of stolen items. Contact our team.": "Este número de quadro ou de série está na nossa lista de itens roubados. Fale com a nossa equipe.",
+  "Photo of the number, for our team only": "Foto do número, só para a nossa equipe",
+  "Add the photo of the number again.": "Adicione a foto do número de novo."
 }

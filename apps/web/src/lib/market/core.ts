@@ -54,7 +54,9 @@ export type MkTier = (typeof MK_TIERS)[number];
 /** How a person is named to the other side: first name and last initial, or not at all. */
 export const MK_NAME_MODES = ["short", "none"] as const;
 export type MkNameMode = (typeof MK_NAME_MODES)[number];
-export const MK_HOLD_REASONS = ["words", "reports", "serial", "staff"] as const;
+/** Why a listing waits for our team. "stolen": its serial number is on staff's list of stolen items (market_serial_flags,
+ *  2026-12-25); "serial": the number is on another listing. */
+export const MK_HOLD_REASONS = ["words", "reports", "serial", "stolen", "staff"] as const;
 export type MkHoldReason = (typeof MK_HOLD_REASONS)[number];
 export const MK_SHOP_STATUSES = ["pending", "approved", "rejected", "suspended"] as const;
 export type MkShopStatus = (typeof MK_SHOP_STATUSES)[number];
@@ -345,6 +347,9 @@ export type MkListingMine = {
   /** Round 2: ships within the Kingdom (K19); when "Refresh to top" may be used next (null: now; K11); the thread the
    *  seller marked it sold to (K13); its workshop check (B06; null: none asked for). */
   ships?: boolean; bump_next_at?: string | null; sold_thread_id?: number | null; check?: MkCheck | null;
+  /** The photo of the number on the item (2026-12-25), for our team alone: no answer but the seller's own ever names it.
+   *  Absent on a database that does not keep one. */
+  serial_photo?: string | null;
 };
 /** A listing's workshop check, as My listings sees it (round 2, B06). */
 export const MK_CHECK_STATUSES = ["requested", "booked", "done", "cancelled"] as const;
@@ -361,6 +366,9 @@ export type MkListing = {
   seller: MkSellerView; checked_at: string | null; published_at: string; sold_at: string | null;
   /** Round 2: ships within the Kingdom (K19); the list of the workshop check that set checked_at (B06). */
   ships?: boolean; checklist?: MkCheckItem[] | null;
+  /** Our team has matched the serial number with its photo (2026-12-25): only then is the number shown. Absent on a
+   *  database that does not keep the photo, which shows it as before. */
+  serial_ok?: boolean;
   /** The reader is its seller. */
   mine: boolean; own: MkListingMine | null;
   /** The reader's own thread on it, their report of it, and whether a message can be sent (false for the seller, for a
@@ -373,7 +381,7 @@ export type MkListingFields = Partial<{
   category: string | null; title: string | null; description: string | null; condition: MkCondition | null;
   faults: string | null; price: number | null; negotiable: boolean; city: string | null;
   facts: MkFacts; serial: string | null; declarations: MkDeclarations; photos: string[];
-  ships: boolean;
+  ships: boolean; serial_photo: string | null;
 }>;
 /** The honour commission as the "sold" pop-up shows it; null when the percentage is 0. */
 export type MkCommission = { pct: number; due: number; how_en: string; how_ar: string };
@@ -401,6 +409,8 @@ export type MkMe = {
   listing_days: number;
   /** Round 2: MicroMobility's own listings are shown (marketplace.company_on). */
   company_on?: boolean;
+  /** The database keeps a photo of a listing's serial number, for our team alone (2026-12-25): the form asks for it. */
+  serial_photo?: boolean;
 };
 
 /** An approved shop's page (market_shop_get). Its phone and WhatsApp are not here: market_shop_contact, signed in. */
@@ -655,6 +665,7 @@ export const MK_REFUSALS = {
   MKT_PHONE: { error: "phone", status: 400 },
   MKT_PHOTOS: { error: "photos", status: 400 },
   MKT_SERIAL: { error: "serial", status: 400 },
+  MKT_STOLEN: { error: "stolen", status: 409 },
   MKT_DECLARE: { error: "declare", status: 400 },
   MKT_NEW_ONLY: { error: "new_only", status: 400 },
   MKT_PRICE: { error: "price", status: 403 },

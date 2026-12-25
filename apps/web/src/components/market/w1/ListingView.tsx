@@ -34,9 +34,11 @@ import ShareButton from "./ShareButton";
 // actions. A workshop check's list (B06) shows under the details when the listing's last done check set its mark.
 // Then similar items. Who is selling is the seller-type label and, for a private seller, the name they chose for this
 // listing or none; nothing else about a person is drawn, because nothing else is answered. A frame or serial number
-// shows its last three characters only. States: a reserved listing says Reserved and can still be asked about; a sold
-// one says Sold, with no way to reach the seller; being checked, removed by staff and expired are shown to the seller
-// alone, with the state, staff's reason and the way to their own listings.
+// shows its last three characters only, and only once our team has matched it with the photo of it that the seller sent
+// them (serial_ok, 2026-12-25), which it then says; a database that keeps no such photo shows the number as before.
+// States: a reserved listing says Reserved and can still be asked about; a sold one says Sold, with no way to reach the
+// seller; being checked, removed by staff and expired are shown to the seller alone, with the state, staff's reason and
+// the way to their own listings.
 export default function ListingView({ l, cats, locale, t, w, signedIn, companyWa, similar }: {
   l: MkListing; cats: MkCategory[]; locale: string; t: MkWords; w: W1Words; signedIn: boolean; companyWa: string | null; similar: MkCard[];
 }) {
@@ -173,7 +175,12 @@ export default function ListingView({ l, cats, locale, t, w, signedIn, companyWa
               {condition && <div><dt>{w.facts.condition}</dt><dd>{condition}</dd></div>}
               {facts.map((f) => <div key={f.key}><dt>{w.facts[f.key]}</dt><dd>{factValue(f.key, f.value)}</dd></div>)}
               {city && <div><dt>{w.facts.city}</dt><dd>{city}</dd></div>}
-              {l.serial_masked && <div><dt>{w.facts.serial}</dt><dd><bdi dir="ltr" className="mk-w1-serial">{l.serial_masked}</bdi></dd></div>}
+              {l.serial_masked && l.serial_ok !== false && (
+                <div>
+                  <dt>{w.facts.serial}</dt>
+                  <dd><bdi dir="ltr" className="mk-w1-serial">{l.serial_masked}</bdi>{l.serial_ok === true && <> <span className="mk-tag mk-tag-checked"><MkIcon name="tick" size={14} />{t.checked}</span></>}</dd>
+                </div>
+              )}
             </dl>
             {declared.length > 0 && (
               <div className="mk-w1-decl">

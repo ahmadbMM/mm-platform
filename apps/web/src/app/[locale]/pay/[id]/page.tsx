@@ -14,7 +14,7 @@ import { siteSchema } from "@/content/pages/site";
 import { asLocale, resolvePage } from "@/lib/content";
 import { pageState } from "@/lib/page-state";
 import { askAgain } from "@/lib/pay/checking";
-import { MOYASAR_FORM_CSS, MOYASAR_FORM_JS, payEnv, payMode, payReady } from "@/lib/pay/config";
+import { MOYASAR_FORM_CSS, MOYASAR_FORM_CSS_SRI, MOYASAR_FORM_JS, MOYASAR_FORM_JS_SRI, payEnv, payMode, payReady } from "@/lib/pay/config";
 import { sar } from "@/lib/pay/money";
 import { holdsGiftCard, readPay, type PayView } from "@/lib/pay/server";
 import { paySettings } from "@/lib/pay/settings";
@@ -181,7 +181,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
             {again ? (
               <PayChecking again={again} />
             ) : open ? (
-              <PayScreen locale={locale} publishableKey={env.MOYASAR_PUBLISHABLE_KEY!} testMode={payMode(env) === "test"} formJs={MOYASAR_FORM_JS} formCss={MOYASAR_FORM_CSS}
+              <PayScreen locale={locale} publishableKey={env.MOYASAR_PUBLISHABLE_KEY!} testMode={payMode(env) === "test"} formJs={MOYASAR_FORM_JS} formCss={MOYASAR_FORM_CSS} formJsSri={MOYASAR_FORM_JS_SRI} formCssSri={MOYASAR_FORM_CSS_SRI}
                 pay={{ id: v.id, kind, ref: v.ref, amount: v.amount, description: v.description, hold: v.hold, leftMs: Number.isFinite(leftMs) ? leftMs : 0 }}
                 declined={q.tried ? v.message : null} tried={!!q.tried} againHref={kind === "order" ? orderAgain : null}
                 termsHref={hidden.includes("terms") ? null : "/terms"} applePay={!!env.APPLE_PAY_DOMAIN_FILE}

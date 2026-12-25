@@ -83,6 +83,18 @@ export async function payView(id: string, env?: PayEnv): Promise<PayView | null>
   return v === "unread" ? null : v;
 }
 
+/** A refund made at the provider itself (Moyasar's or Tabby's own dashboard): the database is told how much the provider
+ *  has given back of one of its payments in all, and records what our own refunds of it do not account for as a refund
+ *  made there (pay_refund_seen, 2026-12-25: no money is sent). A total is told, never "one more refund", so a webhook
+ *  that comes twice or late adds nothing; while a refund of ours is still on its way the database adds nothing either,
+ *  and whoever sent that one tells the total again (sendRefund). False only when it could not be told just now, for the
+ *  webhook to be sent again: a database without the function yet, or one that refused, is not asked twice. */
+export async function refundSeen(provider: "moyasar" | "tabby", providerId: string, halalas: number, env: PayEnv = payEnv()): Promise<boolean> {
+  if (!(halalas > 0)) return true;
+  const r = await payRpc("pay_refund_seen", { p_provider: provider, p_provider_id: providerId, p_refunded_halalas: halalas }, env);
+  return r.status > 0 && r.status < 500;
+}
+
 /** Sends a refund the database wrote 'pending' to Moyasar and records the answer. Moyasar documents no
  *  idempotency key for refunds, so the payment's refunded total is read first: an answer lost on the way (a
  *  timeout) is judged by whether that total grew by this refund, never by sending it again.
@@ -96,9 +108,12 @@ export async function sendRefund(rf: Refund, env: PayEnv = payEnv(), elsewhere?:
   const sk = env.MOYASAR_SECRET_KEY, want = toHalalas(rf.amount);
   // Done only once the database recorded it so: an answer it could not record (a timeout, an error) leaves the refund
   // pending for the reconcile run, which confirms it by Moyasar's total; it was reported done while still pending.
+  const seen = (total: number) => refundSeen("moyasar", rf.provider_id!, total, env);
   const done = async (total: number) => {
     const d = await payRpc<{ status?: string }>("pay_refund_done", { p_refund: rf.id, p_ok: true, p_refunded_halalas: total, p_error: null }, env);
-    return d.status === 200 && d.data?.status === "done";
+    if (d.status !== 200 || d.data?.status !== "done") return false;
+    if (total > want) await seen(total); // more than this refund: the rest is others of ours, or was given back there
+    return true;
   };
   const fail = (why: string) => payRpc("pay_refund_done", { p_refund: rf.id, p_ok: false, p_refunded_halalas: 0, p_error: why.slice(0, 300) }, env);
   const before = await fetchPayment(sk, rf.provider_id);
@@ -136,6 +151,7 @@ export async function sendRefund(rf: Refund, env: PayEnv = payEnv(), elsewhere?:
   // minutes later (confirmRefunds). Failed is what staff retry, and a retry of a refund that went through pays twice.
   if (r.status === 0 || (r.status >= 500 && !after.ok)) return false;
   await fail(`${r.status} ${r.message}`);
+  if (after.ok) await seen(givenBack(after.data)); // refused, often because it was refunded there already: then it is recorded so
   return false;
 }
 
@@ -146,8 +162,9 @@ export async function sendRefund(rf: Refund, env: PayEnv = payEnv(), elsewhere?:
  *  that went through (bug hunt 2026-11-11: oldest first, an older refund that never left was confirmed by a newer
  *  one's money, and the newer one marked failed for staff to send again). When one set of amounts adds up, those
  *  refunds are confirmed and the rest marked failed for staff to check and retry; when none does (a refund still being
- *  sent, or one made on Moyasar's dashboard) or two different ones do, nothing is judged for an hour, then all are
- *  marked failed for staff to check Moyasar's dashboard. The database is told the total counted so far, not Moyasar's
+ *  sent, or one made on Moyasar's dashboard at the same moment) or two different ones do, nothing is judged for an hour,
+ *  then all are marked failed for staff to check Moyasar's dashboard, and what Moyasar gave back is recorded as given
+ *  back there (refundSeen). The database is told the total counted so far, not Moyasar's
  *  whole total; it keeps whichever is more of that and the refunds done (pay_refund_done). Answers how many were
  *  confirmed and recorded.
  *  The whole of a payment that Moyasar still reads as paid with nothing given back is the one sent again, as a refund: its
@@ -184,6 +201,7 @@ export async function confirmRefunds(list: PendingRefund[], env: PayEnv = payEnv
     const newest = Math.max(...sorted.map((rf) => Date.parse(rf.created_at ?? "") || 0));
     if (Date.now() - newest < 3600000) return 0; // asked again on the next run
     for (const rf of sorted) await fail(rf);
+    await refundSeen("moyasar", id, total, env);
     return 0;
   }
   // the refunds that went through, oldest first for each amount
@@ -224,7 +242,9 @@ export const unsettled = (s: Settled | null): boolean => !s || (!s.ok && (s.erro
 
 /** One Moyasar payment, fetched by this server, settled against ours: it must carry our id in its
  *  metadata (the form puts it there), then the database checks amount and currency and applies it.
- *  A refund the database answers (paid twice, wrong amount, no longer held) is sent at once. */
+ *  A refund the database answers (paid twice, wrong amount, no longer held) is sent at once. A payment Moyasar has
+ *  given back since, in part or whole (staff refunding or voiding it on Moyasar's dashboard: its webhook), is recorded
+ *  so (refundSeen); one that could not be recorded just now reads as "gateway", for the webhook to be sent again. */
 export async function settle(payId: string, p: MoyasarPayment, source: "return" | "webhook" | "reconcile" | "attach", env: PayEnv = payEnv()): Promise<Settled> {
   if (p.metadata?.pay_id !== payId) return { ok: false, status: "unknown", error: "metadata" };
   const info = sourceInfo(p);
@@ -234,6 +254,7 @@ export async function settle(payId: string, p: MoyasarPayment, source: "return" 
   }, env);
   if (r.status !== 200 || !r.data) return { ok: false, status: "unknown", error: refusal(r) || "generic" };
   if (r.data.refund) await sendRefund(r.data.refund, env);
+  else if (!(await refundSeen("moyasar", p.id, givenBack(p), env))) return { ok: false, status: r.data.status, error: "gateway" };
   return { ok: r.data.ok, status: r.data.status, error: r.data.error };
 }
 

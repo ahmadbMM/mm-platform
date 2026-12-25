@@ -18,6 +18,7 @@ import { w2Shrink, w2Upload, type W2Copies } from "./photo-client";
 // first photo is the drive side); they are places to fill, not a rule about which photo goes where.
 // A photo that could not be sent stays as a tile with "Try again": the picture is kept, so nothing is chosen twice.
 //   photos     the listing's photo names, in order (the parent's state)
+//   serialApart  the frame number's photo has a place of its own, for our team alone (SerialPhoto): it is no shot here
 //   ensureId   the listing's number, making the draft first when there is none yet; a refusal when it could not be made
 //   onChange   the new order or list
 //   onRefused  something stood in the way (the parent says it in words): a route's refusal, "unreadable", "full"
@@ -26,6 +27,7 @@ type Pending = { key: string; url: string; state: "work" | "fail"; file: Blob; c
 export type PhotoGridProps = {
   photos: string[];
   cat: MkCategory | null;
+  serialApart: boolean;
   m: W2Words;
   retry: string;
   invalid: boolean;
@@ -37,7 +39,7 @@ export type PhotoGridProps = {
 
 let seq = 0;
 
-export default function PhotoGrid({ photos, cat, m, retry, invalid, ensureId, onChange, onRefused, onPending }: PhotoGridProps) {
+export default function PhotoGrid({ photos, cat, serialApart, m, retry, invalid, ensureId, onChange, onRefused, onPending }: PhotoGridProps) {
   const [pend, setPend] = useState<Pending[]>([]);
   // the phone's own copy of a photo sent in this visit, shown in place of the stored one (no second download)
   const [local, setLocal] = useState<Record<string, string>>({});
@@ -147,7 +149,7 @@ export default function PhotoGrid({ photos, cat, m, retry, invalid, ensureId, on
   }
 
   const taken = photos.length + pend.length;
-  const slots = w2Slots(taken, cat);
+  const slots = w2Slots(taken, cat, serialApart);
   const plain = slots.includes("plain");
   const full = taken >= MK_PHOTOS_MAX;
   return (

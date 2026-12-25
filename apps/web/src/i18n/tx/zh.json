@@ -3561,5 +3561,8 @@
   "Items returned": "商品已退回",
   "Credit note": "贷项通知单",
   "Order cancelled": "订单已取消",
-  "Simplified credit note": "简化贷项通知单"
+  "Simplified credit note": "简化贷项通知单",
+  "This frame or serial number is on our list of stolen items. Contact our team.": "此车架号或序列号在我们的失窃物品名单中。请联系我们的团队。",
+  "Photo of the number, for our team only": "编号照片，仅供我们的团队查看",
+  "Add the photo of the number again.": "请重新添加编号照片。"
 }

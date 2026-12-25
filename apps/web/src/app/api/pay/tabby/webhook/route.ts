@@ -21,6 +21,7 @@ export async function POST(req: Request) {
   try { h = (await jsonBody(req)) as Hook; } catch { return new Response("bad request", { status: 400 }); }
   const id = typeof h.id === "string" ? h.id : "";
   const pay = typeof h.order?.reference_id === "string" ? h.order.reference_id : "";
+  // (a refund made on Tabby's own dashboard comes as "closed" once more, and is recorded as made there: 2026-12-25)
   if (isTabbyId(id) && /^[0-9a-f-]{36}$/i.test(pay) && /^(authorized|closed)$/i.test(String(h.status ?? ""))) {
     const done = await payView(pay).then((v) => tabbySettle(pay, id, "webhook", v, env)).catch(() => null);
     if (unsettled(done)) return new Response("try again", { status: 503 });

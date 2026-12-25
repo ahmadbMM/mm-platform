@@ -33,7 +33,7 @@ export const T = {
     condition: "Condition", faults: "Known faults",
     title: "Title", description: "Description",
     price: "Price", city: "City",
-    serial: "Frame or serial number",
+    serial: "Frame or serial number", serialPhoto: "Photo of the number, for our team only",
     // the ticks an e-bike or e-scooter needs
     declarations: "Declarations",
     declare: {
@@ -77,6 +77,7 @@ export const T = {
       price: "Enter a price from 1 to 500,000.",
       city: "Choose a city.",
       serial: "Enter the frame or serial number: 4 to 40 letters, digits or dashes.",
+      serial_photo: "Add the photo of the number again.",
       name_mode: "Choose how you are named.",
       date: "Choose a day from today to 60 days on.",
       note: "Keep the note to 300 characters.",
@@ -142,7 +143,7 @@ export const T = {
     condition: "الحالة", faults: "العيوب المعروفة",
     title: "العنوان", description: "الوصف",
     price: "السعر", city: "المدينة",
-    serial: "رقم الهيكل أو الرقم التسلسلي",
+    serial: "رقم الهيكل أو الرقم التسلسلي", serialPhoto: "صورة للرقم، يراها فريقنا فقط",
     declarations: "الإقرارات",
     declare: {
       complete: "الجهاز كامل، وليس طقم تحويل أو قطعاً متفرقة.",
@@ -181,6 +182,7 @@ export const T = {
       price: "أدخل سعراً من 1 إلى 500,000.",
       city: "اختر المدينة.",
       serial: "أدخل رقم الهيكل أو الرقم التسلسلي: من 4 إلى 40 حرفاً أو رقماً أو شرطة.",
+      serial_photo: "أضف صورة الرقم مرة أخرى.",
       name_mode: "اختر كيف يظهر اسمك.",
       date: "اختر يوماً من اليوم حتى 60 يوماً.",
       note: "اختصر الملاحظة في 300 حرف.",

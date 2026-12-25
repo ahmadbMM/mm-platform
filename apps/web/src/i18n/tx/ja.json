@@ -3561,5 +3561,8 @@
   "Items returned": "商品の返品",
   "Credit note": "クレジットノート",
   "Order cancelled": "注文のキャンセル",
-  "Simplified credit note": "簡易クレジットノート"
+  "Simplified credit note": "簡易クレジットノート",
+  "This frame or serial number is on our list of stolen items. Contact our team.": "このフレーム番号またはシリアル番号は、当社の盗品リストに登録されています。チームにお問い合わせください。",
+  "Photo of the number, for our team only": "番号の写真（当社チームのみ閲覧）",
+  "Add the photo of the number again.": "番号の写真をもう一度追加してください。"
 }

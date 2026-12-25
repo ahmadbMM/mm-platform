@@ -3561,5 +3561,8 @@
   "Items returned": "सामान फिर्ता गरियो",
   "Credit note": "क्रेडिट नोट",
   "Order cancelled": "अर्डर रद्द गरियो",
-  "Simplified credit note": "सरलीकृत क्रेडिट नोट"
+  "Simplified credit note": "सरलीकृत क्रेडिट नोट",
+  "This frame or serial number is on our list of stolen items. Contact our team.": "यो फ्रेम वा सिरियल नम्बर चोरी भएका सामानको हाम्रो सूचीमा छ। हाम्रो टोलीलाई सम्पर्क गर्नुहोस्।",
+  "Photo of the number, for our team only": "नम्बरको फोटो, हाम्रो टोलीका लागि मात्र",
+  "Add the photo of the number again.": "नम्बरको फोटो फेरि थप्नुहोस्।"
 }

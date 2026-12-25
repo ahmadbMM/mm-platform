@@ -381,7 +381,7 @@ describe("a ride's payment page as Pay is tapped", () => {
     let cfg: Record<string, unknown> = {};
     const drawn = (kind: string) => {
       effects.run = []; effects.refs = [];
-      const props = { locale: "en", pay: { id: PAY, kind, ref: "q1", amount: 75, description: "Ride", hold: false, leftMs: 900000 }, publishableKey: "pk_test_x", testMode: true, formJs: "/f.js", formCss: "/f.css", declined: null, tried: false };
+      const props = { locale: "en", pay: { id: PAY, kind, ref: "q1", amount: 75, description: "Ride", hold: false, leftMs: 900000 }, publishableKey: "pk_test_x", testMode: true, formJs: "/f.js", formCss: "/f.css", formJsSri: "", formCssSri: "", declined: null, tried: false };
       render(wrap("en", createElement(PayScreen, props)));
       const { run, refs } = effects;
       /** Put on the page: the settings Moyasar's form is given, and the page left again. */
