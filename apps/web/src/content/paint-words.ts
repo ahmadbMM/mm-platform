@@ -10,7 +10,7 @@ import type { L } from "@/i18n/tx";
  *  means, in the booking app's words (bdgTeePaint, D and A). Here, not in RideRecord.text.ts, because it names the workshop. */
 export const paintBadge = (tx: L): [string, string, string] => [
   tx("Tee Painting Workshop", "ورشة الرسم على التيشيرت"),
-  tx("Come to one of our tee painting workshops.", "احضر ورشة الرسم على التيشيرت معنا."),
+  tx("Come to one of our tee painting workshops.", "حضور ورشة الرسم على التيشيرت معنا."),
   tx(
     "For joining a MicroMobility Tee Painting Workshop, drawing and colouring on MicroMobility T-shirts with the community. Given once our team checks you in.",
     "لحضورك ورشة الرسم على التيشيرت مع مايكروموبيليتي، رسم وتلوين على قمصان مايكروموبيليتي مع المجتمع. تُمنح بعد أن يسجّل فريقنا حضورك.",

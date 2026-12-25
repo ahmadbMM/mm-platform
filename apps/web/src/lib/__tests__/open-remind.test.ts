@@ -143,7 +143,7 @@ describe("its words", () => {
       expect(REMIND_WORDS[l].icsT, l).toContain("{0}");
     }
     expect(remindWords("en")).toMatchObject({ btn: "Remind me", set: "Reminder set", opens: "Booking opens {0}", cal: "Add to my calendar", upd: "Tell me in Updates", rm: "Remove reminder", icsT: "Booking opens: {0}" });
-    expect(remindWords("ar")).toMatchObject({ btn: "ذكّرني", upd: "أخبرني في التحديثات" });
+    expect(remindWords("ar")).toMatchObject({ btn: "تذكير", upd: "إشعار في التحديثات" });
     expect(remindWords("xx")).toBe(REMIND_WORDS.en);
   });
 });
@@ -183,8 +183,8 @@ describe("on Experiences", () => {
     states.queue = [];
     const bell = (at: number) => renderToStaticMarkup(createElement(RemindBell, { id: POOL.id, at, when: "Thu 19 Nov · 9 AM", label: "Pool session · Friday · 20 Nov", href: "/x", signedIn: true, words: remindWords("ar") }));
     const html = bell(AT);
-    expect(html).toContain(">ذكّرني</span>");
-    expect(html).toContain("أخبرني في التحديثات");
+    expect(html).toContain(">تذكير</span>");
+    expect(html).toContain("إشعار في التحديثات");
     expect(html).toContain('aria-label="إغلاق"');
   });
 });
@@ -208,7 +208,7 @@ describe("api/booking-opens", () => {
     const jcc = { ...POOL, id: "2099-11-20", event_kind: null, ride_kind: null, title: null, open_to_all: null, bike_slots: '{"_time":"21:00 - 23:00"}' };
     vi.stubGlobal("fetch", db([jcc]));
     const body = await (await get("s=2099-11-20&l=ar")).text();
-    expect(body).toContain("SUMMARY:يفتح الحجز: جولة MicroMobility");
+    expect(body).toContain("SUMMARY:يفتح الحجز: جولة مايكروموبيليتي");
     expect(body).toContain("?ev=jcc&session=2099-11-20&lang=ar");
   });
   it("sends a date it cannot remind of back to the page the link was on, else Experiences", async () => {

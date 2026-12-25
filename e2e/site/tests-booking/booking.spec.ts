@@ -48,7 +48,7 @@ for (const lang of ["en", "ar"] as const) {
     await page.goto(`/experiences?ev=jcc&session=t-jcc&lang=${lang}`);
     await expect(page.locator("html")).toHaveAttribute("dir", lang === "ar" ? "rtl" : "ltr");
     // the date was picked on Experiences: the steps open on the riders, the account's height already there
-    await expect(page.locator("#bk-riders-h")).toHaveText(lang === "ar" ? "بيانات الراكب" : "Rider details");
+    await expect(page.locator("#bk-riders-h")).toHaveText(lang === "ar" ? "بيانات المشاركين" : "Rider details");
     await expect(page.locator(".sx6-fact-v")).toHaveText(lang === "ar" ? "168 سم" : "168 cm");
     // no "Any" for a rider; the bike types the circuit rents, each with its fare
     await expect(page.locator(".bk-pill-n")).not.toContainText([lang === "ar" ? "بلا تفضيل" : "No preference"]);

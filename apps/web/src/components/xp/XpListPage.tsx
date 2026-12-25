@@ -20,6 +20,7 @@ import { kindNames } from "@/lib/rides";
 import { buBibOn, isBu } from "@/lib/rm10k";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { fmtClock } from "@/lib/tickets";
+import { keepAsked } from "@/lib/funnel";
 import { xpChips, xpHeroOf, xpListHref, xpListQuery, xpNextBooking, xpOfChip, xpPaneOf, xpWhatsApp, type XpHome } from "@/lib/xp-list";
 import type { XpPage } from "@/lib/xp/load";
 import { xpDayLabel, xpOldAddress } from "@/lib/xp/session";
@@ -28,6 +29,7 @@ import type { RiderScore as RiderScoreValue } from "@/lib/care";
 import XpAppHome, { type XpAppExtras } from "./XpAppHome";
 import BookingNews from "@/components/booking/BookingNews";
 import XpCalendar from "./XpCalendar";
+import XpCount from "./XpCount";
 import XpHero from "./XpHero";
 import XpList from "./XpList";
 import XpListNav from "./XpListNav";
@@ -83,7 +85,7 @@ export default function XpListPage({ xp, query, home = "/experiences", score = n
   const old = home === "/experiences" && (ev || session) ? xpOldAddress(xp.sessions, ev, session, xp.viewer, xp.today) : null;
   // ?lang= goes along: a person's cookie carries the language, a chat app's preview keeps none
   const lang = LOCALE_CODES.find((l) => l === ID(query.lang));
-  if (old) redirect(lang ? `${old}?lang=${lang}` : old);
+  if (old) redirect(keepAsked(old, lang, query.from)); // and our link's own word, for the nameless count
   const { locale } = xp;
   const tx = serverL(locale);
   const words = xpWords(locale), own = xpListWords(locale), kw = kindThemeWords(locale);
@@ -114,11 +116,11 @@ export default function XpListPage({ xp, query, home = "/experiences", score = n
   const asApp = !!app && home === "/experiences" && q.view === "list" && query.view === undefined && !q.kind && !q.s && !q.day && !q.month;
 
   return (
-    <PageShell locale={locale} site={xp.site} hours={<StoreHours site={xp.site} />} preview={xp.previewing} hidden={xp.hidden}>
+    <PageShell locale={locale} site={xp.site} hours={<StoreHours site={xp.site} />} preview={xp.previewing} hidden={xp.hidden} plain>
       <div className={`xp-page xpl-page${asApp ? " xp-app-page" : ""}`}>
         <XpListNav picked={picked ? picked.href : null} chip={q.kind}>
           <div className="xp-col xpl-col">
-            {asApp && app ? <XpAppHome xp={xp} extras={app} title={tx("Experiences", "التجارب")} /> : (<>
+            {asApp && app ? <><XpAppHome xp={xp} extras={app} title={tx("Experiences", "التجارب")} /><XpCount signedIn={xp.viewer.signedIn} /></> : (<>
             <header className="xpl-top">
               <h1>{tx("Experiences", "التجارب")}</h1>
               {mine && (

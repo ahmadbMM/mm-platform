@@ -19,8 +19,8 @@ export function unreadView(tx: L, again: string) {
       <section className="ac-card">
         <img src="/site/logo-dark.png" alt="Micromobility" className="ac-logo" />
         <h1>{tx("Something went wrong", "حدث خطأ ما")}</h1>
-        <p className="ac-text" role="alert">{tx("Please try again in a moment.", "يرجى المحاولة مرة أخرى بعد قليل.")}</p>
-        <a className="ac-go ac-vol-go" href={again}>{tx("Try again", "حاول مرة أخرى")}</a>
+        <p className="ac-text" role="alert">{tx("Please try again in a moment.", "يُرجى المحاولة مرة أخرى بعد قليل.")}</p>
+        <a className="ac-go ac-vol-go" href={again}>{tx("Try again", "إعادة المحاولة")}</a>
         <ul className="ac-notes"><li><SignOut label={tx("Sign out", "تسجيل الخروج")} /></li></ul>
       </section>
     </div>
@@ -57,7 +57,7 @@ export async function signedOutView(o: { tx: L; locale: string; expired: boolean
         <p className="ac-eyebrow">{S(c.eyebrow)}</p>
         <h1>{S(c.title)}</h1>
         <p className="ac-text">{S(c.text)}</p>
-        {expired && <p className="ac-err" role="status">{tx("That sign-in link has expired. Please sign in again.", "انتهت صلاحية رابط تسجيل الدخول. يرجى تسجيل الدخول مجدداً.")}</p>}
+        {expired && <p className="ac-err" role="status">{tx("That sign-in link has expired. Please sign in again.", "انتهت صلاحية رابط تسجيل الدخول. يُرجى تسجيل الدخول مجدداً.")}</p>}
         {/* Create account and Forgot password are the sign-in's own, on this site (the user, 2026-11-19): /signup and the
             forgot panel, as the booking app has them; no second list under it */}
         <SignIn locale={locale} />

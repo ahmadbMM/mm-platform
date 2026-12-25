@@ -1,0 +1,23 @@
+/* Help when I arrive (card 64; ArriveHelp.tsx): its row under the riding form and its centred pop-up */
+.ah-list { margin-top: 16px; }
+.ah-t { flex: 1 1 auto; min-width: 0; }
+.ah-v { flex: none; color: var(--acm-ink-2); }
+dialog.ah-dlg { width: min(92vw, 440px); max-height: 88dvh; margin: auto; padding: 0; overflow: auto; border: 0; border-radius: var(--mm-r-panel); background: var(--mm-white); color: var(--mm-black); }
+dialog.ah-dlg::backdrop { background: rgba(26, 25, 25, .5); }
+.ah-in { display: flex; flex-direction: column; gap: 12px; padding: 18px; }
+.ah-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ah-h h2 { margin: 0; font-size: 19px; line-height: 1.25; }
+.ah-x { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -8px; margin-inline-end: -10px; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+.ah-for { margin: 0; color: var(--mm-ink-2); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.ah-ks { display: flex; flex-direction: column; }
+.ah-tick { display: flex; align-items: flex-start; gap: 12px; min-height: 48px; box-sizing: border-box; padding: 13px 0; font-size: 15.5px; line-height: 1.4; cursor: pointer; }
+.ah-ks .ah-tick + .ah-tick { border-top: 1px solid var(--mm-line); }
+.ah-tick input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--mm-green-ink); }
+.ah-yes { padding: 13px; border-radius: 14px; background: var(--mm-sand); font-size: 14px; }
+.ah-dlg a.ah-wa { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--mm-green-ink); font-weight: 700; font-size: 14.5px; text-decoration: underline; text-underline-offset: 3px; }
+.ah-err { margin: 0; color: var(--mm-error); font-size: 14px; font-weight: 600; }
+.ah-err:empty { display: none; }
+.ah-acts { display: flex; gap: 8px; }
+.ah-btn { flex: 1 1 0; min-height: 48px; padding: 0 16px; border: 1px solid var(--mm-line-2); border-radius: 999px; background: var(--mm-white); color: var(--mm-black); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+.ah-btn.go { border-color: transparent; background: var(--mm-green-ink); color: var(--mm-offwhite); }
+.ah-btn:disabled { opacity: .55; cursor: default; }

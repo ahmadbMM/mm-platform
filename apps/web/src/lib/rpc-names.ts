@@ -87,6 +87,8 @@ export type Rpcs = {
   customer_fix_save: { p_id: unknown; p_token: unknown; p_values: unknown };
   customer_handoff_create: { p_id: unknown; p_token: unknown };
   customer_handoff_redeem: { p_code: unknown };
+  customer_help: { p_id: unknown; p_token: unknown };
+  customer_help_set: { p_id: unknown; p_token: unknown; p_kinds: unknown; p_yes?: unknown };
   customer_helper_path: { p_id: unknown; p_token: unknown };
   customer_keep_create: { p_id: unknown; p_token: unknown; p_site?: unknown };
   customer_keep_drop: { p_key: unknown };
@@ -151,6 +153,9 @@ export type Rpcs = {
   customer_set_shirt: { p_id: unknown; p_token: unknown; p_size: unknown };
   customer_set_socials: { p_id: unknown; p_token: unknown; p_socials: unknown };
   customer_set_sport: { p_id: unknown; p_token: unknown; p_competes: unknown; p_federations?: unknown; p_other?: unknown };
+  customer_race_news: { p_id: unknown; p_token: unknown };
+  customer_race_seen: { p_id: unknown; p_token: unknown; p_rids: unknown; p_links: unknown; p_medals: unknown; p_tab: unknown };
+  customer_t100_bike: { p_id: unknown; p_token: unknown; p_entry_id: unknown; p_type: unknown; p_height?: unknown; p_size?: unknown };
   customer_set_tri_race: { p_id: unknown; p_token: unknown; p_entry_id: unknown; p_race: unknown };
   customer_set_whatsapp: { p_id: unknown; p_token: unknown; p_same: unknown; p_phone?: unknown };
   customer_shirt: { p_id: unknown; p_token: unknown };
@@ -328,6 +333,7 @@ export type Rpcs = {
   result_rows: { p_rid: unknown; p_id?: unknown; p_token?: unknown; p?: unknown };
   result_seen: { p_id: unknown; p_token: unknown; p_rid: unknown };
   results_list: { p_id?: unknown; p_token?: unknown; p_limit?: unknown };
+  result_open: { p_id: unknown; p_token: unknown; p_rid: unknown; p_how: unknown };
   results_popup: { p_id: unknown; p_token: unknown };
   results_search: { p_id?: unknown; p_token?: unknown; p_q?: unknown; p_limit?: unknown; p_rids?: unknown };
   ride_suggest: { p_id: unknown; p_token: unknown; p_kind: unknown; p_body: unknown };

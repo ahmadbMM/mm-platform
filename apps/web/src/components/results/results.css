@@ -38,7 +38,14 @@ html:is([lang="ar"], [lang="ur"]) .rs-tab th { letter-spacing: 0; font-size: 13p
 .rs-pop { max-height: none; }
 .rs-pop .rs-full { align-self: stretch; }
 .rs-pop-acts { display: grid; gap: 8px; margin-top: 4px; }
-.rs-pop-acts a { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.rs-pop-acts a, .rs-race-shr { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.rs-pop-acts a { text-align: center; }
+/* after a race (card 53): the medal over its name and staff's note; the row it sits above is .rs-linked's */
+.rs-race-shr { gap: 8px; }
+.rs-race-md { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; overflow-wrap: anywhere; }
+.rs-race-md strong { font-size: 18px; }
+.rs-race-md span { color: #57605a; font-size: 14px; }
+.rs-race-ic { width: 92px; height: 92px; }
 @media (max-width: 640px) {
   .rs-item { padding: 12px 14px; }
   .rs-tab { font-size: 13.5px; }

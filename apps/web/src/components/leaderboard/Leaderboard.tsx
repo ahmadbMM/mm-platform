@@ -7,6 +7,9 @@ import Medal from "@/components/account/Medal";
 import ShareImage, { ShareIc } from "@/components/account/ShareImage";
 import { shareWords } from "@/components/account/BadgeShare.words";
 import { SearchIcon } from "@/components/results/ResultView";
+import { T } from "@/components/results/Results.text";
+import { TickIcon } from "@/components/site/Icons";
+import { useLocalize } from "@/i18n/TxProvider";
 import { rsecWords } from "@/components/results/ResultsSection.words";
 import EmptyState, { type EmptyNext } from "@/components/site/EmptyState";
 import { boardWords } from "./Leaderboard.words";
@@ -22,8 +25,9 @@ import {
 
 // Results > Leaderboards (micromobility.sa/results?part=leaderboards; the user, 2026-12-08: "search for the best way to
 // visualize and display community leaderboard i want it to have a page the same way results have"; the booking app's
-// distance-board.js, rentals migration 20261208160000), laid out as a race's results board: seven boards behind pills in
-// three groups (Distance: Longest ride, This month, This year, Lifetime; Rides: Most rides this month and this year;
+// distance-board.js, rentals migration 20261208160000), laid out as a race's results board: one button names the board and
+// opens the seven in a centred pop-up, gender and age behind Filters with how many differ from how the page starts (the
+// owner, 2026-12-25, card 54; before, pills for every one of them stood over the list), in three groups (Distance: Longest ride, This month, This year, Lifetime; Rides: Most rides this month and this year;
 // Streak: Saturday streak), All / Men / Women (the account's own gender first) and the age groups. The rider's own place
 // is pinned at the top (their figure, what it takes to pass the next place, their movement since the week began, Share,
 // and Add a distance on the distance boards); then the podium (1, 2 and 3 written on the medals, never colour alone), the
@@ -72,13 +76,19 @@ export type LeaderboardProps = {
   locale: string;
   /** The board the page opened on, as the server read it (null: it could not be read). */
   b: Board; g: BoardGender; a: BoardAge | null; board: BoardAnswer | null;
+  /** The gender the page starts on for this account (startGender): Filters counts from it. */
+  own?: BoardGender;
   /** The account's own figures and distances (null while they could not be read) and its first name for the picture. */
   mine: MyDistances | null; first: string;
   /** Where a board with nobody on it leads (EmptyState). */
   emptyNext?: EmptyNext | null;
 };
 
-export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, mine: mine0, first, emptyNext = null }: LeaderboardProps) {
+export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, own = "all", mine: mine0, first, emptyNext = null }: LeaderboardProps) {
+  const tw = useLocalize(T);
+  const [filt, setFilt] = useState(false);
+  const boards = useRef<HTMLDialogElement>(null);
+  const boardBtn = useRef<HTMLButtonElement>(null);
   const w = boardWords(locale), rw = rsecWords(locale), sw = shareWords(locale);
   const [b, setB] = useState<Board>(b0);
   const [g, setG] = useState<BoardGender>(g0);
@@ -158,7 +168,10 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, mine: 
   const fig = (v: number) => figureText(unit, v, fw);
   const km = (v: number) => figureText("km", v, fw);
   const boardName = (x: Board) => (isKmBoard(x) ? w[x] : rw[x]);
-  const sub = b === "month" ? w.monthP : b === "lifetime" ? w.lifetimeP : b === "year" ? w.yearP : "";
+  const fullName = (x: Board) => (x === "month" ? w.monthP : x === "lifetime" ? w.lifetimeP : x === "year" ? w.yearP : boardName(x));
+  // whose list it is, in words: the gender and the age are behind Filters
+  const sub = [g === "all" ? "" : g === "female" ? w.women : w.men, a ? rw[a] : ""].filter(Boolean).join(" · ");
+  const moved = (g === own ? 0 : 1) + (a ? 1 : 0);
   const mv = { up: rw.upA, down: rw.downA };
   const arrows = !a && g !== "all";
   const medal = b === "longest" ? mine?.medal ?? null : null;
@@ -239,27 +252,50 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, mine: 
       <span className="lb-end">{arrows && <Move r={r.r} pr={r.pr} label={mv} />}<span className="lb-km" dir="ltr">{fig(r.v)}</span></span>
     </li>
   );
-  const listLabel = `${boardName(b)} · ${gName}${a ? ` · ${rw[a]}` : ""}`;
+  const listLabel = `${fullName(b)} · ${gName}${a ? ` · ${rw[a]}` : ""}`;
   const top = cur ? boardTop(cur.rows) : { podium: [], rest: [] };
   const hits = want && found?.k === wantKey ? found.rows : undefined;
 
   return (
     <div className="lb">
       <div className="lb-filters">
-        <div className="lb-groups" role="group" aria-label={w.title}>
+        <div className="lb-top">
+          <button ref={boardBtn} type="button" className="lb-bbtn" aria-haspopup="dialog" onClick={() => boards.current?.showModal()}>
+            <span>{fullName(b)}</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+          </button>
+          <button type="button" className="lb-fbtn" aria-expanded={filt} aria-controls="lb-fm" onClick={() => setFilt((v) => !v)}>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+            <span>{tw.filters}</span>{moved > 0 && <span className="lb-fn" dir="ltr">{moved}</span>}
+          </button>
+        </div>
+        <div id="lb-fm" className="lb-fm" hidden={!filt}>
+          {pills<BoardGender>([["all", w.all], ["female", w.women], ["male", w.men]], g, (v) => pick(b, v, a), `${w.all} / ${w.women} / ${w.men}`)}
+          {pills<BoardAge | null>([[null, rw.allAges], ...AGES.map((x) => [x, rw[x]] as [BoardAge, string])], a, (v) => pick(b, g, v), rw.ageLabel, " lb-wrap lb-ages")}
+        </div>
+      </div>
+      {sub && <p className="lb-sub">{sub}</p>}
+      <dialog ref={boards} className="lb-boards" aria-labelledby="lb-boards-t" onClose={() => boardBtn.current?.focus({ preventScroll: true })}
+        onClick={(e) => { if (onBackdrop(e)) boards.current?.close(); }}>
+        <div className="lb-boards-in">
+          <div className="lb-boards-h">
+            <h2 id="lb-boards-t">{w.title}</h2>
+            <button type="button" className="lb-x" aria-label={tw.close} onClick={() => boards.current?.close()}>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+          </div>
           {BOARD_GROUPS.map((grp) => (
-            <div key={grp.g} className="lb-grp">
+            <div key={grp.g} className="lb-grp" role="group" aria-labelledby={`lb-gl-${grp.g}`}>
               <span className="lb-gl" id={`lb-gl-${grp.g}`}>{grp.g === "dist" ? rw.gDist : grp.g === "rides" ? rw.gRides : rw.gStreak}</span>
-              <div className="lb-sw lb-wrap" role="group" aria-labelledby={`lb-gl-${grp.g}`}>
-                {grp.boards.map((x) => <button key={x} type="button" className={`lb-sb${x === b ? " active" : ""}`} aria-pressed={x === b} onClick={() => pick(x, g, a)}>{boardName(x)}</button>)}
-              </div>
+              {grp.boards.map((x) => (
+                <button key={x} type="button" className={`lb-bo${x === b ? " active" : ""}`} aria-pressed={x === b} autoFocus={x === b} onClick={() => { boards.current?.close(); pick(x, g, a); }}>
+                  <span>{boardName(x)}</span>{x === b && <TickIcon size={18} />}
+                </button>
+              ))}
             </div>
           ))}
         </div>
-        {pills<BoardGender>([["all", w.all], ["female", w.women], ["male", w.men]], g, (v) => pick(b, v, a), `${w.all} / ${w.women} / ${w.men}`)}
-        {pills<BoardAge | null>([[null, rw.allAges], ...AGES.map((x) => [x, rw[x]] as [BoardAge, string])], a, (v) => pick(b, g, v), rw.ageLabel, " lb-wrap lb-ages")}
-      </div>
-      {sub && <p className="lb-sub">{sub}</p>}
+      </dialog>
 
       {/* your place, pinned */}
       {me && (

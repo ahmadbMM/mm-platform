@@ -88,3 +88,55 @@ export function t100Parts(at: number, now: number): [number, number, number, num
   const s = Math.max(0, Math.floor((at - now) / 1000));
   return [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60];
 }
+
+// ── The bike, asked later on the ticket (card 61; rentals migration 20261227230000, the booking app's _t1BikeOpen) ───────
+/** Whether the bike prices are out: an admin's switch. Off, unset and unread are the same: the prices come later. */
+export const T100_BIKES_KEY = "t100.bikes", T100_PRICES_KEY = "t100.prices", T100_TRAIN_KEY = "t100.train";
+export const t100BikesOut = (content: Record<string, unknown> | null | undefined): boolean => content?.[T100_BIKES_KEY] === true;
+/** The types a T100 rider may ask of us, in the booking app's order, each with its price: the race's own (t100.prices), else
+ *  the type's usual fare, else none said. */
+export const T100_BIKE_TYPES = ["Road", "Hybrid", "Mountain", "Kids", "Road Carbon"] as const;
+export function t100BikePrice(content: Record<string, unknown> | null | undefined, type: string, fares: Record<string, number>): number | null {
+  const o = content?.[T100_PRICES_KEY], raw = o && typeof o === "object" && !Array.isArray(o) ? (o as Record<string, unknown>)[type] : null;
+  const v = raw === null || raw === undefined || raw === "" ? NaN : Number(raw);
+  return Number.isFinite(v) && v >= 0 ? v : fares[type] ?? null;
+}
+/** What a T100 row says of the bike: ours with its type, ours with none chosen yet ('Any'), their own, or none. */
+export const t100Bike = (type: string | null | undefined): "rent" | "any" | "own" | null =>
+  !type || type === "None" ? null : type === "Any" ? "any" : type === "Own" ? "own" : "rent";
+/** Whether the race has a bike leg for this rider: a relay racer on the bike leg, or with no legs picked yet. */
+export const t100Cycles = (race: unknown, legs: readonly string[] | null | undefined): boolean => {
+  const k = t100RaceOf(race);
+  return k === "t100" || k === "sprint" || (isT100Relay(k) && (!legs?.length || legs.includes("bike")));
+};
+/** Whether the ticket offers to choose or change the bike: the prices are out, the place waits, and no bike is handed over.
+ *  The database asks the same again (customer_t100_bike). */
+export const t100BikeOpen = (r: { type?: string | null; status: string; bikeId?: string | null; t1Race?: unknown; triLegs?: readonly string[] | null }, out: boolean): boolean =>
+  out && !!t100Bike(r.type) && (r.status === "waiting" || r.status === "waitlist") && !r.bikeId && t100Cycles(r.t1Race, r.triLegs);
+/** What the ticket asks to save, or null for anything the database would refuse outright. */
+export function t100BikeAsk(b: unknown): { entryId: string; type: string; height: number | null } | null {
+  const { entryId, type, height } = (b && typeof b === "object" ? b : {}) as Record<string, unknown>;
+  if (typeof entryId !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(entryId)) return null;
+  if (type === "Own") return { entryId, type, height: null };
+  if (typeof type !== "string" || !(T100_BIKE_TYPES as readonly string[]).includes(type)) return null;
+  return Number.isInteger(height) && (height as number) >= 100 && (height as number) <= 250 ? { entryId, type, height: height as number } : null;
+}
+
+// ── A registered rider's card on Home (the booking app's _t1Mine, _t1TrNext) ─────────────────────────────────────────────
+/** The race's first day: nobody trains for it after. */
+export const T100_DAY = "2027-04-23";
+const T100_TRAIN = ["swim", "jcc", "saturday"];
+/** The kinds of session staff count as training (t100.train), or the three it is made with. */
+export const t100Train = (content: Record<string, unknown> | null | undefined): string[] => {
+  const v = content?.[T100_TRAIN_KEY];
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : T100_TRAIN;
+};
+type TrainDate = { kind: string; date: string; held?: string; bookable: boolean; status: string; members: boolean; gender?: string; out?: string; byCode?: true };
+/** The next date a rider may book of those kinds, soonest first: open with places, before the race, one they hold nothing on
+ *  and one their membership and the pool's own rule let them take (a women's or a men's date never to an account with no
+ *  gender on file, which the database refuses). Never the Friday Ride, whose tag is not read here, nor a ride taken by code. */
+export const t100Next = <T extends TrainDate>(dates: readonly T[], kinds: readonly string[], v: { member: boolean; gender: string | null }): T | null =>
+  dates.find((s) => kinds.includes(s.kind) && s.kind !== "fri" && s.date < T100_DAY && !s.held && s.bookable && (s.status === "open" || s.status === "few")
+    && !s.out && !s.byCode && (v.member || !s.members) && (s.gender !== "male" && s.gender !== "female" ? true : s.gender === v.gender)) ?? null;
+/** A registered rider's part of the card: their race, and the next date to train at in the page's words. */
+export type T100Mine = { train: { href: string; name: string; when: string } | null };

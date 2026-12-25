@@ -206,7 +206,7 @@ describe("the card", () => {
     const ar = draw("ar");
     expect(ar).toContain("خطة الاستعداد</h3>");
     expect(ar).toContain('<p class="club-bup-n">أيام السبت المتبقية: 4</p>');
-    expect(ar).toContain("احجز");
+    expect(ar).toContain("حجز");
   });
   it("has its words in all 16 languages, the booking app's own where it speaks them, Latin digits", () => {
     for (const l of LOCALES) {

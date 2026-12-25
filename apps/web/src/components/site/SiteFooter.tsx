@@ -29,6 +29,9 @@ const SOCIAL_NAMES: Record<string, { en: string; ar: string }> = {
 };
 const SOCIAL_ORDER = ["instagram", "x", "snapchat", "tiktok", "youtube", "facebook", "whatsapp", "telegram"];
 
+/** The one row of links a page without the store's columns keeps. */
+const SLIM_ROW = ["experiences", "routes", "help", "account", "privacy"];
+
 /** "+966566668818" in international format: "+966 56 666 8818". */
 function showPhone(p: string): string {
   const m = /^\+966(5\d)(\d{3})(\d{4})$/.exec(p.replace(/\s/g, ""));
@@ -37,8 +40,9 @@ function showPhone(p: string): string {
 /** The site page a link opens ("/help#returns" -> "help"), or "" for anything else. */
 const Arrow = () => <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" /></svg>;
 
-/** `slim`: a registration form's page, where nothing is bought - the mark, the contact lines and the legal lines, without
- *  the payment marks, the store's link columns or its "returns" and "secure checkout" line. */
+/** `slim`: a registration form's page and the pages rides are booked on, where nothing of the store's is bought - the mark,
+ *  the contact lines and the legal lines, without the payment marks, the store's link columns or its "returns" and "secure
+ *  checkout" line. Five of the columns' own links stay as one row (SLIM_ROW), in the words staff gave them there. */
 /** `hours`: the store hours as a page that knows its rider says them (StoreHours.tsx: Ramadan's in the month). */
 export default function SiteFooter({ locale, c, hidden = [], booking = BOOKING_URL, slim = false, hours }: { locale: string; c: FooterContent; hidden?: string[]; booking?: string; slim?: boolean; hours?: ReactNode }) {
   const tx = serverL(locale);
@@ -48,6 +52,8 @@ export default function SiteFooter({ locale, c, hidden = [], booking = BOOKING_U
   const columns = c.columns
     .map((col) => ({ ...col, links: col.links.map(link).filter((l) => l.label && l.href && !(pageOf(l.href) && pageOf(l.href) !== "account" && hidden.includes(pageOf(l.href)))) }))
     .filter((col) => col.links.length > 0);
+  const all = columns.flatMap((col) => col.links);
+  const row = slim ? SLIM_ROW.map((k) => all.find((l) => l.href === `/${k}`) ?? all.find((l) => pageOf(l.href) === k && !l.href.includes("#"))).filter((l): l is FooterLink => !!l) : [];
   const pays = slim ? [] : c.payments.filter((p) => p.logo);
   const hub = !slim && c.showroom && (
     <span key="hub" className="mm-foot-hub" role="img" aria-label={tx("Prepay at Showroom", "الدفع المسبق في المعرض")}>
@@ -92,6 +98,7 @@ export default function SiteFooter({ locale, c, hidden = [], booking = BOOKING_U
             </div>
           ))}
         </div>
+        {row.length > 0 && <nav className="mm-foot-row" aria-label={tx("Sections", "الأقسام")}>{row.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}</nav>}
         <div className="mm-foot-up"><ToTop label={tx("Back to top", "العودة للأعلى")} /></div>
         {!slim && c.trust.length > 0 && (
           <div className="mm-foot-trust">

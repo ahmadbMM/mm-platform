@@ -154,7 +154,7 @@ describe("the Farm House Night as the site reads it (ride_kind 'farm')", () => {
     expect([en.line, ar.line]).toEqual(["Members and their families", "للأعضاء وعائلاتهم"]);
     expect([en.who, ar.who]).toEqual(["Community members and their families", "أعضاء المجتمع وعائلاتهم"]);
     expect(en.about).toBe("An evening at the farm for community members and their families. Arrive from {gather}, enjoy the farm with the community, and stay for dinner at {start}. Add each family member to your booking by name. Our team confirms every request, as for the Saturday ride.");
-    expect(ar.about).toBe("أمسية في المزرعة لأعضاء المجتمع وعائلاتهم. الوصول من {gather}، استمتع بالمزرعة مع المجتمع، وابقَ لتناول العشاء في {start}. أضف كل فرد من عائلتك إلى حجزك باسمه. يؤكّد فريقنا كل طلب، كما في جولة السبت.");
+    expect(ar.about).toBe("أمسية في المزرعة لأعضاء المجتمع وعائلاتهم. الوصول من {gather}، ووقت في المزرعة مع المجتمع، ثم العشاء في {start}. يُضاف كل فرد من العائلة إلى الحجز باسمه. يؤكّد فريقنا كل طلب، كما في جولة السبت.");
     const s = toSession(FH)!, times = infoTimes(s, (x) => fmtClock(x, "en"));
     expect(times).toEqual({ gather: "4:30 PM", start: "8:30 PM", end: "", collect: "" });
     expect(fillTimes(en.about, times)).toContain("Arrive from 4:30 PM, enjoy the farm with the community, and stay for dinner at 8:30 PM.");

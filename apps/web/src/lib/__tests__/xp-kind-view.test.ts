@@ -80,7 +80,7 @@ describe("a day, a length, a price as the page says them", () => {
     const untold = xs({ id: "a", date: "2026-12-05", kind: "vlap", unit: null, from: false });
     delete untold.priceFrom;
     expect(xpPriceText(untold, EN, "en")).toBe("");
-    expect(xpPriceText(xs({ id: "a", date: "2026-12-05" }), xpWords("ar"), "ar")).toBe("من 57.50 ر.س للدراجة");
+    expect(xpPriceText(xs({ id: "a", date: "2026-12-05" }), xpWords("ar"), "ar")).toBe("يبدأ من 57.50 ر.س للدراجة");
   });
 });
 
@@ -250,7 +250,7 @@ describe("the dates card (XpDates)", () => {
   it("in Arabic says its words in Arabic with Western digits", () => {
     const html = render(createElement(XpDates, { dates: seven.slice(0, 1), locale: "ar", words: xpWords("ar"), today: TODAY }));
     expect(html).toContain("المواعيد القادمة");
-    expect(html).toContain("احجز");
+    expect(html).toContain("حجز");
     expect(html).not.toMatch(/[٠-٩]/);
   });
 });

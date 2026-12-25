@@ -7,7 +7,7 @@ import { T100_NAME, t100Name } from "@/content/t100-words";
 import { TYOUTH_NAME, tyouthName } from "@/content/tyouth-words";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
-import { communityMember, readBookings, rpcServer } from "@/lib/account";
+import { communityApplied, communityMember, readBookings, rpcServer } from "@/lib/account";
 import { ACCOUNT_COOKIE, decodeSession, type BookingRow } from "@/lib/account-core";
 import { siteBookingWindow } from "@/lib/booking-window";
 import { asLocale, resolvePage, type Locale } from "@/lib/content";
@@ -89,11 +89,12 @@ async function read(locale: string): Promise<XpPage | null> {
   // asked only while such a date is on the books, as the old page does, and for a Saturday ride staff called off: while the
   // rides are taken by code it was open to everyone, so it is told as cancelled (lib/xp/session.ts xpCalledOff)
   const sat = all.some((s) => s.kind === "saturday") || rides?.others?.some((o) => o.off && o.kind === "saturday");
-  const [vlap, satLink] = await Promise.all([
+  const signedIn = !!decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
+  const [vlap, satLink, applied] = await Promise.all([
     all.some((s) => s.kind === "vlap") ? flag("vlap_member") : false,
     sat ? rpcServer<boolean>("saturday_link_only", {}).then((r) => r.data === true) : false,
+    signedIn && !member && all.some((s) => s.members) ? communityApplied() : null, // asked only where Join the Community could show
   ]);
-  const signedIn = !!decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
   const { content } = state;
   const site = resolvePage(siteSchema, content, L);
   const drawn = new Date();
@@ -111,7 +112,7 @@ async function read(locale: string): Promise<XpPage | null> {
   // each kind's name, the three the public schema does not hold added here (the old page's kindName and enName)
   const names: Record<RideKind, string> = { ...kindNames(resolvePage(experiencesSchema, content, L).dates), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: fri ? friName(tx) : "", t100r: t100 ? t100Name(tx) : "", tyouth: tyouth ? tyouthName(tx) : "" };
   const enNames: Record<RideKind, string> = L === "en" ? names : { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), petromin: "Petromin", blood: BLOOD_NAME, farm: FARM_NAME, fri: fri ? FRI_NAME : "", t100r: t100 ? T100_NAME : "", tyouth: tyouth ? TYOUTH_NAME : "" };
-  const viewer: XpPage["viewer"] = { member, petromin, vlap, held, signedIn };
+  const viewer: XpPage["viewer"] = { member, petromin, vlap, held, signedIn, ...(applied ? { applied } : {}) };
   const input: XpBuildInput = {
     sessions: all, others: rides?.others, prices: rides?.prices ?? [], facts: facts.kinds, locale: L, now, nowMs: drawn.getTime(), viewer, window: siteBookingWindow(content), satLink, names, enNames,
     venue: { meetingPoint: tx("Meeting point", "نقطة التجمع"), venueCircuit: tx("Jeddah Corniche Circuit", "حلبة كورنيش جدة"), venueJyc: tx("Jeddah Yacht Club", "نادي جدة لليخوت"), venueGymnation: tx("Gymnation, Tahlia Street", "Gymnation، شارع التحلية"), venueProm: tx("Jeddah Promenade", "بروميناد جدة") },

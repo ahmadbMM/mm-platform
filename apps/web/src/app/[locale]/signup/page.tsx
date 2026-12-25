@@ -35,7 +35,7 @@ export default async function SignupPage({ params, searchParams }: { params: Pro
   const site = resolvePage(siteSchema, content, asLocale(locale));
   const w = signupWords(locale);
   return (
-    <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
+    <PageShell locale={locale} site={site} preview={previewing} hidden={hidden} plain>
       <div className="ac">
         <section className="ac-card su-card" aria-labelledby="su-h">
           <img src="/site/logo-dark.png" alt="Micromobility" className="ac-logo" />

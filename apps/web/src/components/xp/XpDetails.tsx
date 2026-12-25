@@ -21,6 +21,7 @@ import { forgetUnread } from "@/components/account/pending-any";
 import { EM_EMPTY, EM_FIELD, emBlank, type EmError, type EmFields } from "@/lib/emergency";
 import type { Gender } from "@/lib/learn";
 import { cleanIdent } from "@/lib/account-profile";
+import { signupNo, visit, visitIn } from "@/lib/funnel";
 import { nameTyped, signupCheck, signupProblems, type SignupError, type SignupField, type SignupFields, type SignupProblem } from "@/lib/signup";
 import { glide } from "@/lib/motion";
 
@@ -102,6 +103,7 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
   // This step shows only when nobody is signed in: a dot on the header's account button was the last rider's, and the
   // booking goes on without a page load that would drop it.
   useEffect(() => forgetUnread(), []);
+  useEffect(() => visit("v_door"), []); // where the site asks who is booking: the sign-in and Create account are both here
   // A new problem's box, brought into view with the keyboard on it.
   const target = useRef("");
   const [focusAt, setFocusAt] = useState(0);
@@ -142,7 +144,7 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
     if (busy || ck.held()) return;
     const f = fields();
     const all = signupProblems(f);
-    if (all.length) return show(all);
+    if (all.length) { visit(`v_no_${notSaudi(cc, phone) ? "cc" : "form"}`); return show(all); }
     const r = signupCheck(f);
     if ("error" in r) return show([r]);
     setShown([]); setEmErr([]);
@@ -153,16 +155,19 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
       const res = await signInFetch("/api/account/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, check }) });
       const b = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: SignupError | EmError; field?: SignupField; which?: 1 | 2 };
       if (b.ok) {
+        visitIn("new");
         // Signed in: the pop-ups' quiet minutes were another account's. The booking goes on where it stands.
         forgetQuiet();
         forgetSignup();
         onDone();
         return;
       }
+      visit(`v_no_${signupNo(b.error)}`);
       if (b.which === 1 || b.which === 2) show([{ error: b.error as EmError, which: b.which }]);
       else show([{ error: (b.error as SignupError) || "connection", field: b.field }]);
       if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); } // a token is good for one try
     } catch {
+      visit("v_no_net");
       show([{ error: "connection" }]);
       // the request may have reached the server, which spent the token: the next try waits for a new one
       if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); }
@@ -199,7 +204,7 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
           <button type="button" className="xpb-have-b" aria-expanded={have} aria-controls={`${id}si`} onClick={() => { setStart(null); setHave((o) => !o); }}>{w.signIn}</button></p>
         {have && <div id={`${id}si`} className="xpb-signin"><SignInHere key={start?.email || start?.phone || ""} locale={locale} start={start} onCreate={toSignUp} onDone={onDone} /></div>}
       </div>
-      <form ref={form} className="su-form" onSubmit={submit} onKeyDown={enterNext} noValidate>
+      <form ref={form} className="su-form" onSubmit={submit} onKeyDown={enterNext} onInput={() => visit("v_new")} noValidate>
         <div className="su-row">
           <label className="su-field">
             <span>{w.first}</span>

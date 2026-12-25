@@ -8,6 +8,7 @@ import { SearchIcon } from "./ResultView";
 import { RaceThumb, StarIcon, postFav } from "./RaceBits";
 import { T } from "./Results.text";
 import { sportName, type RrWords } from "./ResultsRework.words";
+import { withVia, type Via } from "@/lib/race-news";
 import {
   NO_MENUS, filterPosts, groupPosts, menuOptions, menuPosts, metaLine, pick, readSearch, resultDate, resultHref, resultRowHref, searchText, titleOf,
   type FinisherHit, type PostMenus, type ResultCard, type Sport,
@@ -37,7 +38,7 @@ import {
 export type RacesWords = { find: string; none: string };
 type Hits = { q: string; rows: FinisherHit[]; more: boolean; bad: boolean };
 
-export default function RacesList({ list, w, rw, sports }: { list: ResultCard[]; w: RacesWords; rw: RrWords; sports: Record<Sport, string> }) {
+export default function RacesList({ list, w, rw, sports, via = "menu" }: { list: ResultCard[]; w: RacesWords; rw: RrWords; sports: Record<Sport, string>; via?: Via }) {
   const locale = useTxLocale();
   const tw = useLocalize(T);
   const [q, setQ] = useState("");
@@ -116,7 +117,7 @@ export default function RacesList({ list, w, rw, sports }: { list: ResultCard[];
     const on = favs.has(c.id);
     return (
       <li key={c.id} className={`rs-rw${starOk ? " rs-rw-star" : ""}`}>
-        <Link className={`rs-item rs-cr${c.ran ? " mine" : ""}`} href={resultHref(c.id)}>
+        <Link className={`rs-item rs-cr${c.ran ? " mine" : ""}`} href={withVia(resultHref(c.id), via)}>
           <RaceThumb thumb={c.thumb} sport={c.sport} />
           <span className="rs-item-tx">
             <strong dir="auto">{titleOf(c, locale)}</strong>
@@ -168,7 +169,7 @@ export default function RacesList({ list, w, rw, sports }: { list: ResultCard[];
                 <ul className="rs-list rs-hits">
                   {foundRows.map((h) => (
                     <li key={`${h.rid}:${h.row}`}>
-                      <Link className="rs-item rs-hit" href={resultRowHref(h.rid, h.row)}>
+                      <Link className="rs-item rs-hit" href={withVia(resultRowHref(h.rid, h.row), via)}>
                         <span className="rs-item-tx">
                           <strong><bdi>{h.n}</bdi></strong>
                           <span className="rs-item-m"><bdi>{pick(locale, h.title, h.titleAr)}</bdi>{h.b && <> · <bdi>{tw.bib(h.b)}</bdi></>}</span>

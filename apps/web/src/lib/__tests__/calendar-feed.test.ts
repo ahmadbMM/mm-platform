@@ -141,7 +141,7 @@ describe("the section and its pop-up", () => {
   it("speaks the page's language", () => {
     const ar = draw("ar");
     expect(ar).toContain(">تقويم</h2>");
-    expect(ar).toContain(">أضف إلى تقويمي <svg");
+    expect(ar).toContain(">إضافة إلى تقويمي <svg");
     expect(ar).toContain(">حجوزاتك في تقويمك</h2>");
     expect(ar).toContain(">استبدال العنوان؟</h2>");
     expect(draw("de")).toContain(">Zu meinem Kalender hinzufügen <svg");

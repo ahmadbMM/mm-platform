@@ -18,37 +18,55 @@ async function signIn(page: Page, lang = "en", cookie = true) {
 }
 type State = { claims: { id: number; km: number; status: string }[]; writes: { fn: string; a: Record<string, unknown> }[] };
 const state = async (page: Page) => (await (await page.request.get(`${STUB}/__state`)).json()) as State;
-const rows = (page: Page) => page.locator(".lb-row");
+const names = (page: Page) => page.locator(".lb-pod .lb-pn"); // the first three stand on the podium
+// one button names the board and opens them all; gender and age are behind Filters (the owner, 2026-12-25, card 54)
+const board = async (page: Page, name: string) => {
+  await page.locator(".lb-bbtn").click();
+  await page.locator("dialog.lb-boards").getByRole("button", { name, exact: true }).first().click();
+  await expect(page.locator("dialog.lb-boards")).toBeHidden();
+};
+const filters = (page: Page) => page.getByRole("button", { name: /^Filters/ }).click();
 
-test("signed out: the board's places, distances, full names or Member, the medals, and nothing of the rider's own", async ({ page }) => {
+test("signed out: the sign-in, nobody's name", async ({ page }) => {
   await signIn(page, "en", false);
   await page.goto("/leaderboard?b=longest&g=female");
-  await expect(page.locator("h1")).toHaveText("Leaderboards");
-  await expect(page.locator(".lb-sw").first().locator("button")).toHaveText(["Longest ride", "This month", "Lifetime", "This year"]);
-  await expect(rows(page).locator(".lb-nm")).toHaveText(["Noor Ahmed", "Sara Khalid", "Member"]);
-  await expect(rows(page).locator(".lb-r")).toHaveText(["1", "2", "2"]); // equal distances share a place
-  await expect(rows(page).locator(".lb-km")).toHaveText(["120 km · 74.6 mi", "90.5 km · 56.2 mi", "90.5 km · 56.2 mi"]);
-  await expect(rows(page).locator("svg.bdg-race")).toHaveCount(2);
-  await expect(page.locator(".lb-me")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Add a distance" })).toHaveCount(0);
-  // men: a name never shows with dashes
-  await page.getByRole("button", { name: "Men", exact: true }).click();
-  await expect(rows(page).locator(".lb-nm")).toHaveText(["Omar Al Harbi Khalid", "Member"]);
+  await expect(page).toHaveURL(/\/results\?/); // the boards live in Results since 2026-12-08
+  await expect(page.locator("h1")).toHaveText("Welcome back");
+  await expect(page.locator("main")).not.toContainText("Noor Ahmed");
 });
 
-test("All (2026-11-28): a signed-out visitor starts on everyone together, each medal its rider's own; ?g=all opens it", async ({ page }) => {
-  await signIn(page, "en", false);
-  await page.goto("/leaderboard");
-  const gw = page.locator(".lb-sw").nth(1).locator("button");
-  await expect(gw).toHaveText(["All", "Men", "Women"]);
-  await expect(page.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(rows(page).locator(".lb-nm")).toHaveText(["Omar Al Harbi Khalid", "Noor Ahmed", "Member", "Sara Khalid", "Member"]);
-  await expect(rows(page).locator(".lb-r")).toHaveText(["1", "2", "3", "4", "4"]);
-  await expect(rows(page).locator("svg.bdg-race")).toHaveCount(4); // the men's and the women's podium, side by side
-  // signed in, ?g=all: her row marked, and the picture's level is the place alone
+test("one button names the board and opens the seven; gender and age behind Filters, with how many differ from her own", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/leaderboard?b=longest&g=female");
+  await expect(names(page)).toHaveText(["Noor Ahmed", "Sara Khalid", "Member"]);
+  await expect(page.locator(".lb-pod .lb-disc")).toHaveText(["1", "2", "2"]); // equal distances share a place
+  await expect(page.locator(".lb-pod .lb-pv")).toHaveText(["120 km · 74.6 mi", "90.5 km · 56.2 mi", "90.5 km · 56.2 mi"]);
+  await expect(page.locator(".lb-bbtn")).toHaveText("Longest ride");
+  await expect(page.locator(".lb-fn")).toHaveCount(0);
+  await page.locator(".lb-bbtn").click();
+  const d = page.locator("dialog.lb-boards");
+  await expect(d.locator(".lb-bo")).toHaveCount(7);
+  await expect(d.locator(".lb-bo.active")).toHaveText("Longest ride");
+  const box = (await d.boundingBox())!, w = await page.evaluate(() => document.documentElement.clientWidth);
+  expect(Math.abs(box.x + box.width / 2 - w / 2)).toBeLessThan(10); // centred
+  await page.keyboard.press("Escape");
+  await expect(d).toBeHidden();
+  await expect(page.locator(".lb-bbtn")).toBeFocused();
+  // men: a name never shows with dashes
+  await expect(page.getByRole("button", { name: "Men", exact: true })).toBeHidden();
+  await filters(page);
+  await expect(page.locator("#lb-fm .lb-sw").first().locator("button")).toHaveText(["All", "Women", "Men"]);
+  await page.getByRole("button", { name: "Men", exact: true }).click();
+  await expect(page.locator(".lb-sub")).toHaveText("Men");
+  await expect(page.locator(".lb-fn")).toHaveText("1");
+  await expect(names(page)).toHaveText(["Omar Al Harbi Khalid", "Member"]);
+});
+
+test("everyone together (?g=all): her place among them, and the picture's level is the place alone", async ({ page }) => {
   await signIn(page);
   await page.goto("/leaderboard?g=all");
-  await expect(page.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(names(page)).toHaveText(["Omar Al Harbi Khalid", "Noor Ahmed", "Member"]);
+  await expect(page.locator(".lb-row .lb-nm bdi")).toHaveText(["Sara Khalid", "Member"]);
   await expect(page.locator(".lb-me .lb-me-r")).toHaveText("#4");
   await page.locator(".lb-me").getByRole("button", { name: "Share" }).click();
   await expect(page.locator("dialog.shr-dlg img")).toHaveAttribute("alt", /Longest ride · 90\.5 km · 56\.2 mi · #4$/);
@@ -58,28 +76,29 @@ test("signed in: the own place with its medal, her name with You on her row, the
   await signIn(page);
   await page.goto("/leaderboard");
   // the rider's own gender's board, Longest ride first
-  await expect(page.getByRole("button", { name: "Women", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".lb-sub")).toHaveText("Women");
+  await expect(page.locator(".lb-fn")).toHaveCount(0);
   const me = page.locator(".lb-me");
   await expect(me.locator(".lb-me-r")).toHaveText("#2");
   await expect(me.locator(".lb-me-km")).toHaveText("90.5 km · 56.2 mi");
   await expect(me.locator("svg.bdg-race text").first()).toHaveText("#2");
   // her own row: her name, then a small green You (2026-11-28)
-  await expect(rows(page).locator(".lb-nm bdi")).toHaveText(["Noor Ahmed", "Sara Khalid", "Member"]);
-  await expect(page.locator(".lb-row.mine")).toHaveCount(1);
-  await expect(page.locator(".lb-row.mine .lb-you")).toHaveText("You");
+  await expect(names(page)).toHaveText(["Noor Ahmed", "Sara Khalid", "Member"]);
+  await expect(page.locator(".lb-step.mine")).toHaveCount(1);
+  await expect(page.locator(".lb-step.mine .lb-you")).toHaveText("You");
   await expect(page.locator(".lb-you")).toHaveCount(1);
   await expect(page.getByRole("switch")).toHaveCount(0); // no name switch any more
   await expect(me.getByRole("button", { name: "Share" })).toBeVisible();
   // one staff entered with no date says No date (2026-11-28)
   await expect(page.locator(".lb-ci")).toHaveText([/64 km · 39.8 mi\s*One ride.*Added by our team/s, /1500 km · 932.1 mi\s*A total over dates\s*No date\s*Added by our team/]);
-  // Lifetime: not ranked, so the rider's own kilometres, no place and no Share
-  await page.getByRole("button", { name: "Lifetime", exact: true }).click();
-  await expect(page.locator(".lb-sub")).toHaveText("Kilometres ridden");
+  // Lifetime: not on the board, so no place and no Share, and how to get there
+  await board(page, "Lifetime");
+  await expect(page.locator(".lb-bbtn")).toHaveText("Kilometres ridden");
   await expect(me.locator(".lb-me-r")).toHaveCount(0);
-  await expect(me.locator(".lb-me-km")).toHaveText("640 km · 397.7 mi");
+  await expect(me.locator(".lb-note")).not.toBeEmpty();
   await expect(me.getByRole("button", { name: "Share" })).toHaveCount(0);
   // Share on Longest ride opens the picture's pop-up
-  await page.getByRole("button", { name: "Longest ride", exact: true }).click();
+  await board(page, "Longest ride");
   await me.getByRole("button", { name: "Share" }).click();
   await expect(page.locator("dialog.shr-dlg")).toBeVisible();
   await expect(page.locator("dialog.shr-dlg img")).toHaveAttribute("alt", /Longest ride · 90\.5 km · 56\.2 mi · #2 · Women/);
@@ -107,14 +126,14 @@ test("Add a distance: the checks in the app's words, a PDF as proof, sent for ap
   await d.getByLabel("Comment (optional)").fill("Corniche and back");
   await d.getByRole("button", { name: "Send for approval" }).click();
   await expect(d).toBeHidden();
-  await expect(page.locator(".lb-said")).toHaveText("Sent. Our team will check it.");
+  await expect(page.locator(".lb-me .lb-said")).toHaveText("Sent. Our team will check it.");
   const w = (await state(page)).writes.find((x) => x.fn === "customer_distance_claim")!;
   expect(w.a).toMatchObject({ p_kind: "ride", p_km: 420, p_from: null, p_note: "Corniche and back", p_proof_name: "strava.pdf", p_token: "a1b2c3d4e5f6a7b8c9d0" });
   expect(String(w.a.p_proof)).toMatch(/^data:application\/pdf;base64,JVBER/);
   const mine = page.locator(".lb-ci").first();
   await expect(mine).toContainText("420 km · 261 mi");
   await expect(mine.locator(".lb-pill")).toHaveText("Waiting");
-  await mine.getByRole("button", { name: "Take back" }).click();
+  await mine.getByRole("button", { name: /^(Take back|Withdraw)$/ }).click();
   await expect(page.locator(".lb-ci")).toHaveCount(2);
   expect((await state(page)).claims.some((c) => c.status === "pending")).toBe(false);
 });
@@ -123,9 +142,9 @@ test("in Arabic: the app's own words, right to left, digits in Latin", async ({ 
   await signIn(page, "ar");
   await page.goto("/leaderboard");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.locator("h1")).toHaveText("لوحات المتصدرين");
-  await expect(rows(page).locator(".lb-nm bdi")).toHaveText(["Noor Ahmed", "Sara Khalid", "عضو"]);
+  await expect(page.locator("h1")).toHaveText("النتائج");
+  await expect(names(page)).toHaveText(["Noor Ahmed", "Sara Khalid", "عضو"]);
   await expect(page.locator(".lb-you")).toHaveText("أنت");
-  await expect(rows(page).locator(".lb-km").first()).toHaveText("120 كم · 74.6 ميل");
+  await expect(page.locator(".lb-pod .lb-pv").first()).toHaveText("120 كم · 74.6 ميل");
   await expect(page.locator(".lb-me .lb-me-r")).toHaveText("#2");
 });

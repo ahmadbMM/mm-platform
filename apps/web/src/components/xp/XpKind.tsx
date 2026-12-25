@@ -12,7 +12,7 @@ import { fmtSar } from "@/lib/fill";
 import { RUN_KMS } from "@/lib/booking-kinds";
 import { BU_KM, buKitParts } from "@/lib/rm10k";
 import { KTRI_RACES, KTRI_REPORT } from "@/lib/ktri";
-import { T100_RACES } from "@/lib/t100";
+import { T100_RACES, t100BikesOut } from "@/lib/t100";
 import { t100Words } from "@/content/t100-words";
 import { friWho } from "@/content/fri-words";
 import { FRI_GROUP_KM } from "@/lib/fri";
@@ -103,7 +103,7 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     petromin: tx("Community members and Petromin's team", "أعضاء المجتمع وفريق بترومين"),
     vlap: tx("Community members and Victory Lap athletes, 16 and over", "أعضاء المجتمع ورياضيو فيكتوري لاب، من 16 عامًا فأكثر"),
     arena: tx("Community members, in teams of two", "أعضاء المجتمع، في فرق من شخصين"),
-    arenaAll: tx("Everyone, in teams of two. You must have a partner.", "الجميع، في فرق من شخصين. يجب أن يكون لديك شريك."),
+    arenaAll: tx("Everyone, in teams of two. You must have a partner.", "الجميع، في فرق من شخصين. لا بد من شريك."),
     // the KAUST Triathlon (the booking app's ktWho): a members' date is listed to everyone, and says who books what
     ktri: tx("Community members book a place in our group. Anyone can enter the race on the KAUST Triathlon website.", "يحجز أعضاء المجتمع مكانهم في مجموعتنا، ويمكن لأي شخص التسجيل في السباق عبر موقع ترايثلون كاوست."),
     // the Saudi Arabia T100 race (the booking app's t1Who): listed to everyone, registered by anyone (2026-12-10)
@@ -139,6 +139,7 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
   const said = xpAnswers(kind, locale, {
     km: satKm ? [kmW(satKm.beg), kmW(satKm.int)] : friKmV && !one ? friKmV.map(kmW) : undefined,
     one: one && friKmV?.length ? kmW(friKmV[0]) : undefined, free: !!src?.free, cap: bizOf(xp?.content ?? null).jccAccountCap,
+    bikesOut: t100BikesOut(xp?.content),
   });
   const wk = at.dates.length ? undefined : xp?.weekly?.find((w) => w.kind === kind);
   // the places staff wrote up, asked only when a date here names one (2026-12-25)
@@ -152,7 +153,7 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     ...(wk && xp ? { weekly: weeklyLine(wk, locale, xp.today, xp.season) } : {}),
     newRoute: src?.newRoute ? newRouteFor(raw, xp?.content ?? null, locale) : null,
     today: xp?.today ?? new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10),
-    viewer: { member: !!xp?.viewer.member, petromin: !!xp?.viewer.petromin, signedIn: !!xp?.viewer.signedIn },
+    viewer: { member: !!xp?.viewer.member, petromin: !!xp?.viewer.petromin, signedIn: !!xp?.viewer.signedIn, ...(xp?.viewer.applied ? { applied: xp.viewer.applied } : {}) },
     handoff: (s) => bookingAt(app, at.kind.card, s.id),
     who,
     whoOf,
@@ -183,7 +184,7 @@ function ownFacts(kind: RideKind, locale: string): { k: string; label: string; v
       { k: "races", label: tx("Races", "السباقات"), value: fill(tx("Olympic {0} · Sprint {1} · Future Champs {2}", "الأولمبي {0} · السريع {1} · أبطال المستقبل {2}"), clock(KTRI_RACES[0].start), clock(KTRI_RACES[1].start), clock(KTRI_RACES[4].start)) },
       { k: "fees", label: tx("Race entry", "رسوم السباق"), value: fill(tx("Individual {0} · Relay team {1} · Future Champs {2}", "فردي {0} · فريق تتابع {1} · أبطال المستقبل {2}"), sar(KTRI_RACES[0].fee), sar(KTRI_RACES[2].fee), sar(KTRI_RACES[4].fee)) },
       { k: "closes", label: tx("Registration closes", "يغلق التسجيل"), value: tx("Wed 2 Dec · 11:50 PM", "الأربعاء 2 ديسمبر · 11:50 م") },
-      { k: "gate", label: tx("Gate pass", "تصريح الدخول"), value: tx("Not living at KAUST? After you register, apply for your gate pass with the link the organisers send you. Without it you cannot enter KAUST.", "لا تسكن في كاوست؟ بعد التسجيل، قدّم على تصريح الدخول عبر الرابط الذي يرسله المنظمون. بدونه لا يمكنك دخول كاوست.") },
+      { k: "gate", label: tx("Gate pass", "تصريح الدخول"), value: tx("Not living at KAUST? After you register, apply for your gate pass with the link the organisers send you. Without it you cannot enter KAUST.", "للقادمين من خارج كاوست: بعد التسجيل، يُطلب تصريح الدخول عبر الرابط الذي يرسله المنظمون. لا يمكن دخول كاوست دونه.") },
     ];
   }
   if (kind === "t100r") {

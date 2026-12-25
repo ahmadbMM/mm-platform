@@ -23,7 +23,7 @@ export const homeSchema = {
       fields: [
         txt("title", 60, "Headline", "العنوان", "Jeddah's home of cycling since 2016", "وجهة جدة للدراجات منذ 2016"),
         long("text", 160, "Line under the headline", "السطر تحت العنوان", "Premium bikes, expert servicing, rides at the Corniche and a community that rides every week.", "دراجات فاخرة، صيانة احترافية، جولات على الكورنيش، ومجتمع يركب كل أسبوع."),
-        txt("bookBtn", 30, "Main button", "الزر الرئيسي", "Book a ride", "احجز جولة"),
+        txt("bookBtn", 30, "Main button", "الزر الرئيسي", "Book a ride", "حجز جولة"),
         link("bookHref", "Main button link", "رابط الزر الرئيسي", "/experiences"),
         txt("bizBtn", 30, "Business button", "زر الشركات", "For business", "للأعمال"),
         txt("bizLine", 50, "Business button: small line", "زر الشركات: السطر الصغير", "Fleets, wellness, events", "أساطيل، برامج صحية، فعاليات"),
@@ -172,7 +172,7 @@ export const homeSchema = {
       fields: [
         txt("rentTitle", 50, "Experiences: title", "التجارب: العنوان", "Ride with us.", "اركب معنا."),
         long("rentText", 160, "Experiences: text", "التجارب: النص", "Book a bike on the Jeddah Corniche Circuit, or join a Micromobility experience.", "احجز دراجة في حلبة كورنيش جدة، أو انضم لإحدى تجارب مايكروموبيليتي."),
-        txt("rentBtn", 30, "Experiences: button", "التجارب: الزر", "Book a ride", "احجز جولة"),
+        txt("rentBtn", 30, "Experiences: button", "التجارب: الزر", "Book a ride", "حجز جولة"),
         link("rentHref", "Experiences: link", "التجارب: الرابط", "/experiences"),
         img("rentImage", "Experiences: photo", "التجارب: الصورة", "/site/home/split-rides.jpg"),
         txt("bizTitle", 50, "Business: title", "الشركات: العنوان", "For business.", "للشركات."),

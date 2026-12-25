@@ -5,6 +5,7 @@ import "./emergency.css";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { intlOf } from "@/i18n/locales";
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
+import { visit, visitIn, type NoWhy } from "@/lib/funnel";
 import { SIGNUP_PATH, forgotWaHref, herePath, idDialShown, safeNext, signinIdentifier, withNext } from "@/lib/signup";
 import { cleanIdent } from "@/lib/account-profile";
 import { T } from "./SignIn.text";
@@ -100,6 +101,8 @@ export function SignInBox({ locale, start = null, onCreate, onSignedIn, head, au
   const formBox = useRef<HTMLFormElement>(null);
   // the check's token; a submit made before it came waits for it and goes by itself (Turnstile.tsx useCheckToken)
   const ck = useCheckToken(formBox, () => setErr(t.errors.check));
+  useEffect(() => visit("v_door"), []);
+  const no = (y: NoWhy) => visit(`v_no_${y}`);
   const filled = !!start;
   useEffect(() => { if (filled) pwdBox.current?.focus({ preventScroll: true }); else if (autoFocus) idBox.current?.focus({ preventScroll: true }); }, [autoFocus, filled]);
   // the button that helps takes the keyboard; without one, the box the answer is about
@@ -123,6 +126,7 @@ export function SignInBox({ locale, start = null, onCreate, onSignedIn, head, au
     e.preventDefault();
     if (busy || ck.held()) return;
     setErr(""); setFieldErr(null); setWhy(null);
+    if (!identifier.trim() || !password) no("form");
     if (!identifier.trim()) { setFieldErr({ at: "id", msg: t.errors.missingId }); idBox.current?.focus(); return; }
     if (!password) { setFieldErr({ at: "pwd", msg: t.errors.missingPwd }); pwdBox.current?.focus(); return; }
     const check = ck.token();
@@ -131,7 +135,7 @@ export function SignInBox({ locale, start = null, onCreate, onSignedIn, head, au
     try {
       const r = await signInFetch("/api/account", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: signinIdentifier(identifier, cc), password, check }) });
       const b = (await r.json().catch(() => ({}))) as Refused;
-      if (b.ok) { onSignedIn(); return; }
+      if (b.ok) { visitIn("pwd"); onSignedIn(); return; }
       if (b.error === "must_change") {
         setPassword("");
         ck.clear(); // the check went with this try; the form draws a new one when it is back
@@ -140,15 +144,17 @@ export function SignInBox({ locale, start = null, onCreate, onSignedIn, head, au
         return;
       }
       const y = reason(b);
+      no(y ? (b.why as NoWhy) : b.error === "slow" || b.error === "rate_limited" ? "many" : b.error === "locked" ? "locked" : "bad");
       if (y) setWhy(y); else setErr(t.errors[b.error || ""] || t.errors.generic);
       if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); } // a token is good for one try
     } catch {
+      no("net");
       setErr(t.errors.generic);
       if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); } // the server may have spent the token before the answer was lost
     }
     setBusy(false);
   }
-  if (held) return <ChangePassword who={typed()} onDone={onSignedIn} onBack={() => setHeld(false)} />;
+  if (held) return <ChangePassword who={typed()} onDone={() => { visitIn("pwd"); onSignedIn(); }} onBack={() => setHeld(false)} />;
   // (the check is drawn again with the form, so the one it had goes)
   if (forgot) return <ForgotPanel who={typed()} onBack={() => { ck.clear(); setForgot(false); }} />;
   const fix = why?.fix === "create" ? <button ref={fixBox} type="button" className="su-fix" onClick={() => onCreate(carryOf(identifier, cc))}>{w.create}</button>

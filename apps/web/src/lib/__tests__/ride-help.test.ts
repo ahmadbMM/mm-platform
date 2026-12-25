@@ -83,7 +83,7 @@ describe("the WhatsApp message (_rhWaHref)", () => {
   });
   it("is in Arabic on an Arabic page and in English on every other", () => {
     const pos = { lat: 21.5, lng: 39.2 };
-    expect(text(helpWaHref({ ...m, k: "hurt", pos }, "ar")).split("\n")).toEqual(["أنا مصاب أو لست بخير.", m.who + " · " + m.line, "موقعي: https://maps.google.com/?q=21.5,39.2"]);
+    expect(text(helpWaHref({ ...m, k: "hurt", pos }, "ar")).split("\n")).toEqual(["تعرّضت لإصابة أو وعكة.", m.who + " · " + m.line, "موقعي: https://maps.google.com/?q=21.5,39.2"]);
     expect(text(helpWaHref({ ...m, k: "", pos: null }, "ar")).split("\n")[0]).toBe(RH_MSG.ar.other);
     for (const l of ["fr", "ur", "zh", "de"]) expect(text(helpWaHref({ ...m, k: "bike", pos }, l)).split("\n")[0], l).toBe("My bike broke down.");
   });
@@ -95,7 +95,7 @@ describe("its words", () => {
     for (const l of LOCALE_CODES) for (const k of ["btn", "wa", "call", "amb", "loc", "close", ...RH_KINDS] as const) expect(RIDE_HELP_WORDS[l][k], `${l}.${k}`).toMatch(/\S/);
     for (const l of LOCALE_CODES) expect(RIDE_HELP_WORDS[l].amb, l).toContain("997");
     expect(rideHelpWords("en")).toEqual({ btn: "Need help?", lost: "I can't find the group", hurt: "I'm hurt or unwell", bike: "My bike broke down", other: "Something else", wa: "WhatsApp us", call: "Call us", amb: "Ambulance 997", loc: "with your location", close: "Close" });
-    expect(rideHelpWords("ar")).toMatchObject({ btn: "تحتاج مساعدة؟", lost: "لا أجد المجموعة", amb: "الإسعاف 997", wa: "راسلنا واتساب" });
+    expect(rideHelpWords("ar")).toMatchObject({ btn: "طلب المساعدة", lost: "لا أجد المجموعة", amb: "الإسعاف 997", wa: "مراسلتنا عبر واتساب" });
     expect(rideHelpWords("xx")).toBe(RIDE_HELP_WORDS.en);
   });
 });
@@ -144,9 +144,9 @@ describe("on the ticket", () => {
   });
   it("speaks the page's language, and writes the message in Arabic on an Arabic page, in English on any other", () => {
     const ar = card([entry(jcc)], FROM, { locale: "ar" });
-    expect(ar).toContain("<span>تحتاج مساعدة؟</span>");
+    expect(ar).toContain("<span>طلب المساعدة</span>");
     expect(ar).toContain("<span>الإسعاف 997</span>");
-    expect(text(hrefOf(ar)).split("\n")[0]).toBe("أحتاج مساعدة.");
+    expect(text(hrefOf(ar)).split("\n")[0]).toBe("أحتاج إلى مساعدة.");
     const ur = card([entry(jcc)], FROM, { locale: "ur" });
     expect(ur).toContain("<span>مدد چاہیے؟</span>");
     expect(text(hrefOf(ur)).split("\n")[0]).toBe("I need help.");

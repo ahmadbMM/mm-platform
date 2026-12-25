@@ -6,6 +6,7 @@ import SiteSearch from "@/components/site/SiteSearch";
 import { menuFocus, menuKeys } from "@/components/site/menu-keys";
 import { useL } from "@/i18n/TxProvider";
 import { LOCALES, localeInfo } from "@/i18n/locales";
+import { raceDot } from "@/lib/race-dot";
 import { BOOKING_URL, COMMUNITY, HEADER, NAV_LINKS, STORE_CART_URL, bookingLink, type NavLink } from "@/lib/links";
 import { ArrowIcon } from "@/components/site/Icons";
 import { bookingsWord } from "@/components/site/Bookings.words";
@@ -24,7 +25,7 @@ type NavProps = {
 };
 
 // The header from SiteNav.dc.html: logo, the site's sections in the middle, and the design's
-// round icons on the end - search, language, account and the cart (the Salla store's cart);
+// round icons on the end - search, language (with the one word between English and Arabic), account and the cart (the Salla store's cart);
 // below 1180px the sections open as a full-height dark sheet. Community opens the pages its
 // riders use (links.ts, COMMUNITY); the globe opens every language the site speaks.
 export default function SiteNav({ locale, hidden = [], labels = {}, booking = BOOKING_URL, cart = STORE_CART_URL, noCart = false }: NavProps) {
@@ -112,7 +113,7 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
     if (menu === "lang") menuFocus(langMenu.current);
     const esc = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (langMenu.current?.contains(document.activeElement)) globe.current?.focus();
+      if (langMenu.current?.contains(document.activeElement)) (globe.current?.offsetParent ? globe : burger).current?.focus(); // the globe is not there on a phone's English page
       setMenu("");
     };
     const away = (e: MouseEvent) => { if (bar.current && !bar.current.contains(e.target as Node)) setMenu(""); };
@@ -121,15 +122,22 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
     return () => { document.removeEventListener("keydown", esc); document.removeEventListener("mousedown", away); };
   }, [menu, setMenu]);
 
+  // News of a race the account has not opened: a dot on Results, and on the phone's menu button (card 53, lib/race-dot.ts)
+  const news = useSyncExternalStore(raceDot.hear, raceDot.get, raceDot.off) && !!byKey("results");
   const item = (l: NavLink, onClick?: () => void, tail?: React.ReactNode) => l.external
     ? <a key={l.key} href={l.href} onClick={onClick}>{name(l)}{tail}</a>
-    : <Link key={l.key} href={l.href} onClick={onClick} aria-current={path === l.href ? "page" : undefined}>{name(l)}{tail}</Link>;
+    : news && l.key === "results"
+      ? <Link key={l.key} href={`${l.href}?via=dot`} onClick={onClick} aria-label={tx("Results, new", "النتائج، جديد")}><span className="mm-nav-new">{name(l)}<span className="mm-nav-dot" aria-hidden="true" /></span>{tail}</Link>
+      : <Link key={l.key} href={l.href} onClick={onClick} aria-current={path === l.href ? "page" : undefined}>{name(l)}{tail}</Link>;
   const inCommunity = community.some((l) => l.href === path);
   const here = localeInfo(locale);
+  // One tap between the two languages almost everybody here reads (the booking app's, 2026-12-25): العربية on an English
+  // page, English on an Arabic one. A page in another language has the globe alone.
+  const other = locale === "en" ? "ar" : locale === "ar" ? "en" : null;
 
   return (
     <>
-      <a href="#mm-main" className="mm-skip">{tx("Skip to content", "انتقل إلى المحتوى")}</a>
+      <a href="#mm-main" className="mm-skip">{tx("Skip to content", "الانتقال إلى المحتوى")}</a>
       <header className="mm-nav" dir={here.dir} ref={bar}>
         <Link href="/" className="mm-nav-logo" aria-label="Micromobility">
           <img src="/site/logo-mark-dark.png" alt="Micromobility" width={40} height={26} />
@@ -158,6 +166,10 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
           <button ref={searchBtn} type="button" className="mm-nav-icon" title={tx("Search", "بحث")} aria-label={tx("Search", "بحث")} onClick={() => setSearch(true)}>
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.8-3.8" /></svg>
           </button>
+          {other && (
+            <Link href={path + (tail || "")} locale={other} hrefLang={other} lang={other} dir={localeInfo(other).dir} translate="no" className="mm-lang-sw"
+              onPointerDown={keepTail} onFocus={keepTail}>{localeInfo(other).name}</Link>
+          )}
           <div className={`mm-lang${menu === "lang" ? " open" : ""}`}>
             <button ref={globe} type="button" className="mm-nav-icon mm-nav-globe" aria-expanded={menu === "lang"} aria-controls="mm-lang-menu"
               title={tx("Language", "اللغة")} aria-label={`${tx("Language", "اللغة")}: ${here.name}`} onClick={() => { keepTail(); setMenu((m) => (m === "lang" ? "" : "lang")); }}>
@@ -199,10 +211,11 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
               <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M5.5 8.5h13L17.4 20a1.5 1.5 0 0 1-1.5 1.3H8.1A1.5 1.5 0 0 1 6.6 20L5.5 8.5z" /><path d="M9 8V6.5a3 3 0 0 1 6 0V8" /></svg>
             </a>
           )}
-          <button ref={burger} type="button" className="mm-nav-burger" aria-expanded={open} aria-controls="mm-nav-sheet" aria-label={tx("Menu", "القائمة")} onClick={() => setOpen((o) => !o)}>
+          <button ref={burger} type="button" className={`mm-nav-burger${news ? " mm-nav-unread" : ""}`} aria-expanded={open} aria-controls="mm-nav-sheet" aria-label={tx("Menu", "القائمة")} onClick={() => setOpen((o) => !o)}>
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
             </svg>
+            {news && !open && <span className="mm-nav-dot" aria-hidden="true" />}
           </button>
         </div>
       </header>
@@ -227,6 +240,7 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
           {accountHref
             ? <a href={accountHref}>{tx("Account", "الحساب")}{arrow}</a>
             : <Link href="/account" onClick={() => setOpen(false)}>{tx("Account", "الحساب")}{arrow}</Link>}
+          <button type="button" className="mm-sheet-lang" onClick={() => { keepTail(); setOpen(false); setMenu("lang"); }}>{tx("Language", "اللغة")}{arrow}</button>
         </nav>
       )}
     </>

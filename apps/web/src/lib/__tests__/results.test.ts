@@ -42,8 +42,10 @@ const TOK = "tk1a2b3c4d5e6f7g8h9i";
 const ACCT = `NEXT_LOCALE=en; mm_acct=c1~${TOK}`;
 const PNG = "data:image/png;base64,iVBORw0KGgo=";
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+// customer_race_news (card 53, race-news.ts) is asked first; here the database does not have it yet (xp25-rest.test.ts has it)
 const rpc = (answer: (fn: string, body: Record<string, unknown>) => Response) => vi.fn(async (url: string, init?: RequestInit) => {
   const fn = String(url).split("/rpc/")[1] ?? "";
+  if (fn === "customer_race_news") return json({ code: "PGRST202", message: "Could not find the function public.customer_race_news" }, 404);
   return answer(fn, JSON.parse(String(init?.body ?? "{}")));
 });
 const callsOf = (f: ReturnType<typeof rpc>) => f.mock.calls.map(([url, init]) => ({ fn: String(url).split("/rpc/")[1], args: JSON.parse(String((init as RequestInit).body)) as Record<string, unknown> }));
@@ -231,7 +233,7 @@ describe("the reads and the pop-up's route", () => {
     expect(text).not.toContain(TOK);
     expect(JSON.parse(text)).toMatchObject({ signedIn: true, item: { id: 7, photo_url: PNG } });
     expect(JSON.parse(text).item.standings[0].n).toBe("Sara Ahmed Alzahrani");
-    expect(callsOf(f)).toEqual([{ fn: "results_popup", args: { p_id: "c1", p_token: TOK } }]);
+    expect(callsOf(f)).toEqual([{ fn: "customer_race_news", args: { p_id: "c1", p_token: TOK } }, { fn: "results_popup", args: { p_id: "c1", p_token: TOK } }]);
     vi.stubGlobal("fetch", rpc(() => json({ ok: true, item: null })));
     expect(await (await popupGET(get(ACCT))).json()).toEqual({ signedIn: true, item: null, linked: null });
     vi.stubGlobal("fetch", rpc(() => json({ ok: true, item: { id: 8, title: "" } })));
@@ -469,7 +471,7 @@ describe("the results board as it is drawn", () => {
     expect(h).not.toContain("finishers");
   });
   it("has every language's words for the board", () => {
-    expect(T.ar).toMatchObject({ find: "ابحث عن نتيجتك", yours: "نتيجتك", swim: "سباحة" });
+    expect(T.ar).toMatchObject({ find: "البحث عن نتيجتك", yours: "نتيجتك", swim: "سباحة" });
     expect(serverLocalize(T, "fr").bib("57")).toBe("Dossard 57");
     expect(w).not.toHaveProperty("finishers");
     for (const l of LOCALE_CODES) if (l !== "en") expect(serverLocalize(T, l).find, l).not.toBe("Find your result");

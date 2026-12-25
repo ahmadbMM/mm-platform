@@ -12,6 +12,7 @@ import { asLocale } from "@/lib/content-core";
 import { readPulse } from "@/lib/hub";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
+import { RACE_MEDALS, readRaceNews } from "@/lib/race-news";
 import { referralRodeOf } from "@/lib/referral";
 import { badgeList, recordRows, type BadgeItem } from "@/lib/ride-record";
 import { loadBadgeData, loadRecordSessions } from "@/lib/ride-record-data";
@@ -75,7 +76,11 @@ export async function GET(req: Request) {
     try { return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Riyadh" }).format(d); }
     catch { return ""; }
   };
-  const list = cheersOf(items, days, words, (at) => base.givenBy.replace("{0}", day(at)));
+  const all = cheersOf(items, days, words, (at) => base.givenBy.replace("{0}", day(at)));
+  // a race's medal is shown by the after-a-race pop-up, on any page and for 30 days, once the database has it (card 53,
+  // lib/race-news.ts); asked only while there is such a medal, or one staff gave
+  const race = all.some((c) => RACE_MEDALS.has(c.slug) || c.kind === "given") ? readRaceNews((await rpcServer<unknown>("customer_race_news", me)).data) : null;
+  const list = race ? all.filter((c) => !RACE_MEDALS.has(c.slug) && c.slug !== race.race?.medal?.slug) : all;
 
   // the Community badges the server gave and this member has not seen: the newest pops up (hub_pulse's fresh, oldest first)
   const p = pulse.status === 200 ? readPulse(pulse.data) : null;
@@ -84,9 +89,9 @@ export async function GET(req: Request) {
   if (seen.length) {
     // the newest one the list can draw: a fresh slug it cannot (no such badge here, or not on) is passed over, never the
     // end of the search, and is marked seen with the rest so it does not hold the others back on every later visit
-    const all = items.flatMap((y) => [y, ...(y.lv ?? [])]);
+    const every = items.flatMap((y) => [y, ...(y.lv ?? [])]);
     let x: BadgeItem | undefined;
-    for (let i = seen.length - 1; i >= 0 && !x; i--) x = all.find((y) => y.slug === seen[i] && y.on);
+    for (let i = seen.length - 1; i >= 0 && !x; i--) x = every.find((y) => y.slug === seen[i] && y.on);
     if (x) { const [name, how, about] = words(x); community = { slug: x.slug, icon: x.icon, color: x.color, name, how, about, kind: "community", at: null }; }
   }
   return json({

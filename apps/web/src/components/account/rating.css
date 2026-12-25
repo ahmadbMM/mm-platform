@@ -66,7 +66,7 @@ html:is([lang="ar"], [lang="ur"]) .rg-kicker { letter-spacing: 0; font-size: 13p
 /* The check-up pop-up (FixGateLoader): Add details is a link to the booking app, drawn as the send button */
 a.rr-send.fx-gate-go { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 /* Care (2026-12-03, lib/care.ts): "Did you get the bike you booked?" and, under a low score, what went wrong - chips,
-   any or none; then the end of a rating (CareEnd): the team will message after a low score, the Google review line, Done */
+   any or none; then the end of a rating (CareEnd): WhatsApp after a low score, the Google review line, Done */
 .rg-yn, .rg-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .rg-yn button, .rg-chips button { cursor: pointer; font: inherit; font-size: 13.5px; font-weight: 600; color: #2e352f; background: #fbf9f4; border: 1px solid rgba(0, 0, 0, .16); border-radius: 999px; min-height: 40px; padding: 0 14px; }
 .rg-yn button { min-width: 72px; }
@@ -75,3 +75,5 @@ a.rr-send.fx-gate-go { display: inline-flex; align-items: center; justify-conten
 .ce-google { align-self: center; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #077a4b; font-weight: 700; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 .ce-google svg { flex: none; }
 .ce-done { align-self: stretch; }
+/* Care's low score (card 32): Tell us on WhatsApp is a link drawn as the card's own button */
+a.rr-send.ce-wa { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }

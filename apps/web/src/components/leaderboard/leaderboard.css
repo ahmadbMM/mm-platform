@@ -62,7 +62,23 @@
    podium with its numbers written on the medals (gold #c9a227, silver #9aa3ab, bronze #b0703c; 2-1-3 on a wide screen), the
    arrows for places moved this week, "Around you" and the board's search. */
 .lb-filters { display: flex; flex-direction: column; gap: 10px; }
-.lb-groups { display: flex; flex-wrap: wrap; gap: 10px 14px; }
+/* one button names the board, Filters beside it (card 54, 2026-12-25); the pop-up's list of the seven */
+.lb-top { display: flex; flex-wrap: wrap; gap: 8px; }
+.lb-bbtn, .lb-fbtn { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; border: 1px solid rgba(0, 0, 0, .2); border-radius: 999px; background: #fff; color: #1a1919; font: inherit; font-weight: 700; font-size: 15px; padding: 0 16px; cursor: pointer; text-align: start; }
+.lb-bbtn { flex: 1 1 200px; min-width: 0; justify-content: space-between; border-color: #077a4b; color: #077a4b; }
+.lb-bbtn span { min-width: 0; overflow-wrap: anywhere; }
+.lb-bbtn svg, .lb-fbtn svg { flex: none; }
+.lb-fn { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #077a4b; color: #fff; font-size: 12px; font-weight: 800; }
+.lb-fm { display: flex; flex-direction: column; gap: 10px; }
+.lb-fm[hidden] { display: none; }
+dialog.lb-boards { width: min(92vw, 400px); max-height: 88dvh; margin: auto; padding: 0; border: 0; border-radius: 20px; background: #fff; color: #1a1919; overflow: auto; }
+dialog.lb-boards::backdrop { background: rgba(26, 25, 25, .5); }
+.lb-boards-in { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.lb-boards-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lb-boards-h h2 { margin: 0; font-size: 19px; }
+.lb-bo { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; padding: 8px 12px; border: 0; border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 16px; font-weight: 600; text-align: start; cursor: pointer; }
+.lb-bo:hover { background: rgba(0, 0, 0, .05); }
+.lb-bo.active { background: rgba(7, 122, 75, .1); color: #077a4b; font-weight: 700; }
 .lb-grp { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .lb-gl { font-size: 11.5px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: #57605a; padding-inline-start: 6px; }
 .lb-sw.lb-wrap { flex-wrap: wrap; border-radius: 22px; }

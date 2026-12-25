@@ -112,8 +112,9 @@ export type XpDateAct =
   /** Book it: on this site, in the booking app, or (`out`) on the race's own registration site in a new tab. */
   | { k: "book"; href: string; out: boolean }
   | { k: "waitlist"; href: string }
-  /** A Community members' date, to anyone who is not one: the Members mark and "Join the Community" (XG19). */
-  | { k: "join"; href: string }
+  /** A Community members' date, to anyone who is not one: the Members mark and "Join the Community" (XG19); `waits`, to a
+   *  rider whose application is with staff: "See my application" (card 11). */
+  | { k: "join"; href: string; waits?: true }
   /** Not open to this visitor yet: its word, and a bell that reminds them at `at` (epoch ms). */
   | { k: "remind"; at: number }
   /** Fully booked, or not open with no opening to be reminded of: its word alone. */
@@ -121,14 +122,14 @@ export type XpDateAct =
 
 /** What a date's row offers this visitor. `handoff` is where a kind still handed to the booking app is booked
  *  (XpKind.here false): that address on this date; a kind booked here goes to the date's own booking address. */
-export function xpDateAct(s: XpSession, kind: Pick<XpKind, "here">, v: { member: boolean; petromin: boolean }, handoff: (s: XpSession) => string): XpDateAct {
+export function xpDateAct(s: XpSession, kind: Pick<XpKind, "here">, v: { member: boolean; petromin: boolean; applied?: string }, handoff: (s: XpSession) => string): XpDateAct {
   // a date the visitor already holds a place on (booked or on its waitlist) offers nothing more: its status word says it,
   // as xpHeroOf, xpRowHref and xpNextWith leave it out
   if (s.held) return { k: "none" };
   if (s.out) return { k: "book", href: s.out, out: true };
   // a members' date, asked by someone who is not one: said on the first tap, before any sign-in (XG19). A Petromin night
   // is its tag holders', who are not Community members.
-  if (membersOnlyDate(s) && !v.member && !(s.kind === "petromin" && v.petromin)) return { k: "join", href: XP_JOIN_HREF };
+  if (membersOnlyDate(s) && !v.member && !(s.kind === "petromin" && v.petromin)) return v.applied ? { k: "join", href: v.applied, waits: true } : { k: "join", href: XP_JOIN_HREF };
   if (!s.bookable) {
     const at = s.status === "notOpen" ? s.opensAt ?? 0 : s.status === "membersFirst" ? s.everyoneAt ?? 0 : 0;
     // never a bell on a date the visitor holds a place on, nor on a Saturday ride taken by code (lib/open-remind.ts)

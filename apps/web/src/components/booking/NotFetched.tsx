@@ -12,7 +12,7 @@ export default function NotFetched({ why = "gone", offline = "", className }: { 
   const tx = useL(), locale = useTxLocale();
   return (
     <p className={className} role="alert">
-      {why === "offline" ? offline : <>{tx("Something went wrong", "حدث خطأ ما")} · <a href={localHref("/bookings", locale)}>{tx("Try again", "حاول مرة أخرى")}</a></>}
+      {why === "offline" ? offline : <>{tx("Something went wrong", "حدث خطأ ما")} · <a href={localHref("/bookings", locale)}>{tx("Try again", "إعادة المحاولة")}</a></>}
     </p>
   );
 }

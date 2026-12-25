@@ -35,7 +35,7 @@ async function quiet(page: Page, o: { fix?: boolean } = {}) {
 async function results(page: Page, answer: unknown) {
   const seen: number[] = [];
   let asked = 0;
-  await page.route("**/api/account/results", (r) => {
+  await page.route(/\/api\/account\/results(\?|$)/, (r) => {
     if (r.request().method() === "POST") { seen.push(JSON.parse(r.request().postData() || "{}").id); return json(r, { ok: true }); }
     asked++;
     return json(r, answer);
@@ -123,7 +123,7 @@ test("a post with the race's whole results leads with Find your result, to its b
   const acts = dlg.locator(".rs-pop-acts").locator("a, button");
   await expect(acts).toHaveText(["Find your result", "All results", "Close"]);
   const find = dlg.getByRole("link", { name: "Find your result" });
-  await expect(find).toHaveAttribute("href", "/results?id=7");
+  await expect(find).toHaveAttribute("href", "/results?id=7&via=pop");
   await expect(find).toHaveClass(/rr-send/);
   await expect(dlg.getByRole("link", { name: "All results" })).toHaveClass(/rg-out/);
 });

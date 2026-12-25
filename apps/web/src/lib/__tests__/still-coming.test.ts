@@ -349,7 +349,7 @@ describe("Running late", () => {
   it("speaks the page's language, and offers nothing on the circuit", () => {
     const ar = satCard([satL({ late_min: 10, late_at: new Date(SGO - H).toISOString() })], SGO - 30 * 60e3, "ar");
     expect(ar).toContain("سأتأخر نحو 10 دقيقة");
-    expect(ar).toContain("كم ستتأخر؟");
+    expect(ar).toContain("كم مدة التأخر المتوقعة؟");
     expect(cardOf(jcc, [entry(jcc, { late_min: null, late_at: null })], GO - H)).not.toContain("Running late");
   });
 });

@@ -119,6 +119,8 @@ export type XpViewer = {
   vlap: boolean;
   /** The account's live bookings by session (lib/held.ts heldRows); empty when not signed in. */
   held: ReadonlyMap<string, TicketRow[]>;
+  /** A rider who is not a member and whose application waits for staff: where it is read, in place of Join the Community. */
+  applied?: string;
   /** The kinds that ran weekly until lately and have no date now (lib/xp/weekly.ts): they keep their page meanwhile. */
   weekly?: ReadonlySet<string>;
 };

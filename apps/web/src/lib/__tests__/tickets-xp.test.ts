@@ -189,7 +189,7 @@ describe("the count's ordinals and words (XF09)", () => {
       for (const k of ["noteBooth", "payBooth", "showBooth"] as const) expect(w[k].trim(), `${locale}.${k}`).not.toBe("");
     }
     expect(bookDay("en", "Sat 12 Dec")).toBe("Book Sat 12 Dec");
-    expect(bookDay("ar", "السبت، 12 ديسمبر")).toBe("احجز السبت، 12 ديسمبر");
+    expect(bookDay("ar", "السبت، 12 ديسمبر")).toBe("حجز السبت، 12 ديسمبر");
     expect(bookDay("de", "Sa., 12. Dez.")).toBe("Sa., 12. Dez. buchen");
   });
   it("never says a cycling word of a session without a bike (the owner, 2026-10-18)", () => {
@@ -371,7 +371,7 @@ describe("Bookings under the rebuilt Experiences (/bookings)", () => {
     expect(await recapsOf("en")).toEqual([{ line: "Your 2nd Saturday ride", book: { href: "/experiences/saturday-ride/2099-03-14", label: "Book Sat 14 Mar" } }]);
     const [ar] = await recapsOf("ar");
     expect(ar?.line).toBe("جولتك الثانية في جولات السبت");
-    expect(ar?.book?.label).toMatch(/^احجز .*14/);
+    expect(ar?.book?.label).toMatch(/^حجز .*14/);
   });
   it("on: no button while the Experiences page is switched off, the count still said", async () => {
     jar.account = "c1~a1b2c3d4e5f6a7b8c9d0";

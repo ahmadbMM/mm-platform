@@ -19,7 +19,7 @@ export type XpAppHomeWords = {
 
 const W: Record<Locale, XpAppHomeWords> = {
   en: { morning: "Good morning, {0}", afternoon: "Good afternoon, {0}", evening: "Good evening, {0}", up: "Coming up", xp: "Experiences", fy: "For you", details: "Details", mchKick: "New collection", mchMeta: "T-shirts and hoodies. Collect at our branch or the JCC." },
-  ar: { morning: "صباح الخير يا {0}", afternoon: "مساء الخير يا {0}", evening: "مساء الخير يا {0}", up: "القادم", xp: "التجارب", fy: "لك", details: "التفاصيل", mchKick: "مجموعة جديدة", mchMeta: "تيشيرتات وهوديز. استلمها من فرعنا في الشرفية أو من حلبة كورنيش جدة." },
+  ar: { morning: "صباح الخير يا {0}", afternoon: "مساء الخير يا {0}", evening: "مساء الخير يا {0}", up: "المواعيد القادمة", xp: "التجارب", fy: "لك", details: "التفاصيل", mchKick: "مجموعة جديدة", mchMeta: "تيشيرتات وهوديز. الاستلام من فرعنا في الشرفية أو من حلبة كورنيش جدة." },
   bn: { morning: "সুপ্রভাত, {0}", afternoon: "শুভ অপরাহ্ন, {0}", evening: "শুভ সন্ধ্যা, {0}", up: "আসন্ন", xp: "এক্সপেরিয়েন্স", fy: "আপনার জন্য", details: "বিস্তারিত", mchKick: "নতুন কালেকশন", mchMeta: "টি-শার্ট ও হুডি। আমাদের শাখা বা JCC থেকে নিন।" },
   es: { morning: "Buenos días, {0}", afternoon: "Buenas tardes, {0}", evening: "Buenas noches, {0}", up: "Próximamente", xp: "Experiencias", fy: "Para ti", details: "Detalles", mchKick: "Nueva colección", mchMeta: "Camisetas y sudaderas. Recógelas en nuestra tienda o en el JCC." },
   fr: { morning: "Bonjour, {0}", afternoon: "Bonjour, {0}", evening: "Bonsoir, {0}", up: "À venir", xp: "Expériences", fy: "Pour vous", details: "Détails", mchKick: "Nouvelle collection", mchMeta: "T-shirts et sweats à capuche. Retrait dans notre agence ou au JCC." },

@@ -38,7 +38,7 @@ import CareEnd from "@/components/care/CareEnd";
 // the same pop-up - skippable with "Not now" - and then the last screen, if any, as before. `about`: what the booking
 // was (pending-rating, lib/testimonials.ts tmAboutOfKind).
 // Care (2026-12-03, lib/care.ts): a low rating (its lowest score at or under care_low) ends on its own screen in the same
-// pop-up, "Thank you. A member of the team will message you within a day." with Done, never the testimonial ask nor the
+// pop-up, "Thank you." with Message us on WhatsApp (card 32, 2026-12-25; `bookingNo` goes in it) and Done, never the testimonial ask nor the
 // last screen (the booking app's A04). And while staff have set the Google review link (google_review_url), the last
 // screen of every rating carries one line with it (A06): the low screen, the last screen above Done, or - where the
 // pop-up would simply close after the thank-you - the thank-you staying up with the line and Done.
@@ -47,7 +47,7 @@ import CareEnd from "@/components/care/CareEnd";
 export type RatingGateProps = {
   part?: RatingPart | null;
   entryId: string; name: string; when: string; form: Form; noBike: boolean; restaurant?: string | null; rgLow?: number; run?: boolean; session?: boolean; about?: string;
-  careLow?: number; askBooked?: boolean; googleReviewUrl?: string | null; onDone?: () => void;
+  careLow?: number; askBooked?: boolean; googleReviewUrl?: string | null; bookingNo?: string; onDone?: () => void;
   /** The server refused this rating (RatingForm's onStale), so nothing was saved; left out, as onDone. */
   onStale?: () => void;
 };
@@ -79,7 +79,7 @@ function FinProgress({ n, tg, labelledBy, of }: { n: number; tg: number; labelle
   );
 }
 
-export default function RatingGate({ part, entryId, name, when, form, noBike, restaurant, rgLow, run, session, about, careLow, askBooked, googleReviewUrl, onDone, onStale }: RatingGateProps) {
+export default function RatingGate({ part, entryId, name, when, form, noBike, restaurant, rgLow, run, session, about, careLow, askBooked, googleReviewUrl, bookingNo, onDone, onStale }: RatingGateProps) {
   const locale = useTxLocale();
   const t = ratingWords(locale), fw = ratingFinWords(locale);
   // a run says run, a session without a bike says session, a ride says ride (lib/rating.ts rideWord)
@@ -92,6 +92,7 @@ export default function RatingGate({ part, entryId, name, when, form, noBike, re
   const [tm, setTm] = useState<TmStep | null>(null);
   // the thank-you as the last screen: after a low rating, or with the Google line where the pop-up would have closed
   const [end, setEnd] = useState<"low" | "thanks" | null>(null);
+  const [tell, setTell] = useState<string[]>([]);
   const later = useRef(0); // the thank-you's timer, cleared if the pop-up goes first
   const live = useRef(true);
   useEffect(() => { live.current = true; return () => { live.current = false; window.clearTimeout(later.current); }; }, []);
@@ -101,10 +102,10 @@ export default function RatingGate({ part, entryId, name, when, form, noBike, re
   const last = () => (google ? setEnd("thanks") : finish());
   // the thank-you for 1.2 seconds at least, while the last screen is asked for (and, after a 9 or 10, whether to ask for a
   // testimonial); then the testimonial step, else that screen, else the pop-up goes
-  const rated = (thx: string, sent: { score: number; note: string; low: boolean }) => {
+  const rated = (thx: string, sent: { score: number; note: string; low: boolean; tell: string[] }) => {
     setThanks(thx);
     if (part === "bf") { later.current = window.setTimeout(finish, 1200); return; }
-    if (sent.low) { setEnd("low"); return; }
+    if (sent.low) { setTell(sent.tell); setEnd("low"); return; }
     const from = Date.now();
     void Promise.all([askFin(entryId, locale), askTestimonial(sent.score)]).then(([f, mine]) => {
       if (!live.current) return;
@@ -176,7 +177,7 @@ export default function RatingGate({ part, entryId, name, when, form, noBike, re
         <h2 id={`rg-title-${entryId}`} className="rg-title">{head.title}</h2>
         <p className="rg-meta"><bdi>{name}</bdi> · <bdi>{when}</bdi></p>
         {end ? (
-          <CareEnd low={end === "low"} text={thanks} google={google} onDone={finish} />
+          <CareEnd low={end === "low"} tell={[`${name} · ${when}`, bookingNo ?? "", ...tell]} text={thanks} google={google} onDone={finish} />
         ) : thanks ? (
           <p className="rr-thanks" role="status">{thanks}</p>
         ) : (

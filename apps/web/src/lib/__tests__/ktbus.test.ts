@@ -328,7 +328,7 @@ describe("KAUST gate pass: the driver's and the bus's documents (2026-12-02 nigh
     expect(card(row({ kt_trans: "both", price: 120 }))).toContain("data-ktb-docs");
     const van = ticketSession({ ...KB, id: "2026-12-04-kv", bike_slots: '{"_time":"17:00","_veh":"van"}' })!;
     expect(card(row({ session_id: van.id, kt_trans: "van", price: 50 }), van)).not.toContain("data-ktb-docs");
-    expect(KTBUS_WORDS.ar.docsLine).toBe("لازم تقدم على قيت باس بمعلوماتك ومعلومات السواق عن طريق الفندق.");
+    expect(KTBUS_WORDS.ar.docsLine).toBe("يلزم التقديم على تصريح بوابة كاوست عن طريق الفندق، ببياناتك وبيانات السائق أدناه.");
   });
 });
 

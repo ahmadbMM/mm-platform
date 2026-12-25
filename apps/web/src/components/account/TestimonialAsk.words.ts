@@ -8,7 +8,7 @@ export type TmAskWords = { askT: string; askYes: string; askNo: string };
 
 export const TM_ASK_WORDS: Record<Locale, TmAskWords> = {
   en: {"askT":"May we publish your words?","askYes":"Publish it","askNo":"No thanks"},
-  ar: {"askT":"هل تسمح لنا بنشر كلماتك؟","askYes":"انشرها","askNo":"لا، شكراً"},
+  ar: {"askT":"السماح لنا بنشر كلماتك؟","askYes":"نشرها","askNo":"لا، شكراً"},
   fr: {"askT":"Pouvons-nous publier vos mots ?","askYes":"Publiez-le","askNo":"Non merci"},
   es: {"askT":"¿Podemos publicar tus palabras?","askYes":"Publícalo","askNo":"No, gracias"},
   pt: {"askT":"Podemos publicar as suas palavras?","askYes":"Publiquem","askNo":"Não, obrigado"},

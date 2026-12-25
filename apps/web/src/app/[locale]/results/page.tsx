@@ -32,6 +32,9 @@ import { pageState } from "@/lib/page-state";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { firstNameOf } from "@/lib/share-picture";
 import { isComingSoon, loadSiteContent, siteCanOpen } from "@/lib/site";
+import { viaOf } from "@/lib/race-news";
+import { rpcServer } from "@/lib/account";
+import { after } from "next/server";
 import { RESULTS_PATH, askRows, findMine, mayClaim, mergeRows, resultHref, resultIdParam, rowParam, titleOf } from "@/lib/results";
 import { accountName, readNameRows, readResult, readResults, readRowsById } from "@/lib/results-server";
 
@@ -94,6 +97,8 @@ export default async function ResultsPage({ params, searchParams }: { params: Pr
     if ("error" in got && got.error === "signin") return signIn();
     // the star: result_get's item says whether the race is a favourite (none from a database before the rework)
     const fav = "post" in got ? got.post.fav : null;
+    // how the post was reached (?via=), counted once a way for staff (card 53); a database without result_open counts none
+    if ("post" in got) after(() => rpcServer("result_open", { p_id: session.id, p_token: session.token, p_rid: id, p_how: viaOf(sp.via) }).then(() => {}, () => {}));
     const want = rowParam(sp.row);
     let detail = "post" in got ? got.post.detail : null;
     const links = "post" in got ? got.post.mine : null;
@@ -159,7 +164,7 @@ export default async function ResultsPage({ params, searchParams }: { params: Pr
       <div className="pg rs-page">
         {head}
         <div className="lb-page">
-          <Leaderboard locale={locale} b={b} g={g} a={a} board={board} mine={mine} first={firstNameOf(acct.name)} emptyNext={next} />
+          <Leaderboard locale={locale} b={b} g={g} a={a} own={startGender(acct.profile?.gender)} board={board} mine={mine} first={firstNameOf(acct.name)} emptyNext={next} />
         </div>
       </div>,
     );
@@ -178,7 +183,7 @@ export default async function ResultsPage({ params, searchParams }: { params: Pr
       ) : list.length === 0 ? (
         <EmptyState next={next}>{t.empty}</EmptyState>
       ) : (
-        <RacesList list={list} w={{ find: rw.findRace, none: rw.noRace }} rw={xw} sports={sportNames(locale)} />
+        <RacesList list={list} w={{ find: rw.findRace, none: rw.noRace }} rw={xw} sports={sportNames(locale)} via={viaOf(sp.via) === "dot" ? "dot" : "menu"} />
       )}
     </div>,
   );

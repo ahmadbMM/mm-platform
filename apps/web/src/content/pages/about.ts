@@ -96,7 +96,7 @@ export const aboutSchema = {
           hint: bi("A card that opens a page that is switched off is not shown.", "البطاقة التي تفتح صفحة متوقفة لا تظهر."),
           item: [txt("title", 50, "Title", "العنوان", "", ""), long("text", 200, "Text", "النص", "", ""), txt("cta", 30, "Link text", "نص الرابط", "", ""), link("href", "Link", "الرابط", "")],
           def: [
-            { title: bi("Rides & experiences", "الجولات والتجارب"), text: bi("Evening sessions on the Corniche Circuit, open to everyone, and community rides for Club members.", "جلسات مسائية على حلبة الكورنيش مفتوحة للجميع، وجولات مجتمعية لأعضاء النادي."), cta: bi("Book a ride", "احجز جولة"), href: { href: "/experiences" } },
+            { title: bi("Rides & experiences", "الجولات والتجارب"), text: bi("Evening sessions on the Corniche Circuit, open to everyone, and community rides for Club members.", "جلسات مسائية على حلبة الكورنيش مفتوحة للجميع، وجولات مجتمعية لأعضاء النادي."), cta: bi("Book a ride", "حجز جولة"), href: { href: "/experiences" } },
             { title: bi("For business", "للشركات"), text: bi("Corporate rides, events and fleet programmes, planned and delivered end to end.", "رحلات الشركات والفعاليات وبرامج الأساطيل، نخطط لها وننفذها بالكامل."), cta: bi("Business", "للشركات"), href: { href: "/business" } },
             { title: bi("The Club", "النادي"), text: bi("Our community membership: ride credits, perks and member rides.", "عضوية مجتمعنا: رصيد ركوب ومزايا وجولات للأعضاء."), cta: bi("Join the Club", "انضم إلى النادي"), href: { href: "/club" } },
           ],
@@ -128,8 +128,8 @@ export const aboutSchema = {
       hint: bi("The address, phone, email, hours and social links are the site-wide contact details (Site > Contact and hours).", "العنوان والجوال والبريد وساعات العمل وروابط التواصل من بيانات الموقع العامة (الموقع > التواصل والمواعيد)."),
       fields: [
         txt("title", 40, "Title", "العنوان", "Get in touch", "تواصل معنا"),
-        txt("waBtn", 40, "Button: WhatsApp", "الزر: واتساب", "Message us on WhatsApp", "راسلنا على واتساب"),
-        txt("messageBtn", 40, "Link: message form", "الرابط: نموذج الرسالة", "Send us a message", "أرسل لنا رسالة"),
+        txt("waBtn", 40, "Button: WhatsApp", "الزر: واتساب", "Message us on WhatsApp", "مراسلتنا عبر واتساب"),
+        txt("messageBtn", 40, "Link: message form", "الرابط: نموذج الرسالة", "Send us a message", "مراسلتنا"),
         link("messageHref", "Message form link", "رابط نموذج الرسالة", "/help#message"),
         { id: "showMap", type: "toggle", label: bi("Show the map", "إظهار الخريطة"), def: true },
         { id: "mapQuery", type: "text", max: 120, label: bi("Map: place or coordinates", "الخريطة: المكان أو الإحداثيات"), hint: bi("What the map shows: a place name or \"latitude,longitude\" (the store is 21.5242616,39.1902854).", "ما تعرضه الخريطة: اسم مكان أو «خط العرض,خط الطول» (المتجر 21.5242616,39.1902854)."), def: bi("21.5242616,39.1902854", "21.5242616,39.1902854") },

@@ -131,10 +131,17 @@ test("the staff preview's way in has a title and is never indexed", async ({ pag
 // The root layout only passes its children through (app/layout.tsx, for the 404 above the language
 // layout): switching language from the header must still redraw the whole document - its language,
 // its direction and its words - with no script errors.
+// On a phone an English or Arabic page keeps the other of the two in the header, one tap away, and the whole list behind
+// Language in the menu (the owner, 2026-12-25, card 40).
+const languages = async (page: Page) => {
+  if (await page.locator(".mm-nav-globe").isVisible()) return page.locator(".mm-nav-globe").click();
+  await page.locator(".mm-nav-burger").click();
+  await page.locator(".mm-sheet-lang").click();
+};
 test("the header's language menu switches the page's language and direction", async ({ page }) => {
   const { errors } = await open(page, "/about?lang=en");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await page.locator(".mm-nav-globe").click();
+  await languages(page);
   await page.locator('#mm-lang-menu [role="menuitemradio"][hreflang="ar"]').click();
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
@@ -143,7 +150,7 @@ test("the header's language menu switches the page's language and direction", as
   // the Arabic page is a whole new document (see below): its globe answers once its scripts have run, as the first
   // page's had (open() waits the same way); clicked sooner, the menu never opened and the test timed out
   await page.waitForLoadState("networkidle");
-  await page.locator(".mm-nav-globe").click();
+  await languages(page);
   await page.locator('#mm-lang-menu [role="menuitemradio"][hreflang="de"]').click();
   await expect(page.locator("html")).toHaveAttribute("lang", "de");
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");

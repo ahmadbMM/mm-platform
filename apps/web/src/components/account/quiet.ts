@@ -1,4 +1,5 @@
 import { sayOut } from "@/lib/ahead";
+import { visitIn, visitOut } from "@/lib/funnel";
 import { endOwn, keepOn, keepOut } from "./keep-turn";
 
 // The pop-ups' quiet windows (EmergencyGateLoader, SportGateLoader, WaiverGateLoader, ShareGateLoader, RaceGateLoader, RatingGateLoader): a signed-in
@@ -107,7 +108,7 @@ export function isQuiet(key: string): boolean {
   try {
     if (!handedOver && new URLSearchParams(window.location.search).get("handoff") === "done") {
       handedOver = true;
-      if (!loadedAgain()) { forgetQuiet(); forgetSignup(); return false; }
+      if (!loadedAgain()) { visitIn("link"); forgetQuiet(); forgetSignup(); return false; }
     }
     return Number(sessionStorage.getItem(key) || 0) > Date.now();
   } catch { return false; } // storage off: just ask
@@ -154,6 +155,7 @@ export function forgetAccount(): void {
 /** Signs out here and in the booking app (./keep-turn.ts keepOut; other devices stay signed in) and draws the page
  *  again, signed out. Every sign-out button on the site goes through here. */
 export function signOut(): void {
+  visitOut();
   forgetAccount();
   (keepOn() ? keepOut() : endOwn())
     .catch(() => null)

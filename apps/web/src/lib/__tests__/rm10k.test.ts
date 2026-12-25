@@ -379,7 +379,7 @@ describe("the race registration question", () => {
       link: "Register for the race",
       yesNote: "You told us you registered for the race on its official page.",
     });
-    expect(buRegText(TICKET.ar)).toMatchObject({ q: "هل سجّلت في السباق عبر صفحته الرسمية؟", code: "", link: "سجّل في السباق" });
+    expect(buRegText(TICKET.ar)).toMatchObject({ q: "هل سجّلت في السباق عبر صفحته الرسمية؟", code: "", link: "التسجيل في السباق" });
     for (const l of LOCALE_CODES) {
       const t = buRegText(serverLocalize(TICKET, l));
       expect(t.code, l).toBe("");
@@ -467,7 +467,7 @@ describe("its ticket (My Account)", () => {
     expect(html).toContain('<span class="bu-bib-k">استلام رقم السباق والعُدّة</span>');
     expect(html).toContain("<b>غداً</b> · <bdi>الجمعة 25 ديسمبر</bdi> · <bdi>2–10 م</bdi>");
     expect(html).toContain("<span>قرية السباق، بروميناد جدة</span>");
-    expect(html).toContain("أخبرتنا أنك سجّلت في السباق عبر صفحته الرسمية.");
+    expect(html).toContain("سبق أن أكّدت تسجيلك في السباق عبر صفحته الرسمية.");
   });
 });
 
@@ -547,7 +547,7 @@ describe("the Build Up 10K badge (rm_buildup)", () => {
   });
   it("is worded by the server alone, in the booking app's words, to one who holds it", () => {
     expect(buBadge(serverL("en"))).toEqual(["Build Up 10K", "Finish the Riyadh Marathon Build Up Race.", "For everyone who ran the 10 km Riyadh Marathon build-up race in Jeddah with the MicroMobility community."]);
-    expect(buBadge(serverL("ar"))).toEqual(["التحضيري 10 كم", "أكمل السباق التحضيري لماراثون الرياض.", "لكل من ركض السباق التحضيري لماراثون الرياض (10 كم) في جدة مع مجتمع مايكروموبيليتي."]);
+    expect(buBadge(serverL("ar"))).toEqual(["التحضيري 10 كم", "إكمال السباق التحضيري لماراثون الرياض.", "لكل من ركض السباق التحضيري لماراثون الرياض (10 كم) في جدة مع مجتمع مايكروموبيليتي."]);
     expect(buBadge(serverL("fr"))[1]).toBe("Terminer la Riyadh Marathon Build Up Race."); // the booking app's own French
     for (const l of LOCALE_CODES) for (const v of buBadge(serverL(l))) expect(v.trim().length, l).toBeGreaterThan(0);
     expect((RECORD.en.names as Record<string, unknown>).rm_buildup).toBeUndefined();

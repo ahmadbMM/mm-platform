@@ -66,7 +66,7 @@ export default function PlanSaturdays({ boxes, title, month, err }: Props) {
           </button>
         ))}
       </div>
-      {failed.size > 0 && <p className="club-plan-err" role="alert">{many ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.") : err}</p>}
+      {failed.size > 0 && <p className="club-plan-err" role="alert">{many ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : err}</p>}
     </section>
   );
 }

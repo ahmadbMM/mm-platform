@@ -20,7 +20,7 @@ export const BLOOD_CARD = { src: "/site/blood-card.webp", width: 1200, height: 8
 export function bloodWords(tx: L) {
   return {
     name: bloodName(tx),
-    cause: tx("Give blood. Ride free.", "تبرّع بدمك واركب مجانًا."), // bldCause
+    cause: tx("Give blood. Ride free.", "التبرع بالدم، وركوبة مجانية لك."), // bldCause
     typesLine: tx("Different types. One purpose.", "فصائل مختلفة. هدف واحد."), // bldTypesLine
     types: ["A+", "A−", "B+", "B−", "AB+", "AB−", "O+", "O−"], // the card's tiles (BLOOD_TYPES, _btLabel)
     plateAlt: tx("MicroMobility, Health Services at the Ministry of Defense, Jeddah Corniche Circuit, Saudi Motorsport Company, Ministry of Sport", "مايكروموبيليتي، الخدمات الصحية بوزارة الدفاع، حلبة كورنيش جدة، شركة رياضة المحركات السعودية، وزارة الرياضة"), // bldPartnersAlt
@@ -28,8 +28,8 @@ export function bloodWords(tx: L) {
     rules: [
       tx("Age 18 or over", "العمر 18 سنة فأكثر"),
       tx("Weight 50 kg or more", "الوزن 50 كجم فأكثر"),
-      tx("Bring your national ID or Iqama", "أحضر الهوية الوطنية أو الإقامة"),
-      tx("Sleep well and eat a healthy meal two hours before", "نم جيدًا وتناول وجبة صحية قبل التبرع بساعتين"),
+      tx("Bring your national ID or Iqama", "إحضار الهوية الوطنية أو الإقامة"),
+      tx("Sleep well and eat a healthy meal two hours before", "نوم جيد ووجبة صحية قبل التبرع بساعتين"),
     ],
     infoTitle: tx("Before you donate", "قبل التبرع"), // bldInfoTitle
     infoPdf: tx("Download the poster (PDF)", "تنزيل الملصق (PDF)"), // bldInfoPdf
@@ -37,32 +37,32 @@ export function bloodWords(tx: L) {
     // the ticket: bldNumLabel, bldColDonor, and the free ride (bldRewardNote, bldRewardTitle, bldRewardTxt, bldRewardUsed)
     numLabel: tx("Donor number", "رقم المتبرع"),
     donor: tx("Donor", "المتبرع"),
-    rewardNote: tx("Checked-in donors confirmed by our team get one free ride on any bike except Carbon, valid for one month, on circuit rides (Petromin nights for Community and Petromin accounts). Avoid hard exercise for 5 hours after donating, so ride another day.", "يحصل المتبرعون الذين سجلوا حضورهم وأكد فريقنا تبرعهم على ركوبة مجانية واحدة بأي دراجة عدا الكربون، صالحة لمدة شهر، في جلسات الحلبة (وليالي بترومين لحسابات المجتمع وبترومين). تجنب النشاط الشاق لمدة 5 ساعات بعد التبرع، فاركب في يوم آخر."),
+    rewardNote: tx("Checked-in donors confirmed by our team get one free ride on any bike except Carbon, valid for one month, on circuit rides (Petromin nights for Community and Petromin accounts). Avoid hard exercise for 5 hours after donating, so ride another day.", "لمن سجّل حضوره وأكد فريقنا تبرعه ركوبة مجانية واحدة بأي دراجة عدا الكربون، صالحة لمدة شهر، في جلسات الحلبة (وليالي بترومين لحسابات المجتمع وبترومين). يُنصح بتجنب النشاط الشاق لمدة 5 ساعات بعد التبرع، والركوب في يوم آخر."),
     rewardTitle: tx("Your free ride", "ركوبتك المجانية"),
-    rewardTxt: tx("Thank you for donating. Enter this code when you book. Valid until {0}.", "شكرًا لتبرعك. أدخل هذا الرمز عند الحجز. صالح حتى {0}."),
+    rewardTxt: tx("Thank you for donating. Enter this code when you book. Valid until {0}.", "شكرًا لتبرعك. يُستخدم هذا الرمز عند الحجز. صالح حتى {0}."),
     rewardUsed: tx("Your free ride has been used. Thank you for donating.", "تم استخدام ركوبتك المجانية. شكرًا لتبرعك."),
     // donor or visitor (the owner, 2026-11-05; bldColVisitor, bldVisNumLabel, bldVisNote, bldRewardTxtVis, bldRewardUsedVis), and the club or community (bldClubCol)
-    visitor: tx("Visitor", "زائر"),
+    visitor: tx("Visitor", "زيارة"),
     visitorNumLabel: tx("Visitor number", "رقم الزائر"),
-    visitorNote: tx("Checked-in visitors get one free ride on any bike except Carbon, valid for one month, on circuit rides (Petromin nights for Community and Petromin accounts). Decided to donate? Tell our team at the event.", "يحصل الزوار الذين سجّلوا حضورهم على ركوبة مجانية واحدة بأي دراجة عدا Carbon، صالحة لمدة شهر، في جولات الحلبة (ليالي Petromin لحسابات Community وPetromin). قررت التبرع؟ أخبر فريقنا في الفعالية."),
-    rewardTxtVis: tx("Thank you for coming. Enter this code when you book. Valid until {0}.", "شكرًا لحضورك. أدخل هذا الرمز عند الحجز. صالح حتى {0}."),
+    visitorNote: tx("Checked-in visitors get one free ride on any bike except Carbon, valid for one month, on circuit rides (Petromin nights for Community and Petromin accounts). Decided to donate? Tell our team at the event.", "لمن حضر للزيارة وسجّل حضوره ركوبة مجانية واحدة بأي دراجة عدا الكربون، صالحة لمدة شهر، في جولات الحلبة (ليالي بترومين لحسابات المجتمع وبترومين). وعند تغيير القرار إلى التبرع، يُرجى إبلاغ فريقنا في الفعالية."),
+    rewardTxtVis: tx("Thank you for coming. Enter this code when you book. Valid until {0}.", "شكرًا لحضورك. يُستخدم هذا الرمز عند الحجز. صالح حتى {0}."),
     rewardUsedVis: tx("Your free ride has been used. Thank you for coming.", "تم استخدام ركوبتك المجانية. شكرًا لحضورك."),
     clubLabel: tx("Club or community", "النادي أو المجتمع"),
     // the Blood Donation Visitor badge on My Account (the booking app's bdgBloodVisitor, D and A, 2026-11-06): its name, how it is
     // earned and what it means, here because the name says the event; the account page hands them on only to one who holds it
     visitorBadge: [
-      tx("Blood Donation Visitor", "زائر حملة التبرع بالدم"),
-      tx("Visit one of our blood donation events.", "زُر إحدى فعالياتنا للتبرع بالدم."),
-      tx("For coming to a MicroMobility blood donation event, as a donor or a visitor. Given once our team checks you out, or marks your donation.", "لمن حضر فعالية مايكروموبيليتي للتبرع بالدم، متبرعًا أو زائرًا. يُمنح بعد أن يسجّل فريقنا خروجك أو يسجّل تبرعك."),
+      tx("Blood Donation Visitor", "زيارة حملة التبرع بالدم"),
+      tx("Visit one of our blood donation events.", "زيارة إحدى فعالياتنا للتبرع بالدم."),
+      tx("For coming to a MicroMobility blood donation event, as a donor or a visitor. Given once our team checks you out, or marks your donation.", "لمن حضر فعالية مايكروموبيليتي للتبرع بالدم، للتبرع أو للزيارة. يُمنح بعد أن يسجّل فريقنا خروجك أو تبرعك."),
     ] as [string, string, string],
     // the pop-up for everyone who registered before the question (bldClubKicker, bldClubQ, bldClubSub, bldClubPh, bldClubNone, errBloodClub)
     club: {
       kicker: tx("One more question", "سؤال إضافي"),
-      q: tx("Which club or community are you from?", "من أي نادٍ أو مجتمع أنت؟"),
-      sub: tx("You’re registered for this event. We just need to know this.", "أنت مسجَّل في هذه الفعالية. نحتاج فقط إلى معرفة هذا."),
+      q: tx("Which club or community are you from?", "ما النادي أو المجتمع الذي تنتمي إليه؟"),
+      sub: tx("You’re registered for this event. We just need to know this.", "تسجيلك في هذه الفعالية قائم. نحتاج فقط إلى معرفة هذا."),
       ph: tx("Club or community name", "اسم النادي أو المجتمع"),
       none: tx("I don’t have one", "ليس لدي نادٍ أو مجتمع"),
-      err: tx("Enter your club or community, or tap I don’t have one.", "اكتب اسم النادي أو المجتمع، أو اضغط «ليس لدي نادٍ أو مجتمع»."),
+      err: tx("Enter your club or community, or tap I don’t have one.", "يُرجى كتابة اسم النادي أو المجتمع، أو الضغط على «ليس لدي نادٍ أو مجتمع»."),
       save: tx("Continue", "متابعة"),
     },
     // the pop-up that asks for its agreement (bldWgKicker, bldWgSub; the agreement's own words are content/waivers.ts)

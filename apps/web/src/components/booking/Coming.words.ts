@@ -19,7 +19,7 @@ export const COMING_WORDS: Record<Locale, ComingWords> = {
   en: { ask: "Are you still coming?", yes: "I’m coming", no: "Can’t come", ok: "Coming",
     late: "Running late", lateAsk: "How late will you be?", lateMin: "{0} min", lateChip: "Running late, about {0} min", onTime: "I’m on time", noMore: "Too late to change this now", noPlace: "This booking no longer holds a place", close: "Close" },
   ar: { ask: "هل ما زلت قادمًا؟", yes: "سأحضر", no: "لا أستطيع الحضور", ok: "سيحضر",
-    late: "سأتأخر", lateAsk: "كم ستتأخر؟", lateMin: "{0} دقيقة", lateChip: "سأتأخر نحو {0} دقيقة", onTime: "سأصل في الموعد", noMore: "فات وقت تغيير هذا الآن", noPlace: "لم يعد لهذا الحجز مكان محجوز", close: "إغلاق" },
+    late: "سأتأخر", lateAsk: "كم مدة التأخر المتوقعة؟", lateMin: "{0} دقيقة", lateChip: "سأتأخر نحو {0} دقيقة", onTime: "سأصل في الموعد", noMore: "فات وقت تغيير هذا الآن", noPlace: "لم يعد لهذا الحجز مكان محجوز", close: "إغلاق" },
   id: { ask: "Apakah Anda masih akan datang?", yes: "Saya akan datang", no: "Tidak bisa datang", ok: "Akan datang",
     late: "Saya terlambat", lateAsk: "Berapa lama Anda akan terlambat?", lateMin: "{0} menit", lateChip: "Terlambat sekitar {0} menit", onTime: "Saya tepat waktu", noMore: "Sudah tidak bisa diubah sekarang", noPlace: "Pemesanan ini tidak lagi memiliki tempat", close: "Tutup" },
   ms: { ask: "Adakah anda masih akan datang?", yes: "Saya akan datang", no: "Tidak dapat datang", ok: "Akan datang",

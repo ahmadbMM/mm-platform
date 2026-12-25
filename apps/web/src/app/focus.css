@@ -38,7 +38,7 @@
 
 /* ── Drawn just inside: rows that fill a clipped card, cards as wide as the window, white marks lying on a picture, and the
    live ride's map, whose canvas fills its clipped box and takes the keyboard (the arrows move it) ── */
-:is(.acm-row, .acm-upd-row, .rsp a, .ab-faq summary, .ws-svc > button, .mm-search-list a, .xa-card, .hm-feature-img, .ct-thumbs button, .xpk-photo-nav, .sc-about, .lv-map,
+:is(.acm-row, .acm-idc a, .acm-upd-row, .rsp a, .ab-faq summary, .ws-svc > button, .mm-search-list a, .xa-card, .hm-feature-img, .ct-thumbs button, .xpk-photo-nav, .sc-about, .lv-map,
   .mch-card, .t1h, .svh-card, .orm-btn, .rs-cmpchip button, .xpb-strip .xpb-change) { --mm-ring-gap: -4px; }
 /* chips in a row that scrolls sideways: against the edge, the 2px the row leaves round them */
 :is(.xpl-chip, .xs-kind) { --mm-ring-gap: 0px; }

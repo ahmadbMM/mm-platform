@@ -1,5 +1,6 @@
 import { ksaAt, type TicketRow, type TicketSession } from "./tickets";
 import { BRP_AFTER_MS, reportEnd } from "./bike-report";
+import { RH_BIZ } from "./help-number";
 
 // "Need help?" on My Account's ticket (the booking app's help on the ride, 2026-11-16: _rhRows, _rhHtml, _rhOpen,
 // _rhWaHref, RH_MSG, RH_BIZ). A booking that holds a place (booked, checked in or back) has the button from an hour before
@@ -10,8 +11,7 @@ import { BRP_AFTER_MS, reportEnd } from "./bike-report";
 // chooses to send. The team reads English and Arabic, so the message is in Arabic on an Arabic page and in English on
 // every other.
 
-/** The business line (the booking app's RH_BIZ; the site's own contact number, content/pages/site.ts). */
-export const RH_BIZ = "966566668818";
+export { RH_BIZ };
 /** How long before the session's first time the button shows. */
 export const RH_BEFORE_MS = 3600e3;
 /** How long after the session's last time it still shows (as "Report a bike problem"). */
@@ -24,7 +24,7 @@ export type RhKind = (typeof RH_KINDS)[number];
 /** The message's first line by what was picked, and the word before the map link (the booking app's RH_MSG). */
 export const RH_MSG: Record<"en" | "ar", Record<RhKind | "loc", string>> = {
   en: { lost: "I can't find the group.", hurt: "I'm hurt or unwell.", bike: "My bike broke down.", other: "I need help.", loc: "My location" },
-  ar: { lost: "لا أجد المجموعة.", hurt: "أنا مصاب أو لست بخير.", bike: "تعطلت دراجتي.", other: "أحتاج مساعدة.", loc: "موقعي" },
+  ar: { lost: "لا أجد المجموعة.", hurt: "تعرّضت لإصابة أو وعكة.", bike: "تعطلت دراجتي.", other: "أحتاج إلى مساعدة.", loc: "موقعي" },
 };
 
 /** When the button shows, as epoch milliseconds: from an hour before the session's first time (the gathering on a ride

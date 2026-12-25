@@ -44,7 +44,7 @@ for (const lang of ["en", "ar"] as const) {
     await expect(page.locator(".wlc-ride")).toContainText("Saturday Social Ride");
     await expect(page.locator('.wlc-ends b[role="timer"]')).toHaveText(/^[45]:\d\d$/);
     expect(await serious(page)).toEqual([]);
-    await page.getByRole("button", { name: lang === "ar" ? "أكّد مكاني" : "Claim my place" }).click();
+    await page.getByRole("button", { name: lang === "ar" ? "تأكيد مكاني" : "Claim my place" }).click();
     await expect(page.locator("h1:visible")).toHaveText(lang === "ar" ? "تم حجز مكانك" : "Your place is booked");
     await expect(page.locator("a.wlc-btn")).toHaveAttribute("href", /tab=bookings/);
     expect(errors).toEqual([]);

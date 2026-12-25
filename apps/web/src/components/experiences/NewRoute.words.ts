@@ -14,7 +14,7 @@ export type NewRouteWords = {
 
 const W: Record<Locale, NewRouteWords> = {
   en: { mark: "New route", body: "We gather at {gather} and set off at {start}, on a new route. Choose your group: Beginners or Intermediates. Breakfast together after the ride. Free; our team confirms the list before the ride.", turn: "Turns at {0}" },
-  ar: { mark: "مسار جديد", body: "نتجمع في {gather} وننطلق في {start} على مسار جديد، في مجموعتين: المبتدئون والمتوسطون. فطور معًا بعد الجولة. مجانًا، ويعتمد فريقنا القائمة قبل الجولة.", turn: "العودة من {0}" },
+  ar: { mark: "مسار جديد", body: "نتجمع في {gather} وننطلق في {start} على مسار جديد، في مجموعتين: المبتدئون والمتوسطون. الإفطار معًا بعد الجولة. مجانًا، ويعتمد فريقنا القائمة قبل الجولة.", turn: "العودة من {0}" },
   bn: { mark: "নতুন রুট", body: "আমরা {gather}-এ জড়ো হই এবং {start}-এ নতুন রুটে রওনা দিই। আপনার গ্রুপ বেছে নিন: শিক্ষানবিশ বা মাঝারি। রাইডের পরে একসাথে নাস্তা। বিনামূল্যে; আমাদের টিম রাইডের আগে তালিকা অনুমোদন করে।", turn: "{0} থেকে ফেরা" },
   es: { mark: "Ruta nueva", body: "Nos reunimos a las {gather} y salimos a las {start}, por una ruta nueva. Elige tu grupo: principiantes o intermedios. Desayunamos juntos después del recorrido. Gratis; nuestro equipo confirma la lista antes de salir.", turn: "Vuelta en {0}" },
   fr: { mark: "Nouveau parcours", body: "Rendez-vous à {gather}, départ à {start}, sur un nouveau parcours. Choisissez votre groupe : débutants ou intermédiaires. Petit-déjeuner ensemble après la sortie. Gratuit ; notre équipe valide la liste avant la sortie.", turn: "Demi-tour à {0}" },

@@ -65,7 +65,7 @@ export default async function RoutesPage({ params }: { params: Promise<{ locale:
             const profile = t ? elevationProfile(t) : null;
             const paths = profile ? profilePaths(profile, 320, 80) : null;
             const links = [
-              r.href && { href: localHref(r.href, locale), label: tx("Open in Maps", "افتح في الخرائط") },
+              r.href && { href: localHref(r.href, locale), label: tx("Open in Maps", "فتح في الخرائط") },
               r.gpxHref && { href: r.gpxHref, label: tx("Download GPX", "تنزيل GPX"), download: true },
               r.stravaHref && { href: r.stravaHref, label: "Strava" },
               r.komootHref && { href: r.komootHref, label: "Komoot" },

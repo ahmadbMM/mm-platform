@@ -1,6 +1,7 @@
 // The server's half of booking on the website (lib/booking.ts has the shared rules): the
 // signed-in account as the wizard needs it, and the booking itself, made through the booking
 // app's own token-checked functions with the id and token from the account cookie only.
+import { applicationHref } from "./application";
 import type { Session } from "./account-core";
 import {
   EVENT_SEAT_MAX, GROUP_RIDE_MAX, MDT_STOPS, RIDER_TYPES, JCC_ACCOUNT_CAP, addonCap, codeOne, genderRefused, hasRideGroups, heightOk, holderIndex, heightToSize, isRiderType, kidsHeight, maxRiders, mdtDue, needsBike, needsWaiver, noCarbon, ownOffered, ownQ,
@@ -113,11 +114,12 @@ export async function bookingAccount(acct: Session & { name: string; profile?: R
   // The riders of its last circuit booking and the people of its past ones (lib/xp/party.ts), each date's kind read as the
   // account may see it; a read that fails leaves them out, and the steps ask everything as they always did.
   const asks = usualAsks(mine);
-  const [kinds, wlAlso] = await Promise.all([asks.length ? loadRecordSessions(asks, acct, fetchImpl).catch(() => null) : null, wlAlsoReady(args, mine, fetchImpl)]);
+  const [kinds, wlAlso, applied] = await Promise.all([asks.length ? loadRecordSessions(asks, acct, fetchImpl).catch(() => null) : null, wlAlsoReady(args, mine, fetchImpl),
+    member.data === false ? rpcCall<unknown>("customer_community_me", args, fetchImpl).then((r) => applicationHref(r.data), () => null) : null]);
   const past = pastRiders(mine, acct.name, riyadhClock(new Date()).slice(0, 10));
   const usual = kinds ? usualParty(mine, acct.name, (id) => kinds.get(id)?.kind === "jcc") : [];
   return {
-    ...accountFrom(acct.name, acct.profile ?? {}, mine, member.data === true, fix.data), fri: fri.data === true,
+    ...accountFrom(acct.name, acct.profile ?? {}, mine, member.data === true, fix.data), fri: fri.data === true, ...(applied ? { applied } : {}),
     ...(past.length ? { past } : {}), ...(usual.length ? { usual } : {}), ...(wlAlso ? { wlAlso: true as const } : {}),
   };
 }

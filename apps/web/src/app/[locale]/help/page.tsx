@@ -61,7 +61,7 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
             </div>
             <div className="hp-cta-btns">
               {wa && <a className="wa" href={wa} target="_blank" rel="noopener noreferrer">{tx("WhatsApp us", "واتساب")}</a>}
-              {phone && <a className="call" href={`tel:${phone}`}>{tx("Call us", "اتصل بنا")}</a>}
+              {phone && <a className="call" href={`tel:${phone}`}>{tx("Call us", "الاتصال بنا")}</a>}
             </div>
           </div>
         )}

@@ -475,17 +475,17 @@ test("in Arabic: the survey's Arabic words, English where staff wrote none, and 
   await start(page, { lang: "ar" });
   await page.goto("/");
   await expect(card(page).locator(".svh-t")).toHaveText("استبيان الدرّاجين 2026");
-  await expect(pop(page).getByRole("link", { name: "ابدأ" })).toBeVisible();
+  await expect(pop(page).getByRole("link", { name: "بدء" })).toBeVisible();
   await pop(page).getByRole("button", { name: "ليس الآن" }).click();
   await page.goto("/survey");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("h1")).toHaveText("استبيان الدرّاجين 2026");
   await expect(page.locator(".sv-intro-t")).toHaveText("أخبرنا عن تجربتك معنا.");
-  await page.getByRole("button", { name: "ابدأ", exact: true }).click();
+  await page.getByRole("button", { name: "بدء", exact: true }).click();
   await expect(heading(page)).toHaveText("كيف سمعت عنا؟");
   // "Passing by" has no Arabic: the English shows
   await expect(page.getByRole("radio")).toHaveText(["إنستغرام", "صديق", "Passing by", "أخرى", "أفضّل عدم الإجابة"]);
-  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "تخطَّ" }).click();
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "تخطٍّ" }).click();
   await page.getByRole("radio", { name: "نعم" }).click();
   await expect(heading(page)).toHaveText("ما مدى سهولة الحجز؟");
   // the row follows the page: 1 is at the right, 5 at the left, and the first end label sits with 1

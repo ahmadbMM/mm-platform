@@ -94,7 +94,7 @@ describe("the steps", () => {
   });
   it("say it in every language the site speaks", () => {
     expect(BOOK_MORE_WORDS.en).toMatchObject({ ownQ: "Do you own a bike?", ownYes: "Yes", ownNo: "No", ownNoMsg: "Come early to get the bike of your preference." });
-    expect(BOOK_MORE_WORDS.ar).toMatchObject({ ownQ: "هل لديك دراجة؟", ownYes: "نعم", ownNo: "لا", ownNoMsg: "احضر مبكرًا لتحصل على الدراجة التي تفضّلها." });
+    expect(BOOK_MORE_WORDS.ar).toMatchObject({ ownQ: "هل لديك دراجة؟", ownYes: "نعم", ownNo: "لا", ownNoMsg: "الحضور المبكر يتيح لك اختيار الدراجة التي تفضّلها." });
     for (const l of LOCALE_CODES) {
       const w = BOOK_MORE_WORDS[l];
       for (const k of ["ownQ", "ownYes", "ownNo", "ownNoMsg"] as const) expect(w[k].trim(), `${l} ${k}`).not.toBe("");

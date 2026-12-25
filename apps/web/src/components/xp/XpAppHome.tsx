@@ -18,7 +18,7 @@ import { hasKindArt } from "@/lib/kind-theme";
 import { MERCH_PATH, lookText, type MerchLook } from "@/lib/merch";
 import { buBibOn, buHomeDate, isBu } from "@/lib/rm10k";
 import type { SurveyHomeData } from "@/lib/survey";
-import type { T100HomeData } from "@/lib/t100";
+import type { T100HomeData, T100Mine } from "@/lib/t100";
 import { seasonNow } from "@/lib/season";
 import { xpBookHref } from "@/lib/xp-list";
 import { againBikes, type XpAgain } from "@/lib/xp/again";
@@ -64,6 +64,8 @@ export type XpAppExtras = {
   /** The signed-in visitor's first name, or "" (signed in, no name) or null (signed out: the title is "Experiences"). */
   firstName: string | null;
   t100: T100HomeData | null;
+  /** A rider registered for the T100: My race and the next date to train at (lib/t100-server.ts). */
+  t100Mine?: T100Mine | null;
   t100Href: string | null;
   merch: { who: string | null; look: MerchLook } | null;
   survey: SurveyHomeData | null;
@@ -161,7 +163,7 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
   // Open Sports Day's own card. A full night says so in words: its waitlist where it has one, and the next night with places
   // by its day. A first night that went well is offered again with its riders and bikes (Ride again).
   const again = extras.again && nt && nt === nx && extras.again.id === nt.id ? extras.again : null;
-  const typeName: Record<string, string> = { Road: tx("Road", "طريق"), Hybrid: tx("Hybrid", "هجين"), Mountain: tx("Mountain", "جبلي"), "Road Carbon": tx("Road Carbon", "طريق كربون"), Kids: tx("Kids", "أطفال"), Gravel: tx("Gravel", "حصى") };
+  const typeName: Record<string, string> = { Road: tx("Road", "طريق"), Hybrid: tx("Hybrid", "هجين"), Mountain: tx("Mountain", "جبلي"), "Road Carbon": tx("Road Carbon", "طريق (كربون)"), Kids: tx("Kids", "أطفال"), Gravel: tx("Gravel", "حصى") };
   const full = !!nt && nt.status === "full", wl = !!nt && nt.status === "waitlist";
   const goes: { k: string; s: XpSession; label: string; href: string }[] = !nt ? [] : [
     ...(full ? [] : [{ k: "go", s: nt, label: wl ? kw.joinWl : words.book, href: again ? `${nt.bookHref}?again=1` : xpBookHref(nt) }]),
@@ -238,7 +240,7 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
           <a className="xh-i ev-rm10k" href={`${kindHref(bu)}#about`} aria-label={`${w.details} · ${bu.name}`}><Info /></a>
         </div>
       )}
-      {extras.t100 && <div className="xh-t1"><T100Home locale={locale} data={extras.t100} href={extras.t100Href} /></div>}
+      {extras.t100 && <div className="xh-t1"><T100Home locale={locale} data={extras.t100} href={extras.t100Href} mine={extras.t100Mine} /></div>}
       {!member && !card.up && hero}
       <div className={`xh-cols${hasA && rows.length ? "" : " one"}`}>
         {hasA && <div className="xh-a">{colA}</div>}

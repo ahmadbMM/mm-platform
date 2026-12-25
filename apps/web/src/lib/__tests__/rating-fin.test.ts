@@ -92,7 +92,7 @@ describe("the words", () => {
       expect(w.level, `${loc} level`).toContain("{0}");
     }
     expect(RATING_FIN_WORDS.en).toEqual({ badge: "New badge!", first: "Your first session", second: "Your second session", back: "Back this month", level: "{0} sessions this month", community: "Community", done: "Done", p5: "Your first five rides", p5Of: "{0} of {1}", book: "Book your next ride" });
-    expect(RATING_FIN_WORDS.ar).toEqual({ badge: "وسام جديد!", first: "جلستك الأولى", second: "جلستك الثانية", back: "عُد هذا الشهر", level: "{0} جلسات هذا الشهر", community: "المجتمع", done: "تم", p5: "جولاتك الخمس الأولى", p5Of: "{0} من {1}", book: "احجز جولتك القادمة" });
+    expect(RATING_FIN_WORDS.ar).toEqual({ badge: "وسام جديد!", first: "جلستك الأولى", second: "جلستك الثانية", back: "العودة هذا الشهر", level: "{0} جلسات هذا الشهر", community: "المجتمع", done: "تم", p5: "جولاتك الخمس الأولى", p5Of: "{0} من {1}", book: "حجز الجولة القادمة" });
     expect(RATING_FIN_WORDS.fr.badge).toBe("Nouveau badge !");
     expect(RATING_FIN_WORDS.ur.community).toBe("کمیونٹی");
   });

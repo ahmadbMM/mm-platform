@@ -180,8 +180,8 @@ test.describe("the list, with the switch on", () => {
     await page.goto("/experiences?lang=ar");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.locator("h1.xh-greet")).toHaveText("التجارب");
-    await expect(page.locator(".xh-h")).toHaveText(["القادم", "التجارب"]);
-    await expect(page.locator(".xh-hero-go")).toHaveText("احجز");
+    await expect(page.locator(".xh-h")).toHaveText(["المواعيد القادمة", "التجارب"]);
+    await expect(page.locator(".xh-hero-go")).toHaveText("حجز");
     await expect(page.locator('a.xh-x[data-kind="saturday"] .xh-mo')).toHaveText("أعضاء المجتمع");
     const text = await page.locator(".xh").innerText();
     expect(text).not.toMatch(/[٠-٩]/);

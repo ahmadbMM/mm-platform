@@ -190,7 +190,7 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
     ) : raw === "unread" || (acct && area && !area.ok && area.error === "unavailable") ? (
       <div className="club-lookup">
         <h2>{S(c.card.title)}</h2>
-        <p role="status">{tx("It could not be opened. Check the connection and try again.", "تعذّر الفتح. تحقق من الاتصال وحاول مجدداً.")}</p>
+        <p role="status">{tx("It could not be opened. Check the connection and try again.", "تعذّر الفتح. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.")}</p>
       </div>
     ) : (
       <div className="club-lookup">
@@ -223,7 +223,7 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
             <div className="club-cardviz-bottom">
               <span className="club-cardviz-label">{tx("ride credits", "رصيد ركوب")}</span>
               <strong className="club-cardviz-num">—</strong>
-              <div className="club-cardviz-foot"><strong>{tx("Your card awaits", "بطاقتك بانتظارك")}</strong><span>{tx("Join to activate your card", "انضم لتفعيل بطاقتك")}</span></div>
+              <div className="club-cardviz-foot"><strong>{tx("Your card awaits", "بطاقتك بانتظارك")}</strong><span>{tx("Join to activate your card", "الانضمام لتفعيل بطاقتك")}</span></div>
             </div>
           </div>
         </section>

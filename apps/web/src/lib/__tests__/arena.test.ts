@@ -152,7 +152,7 @@ describe("on Experiences (lib/event-info.ts)", () => {
     // the booking app's infoEvArena, arCardSub, arTeamsNote and infoDtAr, word for word
     expect(f("events", "arAbout")!.def).toEqual({
       en: "The Arena Heros Hybrid Race by WeSportify, Mile and Gymnation: a hybrid fitness race over 7 stations for teams of two, two men or two women, in the Open or Elite division. Open to everyone, medals included. You must have a partner to take part.",
-      ar: "سباق أرينا هيروز الهجين من WeSportify وMile وGymnation: سباق لياقة هجين من 7 محطات لفرق من شخصين، رجلين أو امرأتين، في فئة مفتوح أو النخبة. مفتوح للجميع، والميداليات مشمولة. يجب أن يكون لديك شريك للمشاركة.",
+      ar: "سباق أرينا هيروز الهجين من WeSportify وMile وGymnation: سباق لياقة هجين من 7 محطات لفرق من شخصين، رجلين أو امرأتين، في فئة مفتوح أو النخبة. مفتوح للجميع، والميداليات مشمولة. لا بد من شريك للمشاركة.",
     });
     expect((f("events", "arMeta")!.def as { en: string }).en).toBe("Teams of 2 · Open or Elite · 7 stations");
     expect((f("events", "arNote")!.def as { en: string }).en).toBe("You must have a partner to take part: teams of two only, two men or two women, no individual entries. Each partner books and pays for their own place from their own account.");
@@ -256,7 +256,7 @@ describe("its ticket on My Account", () => {
   });
   it("speaks Arabic and the translated languages: the venue, the race and the division in the page's words", () => {
     const ar = card([entry({ paid: true })], { locale: "ar" });
-    for (const w of ["رقم الرياضي", "زوجي السيدات · مفتوح", "رمز الفريق", "فريقك غير مكتمل.", "Gymnation، شارع التحلية"]) expect(ar, w).toContain(w);
+    for (const w of ["رقم الرياضي", "زوجي السيدات · مفتوح", "رمز الفريق", "فريقك غير مكتمل، ولا مشاركة دون شريك.", "Gymnation، شارع التحلية"]) expect(ar, w).toContain(w);
     const html = card([entry()], { locale: "de" });
     const d = de as Record<string, string>;
     for (const w of ["Your team is not complete. You cannot take part without a partner: send them this code.", "The organisers give your team its heat time before race day.", "Gymnation, Tahlia Street"]) expect(html, w).toContain(d[w].replace(/&/g, "&amp;"));

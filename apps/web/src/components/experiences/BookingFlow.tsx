@@ -16,7 +16,7 @@ import {
   ownQ, OWN_Q_TYPES, refCodeKind, refCodeSessOk, regSteps, rentalTotal, riderDone, riderPrices, rideGroupsOf, rgOk, groupKmOf, sessionAddons, setParty, typeOptions, unnamedPlace, validateRiders, waiverKind, datesLive,
   type AddonItem, type AddonPick, type BikeType, type BookAccount, type BookSession, type PgField, type PriceLine, type Prices, type Promo, type Refusal, type Rider, type RiderError, type RideGroup, type Step, typeTaken, typeWaits, waitPlan,
 } from "@/lib/booking";
-import { funnel, funnelDone } from "@/lib/funnel";
+import { funnel, funnelDone, visitIn } from "@/lib/funnel";
 import { radioKey, tabStop } from "@/lib/radio-keys";
 import { riyalNum } from "@/components/booking/Sar";
 import { monthNames, natOptions, type NatOption } from "@/lib/nationality";
@@ -102,8 +102,9 @@ export type FlowText = { eventTitle: string; noDates: string; membersNote: strin
   /** The dates' title (Experiences > Steps: "Pick a date"). */
   dateTitle?: string };
 export type FlowLinks = {
-  /** The community application (Apply for membership). */
+  /** The community application (Apply for membership), and the words for a rider whose application waits (card 11). */
   apply: string;
+  applied?: { waits: string; see: string };
   /** My Bookings on this site (/bookings). */
   account: string;
   /** Create account on this site (/signup), with the way back to this ride. */
@@ -400,6 +401,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     if (gate) { setModal(gate); return; }
     if (selId !== s.id) { setAddons([]); setPromo(null); setPromoIn(""); setPromoMsg(""); setAlready(false); setErr(""); setRetryWl(null); setLk(NO_LOCKER); }
     setSelId(s.id);
+    visitIn("here"); // nothing when this visit has already said how it signed in
     funnel("pick", evKey ?? s.kind);
     // a party carried over from another night may be past this night's allowance
     const cap = maxRiders(s, a.live[s.id] ?? 0, jccCap, seatMax, groupMax);
@@ -591,6 +593,10 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     else if (step === 2) funnel("step2", evKey);
     else if (step === 3) funnel("step3", evKey);
   }, [done, evKey, step, rebuilt]);
+  // The bikes as the review shows them: a first booking or not, how many riders, and whether a type said Waitlist.
+  const bikesSaid = !done && step === 3 && acctNow && sel && needsBike(sel)
+    ? `${acctNow.count === 0 ? "first" : acctNow.usual?.length ? "back" : "unk"} ${Math.min(99, riders.length)} ${isFull(sel) || waitPlan(withLeft(sel), riders).tw.some(Boolean) ? "wl" : "ok"}` : "";
+  useEffect(() => { if (bikesSaid && evKey) funnel("bikes", evKey, bikesSaid); }, [bikesSaid, evKey]);
 
   // Escape closes a pop-up.
   useEffect(() => {
@@ -1453,9 +1459,10 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     body = (
       <section aria-labelledby="bk-gate-h" className="xpb-narrow" data-gate={g.kind}>
         {head(gateTitle(g), "bk-gate-h")}
+        {g.kind === "members" && acctNow?.applied && links.applied && <p className="bk-pop-msg">{links.applied.waits}</p>}
         <div className="bk-foot">
           <a className="bk-btn2" href={exit}><Ic name="back" flip /> {t.back}</a>
-          {g.kind === "members" && <a className="bk-btn grow" href={links.apply}>{t.membersApply}</a>}
+          {g.kind === "members" && <a className="bk-btn grow" href={acctNow?.applied ?? links.apply}>{acctNow?.applied && links.applied ? links.applied.see : t.membersApply}</a>}
           {g.kind === "fix" && <a className="bk-btn grow" href={links.fix[acctNow?.asks[0] ?? ""] ?? links.fix.name ?? links.account}>{t.fixGo}</a>}
           {g.kind === "profile" && <button type="button" className="bk-btn grow" onClick={() => setModal(g)}>{t.cont}</button>}
         </div>
@@ -2094,8 +2101,8 @@ function Pop({ modal, close, t, m, have, links, locale, sel, acct, onGone, onPic
     inner = (
       <div className="bk-pop-body">
         <div className="bk-pop-head"><span className="bk-lock"><Ic name="lock" size={16} /></span><h2 id={label} className="bk-pop-title">{t.membersTitle}</h2>{x}</div>
-        <p className="bk-pop-msg">{t.membersMsg}</p>
-        <a className="bk-btn wide" href={links.apply}>{t.membersApply}</a>
+        <p className="bk-pop-msg">{acct?.applied && links.applied ? links.applied.waits : t.membersMsg}</p>
+        <a className="bk-btn wide" href={acct?.applied ?? links.apply}>{acct?.applied && links.applied ? links.applied.see : t.membersApply}</a>
         {/* a member who is not signed in yet: the sign-in is the first line of Your details, behind this pop-up */}
         {!acct && <button type="button" className="bk-btn2 wide xpb-pop-signin" onClick={close}>{have}</button>}
       </div>

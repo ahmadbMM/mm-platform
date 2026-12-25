@@ -143,7 +143,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
   const mfLine = (s: RideSession) => fillAt(mfW.everyone, revealWhen(s.publicAt, locale, now.slice(0, 10), { today: tx("Today", "اليوم"), tomorrow: tx("Tomorrow", "غداً") }));
   const bookLink = (s: RideSession) => (s.kind === "ktri" && ktriOut(s, member)
     // the KAUST Triathlon to anyone but a member: the race's own registration, in a new tab (the booking app's ktCardReg)
-    ? <a href={KTRI_REG_URL} target="_blank" rel="noopener">{tx("Register on the race website", "سجّل عبر موقع السباق")}</a>
+    ? <a href={KTRI_REG_URL} target="_blank" rel="noopener">{tx("Register on the race website", "التسجيل عبر موقع السباق")}</a>
     : <a href={bookAt(s)}>{s.full || s.wait ? S(d.waitlist) : S(d.book)}</a>);
   // Full, no waitlist: the booking app's sessFbk, sessFbkSat and sessFbkNext
   const fbkWord = tx("Fully booked", "محجوز بالكامل");
@@ -159,7 +159,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
   const hostShown = hostHref && !hidden.includes(hostHref.replace(/^\/(?:en\/|ar\/)?/, "").split(/[/?#]/)[0]);
   const places = list(c.places.items).filter((p) => S(p.name));
   return (
-    <PageShell locale={locale} site={site} hours={<StoreHours site={site} />} preview={previewing} hidden={hidden}>
+    <PageShell locale={locale} site={site} hours={<StoreHours site={site} />} preview={previewing} hidden={hidden} plain>
       <div className="pg">
         <p className="pg-eyebrow">{S(c.hero.eyebrow)}</p>
         <h1>{S(c.hero.title)}</h1>

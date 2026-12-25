@@ -551,7 +551,7 @@ describe("a row (SessionRow)", () => {
   });
   it("reads in Arabic with Western digits and the Arabic words, and has no layout of its own to mirror", () => {
     const html = renderToStaticMarkup(createElement(SessionRow, { s: { ...jcc, status: "few" }, locale: "ar", words: xpWords("ar") }));
-    expect(html).toContain("أماكن قليلة متبقية");
+    expect(html).toContain("بقيت أماكن قليلة");
     expect(html).toContain("للدراجة");
     expect(html).not.toMatch(/[٠-٩]/);
     expect(html).toContain("57.50");

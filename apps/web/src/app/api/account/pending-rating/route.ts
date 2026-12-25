@@ -17,7 +17,7 @@ import { withinLimit } from "@/lib/rate-limit";
 import { loadSiteContent } from "@/lib/site";
 import { bizOf } from "@/lib/biz";
 import { asksGotBooked } from "@/lib/care";
-import { bfForRows, breakfastFor, fmtDayDate, ticketRow } from "@/lib/tickets";
+import { bfForRows, bookingRef, breakfastFor, fmtDayDate, ticketRow } from "@/lib/tickets";
 import { loadTicketSessions } from "@/lib/tickets-data";
 import { riyadhClock } from "@/lib/workshop-days";
 
@@ -76,6 +76,8 @@ export async function GET(req: Request) {
       careLow: biz.careLow,
       askBooked: asksGotBooked(s?.kind, noBike),
       googleReviewUrl: biz.googleReviewUrl,
+      // the booking's number, for the message to the team after a low score (card 32)
+      bookingNo: rows.map(ticketRow).flatMap((r) => (r && r.id === gate.entryId ? [bookingRef(r, s0)] : []))[0] ?? "",
       // what the booking was, for the ask to share a 9 or 10 as a testimonial (2026-11-18)
       about: tmAboutOfKind(s?.kind),
     },

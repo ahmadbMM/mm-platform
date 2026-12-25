@@ -20,6 +20,13 @@
 /* The profile card */
 .acm a.acm-id { display: flex; align-items: center; gap: 14px; box-sizing: border-box; width: 100%; padding: 14px 16px; border-radius: var(--acm-r); background: var(--acm-card); box-shadow: var(--acm-sh); color: var(--acm-ink); text-decoration: none; }
 .acm a.acm-id:hover { background: var(--acm-card-2); }
+/* the newest badges along its foot (card 65): one card, two links */
+.acm-idc { border-radius: var(--acm-r); background: var(--acm-card); box-shadow: var(--acm-sh); overflow: hidden; }
+.acm .acm-idc a.acm-id { box-shadow: none; border-radius: 0; }
+.acm .acm-bd { display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; min-height: 64px; padding: 9px 16px; border-top: 1px solid var(--acm-line); color: var(--acm-ink); text-decoration: none; }
+.acm a.acm-bd:hover { background: var(--acm-card-2); }
+.acm-bd-m { flex: none; width: 44px; height: 44px; }
+.acm-bd-n { flex: 1 1 auto; text-align: end; font-size: 16px; font-weight: 700; }
 .acm-id-ph { flex: none; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; }
 .acm-id-in { display: inline-flex; align-items: center; justify-content: center; background: var(--acm-go-wash); color: var(--acm-go); font-size: 20px; font-weight: 700; }
 .acm-id-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -67,7 +74,7 @@
 @media (max-width: 899px) {
   .acm-split.acm-has-pg .acm-menu { display: none; }
   .acm-split.acm-has-pg .acm-pane { display: block; }
-  .acm-in-pg :is(a.acm-id, .acp) { display: none; }
+  .acm-in-pg :is(.acm-idc, .acp) { display: none; }
 }
 /* A wide screen: side by side; with none picked, Personal details beside the menu, its row marked */
 @media (min-width: 900px) {

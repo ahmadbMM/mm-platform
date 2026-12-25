@@ -41,8 +41,8 @@ describe("the words", () => {
       unknown: "I don't know my blood type", err: "Choose a blood type from the list.", save: "Save", saved: "Saved.",
     });
     expect(BLOOD_TYPE_WORDS.ar).toEqual({
-      title: "فصيلة الدم", sub: "تساعدنا في فعاليات التبرع بالدم. لا يراها إلا أنت وفريقنا.", pick: "اختر فصيلة دمك",
-      unknown: "لا أعرف فصيلة دمي", err: "اختر فصيلة دم من القائمة.", save: "حفظ", saved: "تم الحفظ.",
+      title: "فصيلة الدم", sub: "تساعدنا في فعاليات التبرع بالدم. لا يراها إلا أنت وفريقنا.", pick: "اختيار فصيلة الدم",
+      unknown: "لا أعرف فصيلة دمي", err: "يُرجى اختيار فصيلة دم من القائمة.", save: "حفظ", saved: "تم الحفظ.",
     });
   });
 });
@@ -54,7 +54,7 @@ describe("the card", () => {
   it("lists the choose line, the eight types with a minus sign, and I don't know, with the stored one chosen and a square Save", () => {
     const html = renderToStaticMarkup(createElement(Tx, { locale: "ar", dict: null }, createElement(BloodTypeCard, { initial: "AB-" })));
     const opts = [...html.matchAll(/<option[^>]*value="([^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]);
-    expect(opts).toEqual([["", "اختر فصيلة دمك"], ...BLOOD_TYPES.map((t) => [t, btShow(t)]), ["unknown", "لا أعرف فصيلة دمي"]]);
+    expect(opts).toEqual([["", "اختيار فصيلة الدم"], ...BLOOD_TYPES.map((t) => [t, btShow(t)]), ["unknown", "لا أعرف فصيلة دمي"]]);
     expect(html).toMatch(/<option[^>]*value="AB-"[^>]*selected/);
     expect(html).toContain('class="ac-go bt-save"');
     expect(html).toContain(">حفظ<");

@@ -98,7 +98,7 @@ export const businessSchema = {
         txt("eyebrow", 40, "Small label", "العبارة الصغيرة", "Start a conversation", "ابدأ معنا"),
         txt("title", 60, "Title", "العنوان", "Tell us about your project.", "أخبرنا عن مشروعك."),
         long("text", 160, "Text", "النص", "Our business team replies within one working day.", "يرد عليك فريق الشركات خلال يوم عمل واحد."),
-        txt("button", 30, "Button", "الزر", "Send Inquiry", "أرسل الطلب"),
+        txt("button", 30, "Button", "الزر", "Send Inquiry", "إرسال الطلب"),
         txt("doneTitle", 60, "After sending: title", "بعد الإرسال: العنوان", "Inquiry received", "تم استلام طلبك"),
         long("doneText", 160, "After sending: text", "بعد الإرسال: النص", "We'll be in touch within one working day.", "سنتواصل معك خلال يوم عمل واحد."),
       ],

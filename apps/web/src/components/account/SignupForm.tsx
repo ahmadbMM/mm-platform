@@ -8,6 +8,7 @@ import { EM_EMPTY, EM_FIELD, emBlank, emStillWrong, type EmError, type EmFields 
 import { SIGNIN_PATH, nameTyped, signupCheck, signupDraft, signupProblems, signupLeft, withNext, type SignupDraft, type SignupError, type SignupField, type SignupFields, type SignupProblem } from "@/lib/signup";
 import type { Gender } from "@/lib/learn";
 import { cleanIdent } from "@/lib/account-profile";
+import { signupNo, visit, visitIn } from "@/lib/funnel";
 import DialSelect from "./DialSelect";
 import EmergencyFields, { type EmLook, type EmProblem } from "./EmergencyFields";
 import { enterNext } from "./enter-next";
@@ -91,6 +92,7 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
   // form does. Saved as the boxes change (once the kept one is back), put back when the page opens. Gone once the
   // account is made, at a sign-in, at a sign-out (./quiet.ts forgetSignup) and half an hour after the last edit
   // (lib/signup.ts signupDraft): the next person on a shared tablet is not shown someone's name, email and contacts.
+  useEffect(() => visit("v_new"), []);
   const draftReady = useRef(false);
   const putBack = useRef(false); // the boxes were just put back: no edit, so the half hour does not start again
   const [emKey, setEmKey] = useState(0);
@@ -185,7 +187,7 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
     if (busy || ck.held()) return;
     const f = fields();
     const all = signupProblems(f);
-    if (all.length) return show(all);
+    if (all.length) { visit(`v_no_${notSaudi(cc, phone) ? "cc" : "form"}`); return show(all); }
     const r = signupCheck(f);
     if ("error" in r) return show([r]);
     setShown([]); setEmErr([]);
@@ -196,16 +198,19 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
       const res = await signInFetch("/api/account/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, check }) });
       const b = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: SignupError | EmError; field?: SignupField; which?: 1 | 2 };
       if (b.ok) {
+        visitIn("new");
         // Signed in: the pop-ups' quiet minutes were another account's (./quiet.ts). The button stays held while the page goes.
         forgetQuiet();
         forgetSignup();
         window.location.assign(next || SIGNIN_PATH);
         return;
       }
+      visit(`v_no_${signupNo(b.error)}`);
       if (b.which === 1 || b.which === 2) show([{ error: b.error as EmError, which: b.which }]);
       else show([{ error: (b.error as SignupError) || "connection", field: b.field }]);
       if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); } // a token is good for one try
     } catch {
+      visit("v_no_net");
       show([{ error: "connection" }]);
       if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); } // the server may have spent the token before the answer was lost
     }

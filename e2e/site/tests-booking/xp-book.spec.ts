@@ -259,12 +259,12 @@ test("the whole path in Arabic: mirrored, Arabic words, Western digits", async (
   await scene(page, { riders: [OMAR] });
   await page.goto(`${JCC()}?lang=ar`);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.locator("h1")).toHaveText("بيانات الراكب");
-  await expect(steps(page).locator("li")).toHaveText(["الرحلة", "الركّاب", "التأكيد"]);
+  await expect(page.locator("h1")).toHaveText("بيانات المشاركين");
+  await expect(steps(page).locator("li")).toHaveText(["الجولة", "المشاركون", "التأكيد"]);
   await expect(page.locator(".xpb-strip").first()).toContainText("يوم الرياضة المفتوح");
   await expect(page.locator('.xpb-rd[data-rider="you"] .xpb-rd-n')).toHaveText("أنت");
   await expect(page.locator('.xpb-rd[data-rider="you"] .xpb-rd-m')).toHaveText("168 سم");
-  await expect(page.getByRole("button", { name: "إضافة راكب" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "إضافة مشارك" })).toBeVisible();
   // mirrored: the tick box leads on the right, the row's arrow ends on the left
   const [box, arrow] = await page.locator('.xpb-rd[data-rider="you"]').evaluate((el) => [el.querySelector("input")!.getBoundingClientRect().left, el.querySelector(".xpb-rd-open")!.getBoundingClientRect().left]);
   expect(box).toBeGreaterThan(arrow);

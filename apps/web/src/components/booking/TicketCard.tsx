@@ -36,6 +36,7 @@ import { paintKnow } from "@/lib/paint";
 import { FARM_MARK } from "@/lib/farm";
 import { T100_CODE, T100_REG_URL, isT100Relay, t100RaceText } from "@/lib/t100";
 import T100Team from "./T100Team";
+import T100Bike from "./T100Bike";
 import type { T100Words } from "@/content/t100-words";
 import { KTRI_MARK, KTRI_REG_URL, KTRI_REPORT, ktriBike, ktriBikeText, ktriRaceOpts, type TriTeam } from "@/lib/ktri";
 import { igUrl } from "@/lib/instagram";
@@ -987,6 +988,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
             <div className="tk-t1-know">
               <img className="tk-t1-logo" src="/site/t100-logo.svg" alt="" aria-hidden="true" width={200} height={61} decoding="async" />
               {t1Race && <p><span className="tk-t1-k">{t.ktRaceK}</span><span className="tk-t1-v">{t1Race.name}</span><span className="tk-t1-d">{t1Race.dist}</span></p>}
+              {t1.bike && <T100Bike key={`${primary.type}-${primary.size ?? ""}`} row={primary} b={t1.bike} t={{ change: t.change, close: t.vtClose }} />}
               <p><span className="tk-t1-k">{t1.codeK}</span><strong className="tk-t1-code" dir="ltr">{T100_CODE}</strong></p>
               <p className="tk-t1-note">{t1.codeNote}</p>
               <a className="tk-t1-go" href={T100_REG_URL} target="_blank" rel="noopener">{t1.regGo}</a>

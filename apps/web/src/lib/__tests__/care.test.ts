@@ -273,7 +273,7 @@ describe("the words", () => {
       }
       for (const k of ["codeHalf", "codeFree"] as const) expect(w[k].split("{0}"), `${l} ${k}`).toHaveLength(2);
       expect(w.score.includes("{0}") && w.score.includes("{1}"), l).toBe(true);
-      expect(w.google, l).toContain("MicroMobility");
+      expect(w.google, l).toContain(l === "ar" ? "مايكروموبيليتي" : "MicroMobility");
     }
   });
 });

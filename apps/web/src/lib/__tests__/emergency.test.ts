@@ -178,7 +178,7 @@ describe("the words", () => {
       "Your contact’s number can’t be your own.", "The two emergency contacts can’t have the same number.", "Add your emergency contact",
     ]);
     expect(en.reqSub).toBe("We now ask every rider for someone we can call if you need help at a ride or event. Add them once and you can book.");
-    expect([ar.reqTitle, ar.reqSub]).toEqual(["أضف جهة اتصال للطوارئ", "نطلب الآن من كل راكب شخصًا نتصل به إن احتجت إلى مساعدة في رحلة أو فعالية. أضفه مرة واحدة وتستطيع الحجز."]);
+    expect([ar.reqTitle, ar.reqSub]).toEqual(["إضافة جهة اتصال للطوارئ", "نطلب الآن من كل مشارك شخصًا نتصل به عند الحاجة إلى مساعدة في جولة أو فعالية. يُضاف مرة واحدة ثم يمكنك الحجز."]);
   });
 });
 
@@ -285,7 +285,7 @@ describe("the pop-up", () => {
   });
   it("speaks the page's language", () => {
     const ar = draw("ar");
-    for (const s of ["أضف جهة اتصال للطوارئ", "اسم جهة الاتصال", "رقم جوال جهة الاتصال", "صلة القرابة بك", "إضافة جهة اتصال ثانية", "حفظ", "تسجيل الخروج"]) expect(ar).toContain(s);
+    for (const s of ["إضافة جهة اتصال للطوارئ", "اسم جهة الاتصال", "رقم جوال جهة الاتصال", "صلة القرابة بك", "إضافة جهة اتصال ثانية", "حفظ", "تسجيل الخروج"]) expect(ar).toContain(s);
     expect(draw("de")).toContain("Füge deinen Notfallkontakt hinzu");
   });
 });

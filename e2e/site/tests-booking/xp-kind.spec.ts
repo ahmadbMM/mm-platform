@@ -283,7 +283,7 @@ test("in Arabic: mirrored, Arabic words, Western digits and Gregorian dates", as
   expect(rows[3][2]).toBe("الجميع");
   await expect(page.locator(".xa-hero")).toContainText("حلبة كورنيش جدة");
   const card = page.locator(".xa-step");
-  await expect(card.locator(".xa-prog ol li")).toHaveText(["الرحلة", "بياناتك", "الركّاب", "التأكيد"]);
+  await expect(card.locator(".xa-prog ol li")).toHaveText(["الجولة", "بياناتك", "المشاركون", "التأكيد"]);
   await expect(card.locator("h2")).toHaveText("جولتك");
   await expect(card.locator('.xa-card[aria-checked="true"]')).toHaveCount(1);
   await expect(page.locator('[data-bar="continue"] a.xa-go')).toHaveText("متابعة");

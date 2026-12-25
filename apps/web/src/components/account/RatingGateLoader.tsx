@@ -26,11 +26,12 @@ import type { RatingForm as Form, RatingPart } from "@/lib/rating";
 // under which the form asks why; an answer without it reads as the default.
 // `about` (2026-11-18): what the booking was, for the ask to share a 9 or 10 as a testimonial (lib/testimonials.ts).
 // Care (2026-12-03, lib/care.ts): `careLow`, `askBooked` and `googleReviewUrl` go to the pop-up (RatingGate); an answer
-// without them reads as the defaults (6, not asked, no Google line).
+// without them reads as the defaults (6, not asked, no Google line). `bookingNo` (2026-12-25): the booking's number, for
+// the message to the team after a low score.
 type Pending = {
   part?: RatingPart | null; // the Saturday ride alone or its restaurant alone (2026-12-15)
   entryId: string; name: string; when: string; form: Form; noBike: boolean; restaurant?: string | null; rgLow?: number; run?: boolean; session?: boolean; about?: string;
-  careLow?: number; askBooked?: boolean; googleReviewUrl?: string | null;
+  careLow?: number; askBooked?: boolean; googleReviewUrl?: string | null; bookingNo?: string;
 };
 // The pop-up's own code, words and styles are fetched only when it must show (EmergencyGateLoader.tsx says why).
 const loadGate = () => import("./RatingGate");

@@ -270,7 +270,7 @@ describe("Share on My month", () => {
       expect(plainText(s.lines?.at(-1) ?? ""), l.code).toBe(`${w.vs.split("{0}").join(monthName("2026-11", l.code))}: +3`);
       expect((s.lines ?? []).join(" "), l.code).not.toMatch(/\p{Extended_Pictographic}/u);
     }
-    expect(sub({}, "ar").lines?.map(plainText)[0]).toBe("أيام السبت التي ركبت فيها: 3");
+    expect(sub({}, "ar").lines?.map(plainText)[0]).toBe("أيام السبت مع الجولات: 3");
   });
   it("hands the pop-up that picture and the member's first name", () => {
     const b = find(MyMonth({ locale: "en", month, kindName, first: "Sara" }), ShareButton);

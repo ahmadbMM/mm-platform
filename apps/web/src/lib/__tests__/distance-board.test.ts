@@ -127,7 +127,7 @@ describe("the boards as the database answers them", () => {
       .toEqual(["90 km · 55.9 mi", "17 rides", "1 ride", "9 Saturdays", "1 Saturday"]);
     const ar = { ...BOARD_WORDS.ar, ...RSEC_WORDS.ar };
     // Arabic counts in two forms: the plural from 3 to 10, the singular after
-    expect([figureText("rides", 4, ar), figureText("rides", 11, ar), figureText("sat", 5, ar), figureText("sat", 12, ar)]).toEqual(["4 رحلات", "11 رحلة", "5 أيام سبت", "12 سبت"]);
+    expect([figureText("rides", 4, ar), figureText("rides", 11, ar), figureText("sat", 5, ar), figureText("sat", 12, ar)]).toEqual(["4 جولات", "11 جولة", "5 أيام سبت", "12 سبت"]);
   });
 
   it("says the movement since the week began, the place to pass next and what it takes, and the podium apart from the rest", () => {
@@ -309,7 +309,7 @@ describe("Longest Ride Gold, Silver and Bronze", () => {
   });
   it("have their words in English, Arabic and the languages translated from the English", () => {
     expect(RECORD.en.names.lr_gold).toEqual(["Longest Ride Gold", "Hold the longest measured single ride among members", expect.stringContaining("Longest ride leaderboard")]);
-    expect(RECORD.ar.names.lr_bronze[0]).toBe("أطول رحلة: البرونزية");
+    expect(RECORD.ar.names.lr_bronze[0]).toBe("أطول جولة: البرونزية");
     expect(serverLocalize(RECORD, "fr").names.lr_silver[0]).toBe("Plus longue sortie : Argent");
     expect(serverLocalize(RECORD, "ja").names.lr_gold[0]).toBe("最長ライド：ゴールド");
   });

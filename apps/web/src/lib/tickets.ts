@@ -632,9 +632,10 @@ export const bfForRows = <T extends { id: string; bfMembers?: boolean; kind?: st
 /** The rides with a breakfast stop: the Saturday ride, Run for Her (the owner, 2026-10-14) and the Riyadh Marathon Build Up
  *  Race (2026-12-24). */
 /** Whether a ticket's rider shows a bike-type chip: never for no bike, and never the word "Any" on a Saturday ride, where
- *  it is the rider's "No" to "Do you own a bike?" (the owner, 2026-12-11; lib/booking.ts ownQ). */
+ *  it is the rider's "No" to "Do you own a bike?" (the owner, 2026-12-11; lib/booking.ts ownQ), nor on the T100 race, whose
+ *  ticket says "type not chosen" (components/booking/T100Bike.tsx). */
 export const ticketTypeShown = (kind: string | null | undefined, type: string | null | undefined): boolean =>
-  !!type && type !== "None" && !(type === "Any" && kind === "saturday");
+  !!type && type !== "None" && !(type === "Any" && (kind === "saturday" || kind === "t100r"));
 export const hasBreakfast = (kind: string | null | undefined): boolean => kind === "saturday" || kind === "runher" || kind === "rm10k";
 
 /** The breakfast stop as a rider reads it: the Arabic name on the Arabic page, and the offer in

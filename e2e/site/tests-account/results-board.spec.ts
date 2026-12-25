@@ -228,7 +228,7 @@ test("in Arabic: the contests' Arabic names, right to left, and no serious acces
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.getByRole("tab", { name: "أولمبي فردي" })).toHaveAttribute("aria-selected", "true");
   await expect(page.locator(".rs-orig-h")).toHaveText("النتائج الأصلية");
-  await expect(page.getByRole("searchbox", { name: "ابحث بالاسم أو رقم السباق" })).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: "البحث بالاسم أو رقم السباق" })).toBeVisible();
   await expect(rows(page).first().locator(".rs-time")).toHaveAttribute("dir", "ltr");
   await rows(page).first().locator(".rs-row-b").click();
   // no page-wide sideways scroll on a phone

@@ -36,7 +36,7 @@ const S = (v: unknown) => (typeof v === "string" ? v : "");
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return pageMeta({ path: "/live", locale, title: `${serverL(locale)("Live map", "الخريطة الحية")} · ${SITE_NAME}`, noindex: true });
+  return pageMeta({ path: "/live", locale, title: `${serverL(locale)("Live map", "الخريطة المباشرة")} · ${SITE_NAME}`, noindex: true });
 }
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -58,7 +58,7 @@ async function drawLive({ params, searchParams }: Props) {
   const tx = serverL(locale);
   // (the header and the footer are the layout's: layout.tsx)
   const [{ content }, acct] = await Promise.all([pageState(), getAccount()]);
-  const title = tx("Live map", "الخريطة الحية");
+  const title = tx("Live map", "الخريطة المباشرة");
   const arrow = <ArrowIcon size={15} />;
 
   if (!acct) {
@@ -69,7 +69,7 @@ async function drawLive({ params, searchParams }: Props) {
           <img src="/site/logo-dark.png" alt="Micromobility" className="ac-logo" />
           <p className="ac-eyebrow">{title}</p>
           <h1>{S(c.signin.title)}</h1>
-          <p className="ac-text">{tx("Sign in with your Micromobility account to see where your ride is.", "سجّل الدخول بحساب مايكروموبيليتي لترى أين وصلت جولتك.")}</p>
+          <p className="ac-text">{tx("Sign in with your Micromobility account to see where your ride is.", "يُرجى تسجيل الدخول بحساب مايكروموبيليتي لمعرفة أين وصلت جولتك.")}</p>
           {/* Create account and Forgot password are the sign-in's own, on this site (the user, 2026-11-19) */}
           <SignIn locale={locale} />
         </section>
@@ -96,11 +96,11 @@ async function drawLive({ params, searchParams }: Props) {
       </header>
       {sessionId ? (
         <>
-          <p className="ac-who">{tx("Where the ride leader is right now, updated every ten seconds. Only riders booked on this ride can see it.", "أين قائد الجولة الآن، ويُحدَّث كل عشر ثوانٍ. لا يراه إلا الركاب المحجوزون في هذه الجولة.")}</p>
+          <p className="ac-who">{tx("Where the ride leader is right now, updated every ten seconds. Only riders booked on this ride can see it.", "أين قائد الجولة الآن، ويُحدَّث كل عشر ثوانٍ. لا يراه إلا المشاركون المحجوزون في هذه الجولة.")}</p>
           <LiveMap sessionId={sessionId} locale={locale} until={s ? rideEndsAt(s) : null} />
         </>
       ) : (
-        <EmptyState next={{ href: localHref("/bookings", locale), label: bookingsWord(locale) }}>{tx("Open the live map from a ticket on your account on the day of the ride.", "افتح الخريطة الحية من تذكرتك في حسابك يوم الجولة.")}</EmptyState>
+        <EmptyState next={{ href: localHref("/bookings", locale), label: bookingsWord(locale) }}>{tx("Open the live map from a ticket on your account on the day of the ride.", "تُفتح الخريطة المباشرة من تذكرتك في حسابك يوم الجولة.")}</EmptyState>
       )}
     </div>
   );

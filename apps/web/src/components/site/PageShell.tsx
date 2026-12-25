@@ -42,7 +42,8 @@ export function navFrom(site: Record<string, Sec>): { labels: Record<string, str
 }
 
 /** `hidden`: the pages staff have not switched on, left out of the header and footer. `plain`: a registration form's
- *  page (the Petromin form) - no store cart in the header and a footer without the store's payment marks and links.
+ *  page (the Petromin form) and every page a ride is found and booked on - no store cart in the header and a footer without
+ *  the store's payment marks, returns and links (a ride is paid at the booth).
  *  `hours`: the footer's store hours on a page that reads the account (StoreHours.tsx); absent, the everyday ones. */
 export default function PageShell({ locale, site, preview, hidden = [], plain = false, hours, children }: { locale: string; site: Record<string, Sec>; preview: boolean; hidden?: string[]; plain?: boolean; hours?: ReactNode; children: ReactNode }) {
   return (

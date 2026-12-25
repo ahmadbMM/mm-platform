@@ -90,10 +90,10 @@ describe("the words", () => {
       expect(w.remove, `${loc} remove`).toContain("{0}");
     }
     expect(SPORT_WORDS.en.ask).toBe("Do you compete in a sport, professionally or as an amateur?");
-    expect(SPORT_WORDS.ar.ask).toBe("هل تنافس في رياضة ما، بشكل احترافي أو كهاوٍ؟");
+    expect(SPORT_WORDS.ar.ask).toBe("هل لك مشاركة في منافسات رياضية، احترافًا أو هواية؟");
     expect(SPORT_WORDS.en.fedsLabel).toBe("Which federations do you compete under?");
     expect([SPORT_WORDS.en.other, SPORT_WORDS.en.otherLabel, SPORT_WORDS.en.errOther, SPORT_WORDS.en.added]).toEqual(["Other", "Your sport", "Write your sport in 2 to 60 characters.", "More sports"]);
-    expect([SPORT_WORDS.ar.other, SPORT_WORDS.ar.otherLabel, SPORT_WORDS.ar.errOther, SPORT_WORDS.ar.added]).toEqual(["أخرى", "رياضتك", "اكتب رياضتك في 2 إلى 60 حرفًا.", "رياضات أخرى"]);
+    expect([SPORT_WORDS.ar.other, SPORT_WORDS.ar.otherLabel, SPORT_WORDS.ar.errOther, SPORT_WORDS.ar.added]).toEqual(["أخرى", "رياضتك", "يُرجى كتابة رياضتك في 2 إلى 60 حرفًا.", "رياضات أخرى"]);
   });
 });
 

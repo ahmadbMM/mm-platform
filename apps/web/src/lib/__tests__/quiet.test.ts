@@ -74,7 +74,8 @@ describe("the quiet windows", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}")));
     for (const k of [q.SIGNUP_KEPT, q.RSG_KEPT, q.MERCH_KEPT]) store.set(k, "{}");
     q.signOut();
-    expect([...store.keys()]).toEqual([]);
+    // the nameless counts begin a new visit, the one thing left (funnel.ts)
+    expect([...store.keys()].filter((k) => k !== "mm_fnl")).toEqual([]);
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
   });
   it("ask when storage is off", async () => {

@@ -110,6 +110,8 @@ export type BookAccount = {
   house: "all" | string[] | null;
   /** Holds the community tag (community_member). */
   member: boolean;
+  /** Not a member, with an application waiting for staff: where it is read (lib/application.ts). */
+  applied?: string;
   /** May book the Friday Ride (fri_holder: holds its tag, 2026-12-10; lib/fri.ts). Absent reads as no. */
   fri?: boolean;
   /** Sessions staff turned this account down for (a booking with approval 'rejected'). */

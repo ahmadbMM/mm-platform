@@ -51,7 +51,7 @@ export default async function BusinessPage({ params }: { params: Promise<{ local
           <div className="bz-hero-btns">
             {S(b.form.button) && <a href="#enquiry" className="bz-btn">{S(b.form.button)} <ArrowIcon size={17} /></a>}
             {S(site.social.whatsapp) && (
-              <a href={S(site.social.whatsapp)} className="bz-btn bz-btn-line" target="_blank" rel="noopener noreferrer">{tx("Message us on WhatsApp", "راسلنا على واتساب")}</a>
+              <a href={S(site.social.whatsapp)} className="bz-btn bz-btn-line" target="_blank" rel="noopener noreferrer">{tx("Message us on WhatsApp", "مراسلتنا عبر واتساب")}</a>
             )}
           </div>
         </section>

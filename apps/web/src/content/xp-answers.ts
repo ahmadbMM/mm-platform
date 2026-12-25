@@ -2,6 +2,7 @@ import { asLocale } from "@/lib/content-core";
 import { fill } from "@/i18n/tx";
 import type { RideKind } from "@/lib/rides";
 import { XP_ANSWER_WORDS } from "./xp-answers.words";
+import { t100BikeWords } from "./t100-bike.words";
 
 // What a newcomer is told on a kind's page while staff have written nothing of their own (the owner, 2026-12-25; the booking
 // app's _rdTopHtml and _rdQa, whose words these are): one line about the ride and three answers. Staff's own pitch and
@@ -13,8 +14,8 @@ type Kind = (typeof XP_ANSWER_KINDS)[number];
 const has = (k: string): k is Kind => (XP_ANSWER_KINDS as readonly string[]).includes(k);
 
 /** What the answers take from the kind's date: its distances in words ("20 km"), whether it is free, how many riders one
- *  account may book on a circuit night. */
-export type XpAnswerDate = { km?: readonly string[]; one?: string; free?: boolean; cap?: number };
+ *  account may book on a circuit night, whether the T100 race's bike prices are out (lib/t100.ts t100BikesOut). */
+export type XpAnswerDate = { km?: readonly string[]; one?: string; free?: boolean; cap?: number; bikesOut?: boolean };
 
 export function xpAnswers(kind: string, locale: string, d: XpAnswerDate): { pitch: string; faq: { q: string; a: string }[] } | null {
   if (!has(kind)) return null;
@@ -28,7 +29,7 @@ export function xpAnswers(kind: string, locale: string, d: XpAnswerDate): { pitc
     // a date that is one ride says its one distance, and none when staff gave none
     fri: () => [d.one ? { q: w.Qfar, a: d.one } : !!a && !!b && qa(w.Qfar, w.AfarFri, a, b), qa(w.Qbike, w.AbikeFri), qa(w.Qwhere, w.AwhereFri)],
     swim: () => [qa(w.Qswim, w.Aswim), !!d.free && qa(w.Qfree, w.Afree), qa(w.Qconf, w.Aconf)],
-    t100r: () => [qa(w.Qraces, w.Araces), qa(w.Qrent, w.Arent), qa(w.Qenter, w.Aenter)],
+    t100r: () => [qa(w.Qraces, w.Araces), qa(w.Qrent, d.bikesOut ? t100BikeWords(locale).rentOut : w.Arent), qa(w.Qenter, w.Aenter)],
   };
   return { pitch: w[`L${kind}`], faq: list[kind]().filter((x) => !!x) };
 }

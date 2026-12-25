@@ -25,6 +25,7 @@ import { bookSessionOf } from "@/lib/booking-xp";
 import { resolvePage } from "@/lib/content";
 import { bookingAt } from "@/lib/event-info";
 import { FIX_PAGES } from "@/lib/fix-pages";
+import { appliedWords } from "@/components/xp/Applied.words";
 import { bookingLink, localHref } from "@/lib/links";
 import { timesText } from "@/lib/rides";
 import { ridesForViewer } from "@/lib/rides-viewer";
@@ -133,11 +134,11 @@ export default async function XpBookPage({ params, searchParams }: Params) {
   const nf = more.length ? null : xpNextFree(at.dates, s, xp.viewer);
   // the bike types' names on the review and the ticket: the old page's own words (its TYPE_NAME)
   const typeNames = {
-    Road: tx("Road", "طريق"), Hybrid: tx("Hybrid", "هجين"), Mountain: tx("Mountain", "جبلي"), "Road Carbon": tx("Road Carbon", "طريق كربون"),
+    Road: tx("Road", "طريق"), Hybrid: tx("Hybrid", "هجين"), Mountain: tx("Mountain", "جبلي"), "Road Carbon": tx("Road Carbon", "طريق (كربون)"),
     Kids: tx("Kids", "أطفال"), Gravel: tx("Gravel", "حصى"), Any: tx("No preference", "بلا تفضيل"),
   };
   return (
-    <PageShell locale={locale} site={xp.site} hours={<StoreHours site={xp.site} />} preview={xp.previewing} hidden={xp.hidden}>
+    <PageShell locale={locale} site={xp.site} hours={<StoreHours site={xp.site} />} preview={xp.previewing} hidden={xp.hidden} plain>
       <title>{`${s.name} · ${SITE_NAME}`}</title>
       <div className="xp-page">
         <div className="xp-book xpb-col" data-session={s.id}>
@@ -147,7 +148,7 @@ export default async function XpBookPage({ params, searchParams }: Params) {
           <BookingFlow locale={locale} words={flowWords(locale, [...events[0].sessions, ...more])} events={events} prices={priceMap(rides?.prices ?? [])} maxPrices={faresOf(rides?.prices).max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax} groupMax={biz.groupRideMax}
             items={items} start={{ ev: at.kind.card, session: s.id }}
             text={{ eventTitle: "", noDates: "", membersNote: "", clubLink: "", gather: said.gather, start: said.start }}
-            links={{ apply: localHref("/community/registration", locale), account: localHref("/bookings", locale), club: "", signup: "", place: S(xp.site.contact.jccHref) || null, fix: FIX_PAGES }}
+            links={{ apply: localHref("/community/registration", locale), applied: appliedWords(locale), account: localHref("/bookings", locale), club: "", signup: "", place: S(xp.site.contact.jccHref) || null, fix: FIX_PAGES }}
             today={xp.today} now={xp.nowMs} typeNames={typeNames} routes={{}} exit={more.length ? kindHref : s.href}
             v2={{
               name: s.name, day, time, kindHref, listHref: localHref("/experiences", locale),

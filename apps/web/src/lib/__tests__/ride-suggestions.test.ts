@@ -121,7 +121,7 @@ describe("the card", () => {
     expect(html).toMatch(/<h3 id="[^"]+-h"><svg[^]*?<\/svg> Suggest a ride<\/h3>/);
     expect(html).toContain('<button type="button" class="club-int-btn club-rsg-open" aria-expanded="false">Make a suggestion</button>');
     expect(html).not.toContain("<textarea"); // the form and the list open on the tap
-    expect(renderToStaticMarkup(createElement(SuggestRide, { locale: "ar", me: "k1", rows: [], words: suggestWords("ar") }))).toContain("اقترح جولة</h3>");
+    expect(renderToStaticMarkup(createElement(SuggestRide, { locale: "ar", me: "k1", rows: [], words: suggestWords("ar") }))).toContain("اقتراح جولة</h3>");
   });
   it("stands in the Club part, after the Sessions part's announcements and interests (2026-11-20)", async () => {
     const { default: MembersArea } = await import("@/components/club/MembersArea");

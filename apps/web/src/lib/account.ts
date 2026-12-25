@@ -1,3 +1,4 @@
+import { applicationHref } from "./application";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { cookies } from "next/headers";
 import { ACCOUNT_COOKIE, decodeSession, type BookingRow, type Session } from "./account-core";
@@ -124,4 +125,11 @@ export async function communityMember(): Promise<boolean> {
   if (!s) return false;
   const r = await rpcServer<boolean>("community_member", { p_id: s.id, p_token: s.token });
   return r.data === true;
+}
+
+/** Where a signed-in rider's waiting community application is read, or null (lib/application.ts; card 11). */
+export async function communityApplied(): Promise<string | null> {
+  const s = decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
+  if (!s) return null;
+  return applicationHref((await rpcServer<unknown>("customer_community_me", { p_id: s.id, p_token: s.token })).data);
 }

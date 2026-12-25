@@ -26,7 +26,7 @@ export default function ReferralCard({ r, locale }: { r: Referral; locale: strin
     try { return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`)); }
     catch { return d; }
   };
-  const failed = () => tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. تحقق من الاتصال وحاول مجدداً.");
+  const failed = () => tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.");
 
   async function share() {
     const text = w.msg.replace("{0}", link).replace("{1}", r.code);
@@ -55,7 +55,7 @@ export default function ReferralCard({ r, locale }: { r: Referral; locale: strin
       if (b?.ok) return setDone(true);
       if (b?.error === "signin") return window.location.reload();
       const why: Record<string, string> = { invalid: w.errInvalid, self: w.errSelf, already: w.errAlready, not_new: w.errNotNew, off: w.errOff };
-      setErr(why[b?.error ?? ""] ?? (b?.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.") : failed()));
+      setErr(why[b?.error ?? ""] ?? (b?.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : failed()));
     } catch {
       setErr(failed());
     } finally { setBusy(false); }

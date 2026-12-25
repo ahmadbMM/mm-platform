@@ -20,6 +20,7 @@ import type { XpFaq as Faq, XpGeneral, XpKindFacts } from "@/lib/xp/facts";
 import type { NewRouteView } from "@/lib/new-route";
 import { xpNextFree } from "@/lib/xp/home";
 import type { XpQuote } from "@/lib/xp/kind-proof";
+import { appliedWords } from "./Applied.words";
 import { xpDateAct, xpDayHead, xpDayTile, xpDuration, xpRides, xpShortDay, xpWho } from "@/lib/xp/kind-view";
 import { xpDayLabel, xpFill, xpTime, type XpResolved, type XpSession, type XpWeather } from "@/lib/xp/session";
 import Price from "./Price";
@@ -68,7 +69,7 @@ export type XpKindExtra = {
   general: XpGeneral;
   /** Riyadh's day. */
   today: string;
-  viewer: { member: boolean; petromin: boolean; signedIn: boolean };
+  viewer: { member: boolean; petromin: boolean; signedIn: boolean; applied?: string };
   /** Where a kind the booking app still books is booked, for one date. */
   handoff: (s: XpSession) => string;
   /** Who the date is for, where its kind has its own words for it; else the page says it from the record. */
@@ -197,7 +198,7 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
     const act = xpDateAct(s, at.kind, x.viewer, x.handoff);
     const go: XpPickItem["go"] = act.k === "book" ? (act.out ? { href: act.href, label: kw.register, out: true } : { href: act.href, label: t.cont })
       : act.k === "waitlist" ? { href: act.href, label: kw.joinWl }
-      : act.k === "join" ? { href: localHref(act.href, locale), label: kw.join }
+      : act.k === "join" ? { href: localHref(act.href, locale), label: act.waits ? appliedWords(locale).see : kw.join }
       : undefined;
     // a Fully booked date names the next one with places, or its opening when none has any yet (2026-12-25)
     const none = act.k !== "book" && act.k !== "waitlist" && act.k !== "join" && act.k !== "remind" && !s.held && s.status === "full";

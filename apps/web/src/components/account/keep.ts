@@ -1,3 +1,4 @@
+import { visitIn } from "@/lib/funnel";
 import { SIGNIN_PATH, safeNext } from "@/lib/next-path";
 import { APP_KEEP, OWN_KEEP, endOwn, isOff, keepOn, keepPost, keepTurn, letters, owe, owed, paid, turnOf } from "./keep-turn";
 import { forgetAccount, forgetQuiet, forgetSignup, signMark } from "./quiet";
@@ -54,6 +55,7 @@ export function keepIn(again = true): void {
   void keepAsk().then((r) => {
     if (r === "busy" && again) setTimeout(() => keepIn(false), AGAIN_MS);
     if (r !== "in" || g !== turnOf()) return;
+    visitIn("keep");
     forgetQuiet();
     if (touched || Date.now() - from > AT_ONCE_MS || loadedJustNow()) return;
     forgetSignup();

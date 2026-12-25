@@ -307,7 +307,7 @@ describe("the page's words", () => {
       expect(Object.values(w).join(" "), l).not.toMatch(/Micromobility|micromobility/); // MicroMobility only, when named at all
     }
     expect(SURVEY_WORDS.en.later).toBe("Not now");
-    expect(SURVEY_WORDS.ar.outKick).toBe("قلتم، ففعلنا");
+    expect(SURVEY_WORDS.ar.outKick).toBe("رأيكم، وما فعلناه");
     expect(SURVEY_WORDS.ms.skip).toBe("Langkau");
     expect(fillN(SURVEY_WORDS.en.meta, 6, 2)).toBe("6 questions · about 2 min");
     expect(fillN(SURVEY_WORDS.ur.ofN, 2, 6)).toBe("6 میں سے 2");
