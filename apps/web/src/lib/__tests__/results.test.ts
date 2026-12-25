@@ -380,6 +380,10 @@ describe("a race's whole results", () => {
     expect(rowMatches({ n: "Feher Moussa", b: "57" }, "7")).toBe(false);
     expect(rowMatches({ n: "Feher Moussa", b: "57" }, "  ")).toBe(false);
     expect(fold("Ğülİa")).toBe("gulia");
+    // Arabic whichever way it is spelled (the booking app's _dkXF, 2026-12-25)
+    for (const [a, b] of [["أحمد", "احمد"], ["إيمان", "ايمان"], ["آمنة", "امنه"], ["ٱلعلي", "العلى"], ["فاطمة", "فاطمه"], ["مُحَمَّد", "محمد"], ["محمـــد", "محمد"], ["هانئ", "هاني"], ["مؤمن", "مومن"]]) expect(fold(a), a).toBe(fold(b));
+    expect(rowMatches({ n: "أحمد الزهرانى", b: "7" }, "احمد الزهراني")).toBe(true);
+    expect(nameKey("فاطمة علي")).not.toBe(nameKey("فاطمه علي")); // a claim is matched as the database matches it
     expect(searchRows(D, "5").map((r) => r.b)).toEqual(["57", "59", "51"]); // by contest and place
     expect(searchRows(D, "9").map((r) => r.b)).toEqual(["9"]);
     const two = readDetail({ contests: DETAIL.contests, rows: [{ k: "oly", b: "15", n: "A B", r: 1 }, { k: "toly", b: "1", n: "C D", r: 2 }] })!;

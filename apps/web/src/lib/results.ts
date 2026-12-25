@@ -489,8 +489,11 @@ export function podiumSteps(shown: ShownRow[], asTeams: boolean): ShownRow[][] {
 }
 
 /** Text as a search reads it: lower case, no accents, the digits of any keyboard (Arabic, Persian, Hindi, Nepali, Bengali) as Latin ones. */
+const plain = (s: string): string => toAsciiDigits(s.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase());
+/** `plain`, and Arabic whichever way it is spelled (the booking app's _dkXF, 2026-12-25): the alefs are one letter, a ta
+ *  marbuta reads as a ha, an alef maqsura (and a hamza's seat) as a ya, and the tatweel is gone. "احمد" finds "أحمد". */
 export function fold(s: string): string {
-  return toAsciiDigits(s.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase());
+  return plain(s).replace(/ـ/g, "").replace(/ٱ/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
 }
 const wordsOf = (s: string) => fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
@@ -514,9 +517,10 @@ export function searchRows(d: RaceDetail, q: string): RaceRow[] {
 }
 
 /** A name as the account and the results are matched: lower case, no accents, the words in any order, dashes as spaces
- *  and other marks dropped ("Al-Zahrani, Sara" and "Sara Al Zahrani" are the same rider). */
+ *  and other marks dropped ("Al-Zahrani, Sara" and "Sara Al Zahrani" are the same rider). As the database matches them: the Arabic
+ *  spelling is not folded here. */
 export function nameKey(s: string): string {
-  return [...new Set(fold(s).replace(/[\s‐-―-]+/g, " ").replace(/[^\p{L}\s]+/gu, "").split(" ").filter(Boolean))].sort().join(" ");
+  return [...new Set(plain(s).replace(/[\s‐-―-]+/g, " ").replace(/[^\p{L}\s]+/gu, "").split(" ").filter(Boolean))].sort().join(" ");
 }
 /** The signed-in rider's own rows: the ones whose name has the same words as the account's. */
 export function findMine(d: RaceDetail, accountName: string): RaceRow[] {
@@ -1121,8 +1125,8 @@ export function groupPosts<C extends Pick<ResultCard, "id" | "date">>(list: C[],
 /** What the four menus are set to ("" each: All). An organiser and a city by their folded name (menuKey). */
 export type PostMenus = { sport: string; year: string; organiser: string; city: string };
 export const NO_MENUS: PostMenus = { sport: "", year: "", organiser: "", city: "" };
-/** A menu's value for an organiser or a city: its English name folded, else its Arabic. */
-export const menuKey = (en: string, ar: string): string => fold(en || ar).replace(/\s+/g, " ").trim();
+/** A menu's value for an organiser or a city: its English name in lower case with no accents, else its Arabic as it is spelled. */
+export const menuKey = (en: string, ar: string): string => plain(en || ar).replace(/\s+/g, " ").trim();
 type MenuCard = Pick<ResultCard, "date" | "sport" | "organiser" | "organiserAr" | "city" | "cityAr">;
 /** The menus' choices, from the races present: the sports in their own order, the years newest first, the organisers and
  *  the cities by name in the page's language. */
