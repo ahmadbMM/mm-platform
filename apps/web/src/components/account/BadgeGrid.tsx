@@ -134,7 +134,9 @@ export default function BadgeGrid({ items, t, ask = null, share = null }: { item
       rq.current?.close();
       return;
     }
-    const err = res.error === "held" ? w.errHeld : res.error === "limit" ? w.errLimit : res.error === "badge" || res.error === "absent" ? w.errBadge
+    // "limit" is two rules of customer_badge_request: ten other badges asked for, or the waiting proofs too large together
+    const ten = reqs.filter((r) => r.status === "pending" && r.slug !== f.slug).length >= 10;
+    const err = res.error === "held" ? w.errHeld : res.error === "limit" ? (ten || !f.proof ? w.errLimit : w.errProofs) : res.error === "badge" || res.error === "absent" ? w.errBadge
       : res.error === "proof" || res.error === "invalid" ? w.proofBad : res.error === "signin" ? w.errSignin : res.error === "busy" ? w.errBusy : w.errGeneric;
     if (rq.current?.open) setForm((x) => x && { ...x, busy: false, err });
     else setSaid(err); // the pop-up was closed while it sent (a phone's back): the refusal is said under the badges

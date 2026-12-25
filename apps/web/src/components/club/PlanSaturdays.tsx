@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { TickIcon } from "@/components/site/Icons";
+import { useL } from "@/i18n/TxProvider";
 import { planAfter, type PlanAnswer, type PlanBox } from "@/lib/member-hub";
 
 // Plan my Saturdays in a member's area on /club (the booking app's _planHtml / _planTick, new features F10): this month's
@@ -21,6 +22,8 @@ export default function PlanSaturdays({ boxes, title, month, err }: Props) {
   // The Saturdays whose last tap did not go through: the line stays while any of them is unsaid (one day's success never
   // hides another day's failure).
   const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
+  const [many, setMany] = useState(false); // the last refusal was too many taps (429)
+  const tx = useL();
   const pend = useRef(new Set<string>());
 
   async function tick(x: PlanBox) {
@@ -48,6 +51,7 @@ export default function PlanSaturdays({ boxes, title, month, err }: Props) {
     const done = b;
     set((y) => planAfter(y, want, done).day);
     mark(planAfter(x, want, done).failed);
+    if (done?.ok !== true) setMany(done?.error === "busy");
   }
 
   return (
@@ -62,7 +66,7 @@ export default function PlanSaturdays({ boxes, title, month, err }: Props) {
           </button>
         ))}
       </div>
-      {failed.size > 0 && <p className="club-plan-err" role="alert">{err}</p>}
+      {failed.size > 0 && <p className="club-plan-err" role="alert">{many ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.") : err}</p>}
     </section>
   );
 }

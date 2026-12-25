@@ -4,7 +4,7 @@ import "./emergency.css";
 import "./sport.css";
 import "./shirt.css";
 import { useState } from "react";
-import { useTxLocale } from "@/i18n/TxProvider";
+import { useL, useTxLocale } from "@/i18n/TxProvider";
 import type { ShirtSize } from "@/lib/shirt";
 import ShirtSizes from "./ShirtSizes";
 import { shirtWords } from "./Shirt.words";
@@ -18,6 +18,7 @@ import { shirtWords } from "./Shirt.words";
 export default function ShirtCard({ initial, asked }: { initial: ShirtSize | null; asked: boolean }) {
   const locale = useTxLocale();
   const w = shirtWords(locale);
+  const tx = useL();
   const [held, setHeld] = useState<ShirtSize | null>(initial);
   const [edit, setEdit] = useState(initial === null);
   const [v, setV] = useState<ShirtSize | null>(initial);
@@ -42,7 +43,7 @@ export default function ShirtCard({ initial, asked }: { initial: ShirtSize | nul
       // the account's session has ended: the page drawn again is signed out
       if (b?.error === "signin") return window.location.reload();
       if (b?.error === "refused") return setErr(b.problem === "owed" ? w.owed : w.pick);
-      setErr(w.failed);
+      setErr(b?.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.") : w.failed);
     } catch {
       setErr(w.failed);
     } finally { setBusy(false); }

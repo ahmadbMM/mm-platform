@@ -4,6 +4,7 @@ import "./rating.css";
 import "./emergency.css";
 import "./shirt.css";
 import { useEffect, useRef, useState } from "react";
+import { useL } from "@/i18n/TxProvider";
 import { fixGateWords } from "./FixGate.words";
 import { shirtWords } from "./Shirt.words";
 import ShirtSizes from "./ShirtSizes";
@@ -17,6 +18,7 @@ export type FixGateProps = { locale: string; to: string | null; shirt: boolean; 
 export default function FixGate({ locale, to, shirt, onSaved }: FixGateProps) {
   const w = fixGateWords(locale);
   const sw = shirtWords(locale);
+  const tx = useL();
   const box = useRef<HTMLDivElement>(null);
   const [out, setOut] = useState(false);
   const [size, setSize] = useState<ShirtSize | null>(null);
@@ -32,7 +34,7 @@ export default function FixGate({ locale, to, shirt, onSaved }: FixGateProps) {
       const b = (await r.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (b?.ok) { onSaved(); return; }
       if (b?.error === "signin") { window.location.reload(); return; }
-      setErr(b?.error === "refused" ? sw.pick : sw.failed);
+      setErr(b?.error === "refused" ? sw.pick : b?.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.") : sw.failed);
     } catch {
       setErr(sw.failed);
     }

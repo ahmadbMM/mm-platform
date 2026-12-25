@@ -55,7 +55,7 @@ export default function ShareGate({ onDone, ...w }: PendingShare & { onDone: (r:
   const box = useRef<HTMLDivElement>(null);
   const [ok, setOk] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [fail, setFail] = useState(false);
+  const [fail, setFail] = useState<false | "conn" | "busy">(false);
   const [out, setOut] = useState(false);
   const id = `sg-${w.sessionId}`;
 
@@ -81,6 +81,7 @@ export default function ShareGate({ onDone, ...w }: PendingShare & { onDone: (r:
     if (!ok || busy) return;
     setBusy(true);
     setFail(false);
+    let why: "conn" | "busy" = "conn";
     try {
       const r = await fetch("/api/account/pending-share", {
         method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
@@ -91,8 +92,9 @@ export default function ShareGate({ onDone, ...w }: PendingShare & { onDone: (r:
       if (b?.error === "changed") return onDone("stale");
       // the account's session has ended: the page drawn again asks with whatever the cookie holds now
       if (b?.error === "signin") return window.location.reload();
+      if (b?.error === "busy") why = "busy"; // too many tries from this network (429)
     } catch { /* offline: say so below */ }
-    setFail(true);
+    setFail(why);
     setBusy(false);
   }
 
@@ -191,7 +193,9 @@ export default function ShareGate({ onDone, ...w }: PendingShare & { onDone: (r:
             ? tx("I agree to MicroMobility sharing these details with Kamin Sports so I can take part in Victory Lap.", "أوافق على أن تشارك مايكروموبيليتي هذه البيانات مع كامن سبورتس لأتمكن من المشاركة في فيكتوري لاب.")
             : tx("I agree to MicroMobility sharing these details with Sela and Jeddah Yacht Club (JYC) so I can take part in the race.", "أوافق على أن تشارك مايكروموبيليتي هذه البيانات مع صلة ونادي جدة لليخوت (JYC) لأتمكن من المشاركة في السباق.")}</span>
         </label>
-        {fail && <p className="wg-err" role="alert">{tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. تحقق من الاتصال وحاول مجدداً.")}</p>}
+        {fail && <p className="wg-err" role="alert">{fail === "busy"
+          ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.")
+          : tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. تحقق من الاتصال وحاول مجدداً.")}</p>}
         <button type="button" className="wg-btn" disabled={!ok || busy} onClick={agree}>
           {busy && <span className="sg-spin" aria-hidden="true" />}
           {busy ? tx("Sending…", "جارٍ الإرسال…") : tx("Agree and continue", "أوافق وأتابع")}

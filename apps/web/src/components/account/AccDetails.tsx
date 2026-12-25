@@ -38,12 +38,15 @@ function focusFirst(errs: Errs, order: string[]) {
   const k = order.find((x) => errs[x]);
   if (k) requestAnimationFrame(() => document.getElementById(k)?.focus());
 }
-/** Saves the profile's changed fields: the problem in the rider's words, or null. */
-async function saveProfile(changes: ProfileChanges, w: AccWords): Promise<string | null> {
+/** Saves the profile's changed fields: the problem in the rider's words, or null. A save that failed after an earlier part
+ *  went through says which parts are on file ("core", "socials"): `onPart` hears them, so the page compares its boxes with
+ *  what the account now holds, and an old value typed back is sent again. */
+async function saveProfile(changes: ProfileChanges, w: AccWords, onPart?: (saved: string[]) => void): Promise<string | null> {
   if (!Object.keys(changes).length) return null;
-  const b = await postAcc("/api/account/profile", { changes });
+  const b = await postAcc<{ saved?: string[] }>("/api/account/profile", { changes });
   if (b.ok) return null;
   if (b.error === "signin") return signedOut();
+  if (b.saved?.length) onPart?.(b.saved);
   const net = /^social_(.+)$/.exec(b.error ?? "");
   if (net) return w.errSocial.replace("{0}", SOCIAL_NETS.find((n) => n.key === net[1])?.label ?? net[1]);
   return profileProblem(b.error, w);
@@ -87,14 +90,14 @@ export function AccPersonal({ w, locale, initial }: { w: AccWords; locale: strin
     if ("photo" in r) { setPhoto(r.photo); router.refresh(); }
     else if (r.error === "signin") signedOut();
     // a file the browser could not read, or one the route refused as no picture: the picture is the problem, not the network
-    else setPhotoErr(r.error === "read" || r.error === "invalid" || r.error === "large" ? cakeWords(locale).errRead : w.errConn);
+    else setPhotoErr(r.error === "read" || r.error === "invalid" || r.error === "large" ? cakeWords(locale).errRead : r.error === "busy" ? w.errBusy : w.errConn);
   }
   async function removePhoto() {
     setPhotoBusy(true); setPhotoErr("");
     try {
       const r = await fetch("/api/account/photo", { method: "DELETE" });
       const b = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-      if (b.ok) { setPhoto(null); router.refresh(); } else if (b.error === "signin") signedOut(); else setPhotoErr(w.errConn);
+      if (b.ok) { setPhoto(null); router.refresh(); } else if (b.error === "signin") signedOut(); else setPhotoErr(b.error === "busy" ? w.errBusy : w.errConn);
     } catch { setPhotoErr(w.errConn); }
     setPhotoBusy(false);
   }
@@ -110,7 +113,9 @@ export function AccPersonal({ w, locale, initial }: { w: AccWords; locale: strin
     if (f.birth !== saved.birth) ch.birth_date = f.birth || null;
     if (f.nationality !== saved.nationality) ch.nationality = f.nationality || null;
     if (initial.aboutOn && f.gender && f.gender !== saved.gender) ch.gender = f.gender;
-    if (await s.run(() => saveProfile(ch, w))) setSaved({ first: f.first, middle: f.middle, last: f.last, birth: f.birth, nationality: f.nationality, gender: f.gender });
+    // all but the gender is one write: on file while the gender's failed, the gender alone is still to save
+    const onPart = (p: string[]) => { if (p.includes("core")) setSaved((c) => ({ ...c, first: f.first, middle: f.middle, last: f.last, birth: f.birth, nationality: f.nationality })); };
+    if (await s.run(() => saveProfile(ch, w, onPart))) setSaved({ first: f.first, middle: f.middle, last: f.last, birth: f.birth, nationality: f.nationality, gender: f.gender });
   }
 
   const nm = (k: "first" | "middle" | "last", label: string, ph: string, ac: string) => (
@@ -208,10 +213,11 @@ export function AccContact({ w, initial, wa }: { w: AccWords; initial: { email: 
     const ok = await s.run(async () => {
       const p = await saveProfile(ch, w);
       if (p || !waDirty) return p;
+      setSaved((c) => ({ ...c, email: f.email, cc: f.cc, num: f.num })); // on file, whatever the WhatsApp number's answer
       const b = await postAcc("/api/account/whatsapp", { same: f.same === true, phone: f.same === false ? normPhone(f.waNum, f.waCc) : null });
       if (b.ok) return null;
       if (b.error === "signin") return signedOut();
-      return b.error === "wa" ? w.errWa : b.error === "rate" ? w.errBusy : w.errConn;
+      return b.error === "wa" ? w.errWa : b.error === "rate" || b.error === "busy" ? w.errBusy : w.errConn;
     });
     if (ok) setSaved({ ...f });
   }
@@ -311,6 +317,7 @@ export function AccRiding({ w, initial, blood }: { w: AccWords; initial: { type:
     const ok = await s.run(async () => {
       const p = await saveProfile(ch, w);
       if (p || !bloodDirty) return p;
+      setSaved((c) => ({ ...c, type: f.type, height: f.height })); // on file, whatever the blood type's answer
       const b = await postAcc("/api/account/blood-type", { type: f.blood });
       if (b.ok) return null;
       if (b.error === "signin") return signedOut();
@@ -379,7 +386,8 @@ export function AccAbout({ w, initial, aboutOn }: { w: AccWords; aboutOn: boolea
       if (f.heard && f.heard !== saved.heard) ch.heard_from = f.heard;
     }
     if (socDirty) { const r = socRead(f.socials); if ("val" in r) ch.socials = r.val; }
-    if (await s.run(() => saveProfile(ch, w))) setSaved({ ...f, socials: { ...f.socials } });
+    const onPart = (p: string[]) => { if (p.includes("socials")) setSaved((c) => ({ ...c, socials: { ...f.socials } })); };
+    if (await s.run(() => saveProfile(ch, w, onPart))) setSaved({ ...f, socials: { ...f.socials } });
   }
   return (
     <form className="acm-card" onSubmit={submit} noValidate>
