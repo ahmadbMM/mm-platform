@@ -639,7 +639,9 @@ function overlay(b: Booking): void {
   if (prole) b.visitor = prole.args.p_role === "visitor";
 }
 
-const latin = (v: string) => v.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0));
+/** Arabic-Indic, Persian, Devanagari (hi, ne) and Bengali digits as Western ones. */
+const latin = (v: string) => v.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
+  .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)).replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - 0x9e6));
 
 // ── the list the session lets volunteers see (caps.list) ──
 function listPanel(sh: Mine | null): HTMLElement {

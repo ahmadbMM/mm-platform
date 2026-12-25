@@ -1,4 +1,5 @@
 import { LOCALE_CODES, intlOf } from "@/i18n/locales";
+import { toAsciiDigits } from "./digits";
 
 // "Ask" (micromobility.sa/ask): MicroMobility's own audience questions - a page of questions that people answer
 // signed in with their account, with the results drawn for everyone the page is for. The parts that are plain logic,
@@ -17,9 +18,9 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** A page's link part: lower-case letters, digits and single dashes, 3 to 40 characters. */
 export const askSlugOk = (s: unknown): s is string => typeof s === "string" && s.length >= 3 && s.length <= 40 && SLUG.test(s);
 
-/** Digits as typed on an Arabic or a Persian keyboard, as the Latin ones every number on the site is written in. */
-export const latinDigits = (s: string): string =>
-  s.replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
+/** Digits as typed on an Arabic, Persian, Hindi, Nepali or Bengali keyboard, as the Latin ones every number on the site
+ *  is written in (lib/digits.ts). */
+export const latinDigits = toAsciiDigits;
 
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 const num = (v: unknown): number | null => {

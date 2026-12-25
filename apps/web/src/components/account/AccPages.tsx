@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EM_EMPTY, EM_RELS, emReadBoth, emSplit, type EmFields, type EmRel } from "@/lib/emergency";
+import { companyCode } from "@/lib/company-link";
 import { passwordProblem } from "@/lib/learn";
 import { intlOf } from "@/i18n/locales";
 import type { AccWords } from "./AccountMenu.words";
@@ -233,7 +234,7 @@ export function AccCompany({ w, rows, open, when, empty }: { w: AccWords; rows: 
           <div className="acm-f">
             <label htmlFor="acm-co-code">{w.coCode}</label>
             <input id="acm-co-code" className="acm-in acm-in-code" value={code} maxLength={12} autoCapitalize="characters" autoComplete="off" spellCheck={false} dir="ltr"
-              onChange={(e) => { setCode(e.target.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase()); setLinked(false); s.edited(); }} />
+              onChange={(e) => { setCode(companyCode(e.target.value)); setLinked(false); s.edited(); }} />
           </div>
           <SaveRow state={s.state} err={s.err} w={w} label={w.coJoin} />
         </form>

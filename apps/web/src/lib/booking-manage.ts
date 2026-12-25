@@ -1,3 +1,4 @@
+import { toAsciiDigits } from "./digits";
 // Changing a booking on the website, as the booking app's Bookings section changes one (the user, 2026-11-19: "make sure
 // all customers can do everything they want in the booking app to do it on the main website"): Cancel with its reasons
 // (showCancelReasonModal, confirmCancelWithReason, cancelBooking), Edit (submitModifyBooking, _modEntries, _modNameLocked),
@@ -156,8 +157,7 @@ export type EditRider = { name: string; height: string; type: string };
 export const KIDS_MAX_CM = 144;
 /** Heights as typed: Arabic-Indic, Persian, Devanagari and Bengali digits read as ASCII (the booking app's _asciiDigits;
  *  the same four scripts as booking's lib/rpc-client.ts toAsciiDigits, so a height booking takes is taken here too). */
-export const digits = (s: string) => s.replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)))
-  .replace(/[०-९]/g, (c) => String("०१२३४५६७८९".indexOf(c))).replace(/[০-৯]/g, (c) => String("০১২৩৪৫৬৭৮৯".indexOf(c)));
+export const digits = toAsciiDigits;
 export const heightOkCm = (v: string) => { const h = Number(digits(String(v).trim())); return Number.isInteger(h) && h >= 100 && h <= 250; };
 /** The frame size the owner's chart gives (lib/booking.ts heightToSize, repeated here so the browser reads no server file). */
 export function sizeFor(h: number, type: string): string {

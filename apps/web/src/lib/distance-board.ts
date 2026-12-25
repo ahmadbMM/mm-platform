@@ -12,6 +12,7 @@ import { NAME_MAX, proofKind } from "./badge-request";
 import { fill } from "@/i18n/tx";
 import { ltrNum, type ShareSubject } from "./share-picture";
 import { arFew } from "@/lib/ar-count";
+import { toAsciiDigits } from "./digits";
 
 /** The boards (the Results section, 2026-12-08, rentals migration 20261208160000): the four distance boards, then Most rides
  *  this month and this year (finished bike sessions) and the Saturday streak (Saturday rides in a row). */
@@ -213,13 +214,10 @@ export function kmMi(v: unknown, w: { km: string; mi: string }, num: (s: string)
   const k = Number(v) || 0;
   return `${fill(w.km, num(kmNum(k)))} · ${fill(w.mi, num(kmNum(k * MI_PER_KM)))}`;
 }
-/** A typed number: Arabic and Persian digits and a comma or the Arabic point for the point are read too (_dbdRead); a
+/** A typed number: Arabic, Persian, Hindi, Nepali and Bengali digits and a comma or the Arabic point for the point are read too (_dbdRead); a
  *  thousands grouping ("1,500", the Arabic "١٬٥٠٠") is read as the whole number, not as a point. */
 export function readKm(v: unknown): number {
-  let s = String(v == null ? "" : v)
-    .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06f0))
-    .trim();
+  let s = toAsciiDigits(String(v == null ? "" : v)).trim();
   s = /^\d{1,3}([,٬]\d{3})+$/.test(s) ? s.replace(/[,٬]/g, "") : s.replace(/[٫,]/g, ".");
   return /^\d+(\.\d+)?$/.test(s) ? parseFloat(s) : NaN;
 }

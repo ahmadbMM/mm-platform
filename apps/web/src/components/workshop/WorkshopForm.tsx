@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { cleanName, nameOk, namePartsOk, normalizePhone, rpc } from "@/lib/rpc-client";
+import { cleanName, nameOk, namePartsOk, normalizePhone, rpc, toAsciiDigits } from "@/lib/rpc-client";
 import { dayOptions, riyadhClock, timesFor } from "@/lib/workshop-days";
 import { fmtPattern, type DatePattern } from "@/lib/date-pattern";
 import { fmtSar } from "@/lib/fill";
@@ -114,7 +114,7 @@ export default function WorkshopForm(p: WorkshopFormProps) {
   const total = Math.max(0, Math.round(gross - off)); // an estimate: whole riyals
   async function applyCode() {
     setCodeErr("");
-    const v = codeIn.trim().replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
+    const v = toAsciiDigits(codeIn.trim());
     if (!v || codeBusy) return;
     setCodeBusy(true);
     try {

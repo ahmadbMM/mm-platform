@@ -204,10 +204,14 @@ async function callDb(env: Env, req: Request, name: string, args: Record<string,
   return { ok: false, status: 502, code: "SERVER" };
 }
 
-/** Arabic-Indic and Persian digits as Western ones: a mobile login typed on an Arabic keyboard
- *  (٠٥٠...) would never match, as the database reads Western digits only. */
+/** Arabic-Indic, Persian, Devanagari and Bengali digits as Western ones, each block by its own zero: a mobile
+ *  login typed on an Arabic or a Hindi keyboard (٠٥٠..., ०५०...) would never match, as the database reads Western
+ *  digits only. */
 export const westernDigits = (s: string): string =>
-  s.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) & 0xf));
+  s.replace(/[\u0660-\u0669\u06F0-\u06F9\u0966-\u096F\u09E6-\u09EF]/g, (c) => {
+    const n = c.charCodeAt(0);
+    return String(n - (n < 0x06f0 ? 0x0660 : n < 0x0966 ? 0x06f0 : n < 0x09e6 ? 0x0966 : 0x09e6));
+  });
 
 async function login(req: Request, env: Env): Promise<Response> {
   if (!(await withinTries(req, env))) return fail("RATE_LIMIT", 429);

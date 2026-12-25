@@ -128,9 +128,13 @@ describe("POST /api/login", () => {
     expect(res.headers.get("set-cookie")).toBeNull();
   });
 
-  it("sends a mobile login typed in Arabic digits with Western ones", async () => {
+  it.each([
+    ["Arabic", "\u0660\u0665\u0660\u0661\u0662\u0663\u06F4\u06F5\u06F6\u06F7"],
+    ["Hindi", "\u0966\u096B\u0966\u0967\u0968\u0969\u096A\u096B\u096C\u096D"],
+    ["Bengali", "\u09E6\u09EB\u09E6\u09E7\u09E8\u09E9\u09EA\u09EB\u09EC\u09ED"],
+  ])("sends a mobile login typed in %s digits with Western ones", async (_, typed) => {
     answer = dbJson({ id: 7, token: TOKEN, must_change: false });
-    const res = await worker.fetch(post("/api/login", { login: " \u0660\u0665\u0660\u0661\u0662\u0663\u06F4\u06F5\u06F6\u06F7 ", password: "Secret123" }), env());
+    const res = await worker.fetch(post("/api/login", { login: ` ${typed} `, password: "Secret123" }), env());
     expect(res.status).toBe(200);
     expect(calls[0].body).toEqual({ p_login: "0501234567", p_pwd: "Secret123" });
   });

@@ -446,10 +446,14 @@ export function passwordProblem(p: string, ctx: { login?: string; venueNames?: s
   return "";
 }
 
-/** Arabic-Indic (U+0660-0669) and Persian (U+06F0-06F9) digits as Western ones: an Arabic
- *  keyboard types those, and the database reads a login or a phone in Western digits only. */
+/** Arabic-Indic (U+0660-0669), Persian (U+06F0-06F9), Devanagari (U+0966-096F) and Bengali (U+09E6-09EF)
+ *  digits as Western ones, each block by its own zero: an Arabic, a Hindi, a Nepali or a Bengali keyboard types
+ *  those, and the database reads a login or a phone in Western digits only. */
 export function westernDigits(s: string): string {
-  return s.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) & 0xf));
+  return s.replace(/[\u0660-\u0669\u06F0-\u06F9\u0966-\u096F\u09E6-\u09EF]/g, (c) => {
+    const n = c.charCodeAt(0);
+    return String(n - (n < 0x06f0 ? 0x0660 : n < 0x0966 ? 0x06f0 : n < 0x09e6 ? 0x0966 : 0x09e6));
+  });
 }
 
 /** A contact phone as the database keeps it (E.164: "+" and 8-15 digits; a Saudi 05xxxxxxxx or

@@ -154,6 +154,7 @@ describe("the KAUST Triathlon's race step", () => {
   });
   it("reads a team's code as it is typed", () => {
     expect(triCodeTyped("kt-7qx4 !")).toBe("KT-7QX4");
+    for (const c of ["kt-٧qx٤", "kt-७qx४", "kt-৭qx৪"]) expect(triCodeTyped(c), c).toBe("KT-7QX4");
     expect(triCodeOk("KT-7QX4")).toBe(true);
     expect(triCodeOk("7QX4")).toBe(true);
     expect(triCodeOk("K")).toBe(false);

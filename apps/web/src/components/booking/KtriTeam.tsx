@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { fill } from "@/i18n/tx";
+import { toAsciiDigits } from "@/lib/digits";
 import { KT_LEGS, triLegsOf, triLegsToggle, triNeeded, type KtriRaceOpt, type TriLeg, type TriRace, type TriTeam } from "@/lib/ktri";
 
 // A KAUST Triathlon relay racer's team on the ticket (the user, 2026-12-01: "let anyone participating in a relay join his team
@@ -144,7 +145,7 @@ export default function KtriTeam({ entryId, race, done, team, onTeam, onRace, ra
         <p className="tk-kt-code-g">
           <label htmlFor={codeId}>{t.codeL}</label>
           <input id={codeId} type="text" dir="ltr" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={12} placeholder="KT-7QX4"
-            value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12))} />
+            value={code} onChange={(e) => setCode(toAsciiDigits(e.target.value).toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12))} />
         </p>
       )}
       {pick}

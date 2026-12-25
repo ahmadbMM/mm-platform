@@ -381,6 +381,7 @@ describe("the one-time ask about an old comment", () => {
 describe("the company challenge's join link", () => {
   it("keeps a code a week, cleaned as the code box cleans it", () => {
     expect(companyCode(" acme-2026! ")).toBe("ACME2026");
+    for (const c of ["acme-٢٠٢٦", "acme-२०२६", "acme-২০২৬"]) expect(companyCode(c), c).toBe("ACME2026"); // the box and the route read any digits
     expect(companyCode("x".repeat(20))).toBe("X".repeat(12));
     const now = Date.parse("2026-11-19T12:00:00Z");
     expect(companyParked(companyKept("ACME", now), now + 1000)).toBe("ACME");

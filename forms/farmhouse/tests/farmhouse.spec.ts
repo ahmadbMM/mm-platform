@@ -158,6 +158,15 @@ test('a good code goes on to the account question; Back shows the night, its tim
   expect(errs).toEqual([]);
 });
 
+for (const [digits, typed] of [['Hindi', 'farm२०९९'], ['Bengali', 'farm২০৯৯']] as const) {
+  test(`a code typed with ${digits} digits is read as its digits`, async ({ page }) => {
+    const { of } = await open(page);
+    await code(page, typed);
+    await expect(page.locator('#p-ask')).toBeVisible();
+    expect(of('farm_night')).toEqual([{ p_code: 'farm2099', p_id: null, p_token: null }]);
+  });
+}
+
 test('a night fully booked, or one whose bookings are over, stays on the landing with its words', async ({ page }) => {
   await open(page, '', { farm_night: nightFor({ state: 'full' }) });
   await code(page);

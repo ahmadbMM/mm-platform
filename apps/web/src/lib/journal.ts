@@ -1,3 +1,4 @@
+import { toAsciiDigits } from "./digits";
 // The Journal's articles as staff write them in the staff page: plain text, where a blank line
 // starts a new paragraph, a line starting "## " is a heading and lines starting "- " make a list.
 // No markup is ever read from the text, so an article cannot inject anything into the page.
@@ -37,11 +38,11 @@ export function readMinutes(text: string): number {
 
 export type Post = { slug: string; title: string; tag: string; date: string; cover: string; excerpt: string; body: string; cta: string; ctaHref: string };
 
-/** A day staff typed as YYYY-MM-DD (Arabic or Persian digits too), if it is a real day of the
+/** A day staff typed as YYYY-MM-DD (the digits of any keyboard too), if it is a real day of the
  *  calendar; "" otherwise. "2026-25-09" would make the date formatter throw and take the whole page
  *  down, and "2026-09-31" would quietly read as 1 October. */
 export function isoDay(v: string): string {
-  const s = v.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x6f0)).trim();
+  const s = toAsciiDigits(v).trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return "";
   const d = new Date(`${s}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s ? s : "";

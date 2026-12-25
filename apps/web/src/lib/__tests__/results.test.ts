@@ -1454,6 +1454,8 @@ describe("every column sorts, the filters behind one button, and a big race a pa
     expect(rowsAsk({ rid: 21, k: "fm", g: "f", ag: "F30-34", nat: "fr", sort: "KM21.1", dir: "desc", off: 100 })).toEqual({ rid: 21, p: { k: "fm", g: "F", ag: "F30-34", nat: "FR", sort: "km21.1", dir: "desc", off: 100, lim: 100 } });
     expect(rowsAsk({ rid: "21", k: "fm" })).toEqual({ rid: 21, p: { k: "fm", g: "", ag: "", nat: "", sort: "finish", dir: "asc", off: 0, lim: 100 } });
     expect(rowsAsk({ rid: 21, q: "  zaid alpha ", off: 0 })).toEqual({ rid: 21, p: { q: "zaid alpha", off: 0, lim: 100 } });
+    // a race number in any digits goes in Latin: result_rows compares it with the bib as it is kept
+    for (const q of ["٥٧", "۵۷", " ५७ ", "৫৭"]) expect(rowsAsk({ rid: 21, q }), q).toEqual({ rid: 21, p: { q: "57", off: 0, lim: 100 } });
     expect(rowsAsk({ rid: 21, ids: ["a1", "a1", "a b", 7] })).toEqual({ rid: 21, p: { ids: ["a1"] } });
     for (const bad of [null, {}, { k: "fm" }, { rid: 21 }, { rid: 21, k: "f m" }, { rid: 21, k: "fm", g: "X" }, { rid: 21, k: "fm", dir: "up" }, { rid: 21, k: "fm", sort: "a b" },
       { rid: 21, k: "fm", nat: "IL" }, { rid: 21, k: "fm", nat: "Saudi" }, { rid: 21, k: "fm", off: -1 }, { rid: 21, k: "fm", off: "x" }, { rid: 21, q: "  " }, { rid: 21, ids: [] }]) expect(rowsAsk(bad), JSON.stringify(bad)).toBeNull();

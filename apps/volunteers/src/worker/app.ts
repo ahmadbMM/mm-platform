@@ -277,7 +277,9 @@ const oppsOld = new Map<string, number>();
 /** A sign-in name as the database stores it: an email in lower case, or a mobile in its +966 form
  *  (the booking app's _normPhone). A number typed without its country is read as Saudi. */
 export function normalizeLogin(raw: string): string {
-  const s = raw.trim().replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0));
+  // Arabic-Indic, Persian, Devanagari (hi, ne) and Bengali digits as Western ones
+  const s = raw.trim().replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
+    .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)).replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - 0x9e6));
   if (s.includes("@")) return s.toLowerCase();
   const t = s.replace(/[\s()-]/g, "");
   if (!t) return "";

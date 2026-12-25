@@ -1,4 +1,5 @@
 import { intlOf } from "../i18n/locales";
+import { toAsciiDigits } from "./digits";
 
 // Race results (the user, 2026-12-01: "Add a feature to share race/competition results Like announce race arabia or
 // victory lap results or masafat maybe as an announcement when they enter the website or login and they can find it in
@@ -487,11 +488,9 @@ export function podiumSteps(shown: ShownRow[], asTeams: boolean): ShownRow[][] {
   return keys.length < 3 ? [] : keys.map((k) => ranked.filter((x) => teamKey(x.row) === k));
 }
 
-/** Text as a search reads it: lower case, no accents, Arabic-Indic digits as Latin ones. */
+/** Text as a search reads it: lower case, no accents, the digits of any keyboard (Arabic, Persian, Hindi, Nepali, Bengali) as Latin ones. */
 export function fold(s: string): string {
-  return s.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase()
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+  return toAsciiDigits(s.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase());
 }
 const wordsOf = (s: string) => fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
@@ -1042,7 +1041,7 @@ export function rowsAsk(b: unknown): { rid: number; p: Record<string, unknown> }
     return ids.length ? { rid, p: { ids } } : null;
   }
   if (b.q !== undefined) {
-    const q = S(b.q).slice(0, 60);
+    const q = toAsciiDigits(S(b.q)).slice(0, 60);
     return q ? { rid, p: { q, off, lim: BOARD_PAGE } } : null;
   }
   const k = S(b.k), g = S(b.g).toUpperCase(), ag = S(b.ag), natRaw = S(b.nat), sort = S(b.sort) || "finish", dir = S(b.dir) || "asc";
@@ -1056,7 +1055,7 @@ export function rowsAsk(b: unknown): { rid: number; p: Record<string, unknown> }
     if (typeof x !== "number" || !Number.isInteger(x) || x < 0 || x > 1000000) return null;
     more[key] = x;
   }
-  const st = S(b.st), tm = S(b.tm).slice(0, 60);
+  const st = S(b.st), tm = toAsciiDigits(S(b.tm)).slice(0, 60);
   if (!(st === "" || st === "fin" || st === "dnf")) return null;
   if (st) more.st = st;
   if (tm) more.tm = tm;
@@ -1147,7 +1146,7 @@ export function menuPosts<C extends MenuCard>(list: C[], m: PostMenus): C[] {
 /** What the master search may ask the database for: two letters or more, or digits alone (a bib), at most sixty
  *  characters; "" for less. Digits go in Latin. */
 export function searchText(q: unknown): string {
-  const s = S(q).slice(0, 60), f = fold(s);
+  const s = toAsciiDigits(S(q)).slice(0, 60), f = fold(s);
   if (/^\d+$/.test(f)) return f;
   return [...f.replace(/[^\p{L}\p{N}]+/gu, "")].length >= 2 ? s : "";
 }

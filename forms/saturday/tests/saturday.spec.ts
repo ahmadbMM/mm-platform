@@ -131,12 +131,14 @@ test('a code that does not work is said on the code box, and nothing else happen
   expect(of('saturday_rides').map((b) => b.p_code)).toEqual([null, 'NOPE1']);
 });
 
-test('a ride code typed with Arabic-Indic digits is read as its digits', async ({ page }) => {
-  const { of } = await open(page);
-  await code(page, 'IMC٢٦');
-  await expect(page.locator('#p-ask')).toBeVisible();
-  expect(of('saturday_rides').map((b) => b.p_code)).toEqual([null, 'IMC26']);
-});
+for (const [digits, typed] of [['Arabic-Indic', 'IMC٢٦'], ['Hindi', 'IMC२६'], ['Bengali', 'IMC২৬']] as const) {
+  test(`a ride code typed with ${digits} digits is read as its digits`, async ({ page }) => {
+    const { of } = await open(page);
+    await code(page, typed);
+    await expect(page.locator('#p-ask')).toBeVisible();
+    expect(of('saturday_rides').map((b) => b.p_code)).toEqual([null, 'IMC26']);
+  });
+}
 
 test('a code whose places on the ride are taken says so', async ({ page }) => {
   await open(page, '', { saturday_rides: ridesFor([RIDE], { FULL1: [true, false] }) });

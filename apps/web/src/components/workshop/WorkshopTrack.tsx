@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { normalizePhone, rpc } from "@/lib/rpc-client";
+import { normalizePhone, rpc, toAsciiDigits } from "@/lib/rpc-client";
 import { fmtPattern, type DatePattern } from "@/lib/date-pattern";
 import { fmtSar } from "@/lib/fill";
 import { useLocalize } from "@/i18n/TxProvider";
@@ -25,10 +25,9 @@ export default function WorkshopTrack({ locale, whenFmt }: { locale: string; whe
   async function check() {
     setMsg(""); setRes(null); setBusy(true);
     try {
-      // The reference as the database reads it ("W-0042"): Arabic and Persian digits and the
+      // The reference as the database reads it ("W-0042"): Arabic, Persian, Hindi, Nepali and Bengali digits and the
       // direction marks a phone adds around a pasted reference would never match.
-      const at = ref.replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "").trim()
-        .replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
+      const at = toAsciiDigits(ref.replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "").trim());
       const r = await rpc<Res>("workshop_track", { p_ref: at, p_phone: normalizePhone(phone) });
       if (r.ok) setRes(r); else setMsg(r.error === "throttled" ? t.throttled : t.notFound);
     } catch { setMsg(t.error); }
