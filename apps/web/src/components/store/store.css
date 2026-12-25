@@ -26,6 +26,8 @@
 html:is([lang="ar"], [lang="ur"]) :is(.st, .mm-site .tk-amt) { font-family: "MM Riyal", var(--cs-font-ar), var(--cs-font-en), sans-serif; }
 
 .st { max-width: 1320px; margin: 0 auto; padding: 28px 16px 88px; color: #1a1919; }
+/* Arabic's and Urdu's taller lines would push the first price off a phone's first screen (e2e/site store-fold: 680) */
+@media (max-width: 719px) { html:is(:lang(ar), :lang(ur)) .st { padding-top: 20px; } }
 .st-narrow { max-width: 560px; }
 .st h1 { font-size: clamp(34px, 5vw, 60px); line-height: .98; letter-spacing: -2px; margin: 0 0 12px; text-wrap: balance; }
 .st-title { margin-bottom: 24px !important; }
