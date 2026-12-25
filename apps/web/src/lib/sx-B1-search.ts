@@ -1,8 +1,10 @@
 // The header search's product results, read the way a shopper in Jeddah types (the user, 2026-11-18: "do all", N26):
-// Arabic written with or without hamza, taa marbuta, alef maqsura, diacritics or the tatweel, Arabic or Persian digits,
+// Arabic written with or without hamza, taa marbuta, alef maqsura, diacritics or the tatweel, any keyboard's digits,
 // the article "ال", Arabic and English words for the same thing (دراجة, سيكل, bike) and a slip of the finger ("garmn",
 // "دراجه"). Pure and browser-safe: components/site/SiteSearch.tsx runs it over the store's items as the visitor types
 // (app/[locale]/search-index.ts gives each product its name in both languages, brand, tagline and category words).
+
+import { toAsciiDigits } from "./digits";
 
 const DIACRITICS = /[ؐ-ًؚ-ٰٟۖ-ۭـ]/g; // harakat, shadda, sukun, Quranic marks, tatweel
 const LATIN_MARKS = /[̀-ͯ]/g;
@@ -10,7 +12,7 @@ const LATIN_MARKS = /[̀-ͯ]/g;
 /** The text as the search compares it: lower case, no diacritics in either script, one form for each Arabic letter that
  *  is written several ways (أ إ آ ٱ as ا, ة as ه, ى as ي, ؤ as و, ئ as ي), Western digits. */
 export function normalise(text: string): string {
-  return text
+  return toAsciiDigits(text)
     .normalize("NFKD")
     .replace(LATIN_MARKS, "")
     .replace(DIACRITICS, "")
@@ -19,9 +21,7 @@ export function normalise(text: string): string {
     .replace(/ة/g, "ه")
     .replace(/ى/g, "ي")
     .replace(/ؤ/g, "و")
-    .replace(/ئ/g, "ي")
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+    .replace(/ئ/g, "ي");
 }
 
 /** One word as the search keeps it: normalised, and an Arabic word of five letters or more without its "ال"

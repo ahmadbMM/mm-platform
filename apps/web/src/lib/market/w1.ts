@@ -1,4 +1,5 @@
 import { intlOf } from "@/i18n/locales";
+import { toAsciiDigits } from "../digits";
 import { w1BrowseSizes, w1ChartOf, w1FitSizes, w1Height } from "./w1-fit";
 import {
   MK_FACT_KEYS, MK_HOME, MK_PAGE, MK_PRICE_MAX, MK_PRICE_MIN, MK_RULES, MK_SIZES_MAX, isMkCity, isMkCondition, isMkSort, listingHref,
@@ -62,9 +63,9 @@ export function w1Price(v: unknown): number | null {
   const n = Number(s);
   return n >= MK_PRICE_MIN && n <= MK_PRICE_MAX ? n : null;
 }
-/** A price as it is typed into the Filters: digits only (Arabic and Persian ones read as Western), six at most. */
+/** A price as it is typed into the Filters: digits only (any keyboard's read as Western), six at most. */
 export const w1Digits = (v: string): string =>
-  v.replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06f0)).replace(/\D/g, "").slice(0, 6);
+  toAsciiDigits(v).replace(/\D/g, "").slice(0, 6);
 /** The search words as they are sent: cleaned as the database cleans every text, 80 characters at most. */
 export const w1Q = (v: unknown): string => mkClean(v).slice(0, W1_Q_MAX).trim();
 

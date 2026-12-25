@@ -1,4 +1,5 @@
 import { bundleDiscount, buyNowHref, MAX_QTY, type CartItem, type CartLine } from "./cart";
+import { toAsciiDigits } from "./digits";
 import { deliveryOptions, type DeliveryOption, type Fulfil } from "./store-delivery";
 import type { PaySettings } from "./pay/settings";
 import { waIntl } from "./policies";
@@ -83,7 +84,7 @@ export function guideOf(p: StoreProduct): { cols: GuideCol[]; rows: SizeRow[] } 
 
 /** A height typed in the guide (F22): whole centimetres 50-230 in any digits, else null. */
 export function heightCm(raw: string): number | null {
-  const d = raw.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x6f0)).replace(/\D/g, "");
+  const d = toAsciiDigits(raw).replace(/\D/g, "");
   if (!d || d.length > 3) return null;
   const n = Number(d);
   return n >= 50 && n <= 230 ? n : null;

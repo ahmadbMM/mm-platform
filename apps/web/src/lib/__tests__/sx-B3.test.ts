@@ -184,6 +184,13 @@ describe("the map pin (N07)", () => {
   it("loads MapLibre at the live map's version, which the Content-Security-Policy allows", () => {
     const v = (f: string) => src(f).match(/const MAPLIBRE = "([^"]+)"/)?.[1];
     expect(v("components/store/PinMap.tsx")).toBe(v("components/live/LiveMap.tsx"));
+    // and with its two hashes, each on its tag before the tag is added, so the browser takes no other copy
+    const sri = (f: string) => src(f).match(/const MAPLIBRE_SRI = \{[^}]+\}/)?.[0];
+    expect(sri("components/store/PinMap.tsx")).toMatch(/css: "sha384-[^"]{64}",\s+js: "sha384-[^"]{64}"/);
+    expect(sri("components/store/PinMap.tsx")).toBe(sri("components/live/LiveMap.tsx"));
+    const add = (f: string) => src(f).match(/function addFile[\s\S]+?\n\}\n/)?.[0];
+    expect(add("components/store/PinMap.tsx")).toContain("el.integrity = MAPLIBRE_SRI[kind];");
+    expect(add("components/store/PinMap.tsx")).toBe(add("components/live/LiveMap.tsx"));
   });
 });
 

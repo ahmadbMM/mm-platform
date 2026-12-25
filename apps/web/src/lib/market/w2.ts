@@ -1,3 +1,4 @@
+import { toAsciiDigits } from "../digits";
 import {
   MK_CONDITIONS, MK_DECLARATIONS, MK_DESC_MAX, MK_DESC_MIN, MK_FACT_KEYS, MK_FAULTS_MAX, MK_FOR_WHOM, MK_PHOTOS_MAX, MK_PRICE_MAX,
   MK_PRICE_MIN, MK_SERIAL_MAX, MK_TITLE_MAX, MK_TITLE_MIN, MK_WHEEL_SIZES, isMkAction, isMkCity, isMkCondition, isMkNameMode, isMkPhotoName,
@@ -85,17 +86,16 @@ export function w2FormRead(raw: unknown, fallback: W2Form): W2Form {
   return out;
 }
 
-const toLatin = (s: string) => s.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06f0));
-/** A whole number as people type one: Arabic and Persian digits read as Western ones, spaces taken out, commas
+/** A whole number as people type one: any keyboard's digits read as Western ones, spaces taken out, commas
  *  only where thousands are grouped ("2,500"), a trailing ".00" or ",00" let go ("1500,00" is 1500, never 150000).
  *  null for anything else, such as "1500,5" (and for nothing typed). */
 export function w2Whole(text: string): number | null {
-  const s = toLatin(text).replace(/\s/g, "");
+  const s = toAsciiDigits(text).replace(/\s/g, "");
   const m = /^(\d{1,9}|\d{1,3}(?:[,٬،]\d{3}){1,2})(?:\.0+|[,٫،]0{1,2})?$/.exec(s);
   return m ? Number(m[1].replace(/\D/g, "")) : null;
 }
 /** A serial number as the database keeps it, before it is checked: no spaces, upper case; "" when nothing was typed. */
-export const w2SerialText = (text: string): string => toLatin(text).replace(/\s+/g, "").toUpperCase();
+export const w2SerialText = (text: string): string => toAsciiDigits(text).replace(/\s+/g, "").toUpperCase();
 /** The newest model year a listing may name: next year's. */
 export const w2YearMax = (now: number = Date.now()): number => new Date(now).getUTCFullYear() + 1;
 export const W2_YEAR_MIN = 1980;

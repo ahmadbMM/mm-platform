@@ -1,3 +1,4 @@
+import { toAsciiDigits } from "../digits";
 import {
   MK_RULES, SA_CITIES, isMkCity, isMkPhotoName, mkClean, mkHasLink, mkHasPhone,
   type MkShopFields, type MkShopMine, type MkShopStatus,
@@ -47,9 +48,8 @@ export const W4_BIRTH_HREF = "/account/personal";
 
 export const w4Blank = (): W4Form => Object.fromEntries(W4_KEYS.map((k) => [k, ""])) as W4Form;
 
-const toLatinDigits = (s: string) => s.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06f0));
-/** The digits of what was typed, Arabic and Persian digits read as Western ones. */
-export const w4Digits = (v: string): string => toLatinDigits(v).replace(/\D/g, "");
+/** The digits of what was typed, any keyboard's digits read as Western ones. */
+export const w4Digits = (v: string): string => toAsciiDigits(v).replace(/\D/g, "");
 
 /** A Saudi number as the database keeps it, digits with the country code first ("966501234567"), or null. Read from
  *  the ways people write one: 0501234567, 501234567, +966 50 123 4567, 00966501234567, +966 050 123 4567 (the zero
@@ -78,9 +78,9 @@ export function w4PhoneShown(digits: string | null | undefined): string {
 }
 
 /** A commercial registration number: ten digits. */
-export const w4CrOk = (v: string): boolean => /^\d{10}$/.test(toLatinDigits(v).replace(/[\s-]/g, ""));
+export const w4CrOk = (v: string): boolean => /^\d{10}$/.test(toAsciiDigits(v).replace(/[\s-]/g, ""));
 /** A VAT number: fifteen digits that start and end with 3. */
-export const w4VatOk = (v: string): boolean => /^3\d{13}3$/.test(toLatinDigits(v).replace(/[\s-]/g, ""));
+export const w4VatOk = (v: string): boolean => /^3\d{13}3$/.test(toAsciiDigits(v).replace(/[\s-]/g, ""));
 /** A map link the database takes: the share links of the map most people use, over https. */
 export const W4_MAP_URL = /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|www\.google\.com\/maps|maps\.google\.com)[/?]/;
 export const w4MapOk = (v: string): boolean => v.length <= W4_MAX.map_url && W4_MAP_URL.test(v) && !/\s/.test(v);
@@ -109,7 +109,7 @@ export const w4Changed = (a: W4Form, b: W4Form): boolean => W4_KEYS.some((k) => 
 function valueOf(f: W4Form, k: W4Key): string {
   const v = f[k] ?? "";
   switch (k) {
-    case "cr_no": case "vat_no": return toLatinDigits(v).replace(/[\s-]/g, "");
+    case "cr_no": case "vat_no": return toAsciiDigits(v).replace(/[\s-]/g, "");
     case "phone": return v.trim() ? w4Phone(v) ?? v.trim() : "";
     case "whatsapp": return v.trim() ? w4Wa(v) ?? v.trim() : "";
     case "map_url": case "logo": case "city": return v.trim();

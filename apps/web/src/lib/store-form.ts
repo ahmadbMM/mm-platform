@@ -1,16 +1,15 @@
 import type { CartItem } from "./cart";
+import { toAsciiDigits } from "./digits";
 import type { Fulfil } from "./store-delivery";
 
 // The checkout form's rules, the same as the database's (store_checkout, _pay_phone), so a customer is
 // told what to fix before the order is sent; the database checks everything again.
 
-/** Arabic-Indic and Eastern Arabic-Indic digits as 0-9, and the direction marks a paste from an RTL
+/** Any keyboard's digits as 0-9 (lib/digits.ts), and the direction marks a paste from an RTL
  *  contact brings, taken out. */
 export function latinDigits(s: string): string {
-  return s
-    .replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "")
-    .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06f0));
+  return toAsciiDigits(s
+    .replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, ""));
 }
 
 /** A Saudi mobile written any usual way (05.., 5.., +9665.., 009665.., spaces, Arabic-Indic digits)

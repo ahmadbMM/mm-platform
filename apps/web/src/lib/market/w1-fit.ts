@@ -1,4 +1,5 @@
 import { sizeFor } from "../booking-manage";
+import { toAsciiDigits } from "../digits";
 import { MK_SIZES_MAX } from "./core";
 
 // "Fits my height" (round 2, K15): a visitor types their height once (kept in this browser), the bike listings in
@@ -13,11 +14,11 @@ export const W1_FIT_MAX = 250;
 /** Where this browser keeps the height (centimetres, as digits). */
 export const W1_FIT_KEY = "mk-height";
 
-/** A height as typed or as an address carries it: whole centimetres 100..250 (Arabic and Persian digits read as
+/** A height as typed or as an address carries it: whole centimetres 100..250 (any keyboard's digits read as
  *  Western ones); null for anything else. */
 export function w1Height(v: unknown): number | null {
   const s = typeof v === "number" ? String(v) : typeof v === "string" ? v.trim() : "";
-  const d = s.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06f0));
+  const d = toAsciiDigits(s);
   if (!/^\d{3}$/.test(d)) return null;
   const n = Number(d);
   return n >= W1_FIT_MIN && n <= W1_FIT_MAX ? n : null;

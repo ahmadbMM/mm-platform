@@ -7,6 +7,8 @@
 // The database's own field names are kept as they are (snake_case): a shape read here is the shape the function
 // answered with, so nothing is renamed on the way to a page.
 
+import { toAsciiDigits } from "../digits";
+
 /* ------------------------------------------------------------------ the launch switch */
 
 export const MK_ON_KEY = "marketplace.on";
@@ -589,13 +591,12 @@ export function mkClean(v: unknown): string {
 }
 /** A link, as the database reads one (_ask_has_link): refused in a listing's text and in a message. */
 export const mkHasLink = (v: string): boolean => /(https?:|www\.|[a-z0-9-]+\.(com|net|org|sa|io|me|ly|co|app|xyz|info|link)(\W|$))/i.test(v);
-const toLatinDigits = (s: string) => s.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06F0));
-/** A phone number, as the database reads one (_mkt_has_phone): with Arabic and Persian digits read as Western ones, a
+/** A phone number, as the database reads one (_mkt_has_phone): with any keyboard's digits read as Western ones, a
  *  Saudi number with its country code (+966 5..., 00966 5..., 966 5...), a Saudi mobile written 05 and eight more
  *  digits (a single space, dot or dash allowed before each), or any nine digits in a row. Refused in a listing's text
  *  and in a message. */
 export function mkHasPhone(v: string): boolean {
-  const s = toLatinDigits(v);
+  const s = toAsciiDigits(v);
   return /(?:\+|00)?966[ .-]?5(?:[ .-]?\d){8}/.test(s) || /(?:^|\D)05(?:[ .-]?\d){8}(?!\d)/.test(s) || /\d{9,}/.test(s);
 }
 

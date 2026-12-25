@@ -344,6 +344,14 @@ describe("a ride's payment page as Pay is tapped", () => {
       expect(await ask({ pay: PAY })).toEqual(moved);
       expect(extended()).toHaveLength(1);
     }
+    // the database moved the hold to the new payment: that one's time starts again
+    net({
+      "/rpc/pay_view": () => json(view("initiated", { hold: true, rides: [ride("q1", "waiting")] })),
+      "/rpc/pay_booking_start": () => json({ ...view("initiated", { hold: true }), id: NOW_DUE, amount: 100 }),
+      "/rpc/pay_hold_extend": () => json(view("initiated")),
+    });
+    expect(await ask({ pay: PAY })).toEqual(moved);
+    expect(extended()).toEqual([{ p_key: "k".repeat(40), p_pay: NOW_DUE }]);
     // nothing held, or the same payment still: no hold to start again
     given(NOW_DUE, 100, false);
     expect(await ask({ pay: PAY })).toEqual(moved);

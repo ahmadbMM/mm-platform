@@ -3,18 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
 import { fill } from "@/i18n/tx";
+import { toAsciiDigits } from "@/lib/digits";
 import { T } from "./Pay.text";
 
 // "Add money" on My Account's wallet (2026-11-10): a card top-up, only while staff have pay.topup on (card-funded
 // stored value needs a legal check before live). The amount goes to /api/pay/topup, which answers the payment page.
-
-// The digits the site's keyboards type (Arabic-Indic, Persian/Urdu, Devanagari, Bengali) as 0-9, as every other
-// number box on the site reads them (lib/account-shared.ts).
-const DIGITS = /[٠-٩۰-۹०-९০-৯]/g;
-const ascii = (s: string) => s.replace(DIGITS, (c) => {
-  const n = c.charCodeAt(0);
-  return String(n - (n >= 0x09e6 ? 0x09e6 : n >= 0x0966 ? 0x0966 : n >= 0x06f0 ? 0x06f0 : 0x0660));
-});
 
 export default function WalletTopUp({ min, max, locale }: { min: number; max: number; locale: string }) {
   const t = useLocalize(T).topup;
@@ -26,7 +19,7 @@ export default function WalletTopUp({ min, max, locale }: { min: number; max: nu
   // Add money gives way to this box (it only ever opens by that tap): its first control takes the keyboard
   useEffect(() => { if (open) box.current?.querySelector<HTMLElement>("button, input")?.focus(); }, [open]);
   const presets = [50, 100, 200].filter((n) => n >= min && n <= max);
-  const n = Number(ascii(amt));
+  const n = Number(toAsciiDigits(amt));
   const ok = Number.isInteger(n) && n >= min && n <= max;
   async function go() {
     if (!ok || busy) return;
@@ -48,7 +41,7 @@ export default function WalletTopUp({ min, max, locale }: { min: number; max: nu
       </div>
       <label className="ac-topup-in">
         <span>{fill(t.amount, min, max)}</span>
-        <input type="text" inputMode="numeric" dir="ltr" maxLength={5} value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9٠-٩۰-۹०-९০-৯]/g, ""))} />
+        <input type="text" inputMode="numeric" dir="ltr" maxLength={5} value={amt} onChange={(e) => setAmt(toAsciiDigits(e.target.value).replace(/\D/g, ""))} />
       </label>
       {err && <p className="ac-text" role="alert">{err}</p>}
       <button type="button" className="ac-btn" disabled={!ok || busy} aria-busy={busy} onClick={() => void go()}>{t.go}</button>

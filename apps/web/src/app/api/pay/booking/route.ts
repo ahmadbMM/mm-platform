@@ -53,12 +53,13 @@ export async function POST(req: Request) {
   if (r.status !== 200 || !r.data) { const e = payError(r); return json({ ok: false, error: e.error }, e.status); }
   if (!r.data.id) return json({ ok: true, paid: true });  // the wallet covered it
   const id = open && sameBill(open, r.data) ? open.id : r.data.id;
-  // The payment left behind keeps the places it holds, and lets them go when it runs out (pay_booking_start); the page of the
-  // other one counts nothing down. So its hold starts again, as with Keep my place (/api/pay/extend), and there is time to
-  // pay there. The answer does not wait for it (the page gives it eight seconds, then charges as it stands), and a refusal
+  // The payment that holds the places has its time started again, as with Keep my place (/api/pay/extend), so that there is
+  // time to pay on the other one's page. That is the new one where the database moved the hold to it; else the one left
+  // behind keeps the places, and lets them go when it runs out (pay_booking_start), and the other's page counts nothing down.
+  // The answer does not wait for it (the page gives it eight seconds, then charges as it stands), and a refusal
   // (the hold ran out, or was kept to its limit) changes nothing.
   if (open?.hold && id !== open.id) {
-    const kept = payRpc("pay_hold_extend", { p_pay: open.id });
+    const kept = payRpc("pay_hold_extend", { p_pay: r.data.hold ? r.data.id : open.id });
     try { getCloudflareContext().ctx.waitUntil(kept); } catch { await kept; }
   }
   return json({ ok: true, pay: id, url: `/pay/${id}` });

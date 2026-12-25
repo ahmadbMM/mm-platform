@@ -11,6 +11,11 @@ import { SxIcon } from "./sx-b3-icons";
 // the middle and the map moves under it; "Use my location" asks the phone once (Permissions-Policy geolocation=(self)).
 // The point is kept with the order for the driver alone (staff's order sheet: Open in Maps), never shown to anyone else.
 const MAPLIBRE = "https://cdn.jsdelivr.net/npm/maplibre-gl@5.12.0/dist/maplibre-gl";
+// The sha384 of that version's two files, the live map's (a test keeps them the same): the browser refuses any other copy.
+const MAPLIBRE_SRI = {
+  css: "sha384-mnM9NG1099tBMNxdDQNDKIxYcn/fmqQXFJvbT5l1MsrWvzfxBEffceBsw75/cW2R",
+  js: "sha384-7+0QVD3+GoeOjaW35yTmpj0FR1K45ugw4ZUY0qEFomHSmAude6e9nB6/Xy5aPnzQ",
+};
 const TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 
 type MapApi = {
@@ -19,26 +24,26 @@ type MapApi = {
 };
 type Gl = { Map: new (o: Record<string, unknown>) => MapApi; NavigationControl: new (o: Record<string, unknown>) => unknown };
 
-let loading: Promise<Gl> | null = null;
-function loadGl(): Promise<Gl> {
-  const w = window as unknown as { maplibregl?: Gl };
-  if (w.maplibregl) return Promise.resolve(w.maplibregl);
-  loading ??= new Promise((resolve, reject) => {
-    if (!document.querySelector(`link[href="${MAPLIBRE}.css"]`)) {
-      const css = document.createElement("link");
-      css.rel = "stylesheet";
-      css.href = `${MAPLIBRE}.css`;
-      document.head.appendChild(css);
-    }
-    const s = document.createElement("script");
-    s.src = `${MAPLIBRE}.js`;
-    s.async = true;
-    // a failed load is not kept: the next map tries again with a fresh script
-    s.onload = () => { if (w.maplibregl) resolve(w.maplibregl); else { loading = null; s.remove(); reject(new Error("maplibre")); } };
-    s.onerror = () => { loading = null; s.remove(); reject(new Error("maplibre")); };
-    document.head.appendChild(s);
+// Each file is added once. One the browser refused or could not get is taken out again, so the next map asks for it afresh.
+const files: { css?: Promise<void>; js?: Promise<void> } = {};
+function addFile(kind: "css" | "js"): Promise<void> {
+  return files[kind] ??= new Promise((resolve, reject) => {
+    const el = kind === "css"
+      ? Object.assign(document.createElement("link"), { rel: "stylesheet", href: `${MAPLIBRE}.css` })
+      : Object.assign(document.createElement("script"), { src: `${MAPLIBRE}.js`, async: true });
+    el.integrity = MAPLIBRE_SRI[kind];
+    el.crossOrigin = "anonymous"; // the browser can only check a file it is allowed to read
+    el.onload = () => resolve();
+    el.onerror = () => { files[kind] = undefined; el.remove(); reject(new Error("maplibre")); };
+    document.head.appendChild(el);
   });
-  return loading;
+}
+/** The library with its stylesheet, as the live map loads them. */
+export async function loadGl(): Promise<Gl> {
+  await Promise.all([addFile("css"), addFile("js")]);
+  const gl = (window as unknown as { maplibregl?: Gl }).maplibregl;
+  if (!gl) throw new Error("maplibre");
+  return gl;
 }
 
 export default function PinMap({ start, x, onUse }: { start: Pin | null; x: SxText; onUse: (p: Pin) => void }) {
