@@ -65,7 +65,8 @@ export default function AskPage({ locale, slug, initial, pageKey, create }: Prop
   const queued = useRef(false);
   // a read that cannot wait, asked for inside the second and a half: made when that has passed, not dropped
   const soon = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  // reads that failed in a row, and how long even a read that cannot wait keeps from the last one
+  // reads that failed in a row, and how long even a read that cannot wait keeps from the last one (both start again with
+  // the next question staff show, or a new round: onLive)
   const tries = useRef(0);
   const gap = useRef(1500);
   const reread = useCallback(async function again(must = false): Promise<void> {
@@ -86,13 +87,17 @@ export default function AskPage({ locale, slug, initial, pageKey, create }: Prop
     readAt.current = now;
     const seen = edits.current;
     let stale = false, failed = false;
+    // a stalled connection answers nothing, and the browser waits for minutes with every later read behind this one: given
+    // up after eight seconds (the site gives up on the database after four), it is a failed read like any other
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 8000);
     try {
-      const r = await fetch(`/api/ask/${slug}${pageKey ? `?k=${encodeURIComponent(pageKey)}` : ""}`, { cache: "no-store", credentials: "same-origin" });
+      const r = await fetch(`/api/ask/${slug}${pageKey ? `?k=${encodeURIComponent(pageKey)}` : ""}`, { cache: "no-store", credentials: "same-origin", signal: stop.signal });
       const b = (await r.json().catch(() => null)) as { ok?: boolean; page?: unknown } | null;
       if (!b?.ok) failed = true;
       else if (edits.current === seen) setView(askView(b.page));
       else stale = true;
     } catch { failed = true; }
+    clearTimeout(timer);
     reading.current = false;
     const waits = queued.current;
     queued.current = false;
@@ -149,8 +154,19 @@ export default function AskPage({ locale, slug, initial, pageKey, create }: Prop
     // the version moved while an answer of theirs waits (and not by their own answer): staff may have approved it, or not
     const reviewed = !mine && hasPending(now) && !!now.live && a.live.ver > now.live.ver;
     setView((v) => (v.full ? { ...v, full: applyLive(v.full, a.live).full } : v));
+    if (!reload && !reviewed) return;
     // on a page staff pace the question they have just shown (or revealed) cannot wait for the half minute
-    if (reload || reviewed) reread(reload && (isLivePaced(now) || a.live.pace === "live"));
+    const must = reload && (isLivePaced(now) || a.live.pace === "live");
+    // another question on screen (its clock is running), or a new round (the reader's answers are the old one's): read now,
+    // not after the delay a read that failed before it still waits out - that one is not needed any more, as this one
+    // brings the whole page
+    if (must && (a.live.current_q !== now.live?.current_q || a.live.round !== now.live?.round)) {
+      clearTimeout(soon.current);
+      soon.current = undefined;
+      tries.current = 0;
+      gap.current = 1500;
+    }
+    reread(must);
   }, [reread]);
   const full = view.full;
   // a staff preview of a page that is not open asks with the key in its own address: the database refuses a preview's
