@@ -7365,8 +7365,8 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var tok = new URLSearchParams(location.search).get("track"), on = !$("#track").hidden;
     // Reloaded on an application's address, the page holds that view alone (no form, nowhere kept to return to): Back
     // to the form's address, or to another application's, loads the page for it. So does Forward to the application's
-    // after that.
-    if (!trackFrom) { if (tok !== TRACK) location.reload(); return; }
+    // after that. By its address, not a reload: the website may still be writing the address it opened on.
+    if (!trackFrom) { if (tok !== TRACK) location.replace(location.href); return; }
     if (tok) { if (acct && !on) { trackFrom = viewNow(); showTrack(tok); } return; } // forward to it again
     if (!on) return;
     // An open Privacy Notice is what Back closes: the application's page stays.
