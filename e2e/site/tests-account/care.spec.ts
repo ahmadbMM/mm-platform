@@ -80,6 +80,7 @@ async function rating(page: Page, pending: Record<string, unknown>) {
   let rated = false;
   // a rider with a rating due is signed in: signed out, the first check-up ends the asking for every pop-up
   await page.route("**/api/account/emergency", (r) => json(r, { signedIn: true, need: false }));
+  await page.route("**/api/account/pending", (r) => json(r, { signedIn: true, any: { waiver: false, share: false, club: false, race: false, rating: !rated } }));
   await page.route("**/api/account/pending-rating*", (r) => json(r, { signedIn: true, pending: rated ? null : pending }));
   await page.route("**/api/account/rate", (r) => { rated = true; sent.push(JSON.parse(r.request().postData() || "{}")); return json(r, { ok: true }); });
   await page.route("**/api/account/rating-fin", (r) => json(r, { fin: null }));
