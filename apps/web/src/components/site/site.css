@@ -36,6 +36,9 @@ html { scroll-padding-top: 64px; }
 .mm-nav-logo { display: inline-flex; align-items: center; }
 .mm-nav-logo img { height: 26px; width: auto; display: block; }
 .mm-nav-links { display: flex; gap: 24px; font-size: 14px; font-weight: 500; position: absolute; left: 0; right: 0; width: max-content; margin-inline: auto; align-items: center; height: 100%; }
+/* on a narrow laptop the middle of the bar is under the icons: the links stand in the middle of what is free between the logo
+   and the icons instead, so the last one never touches Search (2026-12-26) */
+@media (min-width: 1181px) and (max-width: 1439px) { .mm-nav-links { position: static; margin-inline: 0; } }
 .mm-nav-links a { color: rgba(10, 13, 9, .68); transition: color .2s ease; }
 .mm-nav-links a:hover, .mm-nav-links a[aria-current="page"] { color: #077a4b; }
 .mm-nav-end { display: flex; align-items: center; gap: 2px; }
