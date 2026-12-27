@@ -309,7 +309,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   // "About this event" and "Details" (the owner, 2026-10-05; lib/event-info.ts): what each date is
   // and its facts, in the booking app's words - Experiences' own texts, which the booking app reads too.
   const dateTexts: DateTexts = {
-    aboutJcc: S(d.aboutJcc), aboutSat: S(d.aboutSat), aboutPetro: S(d.aboutPetro), aboutSwim: S(d.aboutSwim), aboutWs: S(d.aboutWs), aboutRun: S(d.aboutRun), aboutVl: S(d.aboutVl), aboutDefe: S(d.aboutDefe), aboutAr: S(d.aboutAr), aboutYoga: S(d.aboutYoga), aboutFarm: fw.about, aboutKtri: S(d.aboutKtri), aboutPaint: S(d.aboutPaint), aboutWed: S(d.aboutWed), aboutKtbus: S(d.aboutKtbus), aboutFri: fri ? friAbout(tx) : "", aboutT100: t1w?.about ?? "", aboutTyouth: ty ? tyouthAbout(tx) : "", aboutBu: S(d.aboutBu),
+    aboutJcc: S(d.aboutJcc), aboutSat: S(d.aboutSat), aboutPetro: S(d.aboutPetro), aboutSwim: S(d.aboutSwim), aboutWs: S(d.aboutWs), aboutRun: S(d.aboutRun), aboutVl: S(d.aboutVl), aboutVl1: S(d.aboutVl1), aboutDefe: S(d.aboutDefe), aboutAr: S(d.aboutAr), aboutYoga: S(d.aboutYoga), aboutFarm: fw.about, aboutKtri: S(d.aboutKtri), aboutPaint: S(d.aboutPaint), aboutWed: S(d.aboutWed), aboutKtbus: S(d.aboutKtbus), aboutFri: fri ? friAbout(tx) : "", aboutT100: t1w?.about ?? "", aboutTyouth: ty ? tyouthAbout(tx) : "", aboutBu: S(d.aboutBu),
     sndAbout: S(e.sndAbout), evAbout: S(e.evAbout),
   };
   const whoWords = {
@@ -329,7 +329,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   const vlWords = {
     races: { ws: tx("Women’s Singles", "فردي السيدات"), ms: tx("Men’s Singles", "فردي الرجال"), wd: tx("Women’s Doubles", "زوجي السيدات"), md: tx("Men’s Doubles", "زوجي الرجال"), xd: tx("Mixed Doubles", "زوجي مختلط") },
     divs: vlDivNames(locale), // Kamin Sports' names, in English but in Arabic, as the booking app keeps them
-    km: kmWord,
+    km: kmWord, locale, // the 2nd edition's own names are read by the date (lib/event-info.ts infoVl)
   };
   // Victory Lap's price per athlete, to those who may book it alone (vlBook; the owner, 2026-10-17); Arena Heros', to
   // a community member alone, who may book it (2026-10-28)

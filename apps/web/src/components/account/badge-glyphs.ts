@@ -52,6 +52,7 @@ export const GLYPH: Record<string, string> = {
   // Run for Her's pink awareness ribbon (2026-10-05): two bands, .rb a thick stroke (account.css), the far one lighter
   "ribbon": "<path class=\"rb o\" d=\"M12 3.1A3.9 3.9 0 0 0 8.1 7c0 1.8 1.3 3.6 3.9 6.7L17.4 21\"/><path class=\"rb\" d=\"M6.6 21 12 13.7c2.6-3.1 3.9-4.9 3.9-6.7A3.9 3.9 0 0 0 12 3.1\"/>",
   // Victory Lap's lap ring (2026-10-17, the owner picked B3): a ring with the start line across it, round a checkered flag
+  "lapring2": "<circle class=\"s\" cx=\"12\" cy=\"12.6\" r=\"8.4\"/><path class=\"s\" d=\"M12 2.2v3.2\"/><path class=\"s\" d=\"M9.7 11.6a2.4 2.4 0 1 1 4.2 1.6L9.7 17.5h4.8\"/>",
   "lapring": "<circle class=\"s\" cx=\"12\" cy=\"12.6\" r=\"8.4\"/><path class=\"s\" d=\"M12 2.2v4.4\"/><path class=\"o\" d=\"M8.2 10.1h7.6v5.4H8.2z\"/><path d=\"M8.2 10.1h2.53v2.7H8.2zm5.07 0h2.53v2.7h-2.53zM10.73 12.8h2.54v2.7h-2.54z\"/>",
   // The DEFE 5KM Run (2026-10-18): Defe's ribbon (Run for Her's, scaled) inside the finisher's ring
   // The Blood Donor badge (2026-11-05): a drop with a heart in it

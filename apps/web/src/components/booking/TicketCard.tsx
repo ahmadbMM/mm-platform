@@ -24,7 +24,7 @@ import { BLOOD_PLATE_SIZE, bloodPlate } from "@/content/blood-plate";
 import type { BloodWords } from "@/content/blood-words";
 import { intlOf } from "@/i18n/locales";
 import { fill } from "@/lib/fill";
-import { VL_DIV_KM, vlDivName, vlIsDbl } from "@/lib/vlap";
+import { vlDivKm, vlDivName, vlEdOf, vlIsDbl } from "@/lib/vlap";
 import { ahDivName, ahHold } from "@/lib/arena";
 import { isBloodId, type BloodReward } from "@/lib/blood";
 import { AH_BANK, vlBankWords, vlTicketAmount, vlTicketView } from "@/lib/vl-ticket";
@@ -417,6 +417,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   const run = s?.kind === "runher" || s?.kind === "defe5k" || bu; // Run for Her, the DEFE 5KM Run: a runner's number, a distance, cancel only
   const defe = s?.kind === "defe5k";
   const vlap = s?.kind === "vlap"; // Victory Lap: an athlete's number, the race and team, how to pay
+  const vlEd = vlEdOf(s?.vl, primary.sessionId); // its edition names the divisions and their distances (the 2nd: Sprint, 6 km)
   const arena = s?.kind === "arena"; // Arena Heros: an athlete's number, the race, division and team, payment announced later
   const yoga = s?.kind === "yoga"; // yoga: its mark, who leads it, the level and what to bring (2026-11-12)
   // the Saudi Arabia T100 race: its navy, the race with its distances, the discount code and the way to T100's registration (2026-12-09)
@@ -766,7 +767,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
               {/* a runner's distance, where a ride shows the bike type (the booking app's run-km-chip) */}
               {r.runKm != null && <span className="tk-type tk-km">{t.rtKm(String(r.runKm))}</span>}
               {/* an athlete's race and division (the booking app's vl-chip) */}
-              {vlap && r.vl?.race && <span className="tk-type tk-vl">{t.vlRaces[r.vl.race]}{r.vl.div && <> · {vlDivName(r.vl.div, locale)}</>}</span>}
+              {vlap && r.vl?.race && <span className="tk-type tk-vl">{t.vlRaces[r.vl.race]}{r.vl.div && <> · {vlDivName(r.vl.div, locale, vlEd)}</>}</span>}
               {/* Arena Heros: the team's race (2 women or 2 men) and the division */}
               {arena && r.ah && (r.ah.race || r.ah.div) && <span className="tk-type tk-ah">{[r.ah.race ? t.vlRaces[r.ah.race] : "", r.ah.div ? ahDivName(r.ah.div, locale) : ""].filter(Boolean).join(" · ")}</span>}
             </div>
@@ -890,7 +891,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
           if (!v) return null;
           const partner = vlPartners?.get(primary.id) ?? "";
           const meta = [
-            v.div ? `${vlDivName(v.div, locale)} · ${t.rtKm(String(VL_DIV_KM[v.div]))}` : "",
+            v.div ? `${vlDivName(v.div, locale, vlEd)} · ${t.rtKm(String(vlDivKm(v.div, vlEd)))}` : "",
             v.shirt ? `${t.vlShirt}: ${v.shirt}` : "",
             v.t5k ? `${t.vlT5Short}: ${t.vlT5[v.t5k]}` : "",
           ].filter(Boolean);

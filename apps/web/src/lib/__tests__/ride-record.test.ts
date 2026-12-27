@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BADGE_SYS, HELD_ONLY, badgeList, climb, closestBadges, ledRides, perfectWeeks, profilePct, recordRows, rideMore, rideStats, seasonProgress, weekRuns, weekStreak, type BadgeData, type RecordSession } from "../ride-record";
+import { BADGE_SYS, HELD_ONLY, badgeList, climb, closestBadges, ledRides, perfectWeeks, profilePct, recordRows, rideMore, rideStats, seasonProgress, vlEdition, weekRuns, weekStreak, type BadgeData, type RecordSession } from "../ride-record";
+import { CHEER_ORDER, eventDays } from "../badge-cheer";
+import { RACE_MEDALS } from "../race-news";
 import { finBadge } from "../hub";
 import RideMore from "@/components/account/RideMore";
 import AccountParts, { accountPartOf } from "@/components/account/AccountParts";
@@ -454,6 +456,62 @@ describe("Victory Lap's lap ring (victory_lap, 2026-10-17)", () => {
     expect(svg).toContain('r="8.4"');
     expect(RECORD.en.names.victory_lap[0]).toBe("Victory Lap");
     expect(RECORD.ar.names.victory_lap[0]).toBe("فيكتوري لاب");
+  });
+});
+
+// Victory Lap 2nd Edition (the booking app, 2026-12-27): a badge of its own, the lap ring with a 2 inside it. The date's
+// mark (sessions.vl.ed, read into the record's session as vlEd) or its id says which edition a finished race was.
+describe("Victory Lap 2nd Edition's lap ring (victory_lap_2, 2026-12-27)", () => {
+  const vl = (id: string, status = "done") => row({ session_id: id, session_date: id.slice(0, 10), status, paid: true, type_preference: "None", vl: { race: "ws", div: "so", shirt: "S" } });
+  const ED1 = "2026-10-26-vl", ED2 = "2027-01-02-vl", LATER = "2027-06-05-vl";
+  const ses = (...x: [string, RecordSession][]) => new Map<string, RecordSession>(x);
+  const first: RecordSession = { kind: "vlap", freeRide: false, approval: false }, second: RecordSession = { ...first, vlEd: 2 };
+  const held = (rows: ReturnType<typeof recordRows>, s: Map<string, RecordSession>) => badgeList(rows, s, empty, "2027-06-10", null).filter((x) => x.on && /^victory_lap/.test(x.slug)).map((x) => x.slug).sort();
+
+  it("splits the two badges by edition", () => {
+    expect(held(recordRows([vl(ED1)]), ses([ED1, first]))).toEqual(["victory_lap"]);
+    expect(held(recordRows([vl(ED2)]), ses([ED2, second]))).toEqual(["victory_lap_2"]);
+    expect(held(recordRows([vl(ED1), vl(ED2)]), ses([ED1, first], [ED2, second]))).toEqual(["victory_lap", "victory_lap_2"]);
+    // a later date marked as the 2nd edition by its settings alone
+    expect(held(recordRows([vl(LATER)]), ses([LATER, second]))).toEqual(["victory_lap_2"]);
+    expect(held(recordRows([vl(LATER)]), ses([LATER, first]))).toEqual(["victory_lap"]);
+  });
+  it("knows the 2nd edition's date by its id when its session is not loaded, or is loaded without the mark", () => {
+    expect(held(recordRows([vl(ED2)]), new Map())).toEqual(["victory_lap_2"]);
+    expect(held(recordRows([vl(ED2)]), ses([ED2, first]))).toEqual(["victory_lap_2"]);
+    expect(held(recordRows([vl(ED1)]), new Map())).toEqual(["victory_lap"]); // the first's, by its id's -vl
+    expect(vlEdition(ED2, new Map())).toBe(2);
+    expect(vlEdition(ED1, new Map())).toBe(1);
+    expect(vlEdition("2027-01-02", new Map())).toBe(0);
+    expect(vlEdition(ED2, ses([ED2, { kind: "jcc", freeRide: false }]))).toBe(0); // a loaded session's kind decides
+  });
+  it("stays hidden until the race is finished, and is held only", () => {
+    for (const status of ["waiting", "waitlist", "active", "noshow"]) {
+      expect(badgeList(recordRows([vl(ED2, status)]), ses([ED2, second]), empty, "2027-01-03", null).map((x) => x.slug), status).not.toContain("victory_lap_2");
+    }
+    expect(HELD_ONLY.has("victory_lap_2")).toBe(true);
+    // whatever colour the badges table holds it in: the first's special medal
+    const catalog = [{ slug: "victory_lap_2", icon: "lapring2", color: "purple", system: true, auto: true }];
+    expect(badgeList(recordRows([vl(ED2)]), ses([ED2, second]), { ...empty, catalog }, "2027-01-03", null).find((x) => x.slug === "victory_lap_2")).toMatchObject({ on: true, icon: "lapring2", color: "vlap" });
+  });
+  it("is drawn as the booking app draws it and named in every language", () => {
+    expect(BADGE_SYS.victory_lap_2).toEqual(["lapring2", "vlap"]);
+    expect(GLYPH.lapring2).toBe('<circle class="s" cx="12" cy="12.6" r="8.4"/><path class="s" d="M12 2.2v3.2"/><path class="s" d="M9.7 11.6a2.4 2.4 0 1 1 4.2 1.6L9.7 17.5h4.8"/>');
+    const svg = renderToStaticMarkup(createElement(Medal, { icon: "lapring2", color: "vlap" }));
+    for (const c of ["#bdbdbd", "#333333", "#000000"]) expect(svg).toContain(c);
+    expect(svg).toContain("M9.7 11.6a2.4");
+    expect(RECORD.en.names.victory_lap_2).toEqual(["Victory Lap 2", "Finish Victory Lap 2nd Edition.", "The lap ring, for everyone who raced and finished Victory Lap 2nd Edition with the MicroMobility community."]);
+    expect(RECORD.ar.names.victory_lap_2).toEqual(["فيكتوري لاب 2", "إكمال سباق فيكتوري لاب النسخة الثانية.", "حلقة اللفة، لكل من شارك وأكمل سباق فيكتوري لاب النسخة الثانية مع مجتمع مايكروموبيليتي."]);
+    const fr = (serverLocalize(RECORD, "fr").names as Record<string, readonly string[]>).victory_lap_2;
+    expect(fr).toEqual(["Victory Lap 2", "Terminer la Victory Lap 2nd Edition.", "L’anneau du tour, pour toutes celles et ceux qui ont couru et terminé la Victory Lap 2nd Edition avec la communauté MicroMobility."]);
+  });
+  it("pops up once like the first, on the day it was earned, and the race pop-up may show it", () => {
+    expect(CHEER_ORDER.indexOf("victory_lap_2")).toBe(CHEER_ORDER.indexOf("victory_lap") + 1);
+    expect(RACE_MEDALS.has("victory_lap_2")).toBe(true);
+    const rows = recordRows([vl(ED1), vl(ED2)]);
+    expect(eventDays(rows, ses([ED1, first], [ED2, second]), new Map())).toMatchObject({ victory_lap: "2026-10-26", victory_lap_2: "2027-01-02" });
+    expect(eventDays(recordRows([vl(ED2)]), new Map(), new Map())).toEqual({ victory_lap_2: "2027-01-02" });
+    expect(eventDays(recordRows([vl(ED1)]), ses([ED1, first]), new Map())).toEqual({ victory_lap: "2026-10-26" });
   });
 });
 

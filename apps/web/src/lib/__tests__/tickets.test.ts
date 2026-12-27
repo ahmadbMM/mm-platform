@@ -8,7 +8,8 @@ import { createElement, type ReactElement } from "react";
 // @ts-expect-error -- react-dom/server ships without type declarations here
 import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import { loadAddonItems } from "../ticket-addons";
-import { vlDivName } from "../vlap";
+import { timesText } from "../rides";
+import { VL_ED2_IDS, vlConfig, vlDivKm, vlDivName, vlDivNames, vlEdOf } from "../vlap";
 import { bfFor, bfForRows, bfIn, moreLikely, placeLink, qrTone, satNumOk, wlCollectTime, type TicketSession } from "../tickets";
 import { QR_INK, QR_TICKET_DARK } from "../qr-paint";
 
@@ -695,6 +696,72 @@ describe("a Victory Lap ticket (ride_kind 'vlap', 2026-10-17)", () => {
     expect(vlDivName("el", "ar")).toBe("النخبة");
     expect(vlDivName("el", "fr")).toBe("Elite");
     expect(vlDivName("so", "zh")).toBe("Sprint Open");
+  });
+
+  // Victory Lap 2nd Edition (the booking app, 2026-12-27; Saturday 2 January 2027): the same kind, its own divisions
+  describe("the 2nd edition", () => {
+    const VL2 = { races: ["ws", "ms", "wd", "md", "xd"], divs: ["so", "op", "el"], pair: true, ed: 2 };
+    const row2 = { ...vlRow, id: "2027-01-02-vl", session_date: "2027-01-02", bike_slots: '{"_time":"16:00"}', title: "Victory Lap 2nd Edition", title_ar: "فيكتوري لاب النسخة الثانية", vl: VL2 };
+    const s2 = ticketSession(row2)!;
+
+    it("is told by the date's mark (sessions.vl.ed) or, with no session row, by the date's id", () => {
+      expect(VL_ED2_IDS).toEqual(["2027-01-02-vl"]);
+      expect(vlEdOf(VL2)).toBe(2);
+      expect(vlEdOf(JSON.stringify(VL2), "2099-01-01-vl")).toBe(2);
+      expect(vlEdOf({ ed: "2" })).toBe(2);
+      expect(vlEdOf(null, "2027-01-02-vl")).toBe(2);
+      expect(vlEdOf(undefined, "2026-10-26-vl")).toBe(1);
+      expect(vlEdOf({ ed: 1 })).toBe(1);
+      expect(vlEdOf({ ed: 3 })).toBe(1);
+      expect(vlEdOf(null)).toBe(1);
+      expect(vlEdOf(vlConfig(VL2))).toBe(2); // the settings as read keep the mark
+      expect(vlConfig(null).ed).toBeUndefined();
+    });
+    it("has three divisions under its own names and distances: Sprint 4 km, Open 6 km, Elite 6 km", () => {
+      expect(vlDivName("so", "en", 2)).toBe("Sprint");
+      expect(vlDivName("so", "ar", 2)).toBe("سبرنت");
+      expect(vlDivName("so", "fr", 2)).toBe("Sprint");
+      expect([vlDivName("op", "en", 2), vlDivName("el", "en", 2), vlDivName("op", "ar", 2), vlDivName("el", "ar", 2)]).toEqual(["Open", "Elite", "مفتوح", "النخبة"]);
+      expect(vlDivNames("en", 2)).toMatchObject({ so: "Sprint", op: "Open", el: "Elite" });
+      expect([vlDivKm("so", 2), vlDivKm("op", 2), vlDivKm("el", 2)]).toEqual([4, 6, 6]);
+      // the first edition's stay as they were
+      expect([vlDivKm("so"), vlDivKm("se"), vlDivKm("op"), vlDivKm("el")]).toEqual([4, 4, 6.1, 6.1]);
+      expect(vlDivNames("en")).toEqual({ so: "Sprint Open", se: "Sprint Elite", op: "Open", el: "Elite" });
+    });
+    it("defaults to its own divisions when none are set, and never lists Sprint Elite", () => {
+      expect(vlConfig({ ed: 2 }).divs).toEqual(["so", "op", "el"]);
+      expect(vlConfig(null, "2027-01-02-vl")).toMatchObject({ divs: ["so", "op", "el"], ed: 2 });
+      expect(vlConfig({ ed: 2, divs: ["so", "se", "el"] }).divs).toEqual(["so", "el"]);
+      expect(vlConfig(null, "2026-10-26-vl").divs).toEqual(["so", "se", "op", "el"]);
+      expect(s2.vl).toEqual({ races: ["ws", "ms", "wd", "md", "xd"], divs: ["so", "op", "el"], pair: true, pay: {}, share: {}, ed: 2 });
+      expect(ticketSession({ ...row2, vl: null })!.vl).toMatchObject({ divs: ["so", "op", "el"], ed: 2 }); // by its id
+    });
+    it("has one time: a start, never a gathering", () => {
+      expect(s2).toMatchObject({ kind: "vlap", gathers: true, times: ["16:00", "16:00"], title: "Victory Lap 2nd Edition" });
+      expect(countdownMoments(s2, s2.date)).toEqual([[Date.parse("2027-01-02T16:00:00+03:00"), "start"]]);
+      expect(timesText(s2.times, s2.gathers, (x) => fmtClock(x, "en"), { gather: "Gathering", start: "Start" })).toBe("4 PM");
+    });
+    it("draws the ticket with the edition's division name and distance", () => {
+      const card = (r: Record<string, unknown>, s: typeof s2, today = "2026-12-28") => renderToStaticMarkup(createElement(TicketCard, {
+        locale: "en", today, rows: [ticketRow({ id: "vl2abcdef", session_id: s.id, session_date: s.date, session_day: "Saturday", status: "waiting", queue_num: 7, price: 150, paid: false, name: "Sara Ahmed", type_preference: "None", ...r })!],
+        session: s, name: "Victory Lap 2nd Edition", cue: null, t, gather: "Gathering", start: "Start", typeName: (x: string) => x,
+        links: { edit: "https://book.example.test/?ev=vlap", manage: "https://book.example.test/?tab=bookings", place: "https://maps.app.goo.gl/jcc" }, now: Date.parse("2026-12-28T09:00:00Z"), vlPartners: null,
+      }));
+      const sprint = card({ vl: { race: "ws", div: "so", shirt: "S" } }, s2);
+      expect(sprint).toMatch(/class="tk-type tk-vl">Women’s Singles · Sprint</);
+      expect(sprint).toContain("Sprint · 4 km");
+      expect(sprint).not.toContain("Sprint Open");
+      expect(sprint).toContain("Victory Lap 2nd Edition");
+      expect(sprint).not.toMatch(/Gathering|undefined/);
+      const open = card({ vl: { race: "xd", div: "op", shirt: "M", team: "VL-4K7Q" } }, s2);
+      expect(open).toContain("Open · 6 km");
+      expect(open).not.toContain("6.1 km");
+      expect(card({ vl: { race: "ms", div: "el", shirt: "M" } }, s2)).toContain("Elite · 6 km");
+      // the first edition's ticket reads as before
+      const one = card({ session_id: vls.id, session_date: vls.date, vl: { race: "ws", div: "so", shirt: "S" } }, vls as typeof s2, "2099-10-20");
+      expect(one).toContain("Sprint Open · 4 km");
+      expect(card({ session_id: vls.id, session_date: vls.date, vl: { race: "ms", div: "el", shirt: "M" } }, vls as typeof s2, "2099-10-20")).toContain("Elite · 6.1 km");
+    });
   });
 });
 

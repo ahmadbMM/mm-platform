@@ -13,6 +13,23 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("the record's sessions", () => {
+  it("carry Victory Lap's edition when it is the 2nd: the date's mark (sessions.vl.ed), else its id", async () => {
+    const rows = [
+      { id: "2026-10-26-vl", ride_kind: "vlap", event_kind: "community", paid_ride: true, needs_approval: false, bike_slots: null, vl: { divs: ["so", "se", "op", "el"] } },
+      { id: "2027-01-02-vl", ride_kind: "vlap", event_kind: "community", paid_ride: true, needs_approval: false, bike_slots: null, vl: null },
+      { id: "2027-06-05-vl", ride_kind: "vlap", event_kind: "community", paid_ride: true, needs_approval: false, bike_slots: null, vl: '{"divs":["so","op","el"],"ed":2}' },
+      { id: "2027-06-06", ride_kind: "saturday", event_kind: "community", paid_ride: false, needs_approval: true, bike_slots: null, vl: { ed: 2 } },
+    ];
+    const f = vi.fn(async () => json(rows));
+    const m = await loadRecordSessions(rows.map((r) => r.id), null, f as unknown as typeof fetch);
+    expect((f.mock.calls as unknown as [string][])[0][0]).toContain("route_slug,vl&");
+    expect(m.get("2026-10-26-vl")).toMatchObject({ kind: "vlap" });
+    expect(m.get("2026-10-26-vl")?.vlEd).toBeUndefined();
+    expect(m.get("2027-01-02-vl")?.vlEd).toBe(2);
+    expect(m.get("2027-06-05-vl")?.vlEd).toBe(2);
+    expect(m.get("2027-06-06")?.vlEd).toBeUndefined(); // only Victory Lap has editions
+  });
+
   it("read the National Day ride as neither free nor approved, a Saturday ride as both", async () => {
     const rows = [
       { id: "2026-09-23-nd", ride_kind: "snd96", event_kind: "community", paid_ride: false, needs_approval: true, bike_slots: null },

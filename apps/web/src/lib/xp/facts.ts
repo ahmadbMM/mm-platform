@@ -25,6 +25,10 @@ export type XpKindFacts = {
   pitch: string;
   /** A paragraph; may hold {gather} {start} {end} {collect} (xpFill). */
   about: string;
+  /** Victory Lap alone, "" (or absent) on any other kind: the About of a date with one time ("The event starts at {start}. ...";
+   *  the dates' aboutVl1), in place of `about` on such a date while `about` is the dates' own text (not one written for
+   *  this page). */
+  aboutOne?: string;
   /** How long it lasts in minutes, 0 when not said: used for a date with no end time of its own. */
   minutes: number;
   /** Where it is, said when the date itself names no place. */
@@ -77,13 +81,14 @@ export function xpPin(v: unknown): string {
   return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? p : "";
 }
 
-export const EMPTY_KIND_FACTS: XpKindFacts = { pitch: "", about: "", minutes: 0, placeName: "", city: "", street: "", pin: "", route: "", host: "", included: [], bring: [], steps: [], faq: [], photos: [] };
+export const EMPTY_KIND_FACTS: XpKindFacts = { pitch: "", about: "", aboutOne: "", minutes: 0, placeName: "", city: "", street: "", pin: "", route: "", host: "", included: [], bring: [], steps: [], faq: [], photos: [] };
 
 function kindFacts(sec: Sec, about: string): XpKindFacts {
   const texts = (v: unknown) => rows(v).map((r) => S(r.text)).filter(Boolean);
   return {
     pitch: S(sec.pitch),
     about: S(sec.about) || about,
+    aboutOne: "",
     minutes: Math.max(0, Math.round(N(sec.minutes))),
     placeName: S(sec.placeName),
     city: S(sec.city),
@@ -125,6 +130,9 @@ export function xpFacts(content: SiteContent | null, locale: Locale, viewer: { m
     const section = xpSchema.sections.find((s) => s.id === id);
     if (section) kinds[id] = kindFacts(resolveSection(xpSchema.page, section, content, locale) as Sec, details[id]);
   }
+  // Victory Lap's date with one time has its own About (the booking app's infoDtVl1, 2026-12-27), unless this page's was written
+  const vl1 = S((x as Record<string, Sec | undefined>).dates?.aboutVl1);
+  if (vl1 && kinds.vlap.about === details.vlap) kinds.vlap = { ...kinds.vlap, aboutOne: vl1 };
   // the Friday Ride's and the Saudi Arabia T100 race's, the same way, with a date of them listed
   for (const s of XP_SERVER_KINDS) if (s.id === "fri" ? viewer.fri : viewer.t100) kinds[s.id] = kindFacts(resolveSection(xpSchema.page, s, content, locale) as Sec, details[s.id]);
   // the Triathlon Youth Session is no field of the public schema (its words are the server's, content/tyouth-words.ts): a

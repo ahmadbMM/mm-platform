@@ -87,6 +87,23 @@ describe("the facts a kind starts with", () => {
   });
 });
 
+// Victory Lap 2nd Edition holds one time ("16:00"; the booking app's infoDtVl1, 2026-12-27): its date's About says when it starts
+describe("Victory Lap's About for a date with one time", () => {
+  it("is the dates' own one-time text, beside the doors-and-first-heat one", () => {
+    const vl = xpFacts(null, "en").kinds.vlap;
+    expect(vl.about).toMatch(/^Doors open at \{gather\} and the first heat starts at \{start\}\./);
+    expect(vl.aboutOne).toBe("The event starts at {start}. Arrive at least 30 minutes before your heat to collect your race bib.");
+    expect(xpFacts(null, "ar").kinds.vlap.aboutOne).toBe("تبدأ الفعالية الساعة {start}. الحضور قبل موعد دفعتك بثلاثين دقيقة على الأقل لاستلام رقم السباق.");
+    expect(xpFacts(null, "fr").kinds.vlap.aboutOne).toBe("L’événement commence à {start}. Arrivez au moins 30 minutes avant votre vague pour récupérer votre dossard.");
+    for (const l of LOCALE_CODES) expect(xpFacts(null, l).kinds.vlap.aboutOne, l).toMatch(/\{start\}/);
+  });
+  it("is staff's own when they write one, and left out when this page's About was written", () => {
+    expect(xpFacts({ "experiences.dates.aboutVl1": { en: "Starts {start}.", ar: "يبدأ {start}." } }, "en").kinds.vlap.aboutOne).toBe("Starts {start}.");
+    expect(xpFacts({ "xp.vlap.about": { en: "Our own words.", ar: "كلماتنا." } }, "en").kinds.vlap.aboutOne).toBe("");
+    expect(xpFacts(null, "en").kinds.runher.aboutOne).toBe("");
+  });
+});
+
 describe("what staff write", () => {
   it("replaces a default, and a value cleared shows nothing", () => {
     const f = xpFacts({

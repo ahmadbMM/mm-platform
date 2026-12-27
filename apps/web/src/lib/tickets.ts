@@ -562,7 +562,7 @@ export function ticketSession(r: Row): TicketSession | null {
     ...((w) => (w ? { ciw: w } : {}))(ciwOf(r.bike_slots)),
     ...((h) => (h ? { ig: h } : {}))(igOf(r.bike_slots)),
     ...((u) => (u && rideKind(r) === "petromin" ? { invite: u } : {}))(inviteOf(r.bike_slots)),
-    vl: kind === "vlap" ? vlConfig(r.vl) : null,
+    vl: kind === "vlap" ? vlConfig(r.vl, r.id) : null, // with its edition (sessions.vl.ed, else the date's id)
     ah: kind === "arena" ? ahConfig(r.vl) : null,
     price: N(r.price),
     gender: sessionGender(r.gender_only),
@@ -875,7 +875,8 @@ export function ksaAt(date: string, hhmm: string | null): number {
 export type CdKey = "collect" | "gather" | "start";
 export function countdownMoments(s: TicketSession | undefined, date: string): [number, CdKey][] {
   if (!s?.times) return [];
-  const out: [number, CdKey][] = s.gathers
+  // a date that gathers but holds one time alone (Victory Lap 2nd Edition's "16:00") has a start, no gathering
+  const out: [number, CdKey][] = s.gathers && !oneTime(s.times)
     ? [[ksaAt(date, s.times[0]), "gather"], [ksaAt(date, s.times[1]), "start"]]
     : [...(s.bikes ? [[ksaAt(date, s.collect), "collect"] as [number, CdKey]] : []), [ksaAt(date, s.times[0]), "start"]];
   return out.filter((x) => Number.isFinite(x[0]));
