@@ -2235,5 +2235,7 @@
   "Test ride": "Essai de vélo",
   "You already have a result in this race.": "Vous avez déjà un résultat dans cette course.",
   "Results, new": "Résultats, nouveau",
-  "Choose a password that only you know. You sign in with it from now on.": "Choisissez un mot de passe connu de vous seulement. Il servira désormais à vous connecter."
+  "Choose a password that only you know. You sign in with it from now on.": "Choisissez un mot de passe connu de vous seulement. Il servira désormais à vous connecter.",
+  "Rain warning: ride slowly today": "Alerte pluie : roulez lentement aujourd’hui",
+  "The circuit is wet from the rain. Do not speed today. Stay on the road as much as possible and avoid the coloured areas: they hold a lot of water and may be slippery.": "Le circuit est mouillé par la pluie. Ne roulez pas vite aujourd’hui. Restez autant que possible sur la piste et évitez les zones colorées : elles retiennent beaucoup d’eau et peuvent être glissantes."
 }

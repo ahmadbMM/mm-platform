@@ -13,8 +13,10 @@ import BirthdayConfetti from "@/components/account/BirthdayConfetti";
 import BackFresh from "@/components/account/BackFresh";
 import CountrySearch from "@/components/site/CountrySearch";
 import GoLine from "@/components/site/GoLine";
+import { RainProvider } from "@/components/site/RainWarning";
 import Vitals from "@/components/site/Vitals";
 import { AHEAD_RULES } from "@/lib/ahead";
+import { rainDrawn } from "@/lib/rain-warning";
 import { layoutTitle } from "@/lib/staging";
 import "../globals.css";
 
@@ -65,7 +67,8 @@ export default async function LocaleLayout({
         <NextIntlClientProvider>
           {/* a signed-in rider's birthday week: confetti and a line, on its own beside the pop-ups (BirthdayConfetti) */}
           {/* the pop-ups a signed-in rider cannot skip: the account's emergency contact, then a Community member's "Do you compete in a sport?", then a desk-added booking's waiver, then a Run for Her runner's agreement to share their details, then a Defe runner's "Have you registered for the race?", then the post-ride rating (EmergencyGateLoader holds SportGateLoader, which holds WaiverGateLoader, which holds ShareGateLoader, which holds RaceGateLoader, which holds RatingGateLoader) */}
-          <TxProvider locale={locale} dict={clientDict(locale)}>{children}<EmergencyGateLoader locale={locale} /><BirthdayConfetti /></TxProvider>
+          {/* the rain warning, while it lasts (lib/rain-warning.ts): whether this page is drawn with it, for the band under the header and the box on a ticket */}
+          <TxProvider locale={locale} dict={clientDict(locale)}><RainProvider on={rainDrawn()}>{children}</RainProvider><EmergencyGateLoader locale={locale} /><BirthdayConfetti /></TxProvider>
           <CountrySearch />
         </NextIntlClientProvider>
         {/* plain links fetch their page as a visitor goes to them, only what the edge keeps (lib/ahead.ts); the site's <Link> does its own */}

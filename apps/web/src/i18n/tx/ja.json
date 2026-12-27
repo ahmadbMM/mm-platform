@@ -2235,5 +2235,7 @@
   "Test ride": "試乗",
   "You already have a result in this race.": "このレースにはすでにあなたの結果があります。",
   "Results, new": "結果、新着あり",
-  "Choose a password that only you know. You sign in with it from now on.": "ご自身だけが知るパスワードを設定してください。今後はこのパスワードでログインします。"
+  "Choose a password that only you know. You sign in with it from now on.": "ご自身だけが知るパスワードを設定してください。今後はこのパスワードでログインします。",
+  "Rain warning: ride slowly today": "雨天注意：今日はゆっくり走ってください",
+  "The circuit is wet from the rain. Do not speed today. Stay on the road as much as possible and avoid the coloured areas: they hold a lot of water and may be slippery.": "雨でサーキットが濡れています。今日はスピードを出さないでください。できるだけ道路部分を走り、色のついたエリアは避けてください。水が多くたまっていて、滑りやすいおそれがあります。"
 }
