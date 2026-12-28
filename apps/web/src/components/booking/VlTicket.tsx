@@ -2,7 +2,7 @@
 
 import "./vl-ticket.css";
 import { useEffect, useRef, useState } from "react";
-import { AH_BANK, ibanGroups, VL_BANK, vlTicketView, type VlTicketAnswer } from "@/lib/vl-ticket";
+import { AH_BANK, ibanGroups, VL_BANK, vlCodeOf, vlKaminView, vlTicketView, type VlCode, type VlTicketAnswer } from "@/lib/vl-ticket";
 
 // Victory Lap: "Do you already have a ticket, or would you like to buy one?" on the ticket (the owner,
 // 2026-10-23; the booking app's _vtTkHtml and renderVtGate, lib/vl-ticket.ts). The ticket's line asks it
@@ -14,6 +14,14 @@ import { AH_BANK, ibanGroups, VL_BANK, vlTicketView, type VlTicketAnswer } from 
 // with Send receipt, I'll send it later and Back. Answers go through /api/account/vl-ticket
 // (customer_vl_ticket); a database without the question yet puts it aside (the line and the pop-up go).
 // Its words come ready in the page's language from the ticket (tickets.text.ts).
+//
+// A date paid on the organiser's website (`kamin`; the booking app's _vkTkHtml and _vkGateHtml, 2026-12-28; lib/vlap.ts
+// vlKamin) asks none of that: no ticket question, no bank details, no amount, no receipt. The line says the step still
+// to do, with the link to register and pay there (a new tab) and "I have registered and paid" (saved as 'have'); once
+// said, "You are registered and paid" with Change, which opens the last step as a pop-up: the same link, the answer,
+// and "I'll do it later" (saved as 'buy': the step is still to do). The members' discount code is asked from
+// /api/account/vl-code each time the ticket is drawn and shown only when one came back: the database gives it to a
+// signed-in Community member alone, and it is in no file of this site.
 export type VlTicketText = {
   title: string; q: string; have: string; buy: string; buyTitle: string; buySub: string;
   amount: string; benef: string; bank: string; iban: string; acct: string; copy: string; copied: string;
@@ -23,6 +31,11 @@ export type VlTicketText = {
   /** The reference row's label, where the transfer carries one (KAUST Triathlon Transport). */
   ref?: string;
 };
+/** The words of a date paid on the organiser's website (the booking app's vk*); `code` holds {0} for the percent. */
+export type VlKaminText = { title: string; sub: string; go: string; code: string; done: string; later: string; doneNote: string; need: string };
+/** Such a date: where it is registered and paid (an https address), the session the members' code is asked for, and
+ *  `code` to draw one without asking (tests). */
+export type VlKamin = { url: string; sessionId: string; t: VlKaminText; code?: VlCode | null };
 type Props = {
   /** Arena Heros (2026-11-02): its own account, no bank letter, no question and no "I have a ticket". */
   arena?: boolean;
@@ -41,9 +54,10 @@ type Props = {
    *  KTB_BANK), with `arena` for the same receipt-only line, and the reference to write in the transfer's note. */
   bank?: { iban: string; acct: string };
   refNo?: string;
+  kamin?: VlKamin;
   t: VlTicketText;
 };
-type Step = "ask" | "buy";
+type Step = "ask" | "buy" | "kamin";
 
 const Ic = ({ d, size = 16 }: { d: string; size?: number }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
@@ -81,7 +95,7 @@ function shrink(file: File): Promise<string> {
   });
 }
 
-export default function VlTicket({ arena = false, entryId, answer: initial, receipt: hadReceipt, paid, name, when, amount, bankName, bankBank, bank, refNo, t }: Props) {
+export default function VlTicket({ arena = false, entryId, answer: initial, receipt: hadReceipt, paid, name, when, amount, bankName, bankBank, bank, refNo, kamin, t }: Props) {
   const [answer, setAnswer] = useState<VlTicketAnswer | null>(initial);
   const [receipt, setReceipt] = useState(hadReceipt);
   const [isPaid, setPaid] = useState(paid); // a new picture waits for staff again (2026-10-24)
@@ -91,6 +105,7 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
   const [err, setErr] = useState("");
   const [img, setImg] = useState("");
   const [copied, setCopied] = useState("");
+  const [code, setCode] = useState<VlCode | null>(kamin?.code ?? null);
   const dlg = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const id = `vt-${entryId}`;
@@ -105,10 +120,23 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
     if (!step && d.open) d.close();
   }, [step]);
 
+  // the members' code, asked once per ticket drawn: any failure shows no code
+  const kUrl = kamin?.url, kSid = kamin?.sessionId, kGiven = kamin?.code !== undefined;
+  useEffect(() => {
+    if (!kUrl || !kSid || kGiven) return;
+    let live = true;
+    fetch(`/api/account/vl-code?session=${encodeURIComponent(kSid)}`, { credentials: "same-origin", cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b: { code?: unknown } | null) => { if (live) setCode(vlCodeOf(b?.code)); })
+      .catch(() => { /* no code is shown */ });
+    return () => { live = false; };
+  }, [kUrl, kSid, kGiven]);
+
   if (off) return null;
+  const kView = kamin ? vlKaminView({ status: "waiting", vlTicket: answer }, false) : null;
   const view = vlTicketView({ status: "waiting", paid: isPaid, vlTicket: answer, vlReceiptAt: receipt ? "1" : null }, false, arena);
   const B: { iban: string; acct: string; pdf?: string } = bank ?? (arena ? AH_BANK : VL_BANK);
-  if (view === "none") return null;
+  if (!kamin && view === "none") return null;
 
   const open = (s: Step, el: HTMLElement) => { opener.current = el; setErr(""); setImg(""); setStep(s); };
   const shut = () => {
@@ -167,8 +195,37 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
     </div>
   );
 
+  // the members' code as a bank row is drawn: what it gives, the code, Copy
+  const codeBox = kamin && code && (
+    <div className="vt-bank vk-code">
+      <div className="vt-row">
+        <span className="vt-k">{kamin.t.code.replace("{0}", code.pct ? String(code.pct) : "")}</span>
+        <bdi className="vt-v" dir="ltr" translate="no">{code.code}</bdi>
+        <button type="button" className="vt-cp" aria-label={`${t.copy} ${code.code}`} onClick={() => copy("vk", code.code)}>
+          {copied === "vk" ? <><Ic d={TICK} size={14} />{t.copied}</> : t.copy}
+        </button>
+      </div>
+    </div>
+  );
+  const done = async () => { if (await save("have")) { setStep(null); opener.current?.focus({ preventScroll: true }); } };
+
   const line =
-    view === "paid" ? (
+    kamin ? (kView === "done" ? (
+      <div className="vt-tk vt-tk-done" role="status">
+        <Ic d={TICK} /><span>{kamin.t.doneNote}</span>
+        <button type="button" className="vt-b" onClick={(e) => open("kamin", e.currentTarget)}>{t.change}</button>
+      </div>
+    ) : (
+      <div className="vt-tk" role="group" aria-labelledby={`${id}-q`}>
+        <p className="vt-tk-q" id={`${id}-q`}>{kamin.t.need}</p>
+        {codeBox}
+        <div className="vt-tk-btns">
+          <a className="vt-b solid vk-go" href={kamin.url} target="_blank" rel="noopener">{kamin.t.go}</a>
+          <button type="button" className="vt-b" disabled={!!busy} aria-busy={busy === "have" || undefined} onClick={(e) => { opener.current = e.currentTarget; void save("have"); }}>{kamin.t.done}</button>
+        </div>
+        {err && !step && <p className="vt-err" role="alert">{err}</p>}
+      </div>
+    )) : view === "paid" ? (
       <div className="vt-tk vt-tk-done" role="status"><Ic d={TICK} /><span>{t.paidNote}</span></div>
     ) : view === "sent" ? (
       <div className="vt-tk vt-tk-sent" role="status">
@@ -207,7 +264,23 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
         {step && (
           <div className="vt-in">
             <button type="button" className="vt-x" aria-label={t.close} disabled={!!busy} onClick={shut}><Ic d={X} size={18} /></button>
-            {step === "ask" ? (
+            {step === "kamin" && kamin ? (
+              <>
+                <h2 id={`${id}-title`} className="vt-title" tabIndex={-1}>{kamin.t.title}</h2>
+                <div className="vt-sess">
+                  <p className="vt-ev"><bdi>{name}</bdi></p>
+                  <p className="vt-ln"><Ic d={CAL} size={15} /><span>{when}</span></p>
+                </div>
+                <p id={`${id}-sub`} className="vt-sub">{kamin.t.sub}</p>
+                {codeBox}
+                <a className="vt-send vk-go" href={kamin.url} target="_blank" rel="noopener">{kamin.t.go}</a>
+                {err && <p className="vt-err" role="alert">{err}</p>}
+                <div className="vt-yn">
+                  <button type="button" aria-pressed={answer === "have"} disabled={!!busy} aria-busy={busy === "have" || undefined} onClick={done}>{kamin.t.done}</button>
+                  <button type="button" aria-pressed={answer === "buy"} disabled={!!busy} aria-busy={busy === "later" || undefined} onClick={later}>{kamin.t.later}</button>
+                </div>
+              </>
+            ) : step === "ask" ? (
               <>
                 <h2 id={`${id}-title`} className="vt-title" tabIndex={-1}>{t.title}</h2>
                 <div className="vt-sess">

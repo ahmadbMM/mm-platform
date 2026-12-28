@@ -2241,5 +2241,14 @@
   "Results, new": "成绩，有更新",
   "Choose a password that only you know. You sign in with it from now on.": "请设置一个只有您知道的密码。从现在起，您将用它登录。",
   "Rain warning: ride slowly today": "雨天警告：今天请慢速骑行",
-  "The circuit is wet from the rain. Do not speed today. Stay on the road as much as possible and avoid the coloured areas: they hold a lot of water and may be slippery.": "赛道被雨淋湿了。今天请不要骑快。请尽量留在路面上，避开彩色区域：那里积水很多，可能很滑。"
+  "The circuit is wet from the rain. Do not speed today. Stay on the road as much as possible and avoid the coloured areas: they hold a lot of water and may be slippery.": "赛道被雨淋湿了。今天请不要骑快。请尽量留在路面上，避开彩色区域：那里积水很多，可能很滑。",
+  "Last step: register and pay": "最后一步：报名并付款",
+  "Your place with MicroMobility is booked. To race, complete your registration and payment on Kamin Sports’ website.": "您在 MicroMobility 的名额已预订。要参赛，请在 Kamin Sports 网站完成报名和付款。",
+  "Register on Kamin Sports": "前往 Kamin Sports 报名",
+  "Community members get {0}% off with this code": "社区会员使用此优惠码可享 {0}% 折扣",
+  "I have registered and paid": "我已报名并付款",
+  "I’ll do it later": "稍后再办",
+  "You are registered and paid with Kamin Sports.": "您已在 Kamin Sports 完成报名和付款。",
+  "Still to do: register and pay on Kamin Sports’ website.": "待完成：在 Kamin Sports 网站报名并付款。",
+  "Registration and payment are completed on Kamin Sports’ website, as the last step.": "报名和付款在 Kamin Sports 网站完成，这是最后一步。"
 }

@@ -15,6 +15,7 @@ import { loadSiteContent } from "./site";
 import { isT100Row, t100On, withoutT100, withoutT100Rows } from "./t100";
 import type { Rpcs } from "./rpc-names";
 import { publicKeyHeaders } from "./public-key";
+import { vlKamin } from "./vlap";
 
 // The rides a visitor can book, read from the booking system itself: the bike prices
 // (ride_prices) and the sessions still ahead (sessions). Both are tables the booking app reads
@@ -582,7 +583,8 @@ export function toSession(r: Row, keepAll = false, petromin = false): RideSessio
   const kind = rideKind(r);
   if (!keepAll && !petromin && kind === "petromin") return null;
   const community = r.event_kind === "community";
-  const free = community && kind !== "snd96" && r.paid_ride !== true;
+  // (a Victory Lap date paid on the organiser's website charges nothing here and is not free either: no "Free" is said, lib/vlap.ts vlKamin)
+  const free = community && kind !== "snd96" && r.paid_ride !== true && !vlKamin({ kind, vl: r.vl });
   const price = num(r.price), seats = num(r.capacity);
   return {
     id: r.id,

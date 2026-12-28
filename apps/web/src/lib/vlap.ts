@@ -100,19 +100,35 @@ export type VlWords = Record<string, string>;
  *  unset), whether an athlete may ask for a partner, how to pay, and what goes to Kamin Sports. */
 export type VlConfig = { races: VlRace[]; divs: VlDiv[]; pair: boolean; pay: VlWords; share: VlWords;
   /** 2 on a date of the 2nd edition; absent on the first. */
-  ed?: 2 };
+  ed?: 2;
+  /** Where the race is registered and paid, on the organiser's own website (sessions.vl.pay_url, vlPayUrl); absent
+   *  when the date holds no such link. */
+  payUrl?: string };
 
 const words = (v: unknown): VlWords => {
   const o = obj(v);
   return o ? Object.fromEntries(Object.entries(o).filter((e): e is [string, string] => typeof e[1] === "string")) : {};
 };
 
+/** Paid on the organiser's own website (the booking app's _vlPayUrl, _vlKamin; Victory Lap 2nd Edition, 2026-12-28): a
+ *  Victory Lap date whose settings hold an https link (sessions.vl.pay_url) asks for no ticket, transfer or receipt.
+ *  Its last step is that link, to register and pay there, and MicroMobility takes no money for it: no price of ours,
+ *  no "Free" and no total is said for it anywhere. Anything but an https address reads as no link, and the date
+ *  behaves as the first edition. The members' discount code is in no row and no file: the database answers it to a
+ *  signed-in Community member alone (customer_vl_code; lib/vl-ticket.ts vlCodeOf). */
+export function vlPayUrl(vl: unknown): string {
+  const o = obj(vl), u = o && typeof o.pay_url === "string" ? o.pay_url.trim() : o && typeof o.payUrl === "string" ? o.payUrl.trim() : "";
+  return /^https:\/\/[^\s"'<>]+$/.test(u) ? u : "";
+}
+/** Whether a date is paid on the organiser's website (_vlKamin): Victory Lap, with that link. */
+export const vlKamin = (s: { kind: string; vl?: unknown } | null | undefined): boolean => !!s && s.kind === "vlap" && !!vlPayUrl(s.vl);
+
 /** `sessionId` tells the edition when the settings do not (vlEdOf); a date with no divisions set has its
  *  edition's own. */
 export function vlConfig(v: unknown, sessionId?: string | null): VlConfig {
   const o = obj(v) ?? {}, ed = vlEdOf(o, sessionId);
   const pick = <T extends string>(a: unknown, all: readonly T[]): T[] => (Array.isArray(a) ? all.filter((x) => a.includes(x)) : [...all]);
-  return { races: pick(o.races, VL_RACES), divs: pick(o.divs, ed === 2 ? VL_DIVS2 : VL_DIVS), pair: o.pair !== false, pay: words(o.pay), share: words(o.share), ...(ed === 2 ? { ed } : {}) };
+  return { races: pick(o.races, VL_RACES), divs: pick(o.divs, ed === 2 ? VL_DIVS2 : VL_DIVS), pair: o.pair !== false, pay: words(o.pay), share: words(o.share), ...(ed === 2 ? { ed } : {}), ...((u) => (u ? { payUrl: u } : {}))(vlPayUrl(o)) };
 }
 
 /** Staff's words in the reader's language (_vlWords): theirs in it, else their English, else "". */

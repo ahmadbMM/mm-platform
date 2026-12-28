@@ -2241,5 +2241,14 @@
   "Results, new": "結果、新着あり",
   "Choose a password that only you know. You sign in with it from now on.": "ご自身だけが知るパスワードを設定してください。今後はこのパスワードでログインします。",
   "Rain warning: ride slowly today": "雨天注意：今日はゆっくり走ってください",
-  "The circuit is wet from the rain. Do not speed today. Stay on the road as much as possible and avoid the coloured areas: they hold a lot of water and may be slippery.": "雨でサーキットが濡れています。今日はスピードを出さないでください。できるだけ道路部分を走り、色のついたエリアは避けてください。水が多くたまっていて、滑りやすいおそれがあります。"
+  "The circuit is wet from the rain. Do not speed today. Stay on the road as much as possible and avoid the coloured areas: they hold a lot of water and may be slippery.": "雨でサーキットが濡れています。今日はスピードを出さないでください。できるだけ道路部分を走り、色のついたエリアは避けてください。水が多くたまっていて、滑りやすいおそれがあります。",
+  "Last step: register and pay": "最後のステップ：登録とお支払い",
+  "Your place with MicroMobility is booked. To race, complete your registration and payment on Kamin Sports’ website.": "MicroMobilityでの枠は予約済みです。レースに出場するには、Kamin Sportsのウェブサイトで登録とお支払いを完了してください。",
+  "Register on Kamin Sports": "Kamin Sportsで登録する",
+  "Community members get {0}% off with this code": "コミュニティメンバーはこのコードで{0}%割引になります",
+  "I have registered and paid": "登録と支払いを済ませました",
+  "I’ll do it later": "あとで行う",
+  "You are registered and paid with Kamin Sports.": "Kamin Sportsでの登録とお支払いが完了しています。",
+  "Still to do: register and pay on Kamin Sports’ website.": "未完了：Kamin Sportsのウェブサイトでの登録とお支払い。",
+  "Registration and payment are completed on Kamin Sports’ website, as the last step.": "登録とお支払いは、最後のステップとしてKamin Sportsのウェブサイトで行います。"
 }

@@ -40,7 +40,7 @@ import { serverL } from "@/i18n/dicts";
 import { fill as fillAt, phrase } from "@/i18n/tx";
 import { intlOf } from "@/i18n/locales";
 import { bg } from "@/lib/img";
-import { vlConfig, vlDivNames, vlPayLine } from "@/lib/vlap";
+import { vlConfig, vlDivNames, vlKamin, vlPayLine } from "@/lib/vlap";
 import { AH_INFO_URL, ahConfig, ahPayLine } from "@/lib/arena";
 import { genderBlock, genderChip, genderText } from "@/lib/session-gender";
 import { lvlView, type LvlWords } from "@/lib/level";
@@ -333,7 +333,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   };
   // Victory Lap's price per athlete, to those who may book it alone (vlBook; the owner, 2026-10-17); Arena Heros', to
   // a community member alone, who may book it (2026-10-28)
-  const athletePrice = (s: RideSession) => (s.kind === "vlap" && vlBook && s.price != null ? `${sar(s.price)} · ${tx("per athlete, VAT included", "لكل رياضي، شاملًا ضريبة القيمة المضافة")}`
+  const athletePrice = (s: RideSession) => (vlKamin(s) ? null : s.kind === "vlap" && vlBook && s.price != null ? `${sar(s.price)} · ${tx("per athlete, VAT included", "لكل رياضي، شاملًا ضريبة القيمة المضافة")}`
     : s.kind === "arena" && (member || !s.members) && s.price != null ? `${sar(s.price)} · ${tx("per athlete, medals included", "لكل رياضي، شاملًا الميدالية")}`
     // the Tee Painting Workshop's per person (2026-11-23): the price alone, never how to pay (announced later)
     : s.kind === "paint" && s.price != null ? `${sar(s.price)} · ${tx("per person", "للشخص")}`
@@ -497,7 +497,10 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       // Victory Lap's payment, as the booking app's review step says it under the price (2026-10-23); Arena Heros':
       // announced later (the owner, 2026-10-28), unless staff wrote how (sessions.vl.pay)
       // (none on the Tee Painting Workshop, whose payment is announced later: its price alone, 2026-11-23)
-      ...(athletePrice(s) && s.kind !== "paint" ? { payNote: s.kind === "arena" || s.kind === "ktbus"
+      // a Victory Lap date paid on the organiser's website (lib/vlap.ts vlKamin, 2026-12-28) says no price: to those who may
+      // book it, that registration and payment are completed there, as the last step (the booking app's vkPay)
+      ...(vlKamin(s) ? (vlBook ? { payNote: vlPayLine(vlConfig(s.vl), locale, tx("Registration and payment are completed on Kamin Sports’ website, as the last step.", "التسجيل والدفع يتمّان في موقع كامن سبورتس، كخطوة أخيرة.")) } : {})
+      : athletePrice(s) && s.kind !== "paint" ? { payNote: s.kind === "arena" || s.kind === "ktbus"
         ? s.kind === "ktbus" ? tx("Pay by bank transfer after booking and upload the receipt. Your QR code and number appear once your payment is confirmed.", "الدفع بتحويل بنكي بعد الحجز مع رفع الإيصال. يظهر رمز QR ورقمك بعد تأكيد الدفع.")
         : ahPayLine(ahConfig(s.vl), locale, tx("Pay by bank transfer after booking and upload the receipt. Your QR code and number appear once your payment is confirmed.", "الدفع بتحويل بنكي بعد الحجز مع رفع الإيصال. يظهر رمز QR ورقمك بعد تأكيد الدفع."))
         : vlPayLine(vlConfig(s.vl), locale, tx("Once booked, tell us whether you already have a ticket or buy one by bank transfer.", "بعد الحجز نسأل عن التذكرة: إن لم تكن لديك واحدة، يمكنك شراؤها بتحويل بنكي.")) } : {}),

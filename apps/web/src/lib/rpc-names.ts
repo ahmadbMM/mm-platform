@@ -187,6 +187,7 @@ export type Rpcs = {
   customer_update_profile: { p_id: unknown; p_token: unknown; p_name: unknown; p_email: unknown; p_phone: unknown; p_height: unknown; p_type_preference: unknown; p_birth_date: unknown; p_country: unknown; p_city: unknown } | { p_id: unknown; p_token: unknown; p_name: unknown; p_email: unknown; p_phone: unknown; p_height: unknown; p_type_preference: unknown; p_birth_date: unknown; p_country: unknown; p_city: unknown; p_nationality: unknown };
   customer_updates: { p_id: unknown; p_token: unknown; p_lang?: unknown };
   customer_updates_unread: { p_id: unknown; p_token: unknown };
+  customer_vl_code: { p_id: unknown; p_token: unknown; p_session: unknown };
   customer_vl_teams: { p_id: unknown; p_token: unknown };
   customer_vl_ticket: { p_id: unknown; p_token: unknown; p_entry_id: unknown; p_answer: unknown; p_img?: unknown };
   customer_vl_update: { p_id: unknown; p_token: unknown; p_entry_id: unknown; p_patch: unknown };

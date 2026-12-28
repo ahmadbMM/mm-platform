@@ -2241,5 +2241,14 @@
   "Results, new": "परिणाम, नया",
   "Choose a password that only you know. You sign in with it from now on.": "ऐसा पासवर्ड चुनें जो सिर्फ़ आप जानते हों। अब से आप इसी से साइन इन करेंगे।",
   "Rain warning: ride slowly today": "बारिश की चेतावनी: आज साइकिल धीरे चलाएँ",
-  "The circuit is wet from the rain. Do not speed today. Stay on the road as much as possible and avoid the coloured areas: they hold a lot of water and may be slippery.": "बारिश की वजह से सर्किट गीला है। आज तेज़ न चलाएँ। जहाँ तक हो सके सड़क पर ही रहें और रंगीन हिस्सों से बचें: वहाँ बहुत पानी जमा है और फिसलन हो सकती है।"
+  "The circuit is wet from the rain. Do not speed today. Stay on the road as much as possible and avoid the coloured areas: they hold a lot of water and may be slippery.": "बारिश की वजह से सर्किट गीला है। आज तेज़ न चलाएँ। जहाँ तक हो सके सड़क पर ही रहें और रंगीन हिस्सों से बचें: वहाँ बहुत पानी जमा है और फिसलन हो सकती है।",
+  "Last step: register and pay": "आख़िरी चरण: रजिस्टर करें और भुगतान करें",
+  "Your place with MicroMobility is booked. To race, complete your registration and payment on Kamin Sports’ website.": "MicroMobility के साथ आपकी जगह बुक हो गई है। रेस में भाग लेने के लिए Kamin Sports की वेबसाइट पर रजिस्ट्रेशन और भुगतान पूरा करें।",
+  "Register on Kamin Sports": "Kamin Sports पर रजिस्टर करें",
+  "Community members get {0}% off with this code": "इस कोड से कम्युनिटी सदस्यों को {0}% छूट मिलती है",
+  "I have registered and paid": "मैंने रजिस्टर और भुगतान कर दिया है",
+  "I’ll do it later": "बाद में करूँगा",
+  "You are registered and paid with Kamin Sports.": "आप Kamin Sports पर रजिस्टर हैं और भुगतान हो चुका है।",
+  "Still to do: register and pay on Kamin Sports’ website.": "बाक़ी है: Kamin Sports की वेबसाइट पर रजिस्ट्रेशन और भुगतान।",
+  "Registration and payment are completed on Kamin Sports’ website, as the last step.": "रजिस्ट्रेशन और भुगतान आख़िरी चरण में Kamin Sports की वेबसाइट पर पूरे होते हैं।"
 }

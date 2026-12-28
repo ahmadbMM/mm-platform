@@ -762,6 +762,73 @@ describe("a Victory Lap ticket (ride_kind 'vlap', 2026-10-17)", () => {
       expect(one).toContain("Sprint Open · 4 km");
       expect(card({ session_id: vls.id, session_date: vls.date, vl: { race: "ms", div: "el", shirt: "M" } }, vls as typeof s2, "2099-10-20")).toContain("Elite · 6.1 km");
     });
+
+    // Paid on the organiser's website (the booking app's _vkTkHtml, 2026-12-28): the date's settings hold the link
+    // (sessions.vl.pay_url), MicroMobility takes no money. TESTCODE30 stands for the members' code, which is in no file.
+    describe("paid on the organiser's website", () => {
+      const PAY = "https://www.kaminsports.sa/events/victory-lap-2nd-edition/register";
+      const kRow = { ...row2, paid_ride: false, price: null, vl: { ...VL2, pay_url: PAY } };
+      const k2 = ticketSession(kRow)!;
+      const card = (r: Record<string, unknown>, s: typeof k2, o: { code?: { code: string; pct: number } | null; past?: boolean; noQ?: boolean } = {}) => renderToStaticMarkup(createElement(TicketCard, {
+        locale: "en", today: "2026-12-28", rows: [ticketRow({ id: "vl2abcdef", session_id: s.id, session_date: s.date, session_day: "Saturday", status: "waiting", queue_num: 7, price: 0, paid: false, name: "Sara Ahmed", type_preference: "None", vl: { race: "ws", div: "so", shirt: "S" }, ...(o.noQ ? {} : { vl_ticket: null }), ...r })!],
+        session: s, name: "Victory Lap 2nd Edition", cue: null, t, gather: "Gathering", start: "Start", typeName: (x: string) => x,
+        links: { edit: "https://book.example.test/?ev=vlap", manage: "https://book.example.test/?tab=bookings", place: "https://maps.app.goo.gl/jcc" }, now: Date.parse("2026-12-28T09:00:00Z"), vlPartners: null,
+        past: o.past ?? false, ...("code" in o ? { vlCode: o.code } : {}),
+      }));
+      const MONEY = /IBAN|Riyad Bank|Sports Fitness Unit|bank transfer|receipt|Transfer|Amount|Total|tk-total|>Free<|Pay at|Pending|SAR|tk-amt|Do you already have a ticket/;
+
+      it("shows the step still to do with the link, and no bank, price, total, Free or ticket question", () => {
+        const html = card({}, k2);
+        expect(html).toContain("Still to do: register and pay on Kamin Sports’ website.");
+        expect(html).toMatch(new RegExp(`<a class="vt-b solid vk-go" href="${PAY.replace(/[.]/g, "\\.")}" target="_blank" rel="noopener">Register on Kamin Sports</a>`));
+        expect(html).toContain(">I have registered and paid<");
+        expect(html).not.toMatch(MONEY);
+        expect(html).not.toContain("vk-code"); // no code until the database answered one
+        // whatever the place's own payment says, and with a later answer
+        expect(card({ paid: true }, k2)).toContain("Still to do: register and pay");
+        expect(card({ vl_ticket: "buy" }, k2)).toContain("Still to do: register and pay");
+        expect(card({ vl_ticket: "buy" }, k2)).not.toMatch(MONEY);
+      });
+      it("says it is done once the athlete answered, with Change", () => {
+        const html = card({ vl_ticket: "have" }, k2);
+        expect(html).toContain("You are registered and paid with Kamin Sports.");
+        expect(html).toContain(">Change<");
+        expect(html).not.toContain("Still to do");
+        expect(html).not.toContain("You have a ticket for the race.");
+        expect(html).not.toMatch(MONEY);
+      });
+      it("shows the members' code only when the database answered one", () => {
+        const html = card({}, k2, { code: { code: "TESTCODE30", pct: 30 } });
+        expect(html).toContain("Community members get 30% off with this code");
+        expect(html).toMatch(/<bdi class="vt-v" dir="ltr" translate="no">TESTCODE30<\/bdi>/);
+        expect(html).toContain('aria-label="Copy TESTCODE30"');
+        for (const none of [card({}, k2, { code: null }), card({}, k2)]) {
+          expect(none).not.toContain("TESTCODE30");
+          expect(none).not.toContain("% off");
+          expect(none).not.toContain("vk-code");
+        }
+        // done: the step is over, the code is not said on the line
+        expect(card({ vl_ticket: "have" }, k2, { code: { code: "TESTCODE30", pct: 30 } })).not.toContain("TESTCODE30");
+      });
+      it("shows nothing on a past, done or waitlisted place, or on a database without the question", () => {
+        for (const [i, html] of [card({}, k2, { past: true }), card({ status: "done" }, k2), card({ status: "waitlist" }, k2), card({}, k2, { noQ: true })].entries()) {
+          expect(html, String(i)).not.toContain("Kamin Sports");
+          expect(html).not.toMatch(/>Free<|tk-total/);
+        }
+      });
+      it("ignores a link that is not https: the date behaves as the first edition", () => {
+        const plain = ticketSession({ ...row2, vl: { ...VL2, pay_url: "http://www.kaminsports.sa/register" } })!;
+        expect(plain.vl?.payUrl).toBeUndefined();
+        const html = card({ price: 150 }, plain as typeof k2, { code: { code: "TESTCODE30", pct: 30 } });
+        expect(html).toContain("Do you already have a ticket, or would you like to buy one?");
+        expect(html).toContain(">I already have a ticket<");
+        expect(html).not.toMatch(/Kamin Sports|kaminsports|TESTCODE30/);
+        // and the first edition's own ticket never shows any of it
+        const first = card({ session_id: vls.id, session_date: vls.date, price: 150 }, vls as typeof k2, { code: { code: "TESTCODE30", pct: 30 } });
+        expect(first).toContain("Do you already have a ticket, or would you like to buy one?");
+        expect(first).not.toMatch(/Kamin Sports|TESTCODE30/);
+      });
+    });
   });
 });
 

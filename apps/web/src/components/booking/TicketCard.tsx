@@ -27,7 +27,7 @@ import { fill } from "@/lib/fill";
 import { vlDivKm, vlDivName, vlEdOf, vlIsDbl } from "@/lib/vlap";
 import { ahDivName, ahHold } from "@/lib/arena";
 import { isBloodId, type BloodReward } from "@/lib/blood";
-import { AH_BANK, vlBankWords, vlTicketAmount, vlTicketView } from "@/lib/vl-ticket";
+import { AH_BANK, vlBankWords, vlKaminView, vlTicketAmount, vlTicketView, type VlCode } from "@/lib/vl-ticket";
 import { timesText, type RideKind } from "@/lib/rides";
 import { heightToSize } from "@/lib/booking";
 import { isNonBike } from "@/lib/bike-kinds";
@@ -208,6 +208,9 @@ type Props = {
   /** Victory Lap (and Arena Heros): each team booking's partner by first name, by booking id (customer_vl_teams);
    *  a booking without one has no partner named. */
   vlPartners?: Map<string, string> | null;
+  /** The members' discount code of a Victory Lap date paid on the organiser's website, when the caller already holds the
+   *  database's answer for this account (null: none); left out, the ticket asks for it itself (VlTicket). */
+  vlCode?: VlCode | null;
   /** The KAUST Triathlon's relay teams (customer_tri_teams, 2026-12-01): each booking's team code, the rider's legs and each
    *  teammate's first name and legs, by booking id; a booking not in it shows its own code and legs, no teammates yet. */
   ktTeams?: Map<string, TriTeam> | null;
@@ -374,7 +377,7 @@ const PARTY_KINDS = ["event", "workshop", "petromin"];
 /** The bike types a rider picks from (lib/booking.ts RIDER_TYPES), named in the page's language for the edit's pills. */
 const RIDER_TYPES = ["Road", "Hybrid", "Mountain", "Kids", "Road Carbon", "Own"];
 
-export default function TicketCard({ locale, today, rows, session: s, name, cue, t, gather, start, typeName, links, route = null, wallet = null, bikeName = null, past = false, now, addonItems = null, lockers = null, ownLockers = null, vlPartners = null, ktTeams = null, t100 = null, balance = null, blood = null, bikeNames = null, newRoute, routePage = null, account = null, typePrices = null, xp = null, ktbusHref = null, care = null, codeTags = null, selfci = null, member = null, plus = null }: Props) {
+export default function TicketCard({ locale, today, rows, session: s, name, cue, t, gather, start, typeName, links, route = null, wallet = null, bikeName = null, past = false, now, addonItems = null, lockers = null, ownLockers = null, vlPartners = null, vlCode, ktTeams = null, t100 = null, balance = null, blood = null, bikeNames = null, newRoute, routePage = null, account = null, typePrices = null, xp = null, ktbusHref = null, care = null, codeTags = null, selfci = null, member = null, plus = null }: Props) {
   const primary = rows[0];
   const noNum = !s || s.approval; // a ride staff approve never shows its order (nor prices, nor edit)
   // ...except a Saturday ride's booking number once its list is out, to a rider on it (satNumOk, 2026-10-25)
@@ -418,6 +421,9 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   const run = s?.kind === "runher" || s?.kind === "defe5k" || bu; // Run for Her, the DEFE 5KM Run: a runner's number, a distance, cancel only
   const defe = s?.kind === "defe5k";
   const vlap = s?.kind === "vlap"; // Victory Lap: an athlete's number, the race and team, how to pay
+  // paid on the organiser's website (lib/vlap.ts vlKamin, 2026-12-28): its link is the ticket's last step, and no price,
+  // total, "Free" or way to pay of ours is said
+  const kaminUrl = vlap ? s?.vl?.payUrl ?? "" : "", kamin = !!kaminUrl;
   const vlEd = vlEdOf(s?.vl, primary.sessionId); // its edition names the divisions and their distances (the 2nd: Sprint, 6 km)
   const arena = s?.kind === "arena"; // Arena Heros: an athlete's number, the race, division and team, payment announced later
   const yoga = s?.kind === "yoga"; // yoga: its mark, who leads it, the level and what to bring (2026-11-12)
@@ -450,7 +456,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   const free = (!!s?.free || (noNum && total === 0)) && extras.length === 0;
   // how the money stands, said once beside the Total (bk9 item 2): paid, on the house, or paid at the booth; never on a
   // waitlist (nothing is owed), a ride staff approve, the blood drive or a free place, nor where a transfer is the way to pay
-  const payable = !allWl && !noNum && !donor && !ygFree && !free;
+  const payable = !allWl && !noNum && !donor && !ygFree && !free && !kamin;
   // where it is paid: at the booth, or "Pending" where the ticket tells the way to pay (a race, the workshop, the transport)
   // and on a past card (the booking app's _payWord)
   const payWord = past || vlap || arena || paint || ktbus ? t.payPending : t.payDue;
@@ -565,7 +571,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
     const n = [...by.values()].reduce((a, b) => a + b, 0), types = [...by].map(([k, v]) => `${typeName(k)} ${v}`).join(" · ");
     return [[name, day, when].filter(Boolean).join(" · "), s?.collect && bikes && !s.gathers ? pw.mtBeThere.replace("{0}", clock(s.collect)) : "",
       s && meetHeld(s, now) ? "" : venueText(venue, t), s && meetHeld(s, now) ? "" : P?.place?.url || links.place || "",
-      n ? `${n === 2 ? t.bikes2 : n > 2 ? t.bikesN(String(n)) : ""}${n > 1 ? ": " : ""}${types}` : "", rows.some((r) => !r.paid && r.price > 0) && !s?.free ? pw.payDueLabel : ""].filter(Boolean).join("\n");
+      n ? `${n === 2 ? t.bikes2 : n > 2 ? t.bikesN(String(n)) : ""}${n > 1 ? ": " : ""}${types}` : "", rows.some((r) => !r.paid && r.price > 0) && !s?.free && !kamin ? pw.payDueLabel : ""].filter(Boolean).join("\n");
   })() : "";
   // each rider's add-ons under their name: the ones looked up behind Details, a locker in view (its period and number)
   const looked = extras.filter((x) => !x.locker), lockerLines = extras.filter((x) => x.locker);
@@ -909,14 +915,15 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
             </div>
           );
         })()}
-        {(vlap || arena) && vlTicketView(primary, past, arena) !== "none" && (() => {
+        {(vlap || arena) && (kamin ? vlKaminView(primary, past) : vlTicketView(primary, past, arena)) !== "none" && (() => {
           // "Do you already have a ticket, or would you like to buy one?" (the owner, 2026-10-23; the booking
           // app's _vtTkHtml): nothing on a past, done or waitlisted place, nor on one staff marked paid with no answer
           const bank = arena ? vlBankWords(locale, AH_BANK) : vlBankWords(locale);
           return (
             <VlTicket arena={arena} entryId={primary.id} answer={primary.vlTicket ?? null} receipt={!!primary.vlReceiptAt} paid={primary.paid}
               name={name} when={`${f({ weekday: "long" })} · ${f({ day: "numeric", month: "short", year: "numeric" })}`}
-              amount={sar(vlTicketAmount(s?.price, primary.price)).replace(/[\u2066\u2069]/g, "")} bankName={bank.name} bankBank={bank.bank}
+              amount={kamin ? "" : sar(vlTicketAmount(s?.price, primary.price)).replace(/[\u2066\u2069]/g, "")} bankName={bank.name} bankBank={bank.bank}
+              {...(kamin ? { kamin: { url: kaminUrl, sessionId: primary.sessionId, ...(vlCode !== undefined ? { code: vlCode } : {}), t: { title: t.vkTitle, sub: t.vkSub, go: t.vkGo, code: t.vkCode, done: t.vkDone, later: t.vkLater, doneNote: t.vkDoneNote, need: t.vkNeed } } } : {})}
               t={{
                 title: t.vtTitle, q: t.vtQ, have: t.vtHave, buy: t.vtBuy, buyTitle: arena ? t.ahBuyTitle : t.vtBuyTitle, buySub: arena ? t.ahBuySub : t.vtBuySub, amount: t.vtAmount, benef: t.vtBenef,
                 bank: t.vtBank, iban: t.vtIban, acct: t.vtAcct, copy: t.vtCopy, copied: t.vtCopied, letter: t.vtLetter, rcptLabel: t.vtRcptLabel,
@@ -1069,7 +1076,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
             )}
           </div>
         )}
-        {!donor && !allWl && (free || extrasCost !== null) && (
+        {!donor && !allWl && !kamin && (free || extrasCost !== null) && (
           <div className="tk-total">
             <span className="tk-total-k">{t.total}</span>
             <strong>{free ? t.free : <Sar n={total} word={t.sarWord} />}</strong>

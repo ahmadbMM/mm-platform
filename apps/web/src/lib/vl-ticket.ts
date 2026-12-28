@@ -63,6 +63,30 @@ export function vlTicketBody(body: unknown): { entryId: string; answer: VlTicket
   return { entryId: b.entryId, answer: a, img };
 }
 
+/** What the ticket's line shows on a date paid on the organiser's website (the booking app's _vkTkHtml, 2026-12-28;
+ *  lib/vlap.ts vlKamin): nothing (a past, done or waitlisted place; a database without the question), "You are
+ *  registered and paid" once the athlete said so ('have'), else the step still to do, whatever the place's own
+ *  payment says. */
+export type VlKaminView = "none" | "done" | "need";
+export function vlKaminView(r: Pick<TicketRow, "status" | "vlTicket"> | undefined, past: boolean): VlKaminView {
+  if (!r || past || r.vlTicket === undefined || r.status === "done" || r.status === "waitlist") return "none";
+  return r.vlTicket === "have" ? "done" : "need";
+}
+
+/** The members' discount code at the organiser's checkout, as customer_vl_code answers it ({code, pct} to a signed-in
+ *  Community member, null to anybody else): the code and the percent it takes off (0 when not said), or null for
+ *  anything else. The code is in no file of this site: only what the database answered is shown. */
+export type VlCode = { code: string; pct: number };
+export function vlCodeOf(raw: unknown): VlCode | null {
+  const o = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
+  const code = o && typeof o.code === "string" ? o.code.trim() : "";
+  if (!/^[A-Za-z0-9_-]{3,40}$/.test(code)) return null;
+  const pct = Number(o!.pct);
+  return { code, pct: Number.isInteger(pct) && pct >= 1 && pct <= 100 ? pct : 0 };
+}
+/** A session's id as the code's route takes it. */
+export const VL_SESSION_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
 /** What the ticket's line shows (_vtTkHtml): nothing (a past, done or waitlisted place; a database
  *  without the question yet; a place staff marked paid with no answer), the question, "You have a
  *  ticket", the receipt still to send, the receipt sent and waiting for staff, or the receipt confirmed. */

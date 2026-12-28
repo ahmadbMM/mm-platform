@@ -2241,5 +2241,14 @@
   "Results, new": "Mga resulta, bago",
   "Choose a password that only you know. You sign in with it from now on.": "Pumili ng password na ikaw lang ang nakakaalam. Ito na ang gagamitin mo sa pag-sign in.",
   "Rain warning: ride slowly today": "Babala sa ulan: magdahan-dahan sa pagbibisikleta ngayong araw",
-  "The circuit is wet from the rain. Do not speed today. Stay on the road as much as possible and avoid the coloured areas: they hold a lot of water and may be slippery.": "Basa ang circuit dahil sa ulan. Huwag magpatakbo nang mabilis ngayong araw. Manatili sa kalsada hangga’t maaari at iwasan ang mga may-kulay na bahagi: maraming naiipong tubig doon at maaaring madulas."
+  "The circuit is wet from the rain. Do not speed today. Stay on the road as much as possible and avoid the coloured areas: they hold a lot of water and may be slippery.": "Basa ang circuit dahil sa ulan. Huwag magpatakbo nang mabilis ngayong araw. Manatili sa kalsada hangga’t maaari at iwasan ang mga may-kulay na bahagi: maraming naiipong tubig doon at maaaring madulas.",
+  "Last step: register and pay": "Huling hakbang: magparehistro at magbayad",
+  "Your place with MicroMobility is booked. To race, complete your registration and payment on Kamin Sports’ website.": "Naka-book na ang puwesto mo sa MicroMobility. Para makasali sa race, kumpletuhin ang rehistro at bayad sa website ng Kamin Sports.",
+  "Register on Kamin Sports": "Magparehistro sa Kamin Sports",
+  "Community members get {0}% off with this code": "May {0}% diskwento ang mga miyembro ng komunidad gamit ang code na ito",
+  "I have registered and paid": "Nakapagparehistro at nakapagbayad na ako",
+  "I’ll do it later": "Mamaya ko na gagawin",
+  "You are registered and paid with Kamin Sports.": "Rehistrado at bayad ka na sa Kamin Sports.",
+  "Still to do: register and pay on Kamin Sports’ website.": "Gagawin pa: magparehistro at magbayad sa website ng Kamin Sports.",
+  "Registration and payment are completed on Kamin Sports’ website, as the last step.": "Kinukumpleto ang rehistro at bayad sa website ng Kamin Sports, bilang huling hakbang."
 }
