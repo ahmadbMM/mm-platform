@@ -132,6 +132,7 @@ html:is([lang="ar"], [lang="ur"]) .ac-eyebrow { letter-spacing: 0; font-size: va
 .mr-badge.sp-volunteer { --sp1: #8fd0ff; --sp2: #1f7ae0; --sp3: #0b3b82; } /* the Volunteer badge */
 .mr-badge.sp-farm { --sp1: #f3c7a9; --sp2: #c9502a; --sp3: #7e2034; } /* the Farmhouse Night badge */
 .mr-badge.sp-paint { --sp1: #f5b700; --sp2: #c7362b; --sp3: #1f2a44; } /* the Tee Painting Workshop badge */
+.mr-badge.sp-alula { --sp1: #f3ddbc; --sp2: #b9713f; --sp3: #6e3a1a; } /* the AlUla Trail Race Trip badge: sand into clay into rock */
 .mr-badge.special.locked { background: var(--mm-white); border: 1px solid var(--mm-line); }
 .mr-badges-more { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 10px; padding: 9px 12px; background: var(--mm-white); border: 1px dashed var(--mm-line-2); border-radius: var(--mm-r-tile); font: inherit; font-size: var(--mm-fs-13); font-weight: 700; color: var(--mm-black); text-align: start; cursor: pointer; }
 .mr-bm-peek { display: flex; flex: none; }
@@ -151,6 +152,7 @@ dialog.badge-pop-box.sp-defe { border-top-color: #d782a0; }
 dialog.badge-pop-box.sp-volunteer { border-top-color: #1f7ae0; }
 dialog.badge-pop-box.sp-farm { border-top-color: #c9502a; }
 dialog.badge-pop-box.sp-paint { border-top-color: #c7362b; }
+dialog.badge-pop-box.sp-alula { --al-clay: #b9713f; border-top-color: var(--al-clay); }
 .badge-pop-in p { margin: 0; }
 .badge-pop-ic { width: 84px !important; height: 84px !important; display: block !important; margin: 0 auto 12px; }
 .badge-pop-nm { font-size: var(--mm-fs-20); font-weight: 800; margin-bottom: 10px !important; }

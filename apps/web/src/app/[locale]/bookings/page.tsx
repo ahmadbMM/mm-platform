@@ -1,6 +1,9 @@
 import { Fragment } from "react";
 import { ktbOfferDate } from "@/lib/ktbus";
 import { kindById, codeTagsOf } from "@/lib/tickets";
+import { stayText, type Stay } from "@/lib/alula";
+import { stayDay } from "@/lib/xp/session";
+import { stayWords } from "@/content/alula-words";
 import type { Metadata } from "next";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { navFrom } from "@/components/site/PageShell";
@@ -177,6 +180,8 @@ async function drawBookings({ params, searchParams }: Props) {
   const today = now.slice(0, 10);
   const d = resolvePage(experiencesSchema, content, L).dates;
   // (the Farm House Night's name is the server's, content/farm-words.ts: on a member's own ticket)
+  // the AlUla Trail Race Trip's stay, said on its ticket and its row in place of a time of day (lib/alula.ts, 2026-12-28)
+  const staySaid = (s: { stay?: Stay } | undefined): string | null => (s?.stay ? stayText(s.stay, stayWords(tx), (iso) => stayDay(iso, locale)) : null);
   const names = { ...kindNames(d), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx), tyouth: tyouthName(tx), testride: testrideName(tx), t100r: t100Name(tx) };
   const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, testride: TESTRIDE_NAME, t100r: T100_NAME };
   const ticketText = serverLocalize(TICKET, locale);
@@ -186,7 +191,8 @@ async function drawBookings({ params, searchParams }: Props) {
   const cancelled = cancelledGroups(rows, today); // kept, said as such, until their day has gone (2026-11-10)
   // a waitlist whose night went by, for a week: said "No place opened" where the database closed it that way (_wtWeek)
   const weekAgo = new Date(Date.parse(`${today}T12:00:00Z`) - 7 * 864e5).toISOString().slice(0, 10);
-  const waited = ticketGroups(rows.filter((r) => S((r as { session_date?: unknown }).session_date) < today), weekAgo).filter((g) => g.rows.every((r) => r.status === "waitlist" && r.wlToldAt !== undefined));
+  const waited = ticketGroups(rows.filter((r) => S((r as { session_date?: unknown }).session_date) < today), weekAgo).filter((g) => g.rows.every((r) => r.status === "waitlist" && r.wlToldAt !== undefined))
+    .filter((g) => !groups.some((x) => x.key === g.key)); // an AlUla trip under way is among the tickets already (its stay, lib/tickets.ts ticketGroups)
   const donorEarlier = bloodDone(rows, today); // the Blood Donation event, over: kept while its free ride is good
   // Finished rides not rated yet, one per night: the booking app's post-ride rating. The oldest from the day it went live
   // on is the pop-up the rider cannot skip (RatingGateLoader, on every page); only rides from before that day are cards.
@@ -349,7 +355,7 @@ async function drawBookings({ params, searchParams }: Props) {
   };
   // Changing a booking happens in the booking app: Edit reopens its date there, as the app's own Edit does; Reschedule and
   // Cancel open its My Bookings. (Victory Lap's and Arena Heros' details change in My Bookings there.)
-  const EV: Record<string, string> = { jcc: "jcc", saturday: "community", swim: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", rm10k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community", ktbus: "community", fri: "community", t100r: "community", testride: "testride" };
+  const EV: Record<string, string> = { jcc: "jcc", saturday: "community", swim: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", rm10k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community", ktbus: "community", fri: "community", t100r: "community", testride: "testride", alula: "community" };
   const appLink = (params: Record<string, string>) => {
     try { const u = new URL(app); for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v); return bookingLink(u.toString(), locale); }
     catch { return book; }
@@ -407,10 +413,10 @@ async function drawBookings({ params, searchParams }: Props) {
     const asks = stillComing(g.rows, s, drawn, false, biz);
     return { key: `t-${g.key}`, date: g.date, time: s?.times?.[0] ?? "",
       // its row (XA02-B): how the booking stands is the ticket's own rule (lib/held.ts); drawn open while it asks "Still coming?" and has no answer
-      row: { sessionId: g.sessionId, name, time: rowTime(s, (x) => fmtClock(x, locale)), held: HELD[heldState(g.rows, s ?? {}) ?? "ok"],
+      row: { sessionId: g.sessionId, name, time: staySaid(s) ?? rowTime(s, (x) => fmtClock(x, locale)), held: HELD[heldState(g.rows, s ?? {}) ?? "ok"],
         soon: v2 ? soonText(locale, soon, ticketText) : "", open: (!!asks && asks.ask && !asks.ok) || g.rows.some((r) => r.id === tkAsked) },
       node: (
-      <TicketCard key={g.key} locale={locale} today={today} rows={g.rows} session={s} member={satMember} plus={plusOf(g, s)}
+      <TicketCard key={g.key} locale={locale} today={today} rows={g.rows} session={s} member={satMember} plus={plusOf(g, s)} stay={staySaid(s)}
         name={name} xp={v2 ? { soon: soon?.key === "days" ? inDays(locale, soon.n) : undefined, note: sw.noteBooth } : null}
         cue={ticketCue(g.rows, s, ahead[i])} t={ticketText} gather={S(d.gather)} start={S(d.start)} typeName={typeName}
         links={{ edit: ev ? appLink({ ev, session: g.sessionId }) : null, manage, place,
@@ -543,7 +549,7 @@ async function drawBookings({ params, searchParams }: Props) {
               const recap = shown.has(g.sessionId) ? null : recaps.get(g.sessionId) ?? null;
               shown.add(g.sessionId);
               return (
-                <TicketCard key={g.key} past locale={locale} today={today} rows={g.rows} session={s} member={satMember}
+                <TicketCard key={g.key} past locale={locale} today={today} rows={g.rows} session={s} member={satMember} stay={staySaid(s)}
                   name={rideName(s, g.sessionId)} xp={v2 ? { note: sw.noteBooth, recap } : null}
                   cue={null} t={ticketText} gather={S(d.gather)} start={S(d.start)} typeName={typeName}
                   links={{ edit: null, manage, place: null, safety: sfyLink(g.rows, s), photos: albums?.get(g.sessionId) ?? null }} route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} newRoute={newRouteFor(s, content, locale)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn} addonItems={addonItems} lockers={lockers} vlPartners={vlPartners} blood={donor} bikeNames={bikeNames} account={acct.name} codeTags={codeTags} />

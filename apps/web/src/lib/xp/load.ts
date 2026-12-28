@@ -1,3 +1,4 @@
+import { stayWords } from "@/content/alula-words";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { BLOOD_NAME, bloodName } from "@/content/blood-words";
@@ -117,6 +118,7 @@ async function read(locale: string): Promise<XpPage | null> {
     sessions: all, others: rides?.others, prices: rides?.prices ?? [], facts: facts.kinds, locale: L, now, nowMs: drawn.getTime(), viewer, window: siteBookingWindow(content), satLink, names, enNames,
     venue: { meetingPoint: tx("Meeting point", "نقطة التجمع"), venueCircuit: tx("Jeddah Corniche Circuit", "حلبة كورنيش جدة"), venueJyc: tx("Jeddah Yacht Club", "نادي جدة لليخوت"), venueGymnation: tx("Gymnation, Tahlia Street", "Gymnation، شارع التحلية"), venueProm: tx("Jeddah Promenade", "بروميناد جدة") },
     circuitMap: site.contact.jccHref,
+    stay: stayWords(tx),
   };
   const sessions = buildXpSessions(input);
   const weekly = ran.filter((w) => !sessions.some((s) => s.kind === w.kind));

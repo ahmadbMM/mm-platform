@@ -24,9 +24,9 @@ export const fresh = (at: string | null | undefined, now: number = Date.now()): 
 
 /** The badges the app works out itself that pop up, in the app's order (its BDG_CHEER). */
 export const CHEER_ORDER = ["recruiter", "recruiter_3", "recruiter_5", "recruiter_10", "complete_profile", "national_day_96", "run_for_her", "defe_5k",
-  "victory_lap", "victory_lap_2", "defe_ride", "blood_donor", "blood_visitor", "farmhouse_night", "tee_painting", "rm_buildup"] as const;
+  "victory_lap", "victory_lap_2", "defe_ride", "blood_donor", "blood_visitor", "farmhouse_night", "tee_painting", "alula_trip", "rm_buildup"] as const;
 export const RECRUITER_N: Record<string, number> = { recruiter: 1, recruiter_3: 3, recruiter_5: 5, recruiter_10: 10 };
-const EVENT = new Set(["national_day_96", "run_for_her", "defe_5k", "victory_lap", "victory_lap_2", "defe_ride", "blood_donor", "blood_visitor", "farmhouse_night", "tee_painting", "rm_buildup"]);
+const EVENT = new Set(["national_day_96", "run_for_her", "defe_5k", "victory_lap", "victory_lap_2", "defe_ride", "blood_donor", "blood_visitor", "farmhouse_night", "tee_painting", "alula_trip", "rm_buildup"]);
 /** A Community badge (a month's challenge, the club's goal): the pulse's, while it answers (the app's _hubBdg). */
 export const isCommunityBadge = (slug: string): boolean => /^(challenge|club_goal)_\d+$/.test(slug);
 
@@ -34,6 +34,7 @@ type Row = TicketRow & { donated?: boolean };
 const FARM_ID = /^\d{4}-\d\d-\d\d-fh(-|$)/;
 const PAINT_ID = /^\d{4}-\d\d-\d\d-tp(-|$)/;
 const RM_ID = /^\d{4}-\d\d-\d\d-rm(-|$)/;
+const AL_ID = /^\d{4}-\d\d-\d\d-al(-|$)/;
 const ymd = (s: string) => (/^\d{4}-\d\d-\d\d/.test(s) ? s.slice(0, 10) : "");
 
 /** The day each event badge was first earned (the app's day1: the earliest session it was earned on; Blood Donor the
@@ -57,6 +58,7 @@ export function eventDays(rows: Row[], sessions: Map<string, RecordSession>, don
     blood_visitor: [bld, day1((r) => done(r) && kind(r) === "blood")].filter(Boolean).sort()[0] ?? "",
     farmhouse_night: day1((r) => onIt(r) && (sessions.has(r.sessionId) ? kind(r) === "farm" : FARM_ID.test(r.sessionId))),
     tee_painting: day1((r) => onIt(r) && (sessions.has(r.sessionId) ? kind(r) === "paint" : PAINT_ID.test(r.sessionId))),
+    alula_trip: day1((r) => onIt(r) && (kind(r) === "alula" || AL_ID.test(r.sessionId))), // the AlUla Trail Race Trip (2026-12-28)
     rm_buildup: day1((r) => done(r) && (kind(r) === "rm10k" || RM_ID.test(r.sessionId))), // the Riyadh Marathon Build Up Race (2026-12-24)
   };
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v));

@@ -11,6 +11,7 @@ import { T as TICKET } from "@/components/booking/tickets.text";
 import { fmtSar } from "@/lib/fill";
 import { RUN_KMS } from "@/lib/booking-kinds";
 import { BU_KM, buKitParts } from "@/lib/rm10k";
+import { villaWords } from "@/content/alula-words";
 import { KTRI_RACES, KTRI_REPORT } from "@/lib/ktri";
 import { T100_RACES, t100BikesOut } from "@/lib/t100";
 import { t100Words } from "@/content/t100-words";
@@ -208,6 +209,11 @@ function ownFacts(kind: RideKind, locale: string): { k: string; label: string; v
       { k: "trip", label: w.tripK, value: w.tripV },
       { k: "pay", label: w.payK, value: w.payV },
     ];
+  }
+  if (kind === "alula") {
+    // the AlUla Trail Race Trip (2026-12-28): whose villas its two dates are, the men's and the women's
+    const v = villaWords(tx);
+    return [{ k: "villa", label: v.k, value: `${v.male} · ${v.female}` }];
   }
   if (kind === "rm10k") {
     // the Riyadh Marathon Build Up Race (2026-12-24): its one distance, the bib and kit collection and the race, as its ticket says them

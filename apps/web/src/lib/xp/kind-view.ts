@@ -78,7 +78,7 @@ export function xpUsual(dates: readonly Pick<XpSession, "date" | "start" | "end"
  *  pattern where the dates show one ("Every Saturday · 6:30 AM – 8:30 AM"), else the next date; "" with no date. `short`
  *  says the day as a title does ("Sun 27 Dec"), where the line has little room (a shared link's card). */
 export function xpWhen(o: { picked: XpSession | null; dates: readonly XpSession[]; next: XpSession | null; locale: string; today: string; every: string; short?: boolean }): string {
-  const join = (day: string, s: Pick<XpSession, "start" | "end">) => [day, xpTime(s, o.locale)].filter(Boolean).join(" · ");
+  const join = (day: string, s: Pick<XpSession, "start" | "end" | "stay">) => [day, xpTime(s, o.locale)].filter(Boolean).join(" · ");
   const day = (date: string) => (o.short ? xpShortDay(date, o.locale, o.today) : fmtDayNoYear(date, o.locale, o.today));
   if (o.picked) return join(day(o.picked.date), o.picked);
   const usual = xpUsual(o.dates, o.locale);

@@ -49,6 +49,8 @@ import { yogaKnow, yogaLength } from "@/lib/yoga";
 import { paintKnow } from "@/lib/paint";
 import { farmForMembers } from "@/lib/farm";
 import { BU_RACE_URL } from "@/lib/rm10k";
+import { stayText } from "@/lib/alula";
+import { stayWords } from "@/content/alula-words";
 import { KTRI_REG_URL, KTRI_REPORT, KTRI_RACES, ktriOut, ktriTitle } from "@/lib/ktri";
 import { igUrl } from "@/lib/instagram";
 import { FARM_NAME, farmWords } from "@/content/farm-words";
@@ -309,7 +311,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   // "About this event" and "Details" (the owner, 2026-10-05; lib/event-info.ts): what each date is
   // and its facts, in the booking app's words - Experiences' own texts, which the booking app reads too.
   const dateTexts: DateTexts = {
-    aboutJcc: S(d.aboutJcc), aboutSat: S(d.aboutSat), aboutPetro: S(d.aboutPetro), aboutSwim: S(d.aboutSwim), aboutWs: S(d.aboutWs), aboutRun: S(d.aboutRun), aboutVl: S(d.aboutVl), aboutVl1: S(d.aboutVl1), aboutDefe: S(d.aboutDefe), aboutAr: S(d.aboutAr), aboutYoga: S(d.aboutYoga), aboutFarm: fw.about, aboutKtri: S(d.aboutKtri), aboutPaint: S(d.aboutPaint), aboutWed: S(d.aboutWed), aboutKtbus: S(d.aboutKtbus), aboutFri: fri ? friAbout(tx) : "", aboutT100: t1w?.about ?? "", aboutTyouth: ty ? tyouthAbout(tx) : "", aboutBu: S(d.aboutBu),
+    aboutJcc: S(d.aboutJcc), aboutSat: S(d.aboutSat), aboutPetro: S(d.aboutPetro), aboutSwim: S(d.aboutSwim), aboutWs: S(d.aboutWs), aboutRun: S(d.aboutRun), aboutVl: S(d.aboutVl), aboutVl1: S(d.aboutVl1), aboutDefe: S(d.aboutDefe), aboutAr: S(d.aboutAr), aboutYoga: S(d.aboutYoga), aboutFarm: fw.about, aboutKtri: S(d.aboutKtri), aboutPaint: S(d.aboutPaint), aboutWed: S(d.aboutWed), aboutKtbus: S(d.aboutKtbus), aboutFri: fri ? friAbout(tx) : "", aboutT100: t1w?.about ?? "", aboutTyouth: ty ? tyouthAbout(tx) : "", aboutBu: S(d.aboutBu), aboutAl: S(d.aboutAl),
     sndAbout: S(e.sndAbout), evAbout: S(e.evAbout),
   };
   const whoWords = {
@@ -333,10 +335,12 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   };
   // Victory Lap's price per athlete, to those who may book it alone (vlBook; the owner, 2026-10-17); Arena Heros', to
   // a community member alone, who may book it (2026-10-28)
+  // the AlUla Trail Race Trip's stay, said in place of a time of day (lib/alula.ts, 2026-12-28)
+  const staySaid = (st: NonNullable<RideSession["stay"]>) => stayText(st, stayWords(tx), (iso) => new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`)));
   const athletePrice = (s: RideSession) => (vlKamin(s) ? null : s.kind === "vlap" && vlBook && s.price != null ? `${sar(s.price)} · ${tx("per athlete, VAT included", "لكل رياضي، شاملًا ضريبة القيمة المضافة")}`
     : s.kind === "arena" && (member || !s.members) && s.price != null ? `${sar(s.price)} · ${tx("per athlete, medals included", "لكل رياضي، شاملًا الميدالية")}`
     // the Tee Painting Workshop's per person (2026-11-23): the price alone, never how to pay (announced later)
-    : s.kind === "paint" && s.price != null ? `${sar(s.price)} · ${tx("per person", "للشخص")}`
+    : (s.kind === "paint" || s.kind === "alula") && s.price != null ? `${sar(s.price)} · ${tx("per person", "للشخص")}` // and the AlUla Trail Race Trip's place in a villa (2026-12-28)
     // KAUST Triathlon Transport's from its lowest option (2026-12-02; lib/ktbus.ts KTB_PRICE): the van, 50 SAR
     : s.kind === "ktbus" ? fillAt(tx("from {0}", "يبدأ من {0}"), sar(Math.min(...Object.values(KTB_PRICE)))) : null);
   // Arena Heros' facts (lib/arena.ts), in the booking app's words (arFormatTxt, arLvl_*, arGuide_*, arRulesLink): its
@@ -456,7 +460,8 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       near: ((w) => (w === "today" ? tx("Today", "اليوم") : w === "tomorrow" ? tx("Tomorrow", "غداً") : null))(dayWord(s.date, now.slice(0, 10))),
       name: sessionName(s, kindName, enName, L !== "en", L === "ar"),
       // a session with a start time alone (the DEFE 5KM Run) says it once: b is ""
-      when: s.times ? { gather: s.gather && !oneTime(s.times), a: clock(s.times[0]), b: oneTime(s.times) ? "" : clock(s.times[1]) } : null,
+      // (the AlUla Trail Race Trip says its stay in place of a time of day: "Check-in 21 Jan · Check-out 23 Jan", 2026-12-28)
+      when: s.stay ? { gather: false, a: staySaid(s.stay), b: "" } : s.times ? { gather: s.gather && !oneTime(s.times), a: clock(s.times[0]), b: oneTime(s.times) ? "" : clock(s.times[1]) } : null,
       // a run and Victory Lap have no bikes, so never the bike prices
       // (nor the pool, the workshop or an event: "Per bike" prices only where bikes are rented, 2026-10-18)
       // (the Blood Donation event, free as it is, never says so: no price and no free word, as the booking app)
@@ -500,7 +505,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       // a Victory Lap date paid on the organiser's website (lib/vlap.ts vlKamin, 2026-12-28) says no price: to those who may
       // book it, that registration and payment are completed there, as the last step (the booking app's vkPay)
       ...(vlKamin(s) ? (vlBook ? { payNote: vlPayLine(vlConfig(s.vl), locale, tx("Registration and payment are completed on Kamin Sports’ website, as the last step.", "التسجيل والدفع يتمّان في موقع كامن سبورتس، كخطوة أخيرة.")) } : {})
-      : athletePrice(s) && s.kind !== "paint" ? { payNote: s.kind === "arena" || s.kind === "ktbus"
+      : athletePrice(s) && s.kind !== "paint" && s.kind !== "alula" ? { payNote: s.kind === "arena" || s.kind === "ktbus"
         ? s.kind === "ktbus" ? tx("Pay by bank transfer after booking and upload the receipt. Your QR code and number appear once your payment is confirmed.", "الدفع بتحويل بنكي بعد الحجز مع رفع الإيصال. يظهر رمز QR ورقمك بعد تأكيد الدفع.")
         : ahPayLine(ahConfig(s.vl), locale, tx("Pay by bank transfer after booking and upload the receipt. Your QR code and number appear once your payment is confirmed.", "الدفع بتحويل بنكي بعد الحجز مع رفع الإيصال. يظهر رمز QR ورقمك بعد تأكيد الدفع."))
         : vlPayLine(vlConfig(s.vl), locale, tx("Once booked, tell us whether you already have a ticket or buy one by bank transfer.", "بعد الحجز نسأل عن التذكرة: إن لم تكن لديك واحدة، يمكنك شراؤها بتحويل بنكي.")) } : {}),
@@ -672,7 +677,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       // the Saturday ride's groups' distances, and the Friday Ride's two options' (2026-12-20); a one-ride Friday date has none (2026-12-21)
       km: { ...(s.groupKm ?? { beg: 20, int: 40 }), ...s.friGroupKm }, ...(s.lvl ? { lvl: s.lvl } : {}), ...(s.one ? { one: true as const } : {}), addons: s.addons ?? [], meetUrl: s.meetUrl ?? null, location: s.location ?? null, routeSlug: s.routeSlug,
       day: fmtDayDate(s.date, locale), near: step.near,
-      time: s.times ? timesText(s.times, s.gather, clock, s.kind === "farm" ? { gather: fw.arrive, start: fw.dinner } : { gather: S(d.gather), start: S(d.start) }) : "",
+      time: s.stay ? staySaid(s.stay) : s.times ? timesText(s.times, s.gather, clock, s.kind === "farm" ? { gather: fw.arrive, start: fw.dinner } : { gather: S(d.gather), start: S(d.start) }) : "",
       collect: s.collect ? fillAt(tx("Collect bikes from {0}", "استلام الدراجات من {0}"), clock(s.collect)) : null,
       ...(step.satLink ? { members: false, satLink: step.satLink } : {}),
       opens: step.opens ?? (mfMs && !member ? step.mf?.everyone ?? null : null),

@@ -1,3 +1,4 @@
+import { stayText, type Stay } from "@/lib/alula";
 import { typeOffered } from "@/lib/bike-kinds";
 import { faresOf } from "@/lib/biz";
 import { notOpenYet, opensAt, type BookingWindow } from "@/lib/booking-window";
@@ -8,6 +9,7 @@ import { KTRI_REG_URL, ktriOut } from "@/lib/ktri";
 import { KTB_PRICE } from "@/lib/ktbus";
 import { mfAt } from "@/lib/members-first";
 import { oneTime, sessionName, upcoming, type RideKind, type RideOther, type RidePrice, type RideSession } from "@/lib/rides";
+import { intlOf } from "@/i18n/locales";
 import { eventCity, type EventCity } from "@/lib/structured-data";
 import { SG_KINDS } from "@/lib/session-gender";
 import type { BringKey, Privacy } from "@/lib/ticket-plus-read";
@@ -59,6 +61,10 @@ export type XpSession = {
   start: string | null;
   end: string | null;
   minutes: number | null;
+  /** The AlUla Trail Race Trip's stay (lib/alula.ts): its check-in and check-out days, and how the two are said in the
+   *  page's language in place of a time of day ("Check-in 21 Jan · Check-out 23 Jan"). On that kind alone, which has no
+   *  start. */
+  stay?: Stay & { text: string };
   /** When it gathers (the Saturday ride, a run, the Farm House Night's arrival), and when bikes go out. */
   gather?: string;
   collect?: string;
@@ -151,7 +157,14 @@ export type XpBuildInput = {
   /** The venues' names in the page's language, and the circuit's map link. */
   venue: { meetingPoint: string; venueCircuit: string; venueJyc: string; venueGymnation?: string; venueProm?: string };
   circuitMap: string;
+  /** The two words of a stay in the page's language (content/alula-words.ts stayWords): English when not given. */
+  stay?: { checkIn: string; checkOut: string };
 };
+
+/** A day as a stay says it, "21 Jan", in the page's language (the booking app's shortDate). */
+export function stayDay(iso: string, locale: string): string {
+  try { return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`)); } catch { return iso; }
+}
 
 const min = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 const hhmm = (m: number) => `${String(Math.floor((((m % 1440) + 1440) % 1440) / 60)).padStart(2, "0")}:${String((((m % 1440) + 1440) % 1440) % 60).padStart(2, "0")}`;
@@ -264,6 +277,7 @@ export function buildXpSessions(c: XpBuildInput): XpSession[] {
       bookHref: byCode ? `/saturday?lang=${c.locale}` : `${href}/book`,
       name: sessionName(s, c.names, c.enNames, c.locale !== "en", c.locale === "ar"),
       ...xpTimes(s, fact?.minutes ?? 0),
+      ...(s.stay ? { stay: { ...s.stay, text: stayText(s.stay, c.stay ?? { checkIn: "Check-in", checkOut: "Check-out" }, (iso) => stayDay(iso, c.locale)) } } : {}),
       ...(s.collect ? { collect: s.collect } : {}),
       place: { name: placeName, map: at.map, pin: unnamed && !s.meetUrl && fact?.pin ? fact.pin : null, ...(city ? { city } : {}) },
       ...xpPrice(s, c.prices, c.viewer),
@@ -380,8 +394,9 @@ export function xpDays(sessions: readonly XpSession[]): { date: string; sessions
   return out;
 }
 
-/** A session's time as a row says it, in the page's clock: "9 PM – 11 PM", or the start alone when it has no end. */
-export function xpTime(s: Pick<XpSession, "start" | "end">, locale: string): string {
+/** A session's time as a row says it, in the page's clock: "9 PM – 11 PM", or the start alone when it has no end; a stay's check-in and check-out where the date is one. */
+export function xpTime(s: Pick<XpSession, "start" | "end" | "stay">, locale: string): string {
+  if (s.stay) return s.stay.text; // the AlUla Trail Race Trip: its stay, never a time of day (2026-12-28)
   if (!s.start) return "";
   return s.end ? `${fmtClock(s.start, locale)} – ${fmtClock(s.end, locale)}` : fmtClock(s.start, locale);
 }

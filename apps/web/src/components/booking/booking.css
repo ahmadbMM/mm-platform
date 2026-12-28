@@ -232,7 +232,7 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
   border: 1px solid rgba(26, 25, 25, .2); font-size: var(--mm-fs-13); font-weight: 600; }
 @supports (color: color-mix(in srgb, red 10%, white)) { :is(.tk-stc-ok, .tk-brp-ok) { border-color: color-mix(in srgb, currentColor 28%, transparent); } }
 .tk-stc-err { grid-column: 1 / -1; margin: 0; font-size: var(--mm-fs-13); font-weight: 600; color: var(--mm-error); }
-.tk-card:is(.ev-vlap, .ev-defe5k, .ev-rm10k, .ev-yoga, .ev-farm, .ev-ktri, .ev-paint, .ev-blood) .tk-stc-err { color: #b42318; } /* the events' white tickets */
+.tk-card:is(.ev-vlap, .ev-defe5k, .ev-rm10k, .ev-yoga, .ev-farm, .ev-ktri, .ev-paint, .ev-alula, .ev-blood) .tk-stc-err { color: #b42318; } /* the events' white tickets */
 /* Running late (TicketComing, the booking app's .stc-3, .rl-one, .rl-chip and .rl-acts, 2026-11-19): a third button between
    I'm coming and Can't come, one alone after the start, or one amber chip that says the answer and opens it again; the
    pop-up's three times side by side and "I'm on time" under them */
@@ -653,6 +653,7 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
    white), its tint, and the ink that reads 4.5:1 or more on that tint (the pool's accent is 4.2:1 on its tint, so its
    ink is a shade deeper). experiences.css draws the tile, the marks, the switch, the motif and the drawings with them. */
 :root { --k-fri: #C2410C; --k-fri-tint: #FCEBE3; --k-fri-ink: #BA3E0B; --k-wed: #1F5FA8; --k-wed-tint: #E6EEF8; --k-wed-ink: #1F5FA8; --k-prep: #0F766E; --k-prep-tint: #E1F3F1; --k-prep-ink: #0F766E; --k-yoga: #7E3F98; --k-yoga-tint: #F5ECF7; --k-yoga-ink: #7E3F98; --k-farm: #8A3F27; --k-farm-tint: #F6E9E4; --k-farm-ink: #8A3F27; --k-paint: #C7362B; --k-paint-tint: #FBE9E7; --k-paint-ink: #BF3329; --k-blood: #BE123C; --k-blood-tint: #FDE8EC; --k-blood-ink: #BE123C; --k-bus: #1565B4; --k-bus-tint: #E6F0FB; --k-bus-ink: #1565B4; --k-snd: #008347; --k-snd-tint: #E3F4EB; --k-snd-ink: #007841; --k-run: #C2416E; --k-run-tint: #FBE9F0; --k-run-ink: #B23B64; --k-vl: #0D0D0D; --k-vl-tint: #EEEEEE; --k-vl-ink: #0D0D0D; --k-defe: #A22B63; --k-defe-tint: #FBEAF2; --k-defe-ink: #A22B63; --k-ktri: #1565B4; --k-ktri-tint: #E6F0FB; --k-ktri-ink: #1565B4; --k-jcc: #1E3A8A; --k-jcc-tint: #E8ECF7; --k-jcc-ink: #1E3A8A; --k-race: #02162D; --k-race-tint: #E6FFFA; --k-race-ink: #02162D; --k-rmb: #C54800; --k-rmb-tint: #FFF1D6; --k-rmb-ink: #BD4500;
+  --k-alu: #8A4A22; --k-alu-tint: #F7E9D8; --k-alu-ink: #8A4A22;
   --k-sat: #077A4B; --k-sat-tint: #E6F2EC; --k-sat-ink: #077A4B; --k-pool: #0D7D8F; --k-pool-tint: #E3F2F4; --k-pool-ink: #0A6573; --k-pm: #A33B2E; --k-pm-tint: #F8E8E5; --k-pm-ink: #A33B2E; }
 /* Each kind's colour, on its card, on the card's wrapper (for its Details link beside the card), on
    the Details dialog, on a featured date's card above the event cards and on its dot in the date step's calendar
@@ -675,6 +676,7 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-farm { --ev: #8a3f27; } /* the Farm House Night: the venue's rust (2026-11-13) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-ktri { --ev: #1565b4; } /* the KAUST Triathlon: the poster's blue (2026-11-22) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-paint { --ev: #3d34a5; } /* the Tee Painting Workshop: its indigo ink (2026-11-23) */
+:is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-alula { --ev: #8a4a22; } /* the AlUla Trail Race Trip: AlUla's rock (2026-12-28) */
 .sc-card.ev-blood:hover { border-color: rgba(11, 31, 22, .4); box-shadow: 0 0 14px rgba(11, 31, 22, .12); }
 .sc-card.ev-blood .sc-dw, .sc-card.ev-blood .sc-spots:not(.full):not(.low):not(.closed):not(.held) { color: #0b1f16; }
 /* The DEFE 5KM Run's date card (the booking app's _defeSessCard, 2026-10-18): white with Defe's blush washed in
@@ -1172,6 +1174,18 @@ html[dir="rtl"] .tk-card.tk-card.tk-card.ev-yoga { background-image: radial-grad
 /* farm (the booking app's th-farm) */
 .tk-card.tk-card.tk-card.ev-farm { --night: #FBF3EA; --night-2: #F6E3D4; --night-ink: #3A1E14; --night-ink-2: rgba(58,30,20,.7); --night-line: rgba(138,63,39,.22); --neon: #8A3F27; --night-amber: #8A5300; --night-red: #B42318; --night-red-line: rgba(180,35,24,.35); background-color: rgb(251, 243, 234); background-image: radial-gradient(120% 55% at 100% 100%, rgba(237, 176, 145, 0.34) 0px, rgba(237, 176, 145, 0.12) 38%, rgba(251, 243, 234, 0) 66%); background-position: 0% 0%; background-size: auto; background-repeat: repeat; border-top: 1px solid rgba(138, 63, 39, 0.32); border-right: 1px solid rgba(138, 63, 39, 0.32); border-bottom: 1px solid rgba(138, 63, 39, 0.32); border-left: 1px solid rgba(138, 63, 39, 0.32); padding-bottom: 0px; color: rgb(58, 30, 20); }
 html[dir="rtl"] .tk-card.tk-card.tk-card.ev-farm { background-image: radial-gradient(120% 55% at 0px 100%, rgba(237, 176, 145, 0.34) 0px, rgba(237, 176, 145, 0.12) 38%, rgba(251, 243, 234, 0) 66%); }
+/* The AlUla Trail Race Trip (the booking app's th-alula, 2026-12-28; lib/alula.ts): its "Sandstone" look, AlUla's rock on
+   warm paper in every state, a clay glow at its foot (mirrored right to left), MicroMobility's dark lettering as its mark;
+   the stay's rows on the wash with a clay edge at the start, and the way to the transfer while the code waits on it. */
+:root { --al-rock: #8A4A22; --al-rock-dk: #6E3A1A; --al-clay: #B9713F; --al-wash: #F7E9D8; --al-paper: #FBF5EC; --al-ink: #3A2416; --al-line: rgba(138, 74, 34, .32); }
+.tk-card.tk-card.tk-card.ev-alula { --night: var(--al-paper); --night-2: var(--al-wash); --night-ink: var(--al-ink); --night-ink-2: rgba(58,36,22,.72); --night-line: rgba(138,74,34,.22); --neon: var(--al-rock); --night-amber: #7A4A00; --night-red: #B42318; --night-red-line: rgba(180,35,24,.35); color: var(--night-ink); background-color: var(--al-paper); background-image: radial-gradient(120% 60% at 100% 100%, rgba(185, 113, 63, .22) 0, rgba(233, 199, 156, .16) 38%, rgba(251, 245, 236, 0) 66%); border: 1px solid var(--al-line); }
+html[dir="rtl"] .tk-card.tk-card.tk-card.ev-alula { background-image: radial-gradient(120% 60% at 0 100%, rgba(185, 113, 63, .22) 0, rgba(233, 199, 156, .16) 38%, rgba(251, 245, 236, 0) 66%); }
+.tk-al-know { display: grid; gap: 6px; margin: 10px 0; padding: 10px 12px; background: var(--al-wash); border: 1px solid rgba(138, 74, 34, .2); border-inline-start: 3px solid var(--al-clay); color: var(--al-ink); font-size: var(--mm-fs-13); text-align: start; }
+.tk-al-know p { display: flex; gap: 10px; align-items: baseline; min-width: 0; margin: 0; }
+.tk-al-k { flex: none; min-width: 84px; font-weight: 800; color: var(--al-rock-dk); }
+.tk-al-v { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.tk-al-pay { display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 10px 0; padding: 0 14px; background: var(--al-rock); border: 1px solid var(--al-rock); color: var(--al-paper); font-weight: 700; text-align: center; text-decoration: none; }
+.tk-al-pay:hover { background: var(--al-rock-dk); border-color: var(--al-rock-dk); color: var(--al-paper); }
 /* paint (the booking app's th-paint) */
 .tk-card.tk-card.tk-card.ev-paint { --night: #FFFDF7; --night-2: #FFF4E8; --night-ink: #1F2A44; --night-ink-2: rgba(31,42,68,.7); --night-line: rgba(31,42,68,.16); --neon: #C7362B; --night-amber: #8A5300; --night-red: #B42318; --night-red-line: rgba(180,35,24,.35); background-color: rgb(255, 253, 247); background-image: radial-gradient(70% 40% at 100% 100%, rgba(245, 183, 0, 0.2) 0px, rgba(245, 183, 0, 0) 70%), radial-gradient(50% 30% at 80% 100%, rgba(14, 140, 132, 0.12) 0px, rgba(14, 140, 132, 0) 70%); background-position: 0% 0%, 0% 0%; background-size: auto, auto; background-repeat: repeat, repeat; border-top: 1px solid rgba(199, 54, 43, 0.28); border-right: 1px solid rgba(199, 54, 43, 0.28); border-bottom: 1px solid rgba(199, 54, 43, 0.28); border-left: 1px solid rgba(199, 54, 43, 0.28); padding-bottom: 0px; color: rgb(31, 42, 68); }
 html[dir="rtl"] .tk-card.tk-card.tk-card.ev-paint { background-image: radial-gradient(70% 40% at 0px 100%, rgba(245, 183, 0, 0.2) 0px, rgba(245, 183, 0, 0) 70%), radial-gradient(50% 30% at 20% 100%, rgba(14, 140, 132, 0.12) 0px, rgba(14, 140, 132, 0) 70%); }

@@ -42,6 +42,7 @@ import { TYOUTH_NAME, tyouthName } from "@/content/tyouth-words";
 import { T100_NAME, t100Name } from "@/content/t100-words";
 import { paintBadge } from "@/content/paint-words";
 import { buBadge } from "@/content/rm10k-words";
+import { alulaBadge } from "@/content/alula-words";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
 import { readAccount, readBookings, rpcServer } from "@/lib/account";
@@ -509,7 +510,9 @@ async function drawAccount({ params, searchParams }: Props) {
       // the Tee Painting Workshop's too (content/paint-words.ts, 2026-11-24): for community members' eyes alone
       ...(allBadges.some((x) => x.slug === "tee_painting" && x.on) ? { tee_painting: paintBadge(tx) } : {}),
       // the Riyadh Marathon Build Up Race's too (content/rm10k-words.ts, 2026-12-24)
-      ...(allBadges.some((x) => x.slug === "rm_buildup" && x.on) ? { rm_buildup: buBadge(tx) } : {}) } };
+      ...(allBadges.some((x) => x.slug === "rm_buildup" && x.on) ? { rm_buildup: buBadge(tx) } : {}),
+      // the AlUla Trail Race Trip's too (content/alula-words.ts, 2026-12-28): for community members' eyes alone
+      ...(allBadges.some((x) => x.slug === "alula_trip" && x.on) ? { alula_trip: alulaBadge(tx) } : {}) } };
     return { rows, record, recSessions, badges, allBadges, recordText };
   }
   // The three newest badges and how many are held, along the foot of the profile card (card 65, lib/badge-strip.ts): a tap

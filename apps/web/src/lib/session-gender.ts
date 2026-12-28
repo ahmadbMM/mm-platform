@@ -18,8 +18,9 @@ export type SessionGender = "male" | "female";
 /** sessions.gender_only as the site reads it: 'male' or 'female'; anything else (null, a value it does not know) is mixed. */
 export const sessionGender = (v: unknown): SessionGender | null => (v === "male" || v === "female" ? v : null);
 
-/** The kinds staff give the choice on (the booking app's SG_KINDS): the pool. Only they say "Mixed" when open to both. */
-export const SG_KINDS: ReadonlySet<string> = new Set(["swim"]);
+/** The kinds staff give the choice on (the booking app's SG_KINDS): the pool, and the AlUla Trail Race Trip, whose men's
+ *  villas and women's villas are two dates (2026-12-28; lib/alula.ts). Only they say "Mixed" when open to both. */
+export const SG_KINDS: ReadonlySet<string> = new Set(["swim", "alula"]);
 
 /** The chip's words, and the refusal's, in the page's language. */
 export type GenderText = { male: string; female: string; mixed: string; noMale: string; noFemale: string };

@@ -533,6 +533,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-yoga { --k-tint:var(--k-yoga-tint); --k-ink:var(--k-yoga-ink); --k-art:var(--art2-yoga); --k-motif:var(--motif2-yoga); --kb:#F5ECF7; --ko:#40204F; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-farm { --k-tint:var(--k-farm-tint); --k-ink:var(--k-farm-ink); --k-art:var(--art2-farm); --k-motif:var(--motif2-farm); --kb:#1C1410; --ko:#FFFFFF; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-paint { --k-tint:var(--k-paint-tint); --k-ink:var(--k-paint-ink); --k-art:var(--art2-paint); --k-motif:var(--motif2-paint); --kb:#FFFFFF; --ko:#1F1F1F; --k-tr:uppercase; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-alula { --k-tint:var(--k-alu-tint); --k-ink:var(--k-alu-ink); --k-art:var(--art2-alu); --k-motif:var(--motif2-alu); --kb:#E9C79C; --ko:#3A2416; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-blood { --k-tint:var(--k-blood-tint); --k-ink:var(--k-blood-ink); --k-art:var(--art2-blood); --k-motif:var(--motif2-blood); --kb:#FFFFFF; --ko:#4C0519; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-ktbus { --k-tint:var(--k-bus-tint); --k-ink:var(--k-bus-ink); --k-art:var(--art2-bus); --k-motif:var(--motif2-bus); --kb:#EEF5FC; --ko:#0B2F57; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-petromin { --k-tint:var(--k-pm-tint); --k-ink:var(--k-pm-ink); --k-art:var(--art2-pm); --k-motif:var(--motif2-pm); --kb:#111111; --ko:#FFFFFF; --k-tr:uppercase; }

@@ -49,6 +49,8 @@ const PAINT_ID = /^\d{4}-\d\d-\d\d-tp(-|$)/;
 const KTRI_ID = /^\d{4}-\d\d-\d\d-kt(-|$)/;
 /** A Riyadh Marathon Build Up Race's session id ('<date>-rm', lib/rm10k.ts): its badge reads it when the session itself did not load. */
 const RM_ID = /^\d{4}-\d\d-\d\d-rm(-|$)/;
+/** An AlUla Trail Race Trip's session id ('<date>-al', lib/alula.ts): its badge reads it when the session itself did not load. */
+const AL_ID = /^\d{4}-\d\d-\d\d-al(-|$)/;
 const VL_ID = /^\d{4}-\d\d-\d\d-vl(-|$)/;
 /** Which Victory Lap a booking's date was (the booking app's fVl, fVl2): 0 for no Victory Lap, else its edition. The
  *  session's kind, else its id's -vl, as a race over is not always among the sessions read; the edition by the
@@ -87,6 +89,7 @@ export const BADGE_SYS: Record<string, [string, string]> = {
   rm_buildup: ["rm10k", "orange"],
   blood_donor: ["drop", "red"], // Blood Donor: a drop with a heart, on the ordinary red medal (2026-11-05)
   blood_visitor: ["dropo", "teal"], // Blood Donation Visitor: the drop's outline with a heart inside, on the teal medal (2026-11-06)
+  alula_trip: ["alula", "alula"], // AlUla Trail Race Trip: Elephant Rock under the sun, on its own medal, sand into clay into rock (2026-12-28)
   tee_painting: ["tee", "paint"], // Tee Painting Workshop: a T-shirt with brush strokes and paint drops, on its own Paint Splash medal (2026-11-24)
   farmhouse_night: ["barn", "farm"], // Farmhouse Night: a barn under a crescent moon, on its own special medal, peach into rust and wine (2026-11-14)
   volunteer: ["hand", "volunteer"], // Volunteer: a raised hand on its own blue special medal, given by staff (2026-11-05)
@@ -120,7 +123,7 @@ const GIVEN_SYS = ["marshal", "senior_marshal", "chief_marshal", "clerk_of_cours
 /** Badges staff give that a rider sees only once they hold one (BDG_HELD_ONLY): never greyed under Badges to earn,
  *  never offered to request (the booking app, 2026-11-12: Talent Scout, for helping someone from the community get a job anywhere,
  *  "only visible for its holders"). */
-export const HELD_ONLY = new Set(["lr_gold", "lr_silver", "lr_bronze", "kaust_triathlon", "kaust_triathlon_visitor", "summer_splash", "company_challenge", "talent_scout", "swim_instructor", "national_day_96", "run_for_her", "defe_5k", "victory_lap", "victory_lap_2", "defe_ride", "blood_donor", "blood_visitor", "farmhouse_night", "tee_painting", "rm_buildup", "back_on_track"]);
+export const HELD_ONLY = new Set(["lr_gold", "lr_silver", "lr_bronze", "kaust_triathlon", "kaust_triathlon_visitor", "summer_splash", "company_challenge", "talent_scout", "swim_instructor", "national_day_96", "run_for_her", "defe_5k", "victory_lap", "victory_lap_2", "defe_ride", "blood_donor", "blood_visitor", "farmhouse_night", "tee_painting", "alula_trip", "rm_buildup", "back_on_track"]);
 /** Whether only a badge's holders see it (the booking app's _bdgHeldOnly, 2026-11-12: "add a switch to all badges that has
  *  to do with the visibility of the badges to customers and members"): the catalogue's held_only, staff's switch in
  *  Community > Badges, else the start the app keeps (def): HELD_ONLY, the ride badges rideBadges marks hide. */
@@ -448,6 +451,9 @@ function rideBadges(all: RecordRow[], sessions: Map<string, RecordSession>, data
   // session that did not load counts by its id's -tp
   const paintDay = (id: string) => { const x = ses(id); return x ? x.kind === "paint" : PAINT_ID.test(id); };
   const tpw = all.some((r) => (r.status === "done" || r.status === "active") && paintDay(r.sessionId));
+  // AlUla Trail Race Trip (the booking app's fAl, 2026-12-28): a place checked in or finished on the trip, read from every
+  // row (no bike); the session's kind, else its id's -al
+  const alTrip = all.some((r) => (r.status === "done" || r.status === "active") && (ses(r.sessionId)?.kind === "alula" || AL_ID.test(r.sessionId)));
   // KAUST Triathlon Visitor (the user, 2026-12-01; the booking app's _mrBadges fKv): a visitor's place (tri_race 'visitor')
   // checked in or checked out on a KAUST Triathlon, read from every row (no bike); a session that did not load counts by its
   // id's -kt. Staff's own gift stays among the given ones (gv).
@@ -470,6 +476,7 @@ function rideBadges(all: RecordRow[], sessions: Map<string, RecordSession>, data
     { s: "blood_visitor", on: bvs, hide: true }, // the drop's outline: shown to everyone who came, donors and visitors
     { s: "farmhouse_night", on: fhn, hide: true }, // the barn under the moon: shown to those who came to a farm night
     { s: "tee_painting", on: tpw, hide: true }, // the painted T-shirt: shown to those who came to a Tee Painting Workshop
+    { s: "alula_trip", on: alTrip, hide: true }, // Elephant Rock under the sun: shown to those who went on the AlUla Trail Race Trip
     { s: "kaust_triathlon_visitor", on: ktv, hide: true, gv: true }, // the teal KAUST medal: a visitor checked in, or staff's gift
     { s: "first_lap", on: rides >= 1, p: `${rides}/1` }, { s: "regular", on: rides >= 5, p: P(rides, 5) }, { s: "podium", on: rides >= 10, p: P(rides, 10) },
     { s: "front_row", on: p1 >= 1, p: P(p1, 1) }, { s: "pole_position", on: p1 >= 5, p: P(p1, 5) }, { s: "pole_master", on: p1 >= 10, p: P(p1, 10) },
