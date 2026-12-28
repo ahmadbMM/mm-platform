@@ -81,6 +81,7 @@ import { gpxFileName, type RoutePage } from "@/lib/route-track";
 import TicketRecap, { type Recap } from "./TicketRecap";
 import Ltr from "@/components/site/Ltr";
 import RainWarning from "@/components/site/RainWarning";
+import { rainOn } from "@/lib/rain-warning";
 import TicketSelfCheckIn from "./TicketSelfCheckIn";
 import { satRideWords } from "./SatRide.words";
 import { satTkChip, satTkRoute } from "@/lib/sat-selfci";
@@ -687,8 +688,8 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
       </div>
 
       <div className="tk-body">
-        {/* the rain warning, while it lasts, on every booking still ahead (the owner, 2026-12-27; lib/rain-warning.ts) */}
-        {!past && <RainWarning card />}
+        {/* the rain warning staff set on this session (the owner, 2026-12-27 and 28; lib/rain-warning.ts), on a booking still ahead, from its start until its end */}
+        {!past && s?.rain && now < s.rain.u && <RainWarning card windows={[s.rain]} drawn={rainOn(s.rain, now)} />}
         {moments.length > 0 && cdLine(moments, now, cdT) && <Countdown moments={moments} now={now} t={cdT} />}
         {active ? (
           <div className="tk-note go"><span className="dot" aria-hidden="true" /><span>{activeText}</span></div>

@@ -4,7 +4,7 @@ import SiteFooter, { type FooterContent } from "@/components/site/SiteFooter";
 import { footerFrom, navFrom } from "@/components/site/PageShell";
 import AnnouncementBar, { type Announcement } from "@/components/site/AnnouncementBar";
 import PreviewBar from "@/components/site/PreviewBar";
-import RainWarning from "@/components/site/RainWarning";
+import RainBand from "@/components/site/RainBand";
 import BuildStory, { type Step } from "@/components/home/BuildStory";
 import PhotoWall from "@/components/home/PhotoWall";
 import FitQuiz, { type QuizText } from "@/components/home/FitQuiz";
@@ -104,8 +104,8 @@ export default function HomePage({ locale, home, site, preview, hidden = [], lea
       <SiteNav locale={locale} hidden={hidden} {...navFrom(site)} />
       <LazyBackgrounds />
       <main id="mm-main" style={{ paddingTop: 52 }}>
-        {/* the rain warning, while it lasts, before everything else (the owner, 2026-12-27; lib/rain-warning.ts) */}
-        <RainWarning />
+        {/* the rain warning, while one staff set on a session is on, before everything else (the owner, 2026-12-27 and 28; lib/rain-warning.ts) */}
+        <RainBand />
         {/* a survey still to answer leads the page, above the T100 countdown (the user, 2026-12-24) */}
         {survey && surveyFeatured(survey) && <SurveyHome locale={locale} data={survey} />}
         {/* then the Riyadh Marathon Build Up Race, a member's (the user, 2026-12-24: "feature the build up race under the survey") */}

@@ -25,6 +25,7 @@ import { satRouteOf } from "./sat-selfci";
 import { newRouteOf } from "./new-route";
 import { rideGroupKm } from "./kind-theme";
 import { rowPlus, sessPlus, type RowPlus, type SessPlus } from "./ticket-plus-read";
+import { rainOf, type RainWindow } from "./rain-warning";
 
 export type TicketStatus = "waiting" | "waitlist" | "active" | "done";
 /** An add-on line on a booking (the booking app's entryAddons): the inventory item, how many, and
@@ -236,6 +237,9 @@ export type TicketSession = {
   /** Whether it sells add-ons (sessions.addons) and rents lockers (sessions.lockers), for the ticket's More (moreLikely).
    *  Absent when the read had no such column. */
   sells?: boolean; lockers?: boolean;
+  /** The rain warning staff set on it (bike_slots._rain; lib/rain-warning.ts rainOf): the moment it starts and the moment
+   *  it ends, for the box on its ticket. Set only when it carries one, and never on a session deleted or called off. */
+  rain?: RainWindow;
 } & SessPlus;
 
 type Row = Record<string, unknown>;
@@ -573,6 +577,7 @@ export function ticketSession(r: Row): TicketSession | null {
     ...((x) => (x ? { satRoute: x } : {}))(satRouteOf(r)),
     ...("addons" in r ? { sells: addonIds(r.addons).length > 0 } : {}),
     ...("lockers" in r ? { lockers: r.lockers === true } : {}),
+    ...((w) => (w ? { rain: w } : {}))(rainOf(r)),
     ...sessPlus(r, kind, !!sessionGender(r.gender_only)), // (2026-12-25; lib/ticket-plus-read.ts)
   };
 }
