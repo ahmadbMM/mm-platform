@@ -9,6 +9,9 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import { loadAddonItems } from "../ticket-addons";
 import { timesText } from "../rides";
+import { vlKaminCase } from "../vl-ticket";
+import { serverLocalize } from "@/i18n/dicts";
+import { LOCALE_CODES } from "@/i18n/locales";
 import { VL_ED2_IDS, vlConfig, vlDivKm, vlDivName, vlDivNames, vlEdOf } from "../vlap";
 import { bfFor, bfForRows, bfIn, moreLikely, placeLink, qrTone, satNumOk, wlCollectTime, type TicketSession } from "../tickets";
 import { QR_INK, QR_TICKET_DARK } from "../qr-paint";
@@ -815,6 +818,55 @@ describe("a Victory Lap ticket (ride_kind 'vlap', 2026-10-17)", () => {
           expect(html, String(i)).not.toContain("Kamin Sports");
           expect(html).not.toMatch(/>Free<|tk-total/);
         }
+      });
+      // Kamin Sports' Doubles form is ONE registration and payment for both partners (the booking app's _vkCase, 2026-12-28)
+      describe("on a Doubles place", () => {
+        const team = { race: "xd", div: "op", shirt: "M", team: "VL-4K7Q" }, lone = { race: "wd", div: "op", shirt: "M", pair: true };
+        const CODE = { code: { code: "TESTCODE30", pct: 30 } };
+        it("with a team code: the team's own words, the link and the members' code as on a Singles place", () => {
+          const html = card({ vl: team }, k2, CODE);
+          expect(html).toContain("Still to do: one of you registers and pays for the team on Kamin Sports’ website.");
+          expect(html).toContain(">Our team is registered and paid<");
+          expect(html).toContain(`href="${PAY}" target="_blank" rel="noopener">Register on Kamin Sports</a>`);
+          expect(html).toContain("TESTCODE30");
+          expect(html).not.toContain("Still to do: register and pay on");
+          expect(html).not.toContain(">I have registered and paid<");
+          expect(html).not.toMatch(MONEY);
+          const done = card({ vl: team, vl_ticket: "have" }, k2, CODE);
+          expect(done).toContain("Your team is registered and paid with Kamin Sports.");
+          expect(done).not.toContain("You are registered and paid");
+          expect(done).toContain(">Change<");
+        });
+        it("still to be paired: one line alone, no link, no code and no button, whatever was answered", () => {
+          for (const a of [null, "buy", "have"]) {
+            const html = card({ vl: lone, vl_ticket: a }, k2, CODE);
+            expect(html, String(a)).toContain("Our team will pair you with a partner and let you know. Once you are paired, one of you registers and pays for the team on Kamin Sports’ website.");
+            expect(html).not.toMatch(/kaminsports|vk-go|vk-code|TESTCODE30|% off|Register on Kamin Sports|registered and paid|Still to do|>Change</);
+            expect(html).not.toMatch(MONEY);
+          }
+          // and nothing at all where a Singles place shows nothing
+          expect(card({ vl: lone, status: "waitlist" }, k2, CODE)).not.toContain("Once you are paired");
+          expect(card({ vl: lone }, k2, { ...CODE, past: true })).not.toContain("Once you are paired");
+        });
+        it("is told from the place's own race and team", () => {
+          expect(vlKaminCase(null)).toBe("");
+          expect(vlKaminCase({ race: null, team: null })).toBe("");
+          for (const race of ["ws", "ms"]) expect(vlKaminCase({ race, team: null })).toBe("");
+          for (const race of ["wd", "md", "xd"]) {
+            expect(vlKaminCase({ race, team: "VL-4K7Q" })).toBe("d");
+            expect(vlKaminCase({ race, team: null })).toBe("p");
+          }
+        });
+        it("has its words in every language", () => {
+          for (const l of LOCALE_CODES) {
+            const w = serverLocalize(TICKET, l);
+            for (const k of ["vkSubDbl", "vkDoneDbl", "vkDoneNoteDbl", "vkNeedDbl", "vkPairFirst"] as const) {
+              expect(w[k].trim(), `${l} ${k}`).not.toBe("");
+              if (l !== "en") expect(w[k], `${l} ${k}`).not.toBe(TICKET.en[k]);
+            }
+          }
+          expect(TICKET.ar.vkDoneDbl).toBe("تم تسجيل فريقنا والدفع");
+        });
       });
       it("ignores a link that is not https: the date behaves as the first edition", () => {
         const plain = ticketSession({ ...row2, vl: { ...VL2, pay_url: "http://www.kaminsports.sa/register" } })!;

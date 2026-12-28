@@ -2,7 +2,7 @@
 
 import "./vl-ticket.css";
 import { useEffect, useRef, useState } from "react";
-import { AH_BANK, ibanGroups, VL_BANK, vlCodeOf, vlKaminView, vlTicketView, type VlCode, type VlTicketAnswer } from "@/lib/vl-ticket";
+import { AH_BANK, ibanGroups, VL_BANK, vlCodeOf, vlKaminView, vlTicketView, type VlCode, type VlKaminCase, type VlTicketAnswer } from "@/lib/vl-ticket";
 
 // Victory Lap: "Do you already have a ticket, or would you like to buy one?" on the ticket (the owner,
 // 2026-10-23; the booking app's _vtTkHtml and renderVtGate, lib/vl-ticket.ts). The ticket's line asks it
@@ -32,10 +32,15 @@ export type VlTicketText = {
   ref?: string;
 };
 /** The words of a date paid on the organiser's website (the booking app's vk*); `code` holds {0} for the percent. */
-export type VlKaminText = { title: string; sub: string; go: string; code: string; done: string; later: string; doneNote: string; need: string };
+export type VlKaminText = { title: string; sub: string; go: string; code: string; done: string; later: string; doneNote: string; need: string;
+  /** A Doubles team's own (one registration and payment for both partners), and the line of a place still to be paired. */
+  subDbl: string; doneDbl: string; doneNoteDbl: string; needDbl: string; pairFirst: string };
 /** Such a date: where it is registered and paid (an https address), the session the members' code is asked for, and
  *  `code` to draw one without asking (tests). */
-export type VlKamin = { url: string; sessionId: string; t: VlKaminText; code?: VlCode | null };
+export type VlKamin = { url: string; sessionId: string; t: VlKaminText; code?: VlCode | null;
+  /** The place's registration there (lib/vl-ticket.ts vlKaminCase): "d" a Doubles team, in its own words; "p" a Doubles
+   *  place waiting to be paired, which shows one line alone and never asks for the code. */
+  which?: VlKaminCase };
 type Props = {
   /** Arena Heros (2026-11-02): its own account, no bank letter, no question and no "I have a ticket". */
   arena?: boolean;
@@ -121,16 +126,16 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
   }, [step]);
 
   // the members' code, asked once per ticket drawn: any failure shows no code
-  const kUrl = kamin?.url, kSid = kamin?.sessionId, kGiven = kamin?.code !== undefined;
+  const kUrl = kamin?.url, kSid = kamin?.sessionId, kGiven = kamin?.code !== undefined, kPair = kamin?.which === "p";
   useEffect(() => {
-    if (!kUrl || !kSid || kGiven) return;
+    if (!kUrl || !kSid || kGiven || kPair) return; // a place still to be paired has nothing to register: no code is asked
     let live = true;
     fetch(`/api/account/vl-code?session=${encodeURIComponent(kSid)}`, { credentials: "same-origin", cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((b: { code?: unknown } | null) => { if (live) setCode(vlCodeOf(b?.code)); })
       .catch(() => { /* no code is shown */ });
     return () => { live = false; };
-  }, [kUrl, kSid, kGiven]);
+  }, [kUrl, kSid, kGiven, kPair]);
 
   if (off) return null;
   const kView = kamin ? vlKaminView({ status: "waiting", vlTicket: answer }, false) : null;
@@ -195,8 +200,11 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
     </div>
   );
 
+  // a Doubles team's words where the place is one
+  const kDbl = kamin?.which === "d";
+  const kw = kamin ? { sub: kDbl ? kamin.t.subDbl : kamin.t.sub, done: kDbl ? kamin.t.doneDbl : kamin.t.done, doneNote: kDbl ? kamin.t.doneNoteDbl : kamin.t.doneNote, need: kDbl ? kamin.t.needDbl : kamin.t.need } : null;
   // the members' code as a bank row is drawn: what it gives, the code, Copy
-  const codeBox = kamin && code && (
+  const codeBox = kamin && !kPair && code && (
     <div className="vt-bank vk-code">
       <div className="vt-row">
         <span className="vt-k">{kamin.t.code.replace("{0}", code.pct ? String(code.pct) : "")}</span>
@@ -210,18 +218,20 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
   const done = async () => { if (await save("have")) { setStep(null); opener.current?.focus({ preventScroll: true }); } };
 
   const line =
-    kamin ? (kView === "done" ? (
+    kamin && kw ? (kPair ? (
+      <div className="vt-tk"><p className="vt-tk-q">{kamin.t.pairFirst}</p></div>
+    ) : kView === "done" ? (
       <div className="vt-tk vt-tk-done" role="status">
-        <Ic d={TICK} /><span>{kamin.t.doneNote}</span>
+        <Ic d={TICK} /><span>{kw.doneNote}</span>
         <button type="button" className="vt-b" onClick={(e) => open("kamin", e.currentTarget)}>{t.change}</button>
       </div>
     ) : (
       <div className="vt-tk" role="group" aria-labelledby={`${id}-q`}>
-        <p className="vt-tk-q" id={`${id}-q`}>{kamin.t.need}</p>
+        <p className="vt-tk-q" id={`${id}-q`}>{kw.need}</p>
         {codeBox}
         <div className="vt-tk-btns">
           <a className="vt-b solid vk-go" href={kamin.url} target="_blank" rel="noopener">{kamin.t.go}</a>
-          <button type="button" className="vt-b" disabled={!!busy} aria-busy={busy === "have" || undefined} onClick={(e) => { opener.current = e.currentTarget; void save("have"); }}>{kamin.t.done}</button>
+          <button type="button" className="vt-b" disabled={!!busy} aria-busy={busy === "have" || undefined} onClick={(e) => { opener.current = e.currentTarget; void save("have"); }}>{kw.done}</button>
         </div>
         {err && !step && <p className="vt-err" role="alert">{err}</p>}
       </div>
@@ -264,19 +274,19 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
         {step && (
           <div className="vt-in">
             <button type="button" className="vt-x" aria-label={t.close} disabled={!!busy} onClick={shut}><Ic d={X} size={18} /></button>
-            {step === "kamin" && kamin ? (
+            {step === "kamin" && kamin && kw ? (
               <>
                 <h2 id={`${id}-title`} className="vt-title" tabIndex={-1}>{kamin.t.title}</h2>
                 <div className="vt-sess">
                   <p className="vt-ev"><bdi>{name}</bdi></p>
                   <p className="vt-ln"><Ic d={CAL} size={15} /><span>{when}</span></p>
                 </div>
-                <p id={`${id}-sub`} className="vt-sub">{kamin.t.sub}</p>
+                <p id={`${id}-sub`} className="vt-sub">{kw.sub}</p>
                 {codeBox}
                 <a className="vt-send vk-go" href={kamin.url} target="_blank" rel="noopener">{kamin.t.go}</a>
                 {err && <p className="vt-err" role="alert">{err}</p>}
                 <div className="vt-yn">
-                  <button type="button" aria-pressed={answer === "have"} disabled={!!busy} aria-busy={busy === "have" || undefined} onClick={done}>{kamin.t.done}</button>
+                  <button type="button" aria-pressed={answer === "have"} disabled={!!busy} aria-busy={busy === "have" || undefined} onClick={done}>{kw.done}</button>
                   <button type="button" aria-pressed={answer === "buy"} disabled={!!busy} aria-busy={busy === "later" || undefined} onClick={later}>{kamin.t.later}</button>
                 </div>
               </>

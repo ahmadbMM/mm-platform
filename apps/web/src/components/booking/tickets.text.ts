@@ -297,6 +297,12 @@ export const T = {
     vkLater: "I’ll do it later",
     vkDoneNote: "You are registered and paid with Kamin Sports.",
     vkNeed: "Still to do: register and pay on Kamin Sports’ website.",
+    // a Doubles team is ONE registration and payment there for both partners (2026-12-28; the booking app's vk*Dbl, vkPairFirst)
+    vkSubDbl: "Your place with MicroMobility is booked. A Doubles team is one registration on Kamin Sports’ website: one of you registers and pays for both, and enters the partner’s details there. Agree with your partner who does it.",
+    vkDoneDbl: "Our team is registered and paid",
+    vkDoneNoteDbl: "Your team is registered and paid with Kamin Sports.",
+    vkNeedDbl: "Still to do: one of you registers and pays for the team on Kamin Sports’ website.",
+    vkPairFirst: "Our team will pair you with a partner and let you know. Once you are paired, one of you registers and pays for the team on Kamin Sports’ website.",
     vtClose: "Close",
     // Arena Heros (the owner, 2026-10-28): each partner books their own place with the team's code; the organisers
     // give the heat times; the transfer and the hold on the code (2026-11-02; arWaitPartner, arHold*, arBuy*, arNeedPay); the venue (venueGymnation)
@@ -569,6 +575,11 @@ export const T = {
     vkLater: "سأكمله لاحقًا",
     vkDoneNote: "تم تسجيلك والدفع لدى كامن سبورتس.",
     vkNeed: "بقي عليك: التسجيل والدفع في موقع كامن سبورتس.",
+    vkSubDbl: "تم حجز مكانك مع مايكروموبيليتي. فريق الزوجي تسجيل واحد في موقع كامن سبورتس: أحدكما يسجّل ويدفع عن الاثنين ويدخل بيانات شريكه هناك. يُرجى الاتفاق مع شريكك على من يقوم بذلك.",
+    vkDoneDbl: "تم تسجيل فريقنا والدفع",
+    vkDoneNoteDbl: "تم تسجيل فريقك والدفع لدى كامن سبورتس.",
+    vkNeedDbl: "بقي عليكما: أحدكما يسجّل ويدفع عن الفريق في موقع كامن سبورتس.",
+    vkPairFirst: "سيقوم فريقنا بتوفير شريك لك وإبلاغك. بعدها يسجّل أحدكما ويدفع عن الفريق في موقع كامن سبورتس.",
     vtClose: "إغلاق",
     ahTeamCode: "يحجز شريكك مكانه بنفسه بهذا الرمز.",
     ahHeat: "يُبلغ المنظمون فريقك بموعد دفعته قبل يوم السباق.",

@@ -27,7 +27,7 @@ import { fill } from "@/lib/fill";
 import { vlDivKm, vlDivName, vlEdOf, vlIsDbl } from "@/lib/vlap";
 import { ahDivName, ahHold } from "@/lib/arena";
 import { isBloodId, type BloodReward } from "@/lib/blood";
-import { AH_BANK, vlBankWords, vlKaminView, vlTicketAmount, vlTicketView, type VlCode } from "@/lib/vl-ticket";
+import { AH_BANK, vlBankWords, vlKaminCase, vlKaminView, vlTicketAmount, vlTicketView, type VlCode } from "@/lib/vl-ticket";
 import { timesText, type RideKind } from "@/lib/rides";
 import { heightToSize } from "@/lib/booking";
 import { isNonBike } from "@/lib/bike-kinds";
@@ -923,7 +923,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
             <VlTicket arena={arena} entryId={primary.id} answer={primary.vlTicket ?? null} receipt={!!primary.vlReceiptAt} paid={primary.paid}
               name={name} when={`${f({ weekday: "long" })} · ${f({ day: "numeric", month: "short", year: "numeric" })}`}
               amount={kamin ? "" : sar(vlTicketAmount(s?.price, primary.price)).replace(/[\u2066\u2069]/g, "")} bankName={bank.name} bankBank={bank.bank}
-              {...(kamin ? { kamin: { url: kaminUrl, sessionId: primary.sessionId, ...(vlCode !== undefined ? { code: vlCode } : {}), t: { title: t.vkTitle, sub: t.vkSub, go: t.vkGo, code: t.vkCode, done: t.vkDone, later: t.vkLater, doneNote: t.vkDoneNote, need: t.vkNeed } } } : {})}
+              {...(kamin ? { kamin: { url: kaminUrl, sessionId: primary.sessionId, which: vlKaminCase(primary.vl), ...(vlCode !== undefined ? { code: vlCode } : {}), t: { title: t.vkTitle, sub: t.vkSub, go: t.vkGo, code: t.vkCode, done: t.vkDone, later: t.vkLater, doneNote: t.vkDoneNote, need: t.vkNeed, subDbl: t.vkSubDbl, doneDbl: t.vkDoneDbl, doneNoteDbl: t.vkDoneNoteDbl, needDbl: t.vkNeedDbl, pairFirst: t.vkPairFirst } } } : {})}
               t={{
                 title: t.vtTitle, q: t.vtQ, have: t.vtHave, buy: t.vtBuy, buyTitle: arena ? t.ahBuyTitle : t.vtBuyTitle, buySub: arena ? t.ahBuySub : t.vtBuySub, amount: t.vtAmount, benef: t.vtBenef,
                 bank: t.vtBank, iban: t.vtIban, acct: t.vtAcct, copy: t.vtCopy, copied: t.vtCopied, letter: t.vtLetter, rcptLabel: t.vtRcptLabel,

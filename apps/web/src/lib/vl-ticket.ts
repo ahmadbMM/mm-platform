@@ -1,5 +1,6 @@
 import { ENTRY_ID } from "./rating";
 import type { TicketRow } from "./tickets";
+import { vlIsDbl } from "./vlap";
 
 // Victory Lap: a ticket, or buy one (the owner, 2026-10-23; the booking app's _vtTkHtml / renderVtGate,
 // rentals migration 20261023160000). A booked Victory Lap place asks "Do you already have a ticket, or
@@ -72,6 +73,14 @@ export function vlKaminView(r: Pick<TicketRow, "status" | "vlTicket"> | undefine
   if (!r || past || r.vlTicket === undefined || r.status === "done" || r.status === "waitlist") return "none";
   return r.vlTicket === "have" ? "done" : "need";
 }
+
+/** Which registration a place makes on the organiser's website (the booking app's _vkCase): "" a Singles place, its own;
+ *  "d" a Doubles place with its team's code, where ONE registration and payment covers both partners (each still holds
+ *  their own place here); "p" a Doubles place with no team yet, waiting for our team to pair it: nothing to register
+ *  until then, so no link, no code and no button. */
+export type VlKaminCase = "" | "d" | "p";
+export const vlKaminCase = (v: { race: string | null; team: string | null } | null | undefined): VlKaminCase =>
+  !v || !vlIsDbl(v.race) ? "" : v.team ? "d" : "p";
 
 /** The members' discount code at the organiser's checkout, as customer_vl_code answers it ({code, pct} to a signed-in
  *  Community member, null to anybody else): the code and the percent it takes off (0 when not said), or null for
