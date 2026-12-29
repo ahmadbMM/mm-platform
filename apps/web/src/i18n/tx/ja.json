@@ -1893,6 +1893,7 @@
   "The waitlist for this session is full.": "このセッションのキャンセル待ちは満員です。",
   "The waiver has just been updated. Please try again later.": "免責同意書が更新されたばかりです。しばらくしてからもう一度お試しください。",
   "This code applies only to {0} bookings.": "このコードは{0}の予約にのみ使えます。",
+  "This code is valid on a Road, Hybrid, Mountain or Kids bike, not on Carbon.": "このコードはロード、ハイブリッド、マウンテン、キッズのバイクで使えます。カーボンは対象外です。",
   "This code is not for this session.": "このコードはこのセッションでは使えません。",
   "This free ride isn’t valid on a Carbon bike.": "この無料ライドはカーボンバイクには使えません。",
   "This free ride isn’t valid on this session.": "この無料ライドはこのセッションでは使えません。",

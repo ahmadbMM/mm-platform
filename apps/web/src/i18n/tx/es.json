@@ -1893,6 +1893,7 @@
   "The waitlist for this session is full.": "La lista de espera de esta sesión está completa.",
   "The waiver has just been updated. Please try again later.": "La exención se acaba de actualizar. Vuelve a intentarlo más tarde.",
   "This code applies only to {0} bookings.": "Este código solo se aplica a reservas de {0}.",
+  "This code is valid on a Road, Hybrid, Mountain or Kids bike, not on Carbon.": "Este código vale para una bici de ruta, híbrida, de montaña o infantil, no para Carbon.",
   "This code is not for this session.": "Este código no es para esta sesión.",
   "This free ride isn’t valid on a Carbon bike.": "Este paseo gratis no es válido en una bici Carbon.",
   "This free ride isn’t valid on this session.": "Este paseo gratis no es válido en esta sesión.",

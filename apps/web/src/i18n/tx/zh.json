@@ -1893,6 +1893,7 @@
   "The waitlist for this session is full.": "该场次的候补名单已满。",
   "The waiver has just been updated. Please try again later.": "免责声明刚刚更新。请稍后再试。",
   "This code applies only to {0} bookings.": "此优惠码仅适用于 {0} 预订。",
+  "This code is valid on a Road, Hybrid, Mountain or Kids bike, not on Carbon.": "此优惠码适用于公路车、混合车、山地车或儿童车，碳纤维车除外。",
   "This code is not for this session.": "此优惠码不适用于本场次。",
   "This free ride isn’t valid on a Carbon bike.": "此免费骑行不适用于碳纤维自行车。",
   "This free ride isn’t valid on this session.": "此免费骑行不适用于本场次。",

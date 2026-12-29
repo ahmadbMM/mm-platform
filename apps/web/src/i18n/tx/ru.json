@@ -1893,6 +1893,7 @@
   "The waitlist for this session is full.": "Лист ожидания на этот сеанс заполнен.",
   "The waiver has just been updated. Please try again later.": "Отказ от ответственности только что обновлён. Пожалуйста, попробуйте позже.",
   "This code applies only to {0} bookings.": "Этот код действует только для бронирований: {0}.",
+  "This code is valid on a Road, Hybrid, Mountain or Kids bike, not on Carbon.": "Этот код действует на шоссейный, гибридный, горный или детский велосипед, кроме карбона.",
   "This code is not for this session.": "Этот код не для этого сеанса.",
   "This free ride isn’t valid on a Carbon bike.": "Этот бесплатный заезд не действует на карбоновом велосипеде.",
   "This free ride isn’t valid on this session.": "Этот бесплатный заезд не действует на этом сеансе.",

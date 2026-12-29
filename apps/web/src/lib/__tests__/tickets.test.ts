@@ -1201,7 +1201,7 @@ describe("the code a booking used", () => {
     expect(at({ promo_code: "RW-K7MQ2X-4FZ" }).promoCode).toBe("RW-K7MQ2X-4FZ");
     expect(at({ promo_code: "<x>" }).promoCode).toBeNull();
     expect(at({ ride_code: "IMC" }).rideCode).toBe("IMC");
-    expect(["RW-A", "rf-b", "RB-C", "BD-D", "VL-E", "vl-1a2b3c4d", "SUMMER10"].map(codeKindOf)).toEqual(["rw", "rf", "rb", "bd", "vl", "vl", "promo"]);
+    expect(["RW-A", "rf-b", "RB-C", "BD-D", "VL-E", "vl-1a2b3c4d", "WP-1A2B3C4D", "SUMMER10"].map(codeKindOf)).toEqual(["rw", "rf", "rb", "bd", "vl", "vl", "wp", "promo"]);
   });
 
   it("names the kind beside its mark on the row that used it, and nothing on a row without one", () => {

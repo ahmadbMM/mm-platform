@@ -229,6 +229,7 @@ describe("validation", () => {
     expect(refusalOf({ code: "P0001", message: "A referral code works on a JCC ride or a Petromin night only.", details: "REF_CODE_SESSION" })).toBe("ref_code_session");
     expect(refusalOf({ code: "P0001", message: "This free ride is not valid on a Carbon bike.", details: "BLOOD_CODE_CARBON" })).toBe("blood_code_carbon");
     expect(refusalOf({ code: "P0001", message: "This free ride is not valid on this session.", details: "BLOOD_CODE_SESSION" })).toBe("blood_code_session");
+    expect(refusalOf({ code: "P0001", message: "This code is valid on a Road, Hybrid, Mountain or Kids bike only.", details: "WORK_CODE_BIKE" })).toBe("work_code_bike");
   });
 });
 

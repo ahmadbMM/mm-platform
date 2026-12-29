@@ -852,7 +852,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     // A personal one-use code pays for rider 1's own bike, never Carbon; a referral code only on a circuit ride or a
     // Petromin night (_ref_code_guard, _blood_code_guard).
     if (refCodeKind(code) && sel && !refCodeSessOk(sel)) { refuse(t.err.ref_code_session); return; }
-    if (codeOne(code) && /carbon/i.test(riders[0]?.type ?? "")) { refuse(refCodeKind(code) ? t.err.ref_code_carbon : t.err.blood_code_carbon); return; }
+    if (codeOne(code) && /carbon/i.test(riders[0]?.type ?? "")) { refuse(refCodeKind(code) ? t.err.ref_code_carbon : code.toUpperCase().startsWith("WP-") ? t.err.work_code_bike : t.err.blood_code_carbon); return; }
     setPromo({ code, kind: String(d.kind ?? "pct"), value: Number(d.value) || 0, appliesTo, one: codeOne(code) });
     setPromoMsg("");
   };

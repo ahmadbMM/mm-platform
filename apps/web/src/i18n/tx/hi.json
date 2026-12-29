@@ -1893,6 +1893,7 @@
   "The waitlist for this session is full.": "इस सेशन की प्रतीक्षा सूची भर चुकी है।",
   "The waiver has just been updated. Please try again later.": "छूट-पत्र अभी-अभी अपडेट हुआ है। कृपया बाद में फिर से कोशिश करें।",
   "This code applies only to {0} bookings.": "यह कोड केवल {0} बुकिंग पर लागू होता है।",
+  "This code is valid on a Road, Hybrid, Mountain or Kids bike, not on Carbon.": "यह कोड रोड, हाइब्रिड, माउंटेन या बच्चों की बाइक पर मान्य है, कार्बन पर नहीं।",
   "This code is not for this session.": "यह कोड इस सेशन के लिए नहीं है।",
   "This free ride isn’t valid on a Carbon bike.": "यह मुफ़्त राइड कार्बन साइकिल पर मान्य नहीं है।",
   "This free ride isn’t valid on this session.": "यह मुफ़्त राइड इस सेशन पर मान्य नहीं है।",

@@ -509,7 +509,7 @@ export function birthOk(v: string, today: string): boolean {
  *  without the details or the agreement to share them (RUN_*, BLOOD_*, VL_*). */
 export const REFUSALS = ["signin", "closed", "members", "rejected", "already", "one_per_session", "group_cap", "cap", "fix_first", "pick_type",
   "waitlist_full", "not_open", "waiver", "invalid", "generic", "offline", "origin", "slow", "men_only", "women_only",
-  "ref_code_carbon", "ref_code_session", "blood_code_carbon", "blood_code_session", "place_gone", "saturday_link", "waiver_outdated",
+  "ref_code_carbon", "ref_code_session", "blood_code_carbon", "blood_code_session", "work_code_bike", "place_gone", "saturday_link", "waiver_outdated",
   "type_closed", "type_full", "members_first", "member_bikes_full", "run_age", "run_km", "run_details", "share", "blood_age", "blood_details",
   "vl_age", "vl_one_each", "vl_no_team", "vl_team_full", "vl_team_self", "vl_gender", "vl_race", "vl_div", "vl_shirt", "vl_team_locked", "vl_details", "bus_full", "van_full", "fri_tag", "shirt_size"] as const;
 export type Refusal = (typeof REFUSALS)[number];
@@ -556,6 +556,7 @@ export function refusalOf(err: { code?: string; message?: string; details?: stri
   if (/BLOOD_DETAILS/.test(md)) return "blood_details";
   if (/(BLOOD|RUN|VL)_SHARE/.test(md)) return "share";
   // a personal code where it does not pay (_ref_code_guard, _blood_code_guard): its detail names why
+  if (/\bWORK_CODE_BIKE\b/.test(md)) return "work_code_bike"; // a work points code (WP-) off a Road, Hybrid, Mountain or Kids bike
   const code = /\b(REF|BLOOD)_CODE_(CARBON|SESSION)\b/.exec(md);
   if (code) return `${code[1].toLowerCase()}_code_${code[2].toLowerCase()}` as Refusal;
   if (/BUS_FULL/.test(md)) return "bus_full"; // KAUST Triathlon Transport's bus seats are taken (2026-12-02)
