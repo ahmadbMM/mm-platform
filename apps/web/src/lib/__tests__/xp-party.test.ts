@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BookSession } from "../booking";
 import type { SavedRider } from "../booking-xp";
-import { alsoOf, alsoTypes, bikesFor, isMe, pastRiders, riderOfPick, riderPicks, usualAsks, usualFill, usualParty } from "../xp/party";
+import { bikesFor, isMe, pastRiders, riderOfPick, riderPicks, usualAsks, usualFill, usualParty } from "../xp/party";
 
 // Who is coming, from the account's own bookings (lib/xp/party.ts; the owner's picks of 2026-12-25).
 const jcc = { community: false, kind: "jcc", closedTypes: [], approval: false } as unknown as BookSession;
@@ -80,21 +80,5 @@ describe("the bikes' order (bikesFor)", () => {
     expect(bikesFor(jcc, [], "168", "Road")).toEqual(["Road", "Hybrid", "Mountain", "Road Carbon"]);
     expect(bikesFor(jcc, [], "130", "Any")).toContain("Kids");
     expect(bikesFor(sat, [], "")).not.toContain("Any");
-  });
-});
-
-describe("the other bikes a waiting rider would take (alsoTypes, alsoOf)", () => {
-  const full = { ...jcc, typeLeft: { Road: 0, Hybrid: 0, Mountain: 3, Kids: 0, "Road Carbon": 0 } } as BookSession;
-  it("are the other full main types, for a rider who waits alone", () => {
-    expect(alsoTypes(full, [], [{ type: "Road", height: "168" }], 0)).toEqual(["Hybrid"]);
-    expect(alsoTypes(full, [], [{ type: "Mountain", height: "168" }], 0)).toEqual([]); // has a place
-    expect(alsoTypes(full, [], [{ type: "Kids", height: "130" }], 0)).toEqual([]);
-    expect(alsoTypes({ ...full, approval: true }, [], [{ type: "Road", height: "168" }], 0)).toEqual([]);
-    expect(alsoTypes({ ...full, kind: "petromin" } as BookSession, [], [{ type: "Road", height: "168" }], 0)).toEqual([]);
-  });
-  it("come out of a request cleaned, a list for each rider, or nothing", () => {
-    expect(alsoOf([["Hybrid", "Hybrid", "Kids", 4], "x"], 3)).toEqual([["Hybrid"], [], []]);
-    expect(alsoOf([["Any"]], 1)).toBeNull();
-    expect(alsoOf("Hybrid", 1)).toBeNull();
   });
 });

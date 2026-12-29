@@ -134,8 +134,6 @@ export type BookAccount = {
    *  (lib/xp/party.ts): names to tap and a form filled in. Absent, or empty, and the steps ask everything. */
   past?: PastRider[];
   usual?: UsualRider[];
-  /** The database keeps the other bikes a waiting rider would take (booking_wl_also). */
-  wlAlso?: true;
   /** The account's gender (customers.gender, from customer_profile), null when none is on file: a session for one
    *  gender is booked by that gender alone (the owner, 2026-10-27). */
   gender?: SessionGender | null;
