@@ -5080,6 +5080,20 @@ var MMAccount = (function () {
 
   function errText(e) { return String((e && (e.code || "")) + " " + (e && e.message || "") + " " + (e && e.details || "") + " " + (e && e.hint || "")); }
 
+  // This browser's own random number, the website's cookie (apps/web/src/lib/device.ts): 32 hex, and "p" for an iPad, which
+  // says it is a Mac. The database keeps a fingerprint of it per account, to tell a known browser from a new one.
+  function seen(rpc, row) {
+    try {
+      var m = /(?:^|;[ \t]*)mm_dev=([0-9a-f]{32})(p?)(?=;|$)/.exec(document.cookie), id = m && m[1];
+      var pad = m ? !!m[2] : /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1;
+      if (!id) {
+        id = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+        document.cookie = "mm_dev=" + id + (pad ? "p" : "") + "; Path=/; Max-Age=34560000; Secure; SameSite=Lax";
+      }
+      Promise.resolve(rpc("customer_device_seen", { p_id: row.id, p_token: row.session_token, p_device: id, p_fresh: true, p_ipad: pad })).catch(function () {});
+    } catch (e) { /* no cookies here: nothing is said */ }
+  }
+
   async function signIn(rpc, raw, pwd) {
     var id = ident(raw);
     if (!id) return { error: "id" };
@@ -5106,6 +5120,8 @@ var MMAccount = (function () {
     if (ps.error) return { error: /RATE_LIMITED/.test(errText(ps.error)) ? "busy" : "network" };
     if (ps.data === true) return { error: "temp" };
     if (ps.error || ps.data !== false) return { error: "network" };
+    // told, not waited for: a sign-in on a phone or computer new to the account is said in its Updates
+    seen(rpc, row);
     return { row: row };
   }
 

@@ -21,6 +21,7 @@ import { forgetQuiet, forgetSignup } from "./quiet";
 import { forgetUnread } from "./pending-any";
 import Turnstile, { TURNSTILE_SITE_KEY, useCheckToken } from "./Turnstile";
 import { netSay } from "@/lib/net-words";
+import { isPad } from "@/lib/is-pad";
 
 // Sign in with a MicroMobility account: email or mobile, and the password. The page reloads
 // signed in; the session stays in an HttpOnly cookie this script never sees. A password staff
@@ -134,7 +135,7 @@ export function SignInBox({ locale, start = null, onCreate, onSignedIn, head, au
     if (TURNSTILE_SITE_KEY && !check) { setAgain((n) => n + 1); ck.hold(); return; } // a check that never loaded is fetched again; one still working is waited for
     setBusy(true);
     try {
-      const r = await signInFetch("/api/account", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: signinIdentifier(identifier, cc), password, check }) });
+      const r = await signInFetch("/api/account", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: signinIdentifier(identifier, cc), password, check, pad: isPad() }) });
       const b = (await r.json().catch(() => ({}))) as Refused;
       if (b.ok) { visitIn("pwd"); onSignedIn(); return; }
       if (b.error === "must_change") {

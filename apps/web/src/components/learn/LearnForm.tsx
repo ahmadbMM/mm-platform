@@ -30,6 +30,7 @@ import { latinDigits } from "@/lib/ask";
 import { AR_F, T } from "./LearnForm.text";
 import { ArrowIcon, TickIcon } from "@/components/site/Icons";
 import { netCode, netSay } from "@/lib/net-words";
+import { isPad } from "@/lib/is-pad";
 
 // The Learn to ride sign-up card (/experiences/learn, right column), in two steps (the owner,
 // 2026-09-30: "apply the 2 steps registration on learn to ride too and add a question asking if the
@@ -545,7 +546,7 @@ export default function LearnForm(p: LearnFormProps) {
     try {
       let b: { ok?: boolean; error?: string; id?: unknown; token?: unknown; name?: unknown; email?: unknown } = {};
       try {
-        const r = await fetch("/api/account", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: ident, password: si.password, check, page: true }) });
+        const r = await fetch("/api/account", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: ident, password: si.password, check, page: true, pad: isPad() }) });
         b = (await r.json().catch(() => ({}))) as typeof b;
       } catch (e) { b = { error: netCode(e) }; }
       if (b.error === "must_change") {

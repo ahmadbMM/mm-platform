@@ -1,9 +1,11 @@
-import { ACCOUNT_COOKIE, ACCOUNT_MAX_AGE, PENDING_COOKIE, PENDING_MAX_AGE, PENDING_PATH, encodeSession, mustChange, sameOrigin } from "@/lib/account-core";
+import { ACCOUNT_COOKIE, ACCOUNT_MAX_AGE, PENDING_COOKIE, PENDING_MAX_AGE, PENDING_PATH, decodeSession, encodeSession, mustChange, sameOrigin } from "@/lib/account-core";
 import { forVisitor, rpcServer } from "@/lib/account";
 import { normalizePhone, zeroDropped } from "@/lib/rpc-client";
 import { passesCheck, withinTries } from "@/lib/sign-in-guard";
 import { HANDOFF_COOKIE } from "@/lib/handoff";
 import { keepDrop, keepSignIn } from "@/lib/keep";
+import { deviceOut, deviceSeen } from "@/lib/device";
+import { cookieValue } from "@/lib/live";
 import { jsonBody } from "@/lib/capped-body";
 
 // Sign in (POST {identifier, password}) and out (DELETE) with a MicroMobility account. The
@@ -54,13 +56,14 @@ async function whyRefused(req: Request, ids: string[]): Promise<Record<string, u
 export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   if (!(await withinTries(req))) return json({ ok: false, error: "slow" }, 429, [], { "retry-after": "60" });
-  let identifier = "", password = "", check = "", page = false;
+  let identifier = "", password = "", check = "", page = false, pad = false;
   try {
-    const b = (await jsonBody(req)) as { identifier?: unknown; password?: unknown; check?: unknown; page?: unknown };
+    const b = (await jsonBody(req)) as { identifier?: unknown; password?: unknown; check?: unknown; page?: unknown; pad?: unknown };
     identifier = String(b.identifier ?? "").trim().slice(0, 254);
     password = String(b.password ?? "").slice(0, 200);
     check = String(b.check ?? "");
     page = b.page === true;
+    pad = b.pad === true;
   } catch { /* empty body */ }
   if (!identifier || !password) return json({ ok: false, error: "missing" }, 400);
   if (!(await passesCheck(req, check, "signin"))) return json({ ok: false, error: "check" }, 403);
@@ -83,14 +86,17 @@ export async function POST(req: Request) {
   const must = mustChange(await rpcServer<boolean>("customer_pwd_state", { p_id: session.id, p_token: session.token }));
   if (must === null) return json({ ok: false, error: "generic" }, 502);
   if (must) return json({ ok: false, error: "must_change" }, 409, [cookie(PENDING_COOKIE, encodeSession(session), PENDING_MAX_AGE, PENDING_PATH)]);
-  if (page) return json({ ok: true, id: session.id, token: session.token, name: row.name || "", email: row.email || "" });
+  // this phone or computer is known to the account from now on, and the others hear of it when it was new (lib/device.ts)
+  const [seen, kept] = await Promise.all([deviceSeen(req, session, { fresh: true, pad }), page ? [] : keepSignIn(req, session)]);
+  if (page) return json({ ok: true, id: session.id, token: session.token, name: row.name || "", email: row.email || "" }, 200, seen.cookies);
   // A session the booking app handed over for an earlier visitor (kept aside, lib/handoff.ts) is
   // dropped: the account page would otherwise offer to switch this rider into that account.
-  return json({ ok: true, name: row.name || "" }, 200, [cookie(ACCOUNT_COOKIE, encodeSession(session), ACCOUNT_MAX_AGE), cookie(HANDOFF_COOKIE, "", 0), ...(await keepSignIn(req, session))]);
+  return json({ ok: true, name: row.name || "" }, 200, [cookie(ACCOUNT_COOKIE, encodeSession(session), ACCOUNT_MAX_AGE), cookie(HANDOFF_COOKIE, "", 0), ...kept, ...seen.cookies]);
 }
 
 export async function DELETE(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
+  deviceOut(req, decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE)));
   // The session kept aside by a hand-back goes too: on a shared computer, the next person to sign in
   // was offered "Switch to <the last rider>" for five minutes, and one tap signed them in as them.
   return json({ ok: true }, 200, [cookie(ACCOUNT_COOKIE, "", 0), cookie(PENDING_COOKIE, "", 0, PENDING_PATH), cookie(HANDOFF_COOKIE, "", 0), ...(await keepDrop(req))]);

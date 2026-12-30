@@ -78,6 +78,8 @@ import { merchMenuRow } from "@/lib/merch-server";
 import { purchasesOf } from "@/lib/account-profile";
 import { pastJobs, upcomingJobs, workshopJobsOf } from "@/lib/workshop-mine";
 import { ACC_DEFAULT_PAGE, accHref, accountRoute, detailValues, initialsOf, lcLabel, pageTitle, parentOf, shortDay, type AccPage, type PageTitles, type RowValue } from "@/lib/account-menu";
+import { DEVICE_COOKIE, deviceIn, newSignIns, newsOf } from "@/lib/device";
+import { clockAt } from "@/lib/clock";
 import { rideNewsOf, unreadCommOf, unreadOf, updLang, updateWhere, updatesOf } from "@/lib/account-notify";
 import { ladderOf } from "@/lib/learn-ladder";
 import { profilePct } from "@/lib/ride-record";
@@ -214,6 +216,7 @@ async function drawAccount({ params, searchParams }: Props) {
   const accountMain = async () => {
     const shown: AccPage = page ?? ACC_DEFAULT_PAGE; // the page drawn beside the menu (on a phone /account shows the menu alone)
     const cal = calendarWords(locale);
+    const dev = deviceIn((await cookies()).get(DEVICE_COOKIE)?.value), ua = ((await headers()).get("user-agent") ?? "").slice(0, 600);
     // Everything the rows say, read at once with the account's own session; each read that fails, or a database without
     // the function, leaves its row out (or says nothing on it), as the booking app hides what the server cannot answer for.
     // The sports riders added (sport_option_list), for the Sport row of a rider who competes and for the Sport page: asked
@@ -223,7 +226,7 @@ async function drawAccount({ params, searchParams }: Props) {
       const x = r.status === 200 && Array.isArray(r.data) ? spOf(r.data[0]) : null;
       return x && (x.competes || shown === "sport") ? rpcServer<unknown>("sport_option_list", {}) : null;
     });
-    const [aboutR, emR, spR, shR, ckR, walletR, referralRaw, ambR, volR, purR, wsR, cochR, calR, delR, rnR, unR, llR, updR, refR, merchRow, spListR, waR, btR, resR] = await Promise.all([
+    const [aboutR, emR, spR, shR, ckR, walletR, referralRaw, ambR, volR, purR, wsR, cochR, calR, delR, rnR, unR, llR, updR, devR, refR, merchRow, spListR, waR, btR, resR] = await Promise.all([
       rpcServer<Record<string, unknown>[]>("customer_about", a),
       rpcServer<unknown[]>("customer_emergency", a),
       spP,
@@ -248,6 +251,9 @@ async function drawAccount({ params, searchParams }: Props) {
       // the learn-to-ride ladder (learn_ladder): its row only for an account whose sign-up has a lesson
       rpcServer<unknown>("learn_ladder", a),
       page === "updates" ? rpcServer<unknown>("customer_updates", { ...a, p_lang: updLang(locale) }) : Promise.resolve(null),
+      // the sign-ins on a new device (lib/device.ts), for a browser whose number is known: how many are unread, or the list
+      !dev ? null : page === "updates" ? rpcServer<unknown>("customer_signin_news", { ...a, p_device: dev.id })
+        : rpcServer<unknown>("customer_device_seen", { ...a, p_device: dev.id, p_ua: ua, p_ipad: dev.pad }, 1500),
       referralR, // (the one read above: how it answered, for the Invite page)
       merchMenuRow(acct), // open: read once a minute (lib/merch-server.ts); closed: only riders with an order waiting or reserved
       spListP,
@@ -294,7 +300,8 @@ async function drawAccount({ params, searchParams }: Props) {
     const nw = notifyWords(locale), lw = learnWords(locale);
     const rideNews = rnR.status === 200 ? rideNewsOf(rnR.data) : null;
     const updList = updR && updR.status === 200 ? updatesOf(updR.data) : null;
-    const unread = updList ? 0 : unR.status === 200 ? unreadOf(unR.data) : null;
+    const upd = unR.status === 200 ? unreadOf(unR.data) : null, newIns = page !== "updates" && devR?.status === 200 ? newSignIns(devR.data) : 0;
+    const unread = updList ? 0 : upd === null ? newIns || null : upd + newIns;
     const ladder = llR.status === 200 ? ladderOf(llR.data) : null;
     const learnOn = !!ladder && ladder.learners.length > 0;
 
@@ -442,13 +449,18 @@ async function drawAccount({ params, searchParams }: Props) {
           if (updR && updR.status === 200 && !updList) return failed;
           const club = !hidden.includes("club");
           const label = { claim: nw.claim, bookings: bookingsWord(locale), account: w.account, community: nw.toCommunity, reserve: nw.toReserve, vol: w.volunteer };
+          const dayOf = (at: string) => { const d = Number.isFinite(Date.parse(at)) ? riyadhClock(new Date(at)).slice(0, 10) : ""; return !d ? "" : d === today ? nw.today : shortDay(d, intlOf(locale)); };
           const rows: UpdView[] = (updList ?? []).map((m) => {
             const to = updateWhere(m.url, { club });
-            const d = m.at && Number.isFinite(Date.parse(m.at)) ? riyadhClock(new Date(m.at)).slice(0, 10) : "";
-            return { id: m.id, kind: m.kind, title: m.title, body: m.body, unread: m.unread, day: !d ? "" : d === today ? nw.today : shortDay(d, intlOf(locale)),
+            return { id: m.id, kind: m.kind, title: m.title, body: m.body, unread: m.unread, day: dayOf(m.at),
               to: to ? { href: to.to === "vol" ? to.href : localHref(to.href, locale), label: label[to.to], out: to.to === "vol" } : null };
           });
-          return <AccUpdates rows={rows} w={nw} />;
+          const at = new Map((updList ?? []).map((m) => [m.id, Date.parse(m.at) || 0]));
+          const list = [
+            ...newsOf(devR?.status === 200 ? devR.data : null).map((s) => ({ t: Date.parse(s.at) || 0, i: { s: { id: s.id, title: s.computer ? nw.newPc : nw.newPhone, day: dayOf(s.at), time: clockAt(s.at, locale), unread: s.unread } } })),
+            ...rows.map((m) => ({ t: at.get(m.id) ?? 0, i: { m } })),
+          ].sort((x, y) => y.t - x.t).map((x) => x.i);
+          return <AccUpdates rows={list} w={nw} acts={w} />;
         }
         case "calendar":
           return calOn ? <div className="acm-card acm-host"><CalendarFeed host={calfHost(app)} lang={calfLang(locale)} words={cal} /></div> : down(calR) ? failed : empty;

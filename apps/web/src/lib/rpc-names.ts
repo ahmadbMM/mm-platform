@@ -83,6 +83,7 @@ export type Rpcs = {
   customer_create_booking: { p_id: unknown; p_token: unknown; p_entries: unknown };
   customer_create_booking_checked: { p_id: unknown; p_token: unknown; p_entries: unknown; p_expected: unknown };
   customer_deletion_request: { p_id: unknown; p_token: unknown; p_request?: unknown };
+  customer_device_seen: { p_id: unknown; p_token: unknown; p_device: unknown; p_fresh?: unknown; p_out?: unknown; p_ua?: unknown; p_ipad?: unknown };
   customer_distance_claim: { p_id: unknown; p_token: unknown; p_kind: unknown; p_km: unknown; p_date: unknown; p_from?: unknown; p_note?: unknown; p_proof?: unknown; p_proof_name?: unknown };
   customer_distance_withdraw: { p_id: unknown; p_token: unknown; p_claim: unknown };
   customer_distances: { p_id: unknown; p_token: unknown };
@@ -172,6 +173,7 @@ export type Rpcs = {
   customer_sign_out_all: { p_id: unknown; p_token: unknown };
   customer_signin_link: { p_code: unknown; p_id?: unknown };
   customer_signin_link_open: { p_code: unknown; p_try?: unknown };
+  customer_signin_news: { p_id: unknown; p_token: unknown; p_device: unknown; p_not_me?: unknown };
   customer_signup: { p_id: unknown; p_name: unknown; p_email: unknown; p_phone: unknown; p_pwd: unknown; p_height: unknown; p_type_preference: unknown; p_gender: unknown; p_heard_from?: unknown };
   customer_sport: { p_id: unknown; p_token: unknown };
   customer_survey: { p_id: unknown; p_token: unknown; p_survey?: unknown };

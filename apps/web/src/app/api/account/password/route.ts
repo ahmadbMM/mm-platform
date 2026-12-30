@@ -6,6 +6,7 @@ import { passwordProblem } from "@/lib/learn";
 import { cookieValue } from "@/lib/live";
 import { HANDOFF_COOKIE } from "@/lib/handoff";
 import { keepSignIn } from "@/lib/keep";
+import { deviceSeen } from "@/lib/device";
 
 // POST /api/account/password: one route for the website's password changes.
 //
@@ -53,10 +54,11 @@ export async function POST(req: Request) {
   if ("error" in a && a.error === "expired") return json({ ok: false, error: "expired" }, 401, [unhold()]);
   if ("error" in a && a.error !== "done") return json({ ok: false, error: a.error }, a.error === "generic" ? 502 : 400);
   const session = { id: held.id, token: "token" in a ? a.token : held.token };
-  if (page) return json({ ok: true, id: session.id, token: session.token }, 200, [unhold()]);
+  const [seen, kept] = await Promise.all([deviceSeen(req, session, { fresh: true, pad: b.pad === true }), page ? [] : keepSignIn(req, session)]); // signed in now, as in api/account
+  if (page) return json({ ok: true, id: session.id, token: session.token }, 200, [unhold(), ...seen.cookies]);
   // As a sign-in (api/account): a session the booking app handed over for an earlier visitor (kept aside, lib/handoff.ts)
   // is dropped, or the account page offered this rider "Switch to <that rider>".
-  return json({ ok: true }, 200, [cookie(ACCOUNT_COOKIE, encodeSession(session), ACCOUNT_MAX_AGE), unhold(), cookie(HANDOFF_COOKIE, "", 0), ...(await keepSignIn(req, session))]);
+  return json({ ok: true }, 200, [cookie(ACCOUNT_COOKIE, encodeSession(session), ACCOUNT_MAX_AGE), unhold(), cookie(HANDOFF_COOKIE, "", 0), ...kept, ...seen.cookies]);
 }
 
 /** A password change for the account signed in on this site (the account cookie). */
