@@ -7,9 +7,7 @@ async function stub(page: Page) {
   const sent: Record<string, unknown>[] = [];
   const day = (n: number) => new Date(Date.now() + 3 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
   const night = (id: string, d: string) => ({ id, title: 'Petromin Night', start: `${d}T20:00:00+03:00`, end: `${d}T22:00:00+03:00` });
-  await page.route('**/rest/v1/**', (r) => r.fulfill(json([])));
-  await page.route('**/rest/v1/sessions**', (r) => r.fulfill(json([3, 10].map((n) => ({ id: `n${n}`, session_date: day(n), title: 'Petromin Night', status: 'open', ride_kind: 'petromin', bike_slots: JSON.stringify({ _time: '20:00 - 22:00', _collect: '18:45' }) })))));
-  await page.route('**/rest/v1/rpc/**', (r) => r.fulfill(json(null)));
+  await page.route('**/rest/v1/rpc/rider_sessions', (r) => r.fulfill(json([night('n3', day(3)), night('n10', day(10))])));
   await page.route('**/rest/v1/rpc/rider_register', (r) => {
     if (r.request().method() === 'OPTIONS') return r.fulfill(json({}));
     sent.push(JSON.parse(r.request().postData() || '{}'));
