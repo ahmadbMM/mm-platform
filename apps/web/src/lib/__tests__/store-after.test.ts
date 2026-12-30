@@ -86,7 +86,7 @@ describe("the simplified tax invoice (L06)", () => {
   it("names the seller the order kept when its invoice was issued, today's settings only for an order without it (stg11-4)", () => {
     const now = { "site.legal.legalName": { en: "New Name Co.", ar: "شركة الاسم الجديد" }, "site.legal.vat": { en: "300000000000003", ar: "300000000000003" },
       "site.legal.cr": { en: "4030000001", ar: "4030000001" } };
-    const kept = { name_en: "Micromobility Company Ltd.", name_ar: "شركة التنقل الدقيق المحدودة", vat: "312555068900003", cr: "1009107240" };
+    const kept = { name_en: "MicroMobility Company Ltd.", name_ar: "شركة التنقل الدقيق المحدودة", vat: "312555068900003", cr: "1009107240" };
     // the order's own snapshot, as the `seller` object or as the columns themselves
     for (const o of [order({ seller: kept }), order({ seller_name_en: kept.name_en, seller_name_ar: kept.name_ar, seller_vat: kept.vat, seller_cr: kept.cr })]) {
       expect(o.seller).toEqual(kept);
@@ -264,7 +264,7 @@ const ROUTER = { refresh() {}, push() {}, replace() {}, back() {}, forward() {},
 const wrap = (locale: string, child: ReactNode) =>
   createElement(AppRouterContext.Provider, { value: ROUTER } as never,
     createElement(NextIntlClientProvider, { locale, messages: {} } as never, createElement(TxProvider, { locale, dict: null } as never, child)));
-const SELLER = { trade: "Micromobility", legal: "Micromobility Company Ltd.", legalBeside: "شركة التنقل الدقيق المحدودة", vat: "312555068900003", cr: "1009107240",
+const SELLER = { trade: "Micromobility", legal: "MicroMobility Company Ltd.", legalBeside: "شركة التنقل الدقيق المحدودة", vat: "312555068900003", cr: "1009107240",
   address: "Thu Al-Nurayn St, Al Sharafeyah, Jeddah", qrName: "شركة التنقل الدقيق المحدودة" };
 async function page(o: Order, locale: string, x: Record<string, unknown> = {}) {
   const { default: OrderView } = await import("@/components/store/OrderView");
@@ -313,7 +313,7 @@ describe("the order's page", () => {
     expect(cards.map((c) => c.split('"')[0])).toEqual(["st-inv-h", "st-CN-000011", "st-CN-000012"]);
     const note = cards[2];
     for (const x of ["Simplified credit note", "إشعار دائن للفاتورة الضريبية المبسطة", "CN-000012", "Original invoice", "INV-000042", "14 Nov 2026", "Items returned",
-      "Micromobility Company Ltd.", "312555068900003", "1009107240", "Huda", "<bdi>Aero Helmet · M × 1</bdi>", "Total incl. VAT", "450", "58.70", "Refund to your card"]) expect(note, x).toContain(x);
+      "MicroMobility Company Ltd.", "312555068900003", "1009107240", "Huda", "<bdi>Aero Helmet · M × 1</bdi>", "Total incl. VAT", "450", "58.70", "Refund to your card"]) expect(note, x).toContain(x);
     expect(note).toMatch(/<span class="st-zqr"><svg role="img" aria-label="The credit note&#x27;s ZATCA QR code"/);
     expect(cards[1]).toContain("Price adjusted");
     expect(cards[1]).not.toContain("st-rets"); // an amount alone: no lines

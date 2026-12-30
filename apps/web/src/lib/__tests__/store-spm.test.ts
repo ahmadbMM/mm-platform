@@ -501,7 +501,7 @@ describe("an order's pre-order lines", () => {
       o, t: localize(ST, locale, null), w: localize(W5, locale, null), x: localize(SPM, locale, null),
       beside: locale === "ar" ? { lang: "en", t: ST.en, w: W5.en } : { lang: "ar", t: ST.ar, w: W5.ar },
       locale, now: NOW, today: TODAY, whatsapp: "", showroom: "Al Sharafeyah", expected: null, slot: null, signup: null, returnsHref: "/returns", policy: "", hidden: [],
-      seller: { trade: "Micromobility", legal: "Micromobility Company Ltd.", vat: "312555068900003", cr: "1009107240", address: "Al Sharafeyah", qrName: "x", legalBeside: "" },
+      seller: { trade: "Micromobility", legal: "MicroMobility Company Ltd.", vat: "312555068900003", cr: "1009107240", address: "Al Sharafeyah", qrName: "x", legalBeside: "" },
     })));
   };
   it("say a pre-order line on the order page with the day it ships by while the order is still to be got ready", async () => {

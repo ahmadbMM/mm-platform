@@ -288,7 +288,7 @@ describe("an order's page with these parts (N34, N13, N15, N07, N17)", () => {
     company: { name: "Acme Trading", vat: "300000000000003", cr: "1010101010", address: { building: "1234", street: "King Road", district: "Rawdah", city: "Jeddah", postal: "23434" } },
     handover: { day: "2026-11-23", at: "16:00", to: "16:20" }, pinned: false, learning: true,
   };
-  const SELLER = { trade: "Micromobility", legal: "Micromobility Company Ltd.", legalBeside: "شركة التنقل الدقيق المحدودة", vat: "312555068900003", cr: "1009107240",
+  const SELLER = { trade: "Micromobility", legal: "MicroMobility Company Ltd.", legalBeside: "شركة التنقل الدقيق المحدودة", vat: "312555068900003", cr: "1009107240",
     address: "Jeddah", qrName: "شركة التنقل الدقيق المحدودة" };
   async function page(raw: Record<string, unknown>, locale: string) {
     const { default: OrderView } = await import("@/components/store/OrderView");

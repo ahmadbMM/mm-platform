@@ -80,7 +80,7 @@ describe("the store's pages", () => {
         o, t, w: localize(W5, locale, null), beside: locale === "ar" ? { lang: "en", t: T.en, w: W5.en } : { lang: "ar", t: T.ar, w: W5.ar },
         locale, now: Date.now(), today: "2026-11-15", whatsapp: "966566668818", showroom: "Al Sharafeyah", expected: "Wed 11 – Thu 12 Nov", slot: null,
         signup: "https://experiences.micromobility.sa/?handoff=site&auth=signup", returnsHref: "/returns", policy: "Return within 7 days.", hidden: [],
-        seller: { trade: "Micromobility", legal: "Micromobility Company Ltd.", vat: "312555068900003", cr: "1009107240", address: "Al Sharafeyah", qrName: "شركة التنقل الدقيق المحدودة", legalBeside: "" },
+        seller: { trade: "Micromobility", legal: "MicroMobility Company Ltd.", vat: "312555068900003", cr: "1009107240", address: "Al Sharafeyah", qrName: "شركة التنقل الدقيق المحدودة", legalBeside: "" },
       })));
       expect(html, locale).toContain("MM-1001");
       expect(html, locale).toContain("312555068900003");

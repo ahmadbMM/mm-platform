@@ -128,7 +128,7 @@ describe("the legal line (L01)", () => {
   it("reads legal name · CR · e-store CR · VAT no., then the unified number and the address the line had", () => {
     const legal = storeLegal({ "site.legal.ecr": { en: "4030000000", ar: "4030000000" } }, "en");
     expect(legalParts(legal, { unified: "7041881512", address: "Riyadh 12692" }, w)).toEqual([
-      "Micromobility Company Ltd.", "CR 1009107240", "E-store CR No. 4030000000", "VAT No. 312555068900003", "Unified No. 7041881512", "Riyadh 12692",
+      "MicroMobility Company Ltd.", "CR 1009107240", "E-store CR No. 4030000000", "VAT No. 312555068900003", "Unified No. 7041881512", "Riyadh 12692",
     ]);
   });
   it("shows nothing for a value that is not set", () => {
