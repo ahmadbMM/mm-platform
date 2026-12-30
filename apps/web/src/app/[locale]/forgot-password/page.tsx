@@ -4,7 +4,7 @@ import PageShell from "@/components/site/PageShell";
 import ForgotPanel from "@/components/account/ForgotPanel";
 import { signupWords } from "@/components/account/Signup.words";
 import "@/components/account/account.css";
-import "@/components/account/signup.css";
+import "@/components/account/form-styles";
 import { siteSchema } from "@/content/pages/site";
 import { asLocale, resolvePage } from "@/lib/content";
 import { pageState } from "@/lib/page-state";

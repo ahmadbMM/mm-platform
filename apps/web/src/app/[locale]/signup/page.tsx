@@ -6,7 +6,7 @@ import SignupForm from "@/components/account/SignupForm";
 import NoticeDialog from "@/components/privacy/NoticeDialog";
 import { signupWords } from "@/components/account/Signup.words";
 import "@/components/account/account.css";
-import "@/components/account/signup.css";
+import "@/components/account/form-styles";
 import { siteSchema } from "@/content/pages/site";
 import { getAccount } from "@/lib/account";
 import { asLocale, resolvePage } from "@/lib/content";

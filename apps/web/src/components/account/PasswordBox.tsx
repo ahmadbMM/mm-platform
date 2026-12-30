@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
 import { T } from "./PasswordBox.text";
-import "./password-box.css";
+import "@/components/account/form-styles";
 
 // A box for a new password, typed once, with show/hide at its end (2026-11-11, as the booking app's _pwEyeBtn): the
 // second box to type it again is gone from the Learn to ride sign-up and the choose-your-own-password card. The

@@ -1,6 +1,6 @@
 "use client";
 
-import "./signup.css";
+import "@/components/account/form-styles";
 import { useEffect, useId, useImperativeHandle, useRef, useState } from "react";
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import NoticeLink from "@/components/privacy/NoticeLink";

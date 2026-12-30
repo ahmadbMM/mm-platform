@@ -66,7 +66,7 @@ import { bikeReport, bikeSwap } from "@/lib/bike-report";
 import { alsoTypes, appleDir, bringList, gatherAt, groupFacts, hereView, mapsDir, rideSaid, sendRows, setAside, splitable, typesOut, wlNone } from "@/lib/ticket-plus";
 import { RH_BIZ } from "@/lib/ride-help";
 import PlacePop from "@/components/place/PlacePop";
-import "./ticket-plus.css";
+import "@/components/booking/ticket-styles";
 import "@/components/place/place.css";
 import { KeepTicket } from "./KeepTicket";
 import { keptUntil, type KeptTicket } from "@/lib/offline";

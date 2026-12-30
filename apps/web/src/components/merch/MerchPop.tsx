@@ -1,6 +1,6 @@
 "use client";
 
-import "@/components/account/rating.css";
+import "@/components/account/pop-styles";
 import "./merch.css";
 import { useEffect, useRef, useState } from "react";
 import type { MerchPopWords } from "./Merch.words";

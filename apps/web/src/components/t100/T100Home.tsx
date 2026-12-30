@@ -1,4 +1,4 @@
-import "./t100-home.css";
+import "@/components/home/card-styles";
 import T100Timer from "./T100Timer";
 import { t100HomeWords } from "./T100Home.words";
 import { T100_INFO_URL, type T100HomeData, type T100Mine } from "@/lib/t100";

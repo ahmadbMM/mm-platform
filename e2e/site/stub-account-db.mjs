@@ -47,7 +47,7 @@
 // The rest of the Experiences enhancements (rentals 20261227*; tests-rest/xp-rest.spec.ts): POST /__fn {name: answer} makes a
 // function the database may not have yet answer this, and notes each call in st.writes; none answers until a spec says so, as
 // a database before those migrations. With CONTENT in the environment (JSON {key: value}) the site's content answers it.
-// The rider's own goal on Stats (rentals 20261231110000; tests-account/goal.spec.ts): customer_goal, customer_goal_set and
+// The rider's own goal on Stats (rentals 20261231125000; tests-account/goal.spec.ts): customer_goal, customer_goal_set and
 // customer_goal_clear keep one goal in st.goal; POST /__goal {goal: {target, done, starts_on, ends_on, reached}, season} sets it
 // and the season's last day.
 // Nothing here reaches a real database.

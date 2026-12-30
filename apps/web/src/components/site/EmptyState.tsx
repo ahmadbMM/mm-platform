@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ArrowIcon } from "./Icons";
-import "./empty-state.css";
+import "@/components/site/small-styles";
 
 /** Where an empty page leads next: one link, the page's own words for it. */
 export type EmptyNext = { href: string; label: string };

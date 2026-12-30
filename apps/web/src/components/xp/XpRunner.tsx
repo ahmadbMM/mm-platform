@@ -1,7 +1,7 @@
 "use client";
 
-import "@/components/account/signup.css";
-import "./xp-kinds.css";
+import "@/components/account/form-styles";
+import "@/components/xp/book-styles";
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { useL, useLocalize } from "@/i18n/TxProvider";

@@ -1,4 +1,4 @@
-import "./t100-home.css";
+import "@/components/home/card-styles";
 import "@/components/home/home-rows.css";
 import { t100DaysLeft, t100HomeWords } from "./T100Home.words";
 import { RowArrow } from "@/components/home/RowArrow";

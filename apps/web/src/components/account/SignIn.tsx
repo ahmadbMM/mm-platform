@@ -1,7 +1,6 @@
 "use client";
 
-import "./signup.css";
-import "./emergency.css";
+import "@/components/account/form-styles";
 import "./signin.css";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { clockAt } from "@/lib/clock";

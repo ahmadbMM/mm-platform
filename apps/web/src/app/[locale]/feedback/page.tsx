@@ -5,7 +5,7 @@ import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import "@/components/account/account.css";
 import FeedbackForm from "@/components/care/FeedbackForm";
-import "@/components/account/rating.css";
+import "@/components/account/pop-styles";
 import { bookingsWord } from "@/components/site/Bookings.words";
 import { Link } from "@/i18n/navigation";
 import { accountBookings } from "@/lib/account";

@@ -1,6 +1,6 @@
 "use client";
 
-import "@/components/site/skeleton.css";
+import "@/components/site/small-styles";
 import "./share-image.css";
 import { useEffect, useRef, useState } from "react";
 import Medal from "./Medal";

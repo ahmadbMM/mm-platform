@@ -1,8 +1,7 @@
 "use client";
 
 // its own styles (they came with the other pop-ups while every pop-up was in every page; each is fetched alone now)
-import "./rating.css";
-import "./waiver.css";
+import "@/components/account/pop-styles";
 import { useEffect, useRef, useState } from "react";
 import { useL } from "@/i18n/TxProvider";
 import { signOut } from "./quiet";

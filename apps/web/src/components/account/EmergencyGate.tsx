@@ -1,8 +1,7 @@
 "use client";
 
-import "./rating.css";
-import "./waiver.css";
-import "./emergency.css";
+import "@/components/account/pop-styles";
+import "@/components/account/form-styles";
 import { useEffect, useRef, useState } from "react";
 import { useL, useTxLocale } from "@/i18n/TxProvider";
 import { EM_EMPTY, emReadBoth, type EmFields } from "@/lib/emergency";

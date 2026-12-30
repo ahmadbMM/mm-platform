@@ -1,6 +1,6 @@
 "use client";
 
-import "./signup.css";
+import "@/components/account/form-styles";
 import "./signin.css";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useTxLocale } from "@/i18n/TxProvider";

@@ -1,6 +1,6 @@
 "use client";
 
-import "./xp-kinds.css";
+import "@/components/xp/book-styles";
 import { useEffect, useState } from "react";
 import { sarText } from "@/components/booking/Sar";
 import { kindStep } from "@/lib/booking-kinds";

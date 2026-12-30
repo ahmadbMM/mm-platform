@@ -1,9 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import "./signup.css";
-import "./emergency.css";
-import "./password-box.css";
+import "@/components/account/form-styles";
 import "./signin.css";
 import type Form from "./SignIn";
 

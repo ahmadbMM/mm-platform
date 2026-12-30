@@ -1,6 +1,6 @@
 "use client";
 
-import "./vl-ticket.css";
+import "@/components/booking/ticket-styles";
 import { useEffect, useRef, useState } from "react";
 import { AH_BANK, ibanGroups, VL_BANK, vlCodeOf, vlKaminView, vlTicketView, type VlCode, type VlKaminCase, type VlTicketAnswer } from "@/lib/vl-ticket";
 

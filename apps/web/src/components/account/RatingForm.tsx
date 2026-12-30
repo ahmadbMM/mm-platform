@@ -1,6 +1,6 @@
 "use client";
 
-import "./rating.css";
+import "@/components/account/pop-styles";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useL, useTxLocale } from "@/i18n/TxProvider";
 import { fill } from "@/i18n/tx";

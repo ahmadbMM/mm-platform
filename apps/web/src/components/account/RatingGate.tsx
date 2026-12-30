@@ -1,6 +1,6 @@
 "use client";
 
-import "./rating.css";
+import "@/components/account/pop-styles";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTxLocale } from "@/i18n/TxProvider";

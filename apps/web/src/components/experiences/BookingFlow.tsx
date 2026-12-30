@@ -31,7 +31,7 @@ import BookShape from "@/components/xp/BookShape";
 import { T, type BookingText } from "./Booking.text";
 import { ComeSection } from "@/components/booking/ComeTimes";
 import { comeTimes } from "@/lib/still-coming";
-import "@/components/booking/ticket-plus.css";
+import "@/components/booking/ticket-styles";
 import type { BookMoreWords } from "./BookMore.words";
 import PartyStepper from "./PartyStepper";
 import { Unfetched, Waiting } from "./Unfetched";

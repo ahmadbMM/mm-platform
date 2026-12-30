@@ -1,6 +1,6 @@
 "use client";
 
-import "./rating.css";
+import "@/components/account/pop-styles";
 import "@/components/testimonials/testimonials.css";
 import "./testimonial-ask.css";
 import { useEffect, useRef, useState } from "react";

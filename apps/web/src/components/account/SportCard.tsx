@@ -1,6 +1,6 @@
 "use client";
 
-import "./emergency.css";
+import "@/components/account/form-styles";
 import "./sport.css";
 import { useState } from "react";
 import { useL, useTxLocale } from "@/i18n/TxProvider";

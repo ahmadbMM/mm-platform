@@ -1,6 +1,6 @@
 "use client";
 
-import "./emergency.css";
+import "@/components/account/form-styles";
 import { useId, useState } from "react";
 import { useTxLocale } from "@/i18n/TxProvider";
 import { EM_FIELD, EM_RELS, emBlank, type EmError, type EmFields, type EmRel } from "@/lib/emergency";

@@ -1,6 +1,6 @@
 "use client";
 
-import "./xp-kinds.css";
+import "@/components/xp/book-styles";
 import { useRef, useState } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
 import { fill } from "@/i18n/tx";
