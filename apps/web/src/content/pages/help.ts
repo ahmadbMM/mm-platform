@@ -129,7 +129,7 @@ export const helpSchema = {
         txt("button", 30, "Button", "الزر", "Send message", "إرسال الرسالة"),
         txt("doneTitle", 60, "After sending: title", "بعد الإرسال: العنوان", "Message sent", "تم إرسال رسالتك"),
         { ...long("doneText", 200, "After sending: text", "بعد الإرسال: النص", "", ""), optional: true, hint: bi("Empty: only the title above is said.", "الفارغ: يظهر العنوان أعلاه وحده.") },
-        txt("ctaTitle", 60, "Contact box: title", "صندوق التواصل: العنوان", "Still need a hand?", "محتاج مساعدة أكثر؟"),
+        txt("ctaTitle", 60, "Contact box: title", "صندوق التواصل: العنوان", "Still need a hand?", "هل من مساعدة أخرى؟"),
         long("ctaText", 200, "Contact box: text", "صندوق التواصل: النص", "The store team in Jeddah replies Saturday to Thursday, 2pm to 10pm.", "فريق المتجر في جدة يرد من السبت إلى الخميس، 2\u00a0م - 10\u00a0م."),
       ],
     },

@@ -15,7 +15,7 @@ import { xpWhen } from "../xp/when";
 // Arabic hours and days written one way on both sites, the booking app's: "9 م - 11 م", "الخميس 7 يناير". NB is the space
 // that never breaks, which keeps the ص or م on its hour's line.
 const NB = "\u00a0";
-const DAYS = { today: "اليوم", tomorrow: "غداً" };
+const DAYS = { today: "اليوم", tomorrow: "غدًا" };
 
 describe("an hour in Arabic", () => {
   it("has no :00, and its mark never stands alone on the next line", () => {

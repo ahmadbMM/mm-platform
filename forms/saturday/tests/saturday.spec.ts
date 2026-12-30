@@ -652,7 +652,7 @@ test('Arabic: right to left, the code and the ride in Arabic', async ({ page }) 
   await expect(page.locator('#facts')).toContainText('5:45 ص - 6:15 ص'); // as the booking app writes hours
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('#state')).toHaveText('الأماكن متاحة');
-  await expect(page.locator('label[for="code"]')).toHaveText('رمز الرحلة');
+  await expect(page.locator('label[for="code"]')).toHaveText('رمز الجولة');
   await code(page, 'NOPE1');
   await expect(page.locator('#f-code .err')).toHaveText('هذا الرمز غير صالح. تحقّق من الرمز الذي حصلت عليه.');
   expect(errs).toEqual([]);

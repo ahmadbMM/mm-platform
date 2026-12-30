@@ -146,7 +146,7 @@ describe("the pieces on Stats", () => {
     expect(own).toContain(">The MicroMobility team</p>"); // always signed
     const ar = renderToStaticMarkup(createElement(Anniversary, { locale: "ar", years: 1, first: "2097-01-04", firstLabel: "أول جولة", line: null }));
     expect(ar).toContain(">عام على أول جولة لك</p>");
-    expect(ar).toContain(">شكرًا لمشاركتك الجولات معنا. نتطلع إلى جولات كثيرة قادمة معاً.</p>");
+    expect(ar).toContain(">شكرًا لمشاركتك الجولات معنا. نتطلع إلى جولات كثيرة قادمة معًا.</p>");
   });
   it("the checklist: a tick or a ring, the kind's own name and its state said to a screen reader", () => {
     const name = (k: string) => ({ jcc: "Open Sports Day", saturday: "Saturday Social Ride", swim: "Triathlon Pool Session", yoga: "Hatha Yoga for Cyclists", runher: "Run for Her" })[k] ?? k;
