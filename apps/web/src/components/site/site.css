@@ -36,15 +36,39 @@ html { scroll-padding-top: 64px; }
 .mm-nav-logo { display: inline-flex; align-items: center; }
 .mm-nav-logo img { height: 26px; width: auto; display: block; }
 .mm-nav-links { display: flex; gap: 24px; font-size: 14px; font-weight: 500; position: absolute; left: 0; right: 0; width: max-content; margin-inline: auto; align-items: center; height: 100%; }
-/* on a narrow laptop the middle of the bar is under the icons: the links stand in the middle of what is free between the logo
-   and the icons instead, so the last one never touches Search (2026-12-26) */
-@media (min-width: 1181px) and (max-width: 1439px) { .mm-nav-links { position: static; margin-inline: 0; } }
+/* the middle of the bar is under the icons until the screen is wide: the links stand in the middle of what is free between the
+   logo and the icons instead, so the last one never touches Search (2026-12-26). A long bar (data-long: more sections, or a
+   language of long words) keeps them there on any screen. */
+@media (min-width: 1181px) and (max-width: 1759px) { .mm-nav-links { position: static; margin-inline: 0; } }
+.mm-nav[data-long] .mm-nav-links { position: static; margin-inline: 0; }
 .mm-nav-links a { color: rgba(10, 13, 9, .68); transition: color .2s ease; }
 .mm-nav-links a:hover, .mm-nav-links a[aria-current="page"] { color: #077a4b; }
 .mm-nav-end { display: flex; align-items: center; gap: 2px; }
 /* The design's round icons (SiteNav.dc.html): search, language, account, cart. */
 .mm-nav-icon { width: 40px; height: 40px; border-radius: 50%; border: 0; background: transparent; color: #1a1919 !important; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background .2s ease; padding: 0; }
+.mm-nav :is(.mm-nav-icon, .mm-nav-burger) { position: relative; }
+.mm-nav :is(.mm-nav-icon, .mm-nav-burger)::after { content: ""; position: absolute; inset: -2px 0; } /* 44px to the finger */
 .mm-nav-icon:hover { background: rgba(0, 0, 0, .07); }
+/* On a computer Bookings, Account and Store cart say their names beside their icons (2026-12-30), where the bar has the room:
+   up to 1210px in any language with today's five sections; a long bar (SiteNav.tsx) up to 1425; data-long="more", never. */
+.mm-nav-word { display: none; white-space: nowrap; font-size: var(--mm-fs-14); font-weight: 500; }
+@media (min-width: 1280px) {
+  .mm-nav:not([data-long]) .mm-nav-named { width: auto; gap: 6px; padding-inline: 10px; border-radius: var(--mm-r-pill); }
+  .mm-nav:not([data-long]) .mm-nav-word { display: inline; }
+  .mm-nav:not([data-long]) .mm-nav-word + .mm-nav-dot { inset-inline: 23px auto; }
+}
+@media (min-width: 1440px) {
+  .mm-nav[data-long=""] .mm-nav-named { width: auto; gap: 6px; padding-inline: 10px; border-radius: var(--mm-r-pill); }
+  .mm-nav[data-long=""] .mm-nav-word { display: inline; }
+  .mm-nav[data-long=""] .mm-nav-word + .mm-nav-dot { inset-inline: 23px auto; }
+}
+/* Book: the site's green button, on every page but Experiences and the booking steps (SiteNav.tsx). */
+.mm-nav .mm-nav-book { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; height: 34px; padding-inline: 16px; margin-inline-start: 8px; border-radius: var(--mm-r-pill);
+  background: var(--mm-green-ink); color: var(--mm-white); font-size: var(--mm-fs-14); font-weight: 700; white-space: nowrap; transition: background var(--mm-t-base) var(--mm-ease-std); }
+.mm-nav-book::after { content: ""; position: absolute; inset: -6px 0; } /* 44px to the finger */
+.mm-nav .mm-nav-book:hover { background: var(--mm-green-press); }
+/* The store is another site: the outward arrow beside its name. */
+.mm-nav-links .mm-nav-out { display: inline-flex; align-items: center; gap: 4px; }
 /* unread updates: a small dot on the account button (SiteNav.tsx), the green of the Updates page's own dots */
 .mm-nav-unread { position: relative; }
 .mm-nav-dot { position: absolute; top: 7px; inset-inline-end: 7px; width: 9px; height: 9px; border-radius: 50%; background: #077a4b; box-shadow: 0 0 0 2px #fff; pointer-events: none; }
@@ -60,11 +84,12 @@ html { scroll-padding-top: 64px; }
 @media (prefers-reduced-motion: reduce) { .mm-site *, .mm-site *::before, .mm-site *::after { animation: none !important; transition: none !important; } }
 .mm-nav-burger { display: none; width: 40px; height: 40px; border: 0; background: none; border-radius: 10px; cursor: pointer; color: inherit; align-items: center; justify-content: center; }
 .mm-nav-burger:hover { background: rgba(0, 0, 0, .07); }
-.mm-nav-sheet { position: fixed; top: 52px; left: 0; right: 0; bottom: 0; z-index: 59; background: #0d100d; color: #fbf9f4; padding: 24px clamp(22px, 6vw, 48px) calc(26px + env(safe-area-inset-bottom, 0px));
+.mm-nav-sheet { position: fixed; top: 52px; left: 0; right: 0; bottom: 0; z-index: 59; background: #0d100d; color: #fbf9f4; padding: 14px clamp(22px, 6vw, 48px) calc(26px + env(safe-area-inset-bottom, 0px));
   display: flex; flex-direction: column; overflow-y: auto; }
-.mm-nav-sheet :is(a, .mm-sheet-lang) { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .08); background: none; color: inherit; font-family: inherit; font-size: 22px; font-weight: 700; text-align: start; cursor: pointer; }
-.mm-nav-sheet .mm-sheet-lang { display: none; }
-@media (max-width: 480px) { html:is([lang="en"], [lang="ar"]) .mm-nav-sheet .mm-sheet-lang { display: flex; } }
+.mm-nav-sheet :is(a, .mm-sheet-lang) { display: flex; align-items: center; justify-content: space-between; min-height: 45px; padding: 7px 0; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .08); background: none; color: inherit; font-family: inherit; font-size: 22px; line-height: 1.35; font-weight: 700; text-align: start; cursor: pointer; }
+.mm-nav-sheet :is(.mm-sheet-lang, .mm-sheet-cart) { display: none; }
+/* on a phone Book stands where the cart was, and the cart is a row of the menu */
+@media (max-width: 480px) { .mm-nav-cart { display: none; } .mm-nav-sheet .mm-sheet-cart { display: flex; } html:is([lang="en"], [lang="ar"]) .mm-nav-sheet .mm-sheet-lang { display: flex; } }
 .mm-nav-sheet a:hover, .mm-nav-sheet > button:hover { color: var(--mm-green-neon); }
 /* Community: a section that opens the pages its riders use (links.ts). */
 .mm-nav-drop { position: relative; height: 100%; display: flex; align-items: center; }
@@ -94,7 +119,7 @@ html { scroll-padding-top: 64px; }
 /* The language being read: a drawn tick (the icon set's), never a text glyph. */
 .mm-lang-menu a.on::after { content: ""; flex: none; width: 15px; height: 15px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; }
 .mm-nav-sheet-group { display: flex; flex-direction: column; }
-.mm-nav-sheet-group > p { margin: 18px 0 2px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(251, 249, 244, .5); }
+.mm-nav-sheet-group > p { margin: 14px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(251, 249, 244, .5); }
 html:is([lang="ar"], [lang="ur"]) .mm-nav-sheet-group > p { letter-spacing: 0; }
 .mm-nav-sheet-group a { font-size: 19px; padding-inline-start: 14px; }
 @media (max-width: 1180px) { /* seven sections, in the longest of the site's languages, need ~720px in the middle of the bar */
@@ -113,8 +138,11 @@ html:is([lang="ar"], [lang="ur"]) .mm-nav-sheet-group > p { letter-spacing: 0; }
   .mm-lang-menu { top: 100%; inset-inline-end: clamp(16px, 4vw, 40px); }
 }
 
-/* the smallest phones: six buttons, the bag's among them, beside the logo */
-@media (max-width: 359px) { .mm-nav { gap: 8px; } .mm-nav-icon { width: 36px; } .mm-lang-sw { width: 62px; font-size: var(--mm-fs-13); margin-inline: 0; } }
+/* a phone narrower than most: Book beside the icons */
+@media (max-width: 400px) { .mm-nav { gap: 8px; } .mm-nav-icon { width: 36px; } .mm-lang-sw { width: 62px; font-size: var(--mm-fs-13); margin-inline: 0; }
+  .mm-nav .mm-nav-book { padding-inline: 12px; margin-inline-start: 4px; } }
+/* the smallest phones: Bookings, a row of the menu too, leaves its place in the bar to Book */
+@media (max-width: 359px) { .mm-nav[data-book] .mm-nav-tk { display: none; } .mm-nav .mm-nav-book { padding-inline: 10px; } }
 
 /* ── Announcement bar ── */
 .mm-ann { background: #1a1919; color: #d5dbd6; font-size: 13px; display: flex; justify-content: center; gap: 26px; flex-wrap: wrap; padding: 9px 16px; text-align: center; }
@@ -177,6 +205,7 @@ html:is([lang="ar"], [lang="ur"]) .mm-foot-hub :is(span span, b) { font-family: 
 .mm-foot-col h2 { color: #0fa463; font-size: 25px; font-weight: 700; letter-spacing: -.5px; margin: 0 0 22px; }
 .mm-foot-fold { display: none; }
 .mm-foot-col > div { display: flex; flex-direction: column; gap: 15px; font-size: 15.5px; align-items: flex-start; }
+.mm-foot-out { display: inline-flex; align-items: center; gap: 5px; }
 .mm-foot-row { display: flex; flex-wrap: wrap; gap: 4px 26px; max-width: 1440px; margin: 0 auto 6px; font-size: 14.5px; font-weight: 600; }
 .mm-foot-row a { display: inline-flex; align-items: center; min-height: 40px; }
 .mm-foot-up { display: flex; justify-content: flex-end; max-width: 1440px; margin: 0 auto 14px; }

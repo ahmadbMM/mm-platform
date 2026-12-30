@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import FootCol from "@/components/site/FootCol";
 import ToTop from "@/components/site/ToTop";
 import { SOCIAL_ICONS } from "@/components/site/social-icons";
-import { BOOKING_URL, bookingLink, pageOf } from "@/lib/links";
+import { BOOKING_URL, STORE_URL, bookingLink, pageOf } from "@/lib/links";
 import { showPhone } from "@/lib/phone-shown";
 import { serverL } from "@/i18n/dicts";
 import { localeInfo } from "@/i18n/locales";
@@ -106,7 +106,8 @@ export default function SiteFooter({ locale, c, hidden = [], booking = BOOKING_U
               </div>
             )}
           </div>
-          {!slim && columns.map((col, i) => <FootCol key={i} title={col.title} links={col.links} />)}
+          {/* the store is another site: its links open a tab of their own */}
+          {!slim && columns.map((col, i) => <FootCol key={i} title={col.title} links={col.links.map((l) => ({ ...l, out: pageOf(l.href) === "store" || l.href.startsWith(STORE_URL) }))} />)}
         </div>
         {row.length > 0 && <div className="mm-foot-row">{row.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}</div>}
         <div className="mm-foot-up"><ToTop label={tx("Back to top", "العودة للأعلى")} /></div>

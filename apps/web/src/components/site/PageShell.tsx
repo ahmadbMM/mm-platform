@@ -33,12 +33,14 @@ export function footerFrom(site: Record<string, Sec>): FooterContent {
 
 /** What the header needs from the site's settings (Website > Whole site): its words and the
  *  addresses staff set, else the site's own. */
-export function navFrom(site: Record<string, Sec>): { labels: Record<string, string>; booking: string; cart: string } {
+export function navFrom(site: Record<string, Sec>): { labels: Record<string, string>; booking: string; cart: string; whatsapp: string } {
   const links = site.links ?? {};
+  const phone = S(site.contact?.phone).replace(/\D/g, "");
   return {
     labels: Object.fromEntries(Object.entries(site.menu ?? {}).map(([k, v]) => [k, S(v)])),
     booking: S(links.booking) || BOOKING_URL,
     cart: S(links.cart) || STORE_CART_URL,
+    whatsapp: S(site.social?.whatsapp) || (phone ? `https://wa.me/${phone}` : ""), // the footer's, else the phone's own, as the Help page
   };
 }
 

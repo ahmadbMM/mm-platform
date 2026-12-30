@@ -200,6 +200,40 @@ for (const [lang, name, typed, first] of [["en", "Search", "booking cancel", "Ca
   });
 }
 
+// The same part of the page in the other language, not its top (lib/keep-place.ts); a page not read yet stays at its top.
+test("another language opens at the heading being read", async ({ page }) => {
+  await open(page, "/privacy?lang=en");
+  const sixth = page.locator("main :is(h1,h2,h3):visible").nth(5);
+  await sixth.evaluate((h) => h.scrollIntoView({ block: "start" }));
+  await languages(page);
+  await page.locator('#mm-lang-menu [role="menuitemradio"][hreflang="ar"]').click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await expect.poll(async () => Math.round((await sixth.boundingBox())?.y ?? 9999)).toBeLessThan(120);
+  expect((await sixth.boundingBox())!.y).toBeGreaterThan(40);
+  await page.waitForLoadState("networkidle");
+  await page.keyboard.press("Home");
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(10);
+  await languages(page);
+  await page.locator('#mm-lang-menu [role="menuitemradio"][hreflang="de"]').click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "de");
+  expect(await page.evaluate(() => window.scrollY)).toBeLessThan(10);
+});
+
+// The header (2026-12-30): Book on every page but Experiences; the phone's menu ends with Help and WhatsApp, and holds the cart.
+test("the header has Book, and the phone's menu reaches Help, WhatsApp and the store's cart", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "/help?lang=en");
+  await expect(page.locator(".mm-nav-book")).toBeVisible();
+  await expect(page.locator(".mm-nav-cart")).toBeHidden();
+  await page.locator(".mm-nav-burger").click();
+  const rows = page.locator("#mm-nav-sheet :is(a, button):visible");
+  await expect(rows.nth((await rows.count()) - 2)).toHaveAttribute("href", "/help");
+  await expect(rows.last()).toHaveAttribute("href", /^https:\/\/wa\.me\/\d+$/);
+  await expect(page.locator("#mm-nav-sheet .mm-sheet-cart")).toHaveAttribute("target", "_blank");
+  await open(page, "/experiences?lang=en");
+  await expect(page.locator(".mm-nav-book")).toHaveCount(0);
+});
+
 test("pages send the security headers", async ({ request }) => {
   const h = (await request.get("/about?lang=en")).headers();
   // only the site itself and the staff page (its iPhone preview) may frame a page
