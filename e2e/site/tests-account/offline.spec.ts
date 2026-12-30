@@ -62,6 +62,8 @@ async function seen(page: Page) {
 test("with no signal My Bookings shows the saved tickets, marked, with a code that changes", async ({ page, context }) => {
   await signIn(context);
   await seen(page);
+  const refused: string[] = [];
+  page.on("console", (m) => { if (/Content Security Policy|Refused to/i.test(m.text())) refused.push(m.text()); });
   line.is = "dead";
   await page.goto(`${line.url}/bookings`);
   await expect(page.locator("h1")).toHaveText("Bookings");
@@ -84,6 +86,10 @@ test("with no signal My Bookings shows the saved tickets, marked, with a code th
   await expect.poll(() => night.locator("canvas").getAttribute("data-code"), { timeout: 40000 }).not.toBe(code);
   // nothing on it can change the booking
   await expect(page.locator("main button, main a")).toHaveText(["Try again"]);
+  // its own files and letters, none refused by the rules its page is sent with
+  await expect(page.locator(".btn")).toHaveCSS("border-radius", "999px");
+  expect(await page.evaluate(() => document.fonts.ready.then(() => [...document.fonts].some((f) => f.status === "loaded" && f.family.includes("Space Grotesk"))))).toBe(true);
+  expect(refused).toEqual([]);
   // the signal is back: Try again is the page itself
   line.is = "ok";
   await page.getByRole("button", { name: "Try again" }).click();
