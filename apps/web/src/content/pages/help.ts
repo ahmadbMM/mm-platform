@@ -79,7 +79,7 @@ export const helpSchema = {
           qa(["What accessibility help is there?", "ما التسهيلات المتاحة لذوي الإعاقة؟"],
             ["The website and the booking app come in 16 languages: change the language at the top of the page or in Account. The booking app follows your phone's text size, and Account has a text size of its own. This page and its message form work with a keyboard alone.\nIf you need a hand at the booth, tick it under Help when I arrive in Account, Riding.\nIf something is hard to use, message tech support on WhatsApp: https://wa.me/966579543997", "الموقع وتطبيق الحجز متاحان بـ 16 لغة، ويمكن تغيير اللغة من أعلى الصفحة أو من الحساب. يتبع تطبيق الحجز حجم النص في هاتفك، وفي الحساب خيار خاص لحجم النص. ويمكن استخدام هذه الصفحة ونموذج الرسالة فيها بلوحة المفاتيح وحدها.\nللمساعدة عند الكشك، يمكن تحديدها في «المساعدة عند وصولي» ضمن الحساب ثم الركوب.\nعند صعوبة استخدام أي شيء، يُرجى مراسلة الدعم الفني عبر واتساب: https://wa.me/966579543997"]),
           qa(["Where is the store, and when is it open?", "أين يقع المتجر، ومتى يفتح؟"],
-            ["Thu Al-Nurayn St, Al Sharafeyah, Jeddah. Saturday to Thursday, 2pm to 10pm; closed on Friday.", "شارع ذي النورين، الشرفية، جدة. من السبت إلى الخميس، من 2 ظهراً حتى 10 مساءً، والجمعة مغلق."]),
+            ["Thu Al-Nurayn St, Al Sharafeyah, Jeddah. Saturday to Thursday, 2pm to 10pm; closed on Friday.", "شارع ذي النورين، الشرفية، جدة. من السبت إلى الخميس، 2\u00a0م - 10\u00a0م، والجمعة مغلق."]),
         ]),
         txt("faqTab", 30, "Tab 2: name", "التبويب ٢: الاسم", "FAQ", "أسئلة شائعة"),
         answers("faq", "Tab 2: questions", "التبويب ٢: الأسئلة", []),
