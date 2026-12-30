@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { cleanName, nameOk, namePartsOk, normalizePhone, rpc, toAsciiDigits } from "@/lib/rpc-client";
+import type { Hours } from "@/lib/store-hours";
 import { dayOptions, riyadhClock, timesFor } from "@/lib/workshop-days";
 import { fmtPattern, type DatePattern } from "@/lib/date-pattern";
 import { fmtClock } from "@/lib/clock";
@@ -23,7 +24,7 @@ export type WorkshopFormProps = {
   parts: { id: string; label: string; price: number }[];
   wait: boolean; pickup: boolean; pickupFee: number;
   /** Riyadh wall clock when the page was made, "YYYY-MM-DDTHH:MM" (see lib/workshop-days). */
-  now: string; days: number; times: string[]; fridayClosed: boolean; closeHour: number;
+  now: string; days: number; times: string[]; hours: Hours;
   /** How the page's language writes a day ("Mon 5 Oct"), described by the server (lib/date-pattern). */
   dayFmt: DatePattern;
   doneTitle: string; doneText: string;
@@ -97,13 +98,13 @@ export default function WorkshopForm(p: WorkshopFormProps) {
 
   const money = (n: number) => (n === 0 ? t.free : fmtSar(n, p.locale));
   const dayList = useMemo(
-    () => dayOptions(now, p.days, p.fridayClosed, p.times, p.closeHour).map((iso) => ({ iso, label: fmtPattern(p.dayFmt, iso) })),
-    [p.dayFmt, now, p.days, p.fridayClosed, p.times, p.closeHour],
+    () => dayOptions(now, p.days, p.hours, p.times).map((iso) => ({ iso, label: fmtPattern(p.dayFmt, iso) })),
+    [p.dayFmt, now, p.days, p.hours, p.times],
   );
-  const timeList = day ? timesFor(day, now, p.times) : p.times;
+  const timeList = day ? timesFor(day, now, p.times, p.hours) : p.times;
   function pickDay(iso: string) {
     setDay(iso);
-    if (time && !timesFor(iso, now, p.times).includes(time)) setTime("");
+    if (time && !timesFor(iso, now, p.times, p.hours).includes(time)) setTime("");
   }
 
   const service = p.services[svc];
@@ -156,8 +157,8 @@ export default function WorkshopForm(p: WorkshopFormProps) {
     // The day and time are checked against the clock now, not when the page was made.
     const clock = later(riyadhClock(new Date()), now);
     if (clock !== now) setNow(clock);
-    if (!dayOptions(clock, p.days, p.fridayClosed, p.times, p.closeHour).includes(day)) { setDay(""); setTime(""); return fail(t.errors.date); }
-    if (time && !timesFor(day, clock, p.times).includes(time)) { setTime(""); return fail(t.errors.time); }
+    if (!dayOptions(clock, p.days, p.hours, p.times).includes(day)) { setDay(""); setTime(""); return fail(t.errors.date); }
+    if (time && !timesFor(day, clock, p.times, p.hours).includes(time)) { setTime(""); return fail(t.errors.time); }
     if (lane === "pickup" && !addr.trim()) return fail(t.errors.pickup_address, "pickup_address");
     setBusy(true);
     try {

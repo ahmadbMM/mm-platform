@@ -165,6 +165,7 @@ html:is([lang="ar"], [lang="ur"]) .mm-foot-hub :is(span span, b) { font-family: 
 .mm-foot-brand p > span:first-child { color: #8a938c; }
 .mm-foot-brand p a { white-space: nowrap; } /* a phone number broke in two at the end of an Arabic line */
 .mm-foot-brand p.mm-foot-hours { margin-bottom: 20px; }
+.mm-holiday { display: block; }
 .mm-foot-dirs { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 26px; }
 .mm-foot .mm-foot-dirs a { display: inline-flex; align-items: center; gap: 7px; color: #fbf9f4; font-weight: 700; font-size: 15px; border-bottom: 2px solid #03ff89; padding-bottom: 3px; }
 .mm-foot-social { display: flex; gap: 10px; flex-wrap: wrap; }

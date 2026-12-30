@@ -295,7 +295,7 @@ describe("a save turned away for too many requests", () => {
     ["a workshop request with the rider's own code", async (l) => {
       const s = open(WorkshopForm, {
         locale: l, formTitle: "", formSub: "", services: [{ id: "tune", pos: 1, name: "Tune-up", sub: "", price: 100, mins: 0, includes: [] }], symptoms: [], parts: [], wait: false, pickup: false, pickupFee: 0,
-        now: "2099-11-20T09:00", days: 7, times: [], fridayClosed: false, closeHour: 22, dayFmt: datePattern(l, DATE_STYLES.workshopDay), doneTitle: "", doneText: "",
+        now: "2099-11-20T09:00", days: 7, times: [], hours: { openHour: 14, closeHour: 22, fridayClosed: false, holidays: [] }, dayFmt: datePattern(l, DATE_STYLES.workshopDay), doneTitle: "", doneText: "",
       }, ["dropoff", "", 0, -1, {}, "2099-11-21", "", "Sara Khalid", "0500000001", "", "", false, "", "", "", { code: "SARA10", kind: "percent", value: 10, mine: true }]);
       await s.act("button", "onClick", undefined, (p) => p.className === "ws-btn ws-btn-green");
       return s.said();

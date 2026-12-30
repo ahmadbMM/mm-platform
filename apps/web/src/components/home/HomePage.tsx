@@ -34,6 +34,11 @@ import { tmStripItems, type TmCard } from "@/lib/testimonials";
 import { serverL, serverLocalize } from "@/i18n/dicts";
 import { localeInfo } from "@/i18n/locales";
 import { bg, sized, srcSet } from "@/lib/img";
+import HolidayHours from "@/components/site/HolidayHours";
+import { shownOn } from "@/lib/announce";
+import { DATE_STYLES, datePattern } from "@/lib/date-pattern";
+import { hoursOf } from "@/lib/store-hours";
+import { riyadhClock } from "@/lib/workshop-days";
 
 // Home, from Home.dc.html. Everything it says comes from the staff page (site_content), else
 // the design's words. Sections whose content is still empty (reviews, the numbers strip, the
@@ -73,7 +78,8 @@ export default function HomePage({ locale, home, site, preview, hidden = [], lea
   const arrow = <ArrowIcon size={17} className="hm-arw" />;
   const e = home.entry, h = home.hero, f = home.feature, st = home.story, c = home.community, r = home.reviews, q = home.quiz, sp = home.split, v = home.visit;
   const contact = site.contact;
-  const announcements: Announcement[] = list(site.announce.messages).map((m) => ({ text: S(m.text), cta: S(m.cta), href: S(m.href) }));
+  const today = riyadhClock(new Date()).slice(0, 10), hours = hoursOf(contact);
+  const announcements: Announcement[] = list(site.announce.messages).filter((m) => shownOn(today, m.from, m.until)).map((m) => ({ text: S(m.text), cta: S(m.cta), href: S(m.href) }));
   const steps: Step[] = list(st.steps).map((s) => ({ title: S(s.title), text: S(s.text), image: S(s.image) })).filter((s) => s.title);
   const photos = list(c.photos).map((p) => S(p.image)).filter(Boolean);
   const stats = list(c.stats).map((s) => ({ value: S(s.value), label: S(s.label) })).filter((s) => s.value && s.label);
@@ -236,10 +242,10 @@ export default function HomePage({ locale, home, site, preview, hidden = [], lea
           <div>
             <h2>{S(v.title)}</h2>
             <p className="lead">{S(v.text)}</p>
-            <p className="meta">{S(contact.address)}<br />{S(contact.hoursText)}</p>
+            <p className="meta">{S(contact.address)}<br />{S(contact.hoursText)}<HolidayHours locale={locale} holidays={hours.holidays} /></p>
             {/* A link staff cleared (Website > Whole site > Contact) is left out, not drawn as a link to this page. */}
             {S(contact.jccHref) && S(contact.jccName) && <p className="meta"><a href={S(contact.jccHref)} target="_blank" rel="noopener noreferrer">{S(contact.jccName)} {arrow}</a></p>}
-            <OpenNow openHour={N(contact.openHour)} closeHour={N(contact.closeHour)} fridayClosed={contact.fridayClosed === true} />
+            <OpenNow hours={hours} dayFmt={datePattern(locale, DATE_STYLES.workshopDay)} />
             <div className="hm-visit-btns">
               {/* the stars fill as the number says (4.2 is never five full stars), and without a reviews link it is no link */}
               {rating > 0 && (S(v.reviewsHref)

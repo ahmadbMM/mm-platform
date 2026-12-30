@@ -6,6 +6,7 @@ import PreviewBar from "@/components/site/PreviewBar";
 import RainBand from "@/components/site/RainBand";
 import { localeInfo } from "@/i18n/locales";
 import { BOOKING_URL, STORE_CART_URL } from "@/lib/links";
+import { holidaysOf } from "@/lib/store-hours";
 import "@/components/site/site.css";
 
 // The frame every inner page shares: header, the page, footer, and the staff preview bar.
@@ -17,7 +18,7 @@ export function footerFrom(site: Record<string, Sec>): FooterContent {
   const list = (v: unknown) => (Array.isArray(v) ? (v as Sec[]) : []);
   const links = (v: unknown) => list(v).map((l) => ({ label: S(l.label), href: S(l.href) }));
   return {
-    contact: { address: S(c.address), mapsHref: S(c.mapsHref), jccName: S(c.jccName), jccAddress: S(c.jccAddress), jccHref: S(c.jccHref), email: S(c.email), phone: S(c.phone), supportPhone: S(c.supportPhone), communityPhone: S(c.communityPhone), hoursText: S(c.hoursText) },
+    contact: { address: S(c.address), mapsHref: S(c.mapsHref), jccName: S(c.jccName), jccAddress: S(c.jccAddress), jccHref: S(c.jccHref), email: S(c.email), phone: S(c.phone), supportPhone: S(c.supportPhone), communityPhone: S(c.communityPhone), hoursText: S(c.hoursText), holidays: holidaysOf(c) },
     social: Object.fromEntries(Object.entries(site.social).map(([k, x]) => [k, S(x)])),
     legal: { company: S(site.legal.company), vat: S(site.legal.vat), cr: S(site.legal.cr), legalName: S(site.legal.legalName), unified: S(site.legal.unified), address: S(site.legal.address) },
     payments: list(f.payments).map((p) => ({ name: S(p.name), logo: S(p.logo) })),

@@ -18,6 +18,9 @@ import { serverL } from "@/i18n/dicts";
 import { phrase } from "@/i18n/tx";
 import { bg } from "@/lib/img";
 import { ArrowIcon } from "@/components/site/Icons";
+import HolidayHours from "@/components/site/HolidayHours";
+import { DATE_STYLES, datePattern } from "@/lib/date-pattern";
+import { holidaysOf, hoursOf } from "@/lib/store-hours";
 
 // micromobility.sa/about - who we are (the company profile's own story, numbers, vision, mission
 // and values), where to find us, visitor questions, the contact details with a live open / closed
@@ -152,14 +155,14 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
           <div className="ab-contact-card">
             <div className="ab-contact-head">
               <h2 id="ab-contact-h">{S(c.contact.title)}</h2>
-              <OpenNow openHour={N(contact.openHour)} closeHour={N(contact.closeHour)} fridayClosed={contact.fridayClosed === true} />
+              <OpenNow hours={hoursOf(contact)} dayFmt={datePattern(locale, DATE_STYLES.workshopDay)} />
             </div>
             <dl>
               {S(contact.address) && <div>{dt(tx("Store", "المتجر"))}<dd>{S(contact.mapsHref) ? <a href={S(contact.mapsHref)} target="_blank" rel="noopener noreferrer">{S(contact.address)}</a> : S(contact.address)}</dd></div>}
               {S(contact.jccName) && <div>{dt(tx("Second branch", "الفرع الثاني"))}<dd>{S(contact.jccHref) ? <a href={S(contact.jccHref)} target="_blank" rel="noopener noreferrer">{S(contact.jccName)}</a> : S(contact.jccName)}{S(contact.jccAddress) && <small>{S(contact.jccAddress)}</small>}</dd></div>}
               {S(contact.phone) && <div>{dt(tx("Phone", "الجوال"))}<dd><a href={`tel:${S(contact.phone).replace(/\s/g, "")}`} className="mm-lat">{showPhone(S(contact.phone))}</a></dd></div>}
               {S(contact.email) && <div>{dt(tx("Email", "البريد"))}<dd><a href={`mailto:${S(contact.email)}`} className="mm-lat">{S(contact.email)}</a></dd></div>}
-              {hours && <div>{dt(tx("Hours", "ساعات العمل"))}<dd>{hours}</dd></div>}
+              {hours && <div>{dt(tx("Hours", "ساعات العمل"))}<dd>{hours}<HolidayHours locale={locale} holidays={holidaysOf(contact)} /></dd></div>}
               {socials.length > 0 && <div>{dt(tx("Follow us", "تابعنا"))}<dd className="ab-social">{socials.map(([k, v]) => <a key={k} href={S(v)} target="_blank" rel="noopener noreferrer">{tx(SOCIAL[k].en, SOCIAL[k].ar)}</a>)}</dd></div>}
             </dl>
             <div className="ab-contact-btns">
