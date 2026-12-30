@@ -729,3 +729,61 @@ describe("the work points on Home", () => {
     expect(await home(null)).toBeNull();
   });
 });
+
+describe("what a scanned ticket was, over the camera", () => {
+  let see: (txt: string) => void = () => undefined;
+  const scan = async (txt: string) => { vi.setSystemTime(Date.now() + 5000); see(txt); await p.settle(); };
+  const card = () => p.one("#w-hit .hit");
+  beforeEach(() => {
+    vi.doMock("../src/client/scan", async (real) => ({ ...await real<object>(), startScanner: async (_v: unknown, onText: (txt: string) => void) => { see = onText; return { stop: () => undefined }; } }));
+  });
+  async function scanning(): Promise<void> { await open({ hash: "#work/s1" }); p.button("Scan tickets").click(); await p.settle(); }
+
+  it("is green with the name and Check in, and says Checked in once it is done", async () => {
+    says.volunteer_find = { body: [booking("b1", "Dana Donor", 2, { bike: "Hybrid", size: "M" })] };
+    says.volunteer_checkin = { body: { ok: true } };
+    await scanning();
+    await scan("MMC-2-qqqq1111");
+    expect(card()?.classList.contains("hit-go")).toBe(true);
+    expect(card()?.textContent).toBe("Dana DonorHybrid MCheck in");
+    p.one("#w-hit-act")?.click();
+    await p.settle();
+    expect(p.asks("volunteer_checkin").map((c) => c.args)).toEqual([{ p_session: "s1", p_entry_id: "b1", p_on: true }]);
+    expect(card()?.textContent).toBe("Dana DonorChecked in");
+  });
+
+  it("is amber with why for the desk, also when only the check-in finds out, and for somebody in already", async () => {
+    says.volunteer_find = { body: [booking("b2", "Omar Rider", 3, { desk: "waiver" })] };
+    await scanning();
+    await scan("MMC-3-qqqq2222");
+    expect(card()?.classList.contains("hit-desk")).toBe(true);
+    expect(card()?.textContent).toBe("To the deskOmar Rider: waiver missing");
+    says.volunteer_find = { body: [booking("b1", "Dana Donor", 2)] };
+    says.volunteer_checkin = refuse("VOL_ASK_DESK", 409, "bike");
+    await scan("MMC-2-qqqq1111");
+    p.one("#w-hit-act")?.click();
+    await p.settle();
+    expect(card()?.textContent).toBe("To the deskDana Donor: bike reserved");
+    says.volunteer_find = { body: [booking("b1", "Dana Donor", 2, { checked_in: true })] };
+    await scan("MMC-4-qqqq3333");
+    expect(card()?.textContent).toBe("Already checked inDana Donor");
+  });
+
+  it("is red for a ticket not on the list, with its day, and nothing of the person before stays", async () => {
+    says.volunteer_find = { body: [booking("b1", "Dana Donor", 2)] };
+    await scanning();
+    await scan("MMC-2-qqqq1111");
+    says.volunteer_find = { body: [] };
+    says.volunteer_ticket_day = { body: { ok: true, date: "2027-01-05" } };
+    await scan("MMC-9-zzzz9999");
+    expect(card()?.classList.contains("hit-no")).toBe(true);
+    expect(card()?.textContent).toBe("Not on tonight’s listTicket for Tue, Jan 5");
+    says.volunteer_ticket_day = refuse("NOT_BUILT", 501); // a database without it
+    await scan("MMC-8-yyyy9999");
+    expect(card()?.textContent).toBe("Not on tonight’s list");
+    says.volunteer_find = "offline";
+    await scan("MMC-2-qqqq1111");
+    expect(card()).toBeNull();
+    expect(p.one("#w-msg")?.textContent).toBe("Connection problem. Please try again.");
+  });
+});

@@ -160,7 +160,7 @@ function pointsCard(): HTMLElement | null {
     h("div", { class: "points-t" }, h("b", {}, said), h("span", {}, off)),
     h("div", { class: "bar", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pct, "aria-valuetext": `${said} · ${off}`, "aria-labelledby": "points-h" },
       h("i", { class: `w${Math.floor(pct / 5) * 5}` })),
-    n >= levels[0].points ? link(t("pointsRedeem"), `${ACCOUNT}/volunteer`, "primary", "go", { rel: "noopener", id: "points-redeem" }) : null);
+    n >= levels[0].points ? link(t("pointsCode"), `${ACCOUNT}/volunteer`, "primary", "go", { rel: "noopener", id: "points-redeem" }) : null);
 }
 function impactCard(): HTMLElement | null {
   const x = (S.me?.mine ?? []).filter((m) => impactLine(m)).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];

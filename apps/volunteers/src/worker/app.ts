@@ -102,6 +102,8 @@ export const RPCS = new Set([
   "volunteer_concern",
   // the enhancements of 2026-12-25 (portals-7): a parent or guardian's consent for a volunteer under 18
   "volunteer_guardian",
+  // the round of 2026-12-30 (rentals migration 20261231171800): the day a ticket not on the list is for
+  "volunteer_ticket_day",
 ]);
 
 /** Error codes the database raises on purpose, with the status each one is answered with. */

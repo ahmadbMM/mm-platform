@@ -491,6 +491,19 @@ html[dir="rtl"] .switch:checked::after { transform: translateX(-20px); }
 .scan { position: relative; display: grid; gap: 10px; }
 .scan-video { display: block; width: 100%; aspect-ratio: 4 / 3; max-height: 48vh; background: var(--night); object-fit: cover; border-radius: var(--r-card); }
 .scan-frame { position: absolute; inset: 16% 22% auto; aspect-ratio: 1; max-height: 34vh; margin-inline: auto; border: 3px solid var(--neon); border-radius: 22px; pointer-events: none; }
+/* what the last ticket was, over the foot of the camera until the next one: its own colour, sign and sound */
+.scan-view { position: relative; display: grid; }
+.scan-hit { position: absolute; inset: auto 8px 8px; }
+.hit { display: grid; gap: 12px; padding: 14px; border-radius: 20px; color: #fff; }
+.hit-go { background: var(--go); }
+.hit-desk { background: #F0B53F; color: var(--ink); }
+.hit-no { background: var(--red); }
+.hit-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.hit-top > .ic { flex: none; stroke-width: 2.4; }
+.hit-t { display: grid; gap: 2px; min-width: 0; }
+.hit-h { font-size: var(--fs-20); font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.hit-s { min-height: 1.4em; line-height: 1.4; font-weight: 500; overflow-wrap: anywhere; } /* kept while the ticket's date is looked up */
+.hit-act { width: 100%; min-height: 48px; border-radius: 999px; background: #fff; color: var(--go); font-weight: 700; }
 .scan > .btn { width: 100%; }
 .find { position: relative; display: flex; gap: 8px; }
 .find-ic { position: absolute; inset-inline-start: 16px; top: 19px; color: var(--ink-3); pointer-events: none; }

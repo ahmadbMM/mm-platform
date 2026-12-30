@@ -18,7 +18,7 @@ export type Opp = Logistics & { id: string; title: string | null; ride_kind: str
   /** The database keeps a reserve (portals-5): an offer of help on a full team joins it. */
   reserve?: boolean;
   /** Somebody is on the reserve, so a place that opens is staff's to give: yes or no, never how many. */
-  reserve_waiting?: boolean };
+  reserve_waiting?: boolean; role_says?: RoleSays };
 /** A role and how many it needs. With slot, from and to it is a time slot of its own (portals-6): the volunteer picks one or
  *  more when offering help. from and to are moments (ISO); a role without them lasts the whole event. */
 export type RoleNeed = { name: string; needed: number; filled: number; slot?: string; from?: string | null; to?: string | null };
@@ -36,7 +36,14 @@ export type Mine = Logistics & { id: string; title: string | null; ride_kind: st
   /** Children are at this session (staff's switch on the opportunity): the conduct lines lead its briefing. */
   children?: boolean | null;
   // the slots they took (portals-6)
-  slots?: MySlot[] | null };
+  slots?: MySlot[] | null;
+  // the round of 2026-12-30 (rentals 20261231171800): running late, whether this team scans tickets, the sentence staff
+  // wrote for each role, and what they wrote for the place
+  late_min?: number | null; late_at?: string | null; scans?: boolean | null; role_says?: RoleSays; place?: Place | null };
+/** One sentence per role, by the role's name: empty until staff write it. */
+export type RoleSays = Record<string, { en: string | null; ar: string | null }> | null;
+/** Written once per place by staff: the words that say where you are, the first-aid point, and what riders ask there. */
+export type Place = { say: string | null; say_ar: string | null; aid: string | null; aid_ar: string | null; asks: { q: string | null; q_ar: string | null; a: string | null; a_ar: string | null }[] | null };
 export type RecordRow = { id: number; hours: number; on: string; note: string | null; session_id: string | null; title: string | null; ride_kind: string | null };
 /** One event's hours, all of them (record holds only the newest 30 rows), once volunteer_me sends them. */
 export type EventHours = { session_id: string; hours: number; on: string; title: string | null; ride_kind: string | null };

@@ -6,7 +6,8 @@
 //
 // Search first (the blood drive, 2026-11-05: 158 searches to 13 scans): the search box is as big as Scan and keeps its
 // text after a check-in; a scan that finds someone makes a short sound (an iPhone cannot buzz), and the torch is offered
-// where the camera has one. The floating tab bar is hidden here (main.ts), so a stray tap never ends the camera.
+// where the camera has one. What a scan found stands over the camera in its own colour, sign and sound until the next
+// ticket (2026-12-30): green, the name and Check in; amber, to the desk and why; red, not on this list. The floating tab bar is hidden here (main.ts), so a stray tap never ends the camera.
 //
 // Online only (the owner, 2026-11-09): nothing is kept on the phone. A mark that does not reach the database stays on
 // its row as "Not sent", in this page's memory only, and is sent again by itself when the connection is back.
@@ -14,7 +15,7 @@
 import { rpc, type Err } from "./api";
 import { latin } from "./digits";
 import { append, clear, h } from "./dom";
-import { currentLang, sessionName, t, timeLabel, whenLabel, type Key } from "./i18n";
+import { currentLang, dayLabel, sessionName, t, timeLabel, whenLabel, type Key } from "./i18n";
 import { icon } from "./icons";
 import { parseArrival, parseTicket, startScanner, type Scanner } from "./scan";
 import { go, load, lost, myShift, noteErr, reloadMe, render, route, S, say, sessionEnded, setNote, setQuiet, unsent, type Mine } from "./state";
@@ -35,6 +36,8 @@ type Work = {
   /** How many of the list's rows are drawn (LIST_STEP at a time). */
   rows: number;
   team: Mate[] | null; teamMsg: string;
+  /** What the last ticket scanned was: a booking (already in when it was read, or not), or nobody on this list. */
+  hit: { id: string; was: boolean } | { id: null; day: string | null } | null;
   /** The children's lines were folded by hand (a session with no written briefing has no tick to fold them). */
   folded?: boolean;
 };
@@ -163,6 +166,8 @@ async function refused(p: Pending, r: Err, again = false): Promise<void> {
     return;
   }
   if (!work || work.id !== id) return;
+  // the desk's reason, onto the row and over the camera: neither offers a check-in the database will not take
+  if (r.code === "VOL_ASK_DESK") each(String(p.args.p_entry_id ?? ""), (b) => { b.desk = r.detail ?? "desk"; });
   if (line) { work.msg = `${p.who}: ${say(r)}`; work.teamMsg = work.msg; } // named: a slow answer lands above another row
   if (line && r.code === "VOL_NOT_LEAD") { work.team = null; go(`#work/${encodeURIComponent(id)}`); return; }
   paint();
@@ -253,7 +258,7 @@ async function enterWork(id: string): Promise<void> {
   // next one's work page, and its refusal is not said to them
   if (gen !== epoch) return;
   if (!r.ok) { noteErr(r); if (S.me) await reloadMe(); go("#me"); return; } // signed out: the sign-in at once, not after a wait
-  work = { id, ent: r.data, found: [], list: null, q: "", show: "all", sort: "number", msg: "", scanning: false, rows: LIST_STEP, team: null, teamMsg: "" };
+  work = { id, ent: r.data, found: [], list: null, q: "", show: "all", sort: "number", msg: "", hit: null, scanning: false, rows: LIST_STEP, team: null, teamMsg: "" };
   paused = false;
   armTick();
   render();
@@ -321,7 +326,7 @@ export function stopScan(): void {
   if (scanner) { scanner.stop(); scanner = null; }
   scanBox = null;
   torchOn = false;
-  if (work) work.scanning = false;
+  if (work) { work.scanning = false; work.hit = null; }
 }
 /** Forgets the work page altogether, its marks not sent and its timers too: signing out, or signing in, on a phone
  *  people share. Kept, the next volunteer saw the last one's session (their role, arrival and team) and the marks
@@ -376,6 +381,7 @@ function paint(): void {
   if (head) { clear(head); append(head, ...headParts(blood)); }
   const msg = document.getElementById("w-msg");
   if (msg) msg.textContent = work.msg;
+  paintHit();
   const found = document.getElementById("w-found");
   if (found) { clear(found); append(found, ...work.found.map((b) => row(b, blood))); }
   paintList();
@@ -505,19 +511,24 @@ function soundReady(): void {
     void audio.resume().catch(() => undefined);
   } catch { audio = null; }
 }
-function beep(): void {
+/** Each answer has a sound of its own, told apart without looking: one high note for go, two even ones for the desk, a low
+ *  falling one for nobody on the list. Frequency, start and length, in seconds. */
+const SOUNDS = { go: [[880, 0, 0.12]], desk: [[587, 0, 0.1], [587, 0.17, 0.1]], no: [[262, 0, 0.16], [196, 0.18, 0.26]] } as const;
+function sound(kind: keyof typeof SOUNDS): void {
   if (!audio) return;
   try {
-    const at = audio.currentTime, osc = audio.createOscillator(), gain = audio.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(880, at);
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(0.18, at + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.12);
-    osc.connect(gain).connect(audio.destination);
-    osc.start(at);
-    osc.stop(at + 0.13);
-  } catch { /* no sound: the row still comes up */ }
+    for (const [hz, from, long] of SOUNDS[kind]) {
+      const at = audio.currentTime + from, osc = audio.createOscillator(), gain = audio.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(hz, at);
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(kind === "no" ? 0.3 : 0.18, at + 0.015); // a low note sounds quieter
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + long);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(at);
+      osc.stop(at + long + 0.01);
+    }
+  } catch { /* no sound: the colour still says it */ }
 }
 
 // ── Scan: the camera stays on, and every ticket it reads comes up at the top ──
@@ -535,20 +546,21 @@ function paintScan(): void {
     let last = "", lastAt = 0, askedAt = 0;
     const tools = h("div", { class: "scan-tools", id: "w-scan-tools" },
       button(t("scanStop"), () => { stopScan(); paintScan(); }, "secondary", { id: "w-scan-stop" }, "close"));
-    const box = scanBox = h("div", { class: "scan", id: "w-camera" }, video, h("span", { class: "scan-frame", "aria-hidden": "true" }), tools);
+    const box = scanBox = h("div", { class: "scan", id: "w-camera" },
+      h("div", { class: "scan-view" }, video, h("span", { class: "scan-frame", "aria-hidden": "true" }), h("div", { class: "scan-hit", id: "w-hit", role: "status" })), tools);
     // Each start belongs to its own box: a Stop and a second Scan while the camera was still starting left the first
     // stream running for good, and its late failure closed the scanner in use.
     void startScanner(video, (txt) => {
       if (scanBox !== box) return;
       // A ticket still in the camera's view is asked for once, not every 2.5 seconds (each ask is a log row, and 200 in
       // ten minutes lock the scanner): again only after it has been out of view for 3 seconds, or every 30 while it stays.
-      const now = Date.now(), same = txt === last && now - lastAt < 3000;
+      const now = Date.now(), again = txt === last, same = again && now - lastAt < 3000;
       last = txt; lastAt = now;
       if (same && now - askedAt < 30000) return;
       askedAt = now;
       // A look-up that never got through is asked for again 2.5 seconds later while the ticket is still held there; one
       // that was answered (not found, or too many searches) keeps the 30.
-      void scanned(txt).then((hit) => { if (hit === null && txt === last) askedAt = Date.now() - 27500; });
+      void scanned(txt, again).then((hit) => { if (hit === null && txt === last) askedAt = Date.now() - 27500; });
     }, () => { if (scanBox !== box) return; stopScan(); if (work) work.msg = t("scanNoCamera"); paintScan(); paint(); })
       .then((sc) => {
         if (!(work?.scanning && scanBox === box)) { sc.stop(); return; }
@@ -570,15 +582,78 @@ function paintScan(): void {
   if (v && v.paused && v.srcObject) void v.play().catch(() => undefined); // moved back into the page after a redraw
 }
 
-/** True when the ticket found someone, null when the look-up never got through (find()). */
-async function scanned(txt: string): Promise<boolean | null> {
+// ── what the last ticket was, over the camera ──
+type Hit = { tone: "go" | "desk" | "no"; title: string; sub: string; act?: Act };
+function hitNow(): Hit | null {
+  const w = work, x = w?.hit;
+  if (!w || !x) return null;
+  const sh = myShift(w.id);
+  if (x.id === null) {
+    // an event from 17:00 on is tonight's, one before it today's
+    const at = sh?.starts_at ? Date.parse(sh.starts_at) : NaN, late = Number.isFinite(at) && new Date(at + 3 * 3600000).getUTCHours() >= 17;
+    return { tone: "no", title: t(late ? "notTonight" : "notToday"), sub: x.day ? t("ticketFor", dayLabel(x.day)) : "" };
+  }
+  const b = w.found.find((y) => y.id === x.id) ?? w.list?.find((y) => y.id === x.id);
+  if (!b) return null;
+  const blood = sh?.ride_kind === "blood";
+  if (b.own) return { tone: "desk", title: t("toDesk"), sub: t("hitOwn") };
+  if (!b.checked_in && b.desk) {
+    const why: Record<string, Key> = { bike: "hitBike", approval: "hitApproval", share: "hitShare", waiver: "hitWaiver", waitlist: "hitWaitlist" };
+    return { tone: "desk", title: t("toDesk"), sub: why[b.desk] ? t(why[b.desk], b.name) : b.name };
+  }
+  if (isPending(`in:${b.id}`)) return { tone: "go", title: b.name, sub: t("notSent") };
+  const act = actionsOf(b, blood).find((a) => a.main);
+  if (b.checked_in && x.was && !act) return { tone: "desk", title: t("hitAlready"), sub: b.name };
+  const details = b.checked_in ? t(b.donated ? "donated" : "volStIn") : [b.bike, b.size].filter(Boolean).join(" ");
+  return { tone: "go", title: b.name, sub: details, act };
+}
+const HIT_IC = { go: "tick", desk: "warn", no: "close" } as const;
+/** Drawn again only when it says something else: a screen reader hears it once, and the button under a finger stays. */
+function paintHit(): void {
+  const host = document.getElementById("w-hit");
+  if (!host) return;
+  const x = hitNow(), sig = x ? [x.tone, x.title, x.sub, x.act?.label ?? ""].join("|") : "";
+  if (host.dataset.sig === sig) return;
+  host.dataset.sig = sig;
+  clear(host);
+  if (!x) return;
+  host.appendChild(h("div", { class: `hit hit-${x.tone}` },
+    h("div", { class: "hit-top" }, icon(HIT_IC[x.tone], 34),
+      h("div", { class: "hit-t" }, h("p", { class: "hit-h" }, nm(x.title)), h("p", { class: "hit-s" }, x.sub ? nm(x.sub) : null))),
+    x.act ? button(x.act.label, x.act.run, "secondary", { id: "w-hit-act", class: "btn hit-act" }) : null));
+}
+
+/** True when the ticket found someone, null when the look-up never got through (find()). again: the ticket read last, still
+ *  held there: the same answer is not sounded twice. */
+async function scanned(txt: string, again = false): Promise<boolean | null> {
   const w = work; if (!w) return false;
+  const before = hitNow()?.tone;
+  if (!again) { w.hit = null; w.msg = ""; paint(); } // the last person's name and Check in never stand over the next ticket
   const p = parseTicket(txt);
-  if (!p) { w.msg = t("volNotFound"); paint(); return false; }
-  const hit = await find({ p_ref: p.ref, p_ref_num: p.num }, true);
-  if (hit) beep();
-  try { navigator.vibrate?.(40); } catch { /* no buzz */ }
+  const hit = p ? await find({ p_ref: p.ref, p_ref_num: p.num }, true) : false;
+  if (work !== w || !w.scanning) return hit;
+  if (!hit && w.msg) return hit; // no connection, or too many searches: said under the camera, and no answer about them
+  if (!hit) {
+    const day = again && w.hit?.id === null ? w.hit.day : null;
+    w.hit = { id: null, day };
+    if (p?.num != null && !day) void ticketDay(w, p.ref, p.num);
+  }
+  paint();
+  const tone = hitNow()?.tone;
+  if (tone && !(again && tone === before)) {
+    sound(tone);
+    try { navigator.vibrate?.(tone === "go" ? 40 : tone === "desk" ? [60, 60, 60] : 250); } catch { /* no buzz */ }
+  }
   return hit;
+}
+/** The day a ticket that is not on this list is for (volunteer_ticket_day): its date and nothing about whose it is. A
+ *  database without it says nothing more. */
+async function ticketDay(w: Work, ref: string, num: number): Promise<void> {
+  const mine = w.hit;
+  const r = await rpc<{ date?: string | null } | null>("volunteer_ticket_day", { p_session: w.id, p_ref: ref, p_ref_num: num });
+  if (work !== w || w.hit !== mine || !mine || mine.id !== null || !r.ok || !r.data?.date) return;
+  mine.day = r.data.date;
+  paintHit();
 }
 
 /** The search box's Find: a ticket, a booking number or a mobile asks the database; a name only filters the list. */
@@ -629,7 +704,8 @@ async function find(args: Record<string, unknown>, add: boolean): Promise<boolea
   for (const b of hits) { fromList(b); overlay(b); }
   // A scan adds its booking at the top and keeps the ones before it; a search shows what it found.
   w.found = add ? [...hits, ...w.found.filter((x) => !hits.some((y) => y.id === x.id))].slice(0, 8) : hits;
-  w.msg = hits.length ? "" : t("volNotFound");
+  if (add) w.hit = hits.length ? { id: hits[0].id, was: hits[0].checked_in } : null; // a ticket's answer is over the camera (scanned())
+  w.msg = hits.length || add ? "" : t("volNotFound");
   paint();
   return hits.length > 0;
 }
