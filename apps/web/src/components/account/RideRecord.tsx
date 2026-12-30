@@ -2,7 +2,7 @@ import BadgeGrid, { type BadgeView } from "./BadgeGrid";
 import { askChoices, askTarget, canAsk, type AskChoice, type BadgeReq } from "@/lib/badge-request";
 import Medal from "./Medal";
 import type { T } from "./RideRecord.text";
-import { fill } from "@/lib/fill";
+import { spanText } from "@/lib/span-text";
 import { fill as fillAt } from "@/i18n/tx";
 import { OWN_DOING, closestBadges, ladderLevel, type BadgeItem, type RideStats } from "@/lib/ride-record";
 import { intlOf } from "@/i18n/locales";
@@ -39,7 +39,7 @@ export default function RideRecord({ locale, stats, led, badges, t, typeName, du
     try { return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Riyadh" }).format(d); }
     catch { return ""; }
   };
-  const time = (min: number) => { const h = Math.floor(min / 60), m = min % 60; return h ? (m ? fill(dur.hm, { h, m }) : fill(dur.h, { h })) : fill(dur.m, { m }); };
+  const time = (min: number) => spanText(Math.floor(min / 60), min % 60, dur);
   const facts: [string, string][] = stats ? [
     [t.year, String(stats.year)],
     ...(stats.fav ? [[t.fav, typeName(stats.fav)] as [string, string]] : []),

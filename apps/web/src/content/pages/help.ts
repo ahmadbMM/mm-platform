@@ -39,10 +39,10 @@ export const helpSchema = {
       label: bi("Top of the page", "أعلى الصفحة"),
       fields: [
         txt("eyebrow", 40, "Small label", "العبارة الصغيرة", "Help centre", "مركز المساعدة"),
-        txt("title", 60, "Title", "العنوان", "How can we help?", "كيف نقدر نخدمك؟"),
+        txt("title", 60, "Title", "العنوان", "How can we help?", "كيف يمكننا المساعدة؟"),
         long("text", 240, "Text", "النص",
           "Quick answers to common questions. Can't find yours? Send us a message below, or WhatsApp us.",
-          "إجابات سريعة عن الأسئلة الشائعة. ما لقيت جوابك؟ أرسل لنا رسالة من الأسفل أو كلمنا واتساب."),
+          "إجابات سريعة عن الأسئلة الشائعة. وعند عدم العثور على الإجابة، يُرجى مراسلتنا من النموذج أدناه أو عبر واتساب."),
       ],
     },
     {

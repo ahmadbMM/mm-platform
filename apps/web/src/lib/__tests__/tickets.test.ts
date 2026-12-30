@@ -433,7 +433,7 @@ describe("the Saturday ride's breakfast spot told at staff's time, the meeting p
     expect(html).toContain("tk-venue\">Meeting point<");
     expect(html).toContain('href="https://maps.app.goo.gl/x"');
     expect(html).not.toContain("Jeddah Corniche Circuit");
-    expect(TICKET.ar.revealSpotsAt("غداً · 8 م")).toBe("موقع الإفطار: يُعلَن عنه غداً · 8 م");
+    expect(TICKET.ar.revealSpotsAt("غدًا · 8 م")).toBe("موقع الإفطار: يُعلَن عنه غدًا · 8 م");
   });
 });
 
@@ -1306,7 +1306,7 @@ describe("the full review's ticket fixes", () => {
     expect(ics).toContain("DTSTART;VALUE=DATE:20990301\r\nDTEND;VALUE=DATE:20990302");
     expect(ics).not.toContain("VALARM");
     const timed = { ...s, times: ["18:00", "20:00"] } as unknown as TicketSession;
-    const ar = icsFor(timed, "Ride", "", new Date("2099-01-01T00:00:00Z"), {}, { icsBike: "حجز", icsMeet: "m", icsVisit: "v", icsAlarmRide: "تذكير", icsAlarmBooking: "b", revealSpotsAt: (n) => n, today: "اليوم", tomorrow: "غداً", venueCircuit: "حلبة كورنيش جدة", locale: "ar" });
+    const ar = icsFor(timed, "Ride", "", new Date("2099-01-01T00:00:00Z"), {}, { icsBike: "حجز", icsMeet: "m", icsVisit: "v", icsAlarmRide: "تذكير", icsAlarmBooking: "b", revealSpotsAt: (n) => n, today: "اليوم", tomorrow: "غدًا", venueCircuit: "حلبة كورنيش جدة", locale: "ar" });
     expect(ics.includes("bike rental") && ar.includes("DESCRIPTION:حجز") && ar.includes("LOCATION:حلبة كورنيش جدة") && ar.includes("DESCRIPTION:تذكير")).toBe(true);
     expect(ar).toContain("DTSTART:20990301T150000Z");
   });

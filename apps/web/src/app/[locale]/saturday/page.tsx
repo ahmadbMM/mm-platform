@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const tx = serverL(locale);
   // a shared link's card says what the page is for, as the form page it replaced did, with the Saturday ride's own picture
-  return pageMeta({ path: "/saturday", locale, noindex: true, title: `${tx("Saturday Social Ride", "رحلة السبت الاجتماعية")} · ${SITE_NAME}`,
+  return pageMeta({ path: "/saturday", locale, noindex: true, title: `${tx("Saturday Social Ride", "جولة السبت الاجتماعية")} · ${SITE_NAME}`,
     description: tx("Book your place on MicroMobility's Saturday Social Ride in Jeddah with your ride code.", "احجز مكانك في رحلة السبت الاجتماعية من MicroMobility في جدة برمز الرحلة الخاص بك."),
     image: `/share/xp/saturday-ride${locale === "ar" ? "-ar" : ""}.jpg` });
 }

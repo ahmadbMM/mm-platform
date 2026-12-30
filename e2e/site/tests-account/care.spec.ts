@@ -73,7 +73,7 @@ test.describe("the feedback page (W03)", () => {
     await form.locator(".rg-scale button", { hasText: /^9$/ }).click();
     await expect(form.locator(".rg-chips")).toHaveCount(0);
     await form.getByRole("button", { name: "إرسال" }).click();
-    await expect(page.getByRole("status")).toHaveText("شكراً على ملاحظاتك.");
+    await expect(page.getByRole("status")).toHaveText("شكرًا على ملاحظاتك.");
     expect((await writes(page, "public_feedback_send"))[0]).toMatchObject({ p: { kind: "petromin", score: 9, causes: [], phone: "+966555000111", lang: "ar" } });
   });
 });

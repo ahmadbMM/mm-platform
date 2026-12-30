@@ -64,7 +64,7 @@ export const opensAt = (sessionDate: string, w: BookingWindow): number => {
 /** The countdown's words in the page's language ("Booking opens in {0}", {0} "2 h 10 min"), for the browser. */
 export const opensInWords = (tx: L) => ({
   opensIn: tx("Booking opens in {0}", "يبدأ الحجز بعد {0}"),
-  hm: tx("{h} h {m} min", "{h} س {m} د"), h: tx("{h} h", "{h} س"), m: tx("{m} min", "{m} د"),
+  hm: tx("{h} h {m} min", "{h} و{m}"), h: tx("{h} h", "ساعة واحدة|ساعتين|{h} ساعات|{h} ساعة"), m: tx("{m} min", "دقيقة واحدة|دقيقتين|{m} دقائق|{m} دقيقة"),
 });
 
 /** "Booking opens Sun 5 Oct" / "Booking opens Sun 5 Oct at 9 AM", in the page's language; with `nowMs`, an opening

@@ -5,7 +5,7 @@
 import { ticketKeyOf } from "./ticket-code";
 import { intlOf } from "@/i18n/locales";
 import { fill as fillAt } from "@/i18n/tx";
-import { fill as fillNamed } from "./fill";
+import { spanText } from "./span-text";
 import { BFR_DEF, bfRateOf } from "./rating";
 import { addonIds, bfMembersOf, collectTime, inviteOf, oneTime, rideKind, routeSlugOf, slotTimes, wlCollectSlot, type RideKind } from "./rides";
 import { riyadhClock } from "./workshop-days";
@@ -935,9 +935,7 @@ export type CountdownText = { collect: string; gather: string; start: string; h:
 export function cdLine(moments: [number, CdKey][], now: number, t: CountdownText): string {
   const c = countdownAt(moments, now);
   if (!c) return "";
-  const h = Math.floor(c.min / 60), m = c.min % 60;
-  const d = h ? (m ? fillNamed(t.hm, { h, m }) : fillNamed(t.h, { h })) : fillNamed(t.m, { m });
-  return fillAt(t[c.key], d);
+  return fillAt(t[c.key], spanText(Math.floor(c.min / 60), c.min % 60, t));
 }
 
 /** Where the rider is on the ride's day (_tkStages): Booked, Checked in, On the bike (only where

@@ -142,7 +142,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
   // (beside a clock, no countdown), which turns into Book on time. A booking window not open yet is said first.
   const mfW = membersFirstWords(locale);
   const mfMs = (s: RideSession) => (s.fbk ? 0 : mfAt(s, drawn.getTime()));
-  const mfLine = (s: RideSession) => fillAt(mfW.everyone, revealWhen(s.publicAt, locale, now.slice(0, 10), { today: tx("Today", "اليوم"), tomorrow: tx("Tomorrow", "غداً") }));
+  const mfLine = (s: RideSession) => fillAt(mfW.everyone, revealWhen(s.publicAt, locale, now.slice(0, 10), { today: tx("Today", "اليوم"), tomorrow: tx("Tomorrow", "غدًا") }));
   const bookLink = (s: RideSession) => (s.kind === "ktri" && ktriOut(s, member)
     // the KAUST Triathlon to anyone but a member: the race's own registration, in a new tab (the booking app's ktCardReg)
     ? <a href={KTRI_REG_URL} target="_blank" rel="noopener">{tx("Register on the race website", "التسجيل عبر موقع السباق")}</a>

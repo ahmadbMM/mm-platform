@@ -14,7 +14,7 @@ var FORM_T = {
   "Hide password": "إخفاء كلمة المرور",
   "Dismiss": "إغلاق",
   "MicroMobility · Jeddah": "MicroMobility · جدة",
-  "Reserve": "احجز",
+  "Reserve": "حجز",
   "a locker": "خزانة",
   "Pick your locker for the evening. Our team opens it for you when you arrive.": "اختيار خزانتك للأمسية، ويفتحها لك فريقنا عند حضورك.",
   "Your lockers": "خزائنك",

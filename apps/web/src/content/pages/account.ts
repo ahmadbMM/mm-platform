@@ -23,7 +23,7 @@ export const accountSchema = {
       label: bi("Signed in", "بعد تسجيل الدخول"),
       hint: bi("{name} is the rider's first name.", "{name} هو الاسم الأول للراكب."),
       fields: [
-        txt("hello", 60, "Greeting", "الترحيب", "Welcome back, {name}", "أهلاً بعودتك، {name}"),
+        txt("hello", 60, "Greeting", "الترحيب", "Welcome back, {name}", "أهلًا بعودتك، {name}"),
         txt("ridesTitle", 40, "Rides: heading", "الجولات: العنوان", "Your next rides", "جولاتك القادمة"),
         long("noRides", 160, "No ride booked", "لا جولات محجوزة", "No rides booked yet - pick a date and book one.", "لا جولات محجوزة بعد. المواعيد متاحة للحجز."),
         txt("manage", 50, "Link: booking app", "الرابط: تطبيق الحجز", "Tickets and changes in the booking app", "التذاكر والتعديلات في تطبيق الحجز"),

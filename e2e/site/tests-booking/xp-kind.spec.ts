@@ -281,7 +281,7 @@ test("in Arabic: mirrored, Arabic words, Western digits and Gregorian dates", as
   await expect(page.locator("h1.xpk-title")).toHaveText("يوم الرياضة المفتوح");
   const rows = await facts(page);
   expect(rows.map((r) => r[1])).toEqual(["استلام الدراجات", "المدة", "السعر", "لمن", "الدفع"]);
-  expect(rows[1][2]).toBe("2 س");
+  expect(rows[1][2]).toBe("ساعتان");
   expect(rows[2][2]).toContain("57.50");
   expect(rows[2][2]).toContain("للدراجة");
   expect(rows[3][2]).toBe("الجميع");
@@ -306,7 +306,7 @@ test("in Arabic: mirrored, Arabic words, Western digits and Gregorian dates", as
   expect(time).toBeGreaterThan(tick);
   const [sum, go] = await page.locator('[data-bar="continue"]').evaluate((e) => [e.querySelector(".xa-bar-sum")!.getBoundingClientRect().left, e.querySelector(".xa-go")!.getBoundingClientRect().left]);
   expect(sum).toBeGreaterThan(go);
-  await expect(page).toHaveTitle(/^يوم الرياضة المفتوح · .* · MicroMobility$/);
+  await expect(page).toHaveTitle(/^يوم الرياضة المفتوح · .* · مايكروموبيليتي$/);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/share\/logo\.png$/);
   expect(await fixedParts(page)).toEqual([]);
   expect(await noSideScroll(page)).toBe(true);

@@ -330,7 +330,7 @@ describe("the breakfast stop, held until staff show it (reveal_at 'infinity')", 
     expect(spotHeld({ revealAt: "infinity", location: null, breakfast: null }, NOW)).toBe(false);
     expect(meetHeld({ kind: "rm10k", revealAt: "infinity", meetUrl: null, location: null, breakfast: null }, NOW)).toBe(false);
     expect(revealWhen("infinity", "en", "2026-12-24", { today: "Today", tomorrow: "Tomorrow" })).toBe("");
-    expect(revealWhen("infinity", "ar", "2026-12-24", { today: "اليوم", tomorrow: "غداً" })).toBe("");
+    expect(revealWhen("infinity", "ar", "2026-12-24", { today: "اليوم", tomorrow: "غدًا" })).toBe("");
   });
   it("held: nothing about breakfast, and no announced-at line, on Experiences, the ticket, its calendar file", () => {
     const s = toSession(HELD)!, t = ticketSession(HELD)!;

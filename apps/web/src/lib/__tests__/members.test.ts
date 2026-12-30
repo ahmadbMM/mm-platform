@@ -13,7 +13,7 @@ const full = {
   last: [{ date: "2026-09-20", title: "", kind: "saturday", rated: true }, { date: "2026-09-13", title: "Founders ride", kind: "saturday", rated: false }, { date: "bad", title: "x" }],
   upcoming: [{ id: "2026-10-04", date: "2026-10-04", title: "", kind: "saturday", time: "05:45 - 06:15", booked: true }, { id: "no;pe", date: "2026-10-11" }, { id: "2026-10-18-ev", date: "2026-10-18", title: "Talk", kind: "event", time: null, booked: false }],
   birth_date: "1990-09-27",
-  announcements: [{ text: { en: "Hello", ar: "أهلاً" }, cta: { en: "Store", ar: "المتجر" }, href: { href: "/store" } }],
+  announcements: [{ text: { en: "Hello", ar: "أهلًا" }, cta: { en: "Store", ar: "المتجر" }, href: { href: "/store" } }],
 };
 
 describe("memberArea", () => {
@@ -56,7 +56,7 @@ describe("isBirthday", () => {
 describe("announcementsOf", () => {
   it("reads the announcement bar's list in the page's language", () => {
     expect(announcementsOf(full.announcements, "en")).toEqual([{ text: "Hello", cta: "Store", href: "/store" }]);
-    expect(announcementsOf(full.announcements, "ar")).toEqual([{ text: "أهلاً", cta: "المتجر", href: "/store" }]);
+    expect(announcementsOf(full.announcements, "ar")).toEqual([{ text: "أهلًا", cta: "المتجر", href: "/store" }]);
     expect(announcementsOf(full.announcements, "fr")[0].text).toBe("Hello"); // no translation for a staff text: the English
     expect(announcementsOf([{ text: { en: " ", ar: "" } }, null, "x"], "en")).toEqual([]);
     expect(announcementsOf("nothing", "en")).toEqual([]);

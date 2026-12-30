@@ -29,7 +29,7 @@ import { appliedWords } from "@/components/xp/Applied.words";
 import { bookingLink, localHref } from "@/lib/links";
 import { timesText } from "@/lib/rides";
 import { ridesForViewer } from "@/lib/rides-viewer";
-import { SITE_NAME } from "@/lib/seo";
+import { titleName } from "@/lib/seo";
 import { SOON_MS, soon } from "@/lib/soon";
 import { t100TicketWords } from "@/content/t100-ticket";
 import { tyouthFree } from "@/content/tyouth-words";
@@ -156,7 +156,7 @@ export default async function XpBookPage({ params, searchParams }: Params) {
   const t1 = ride.kind === "t100r" ? t100TicketWords({ locale, tx, content: xp.content, fares: priceMap(rides?.prices ?? []), typeName: (ty) => (typeNames as Record<string, string>)[ty] ?? ty }) : undefined;
   return (
     <PageShell locale={locale} site={xp.site} hours={<StoreHours site={xp.site} />} preview={xp.previewing} hidden={xp.hidden} plain>
-      <title>{`${s.name} · ${SITE_NAME}`}</title>
+      <title>{`${s.name} · ${titleName(locale)}`}</title>
       <div className="xp-page">
         <div className="xp-book xpb-col" data-session={s.id}>
           {await soon(reads.then(async ([typeLeft, items]) => {

@@ -143,7 +143,7 @@ export const aboutSchema = {
         long("placeholder", 200, "Message box hint", "تلميح مربع الرسالة", "Tell us about yourself - your experience and when you could start. Add a link to your CV or LinkedIn if you have one.", "عرّفنا بنفسك - خبرتك ومتى يمكنك البدء. أضف رابط سيرتك الذاتية أو حسابك في LinkedIn إن وُجد."),
         txt("button", 30, "Button", "الزر", "Send application", "أرسل طلبك"),
         txt("doneTitle", 60, "Sent: title", "بعد الإرسال: العنوان", "Application sent.", "تم إرسال طلبك."),
-        long("doneText", 200, "Sent: text", "بعد الإرسال: النص", "Thank you. We'll be in touch if there's a fit.", "شكراً لك. سنتواصل معك إن وُجدت فرصة مناسبة."),
+        long("doneText", 200, "Sent: text", "بعد الإرسال: النص", "Thank you. We'll be in touch if there's a fit.", "شكرًا لك. سنتواصل معك إن وُجدت فرصة مناسبة."),
       ],
     },
   ],

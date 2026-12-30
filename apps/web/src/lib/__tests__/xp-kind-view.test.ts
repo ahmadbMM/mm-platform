@@ -39,7 +39,9 @@ describe("the page's own words (XpKind.words.ts)", () => {
       expect(Object.keys(w).sort(), locale).toEqual(keys);
       for (const k of keys) {
         expect(w[k].trim(), `${locale}.${k}`).not.toBe("");
-        for (const ph of ["{0}", "{1}"]) expect(w[k].split(ph).length, `${locale}.${k} ${ph}`).toBe((XP_KIND_WORDS.en as Record<string, string>)[k].split(ph).length);
+        // a length in Arabic carries its four forms (lib/span-text.ts): the last, for any other number, holds the value
+        const said = w[k].split("|").at(-1)!;
+        for (const ph of ["{0}", "{1}"]) expect(said.split(ph).length, `${locale}.${k} ${ph}`).toBe((XP_KIND_WORDS.en as Record<string, string>)[k].split(ph).length);
       }
     }
     expect(xpKindWords("xx")).toEqual(xpKindWords("en"));
@@ -72,6 +74,7 @@ describe("a day, a length, a price as the page says them", () => {
     expect(xpDuration(135, KW)).toBe("2 h 15 min");
     expect(xpDuration(0, KW)).toBe("");
     expect(xpDuration(null, KW)).toBe("");
+    expect([45, 60, 90, 120, 135, 180].map((m) => xpDuration(m, xpKindWords("ar")))).toEqual(["45 دقيقة", "ساعة واحدة", "90 دقيقة", "ساعتان", "ساعتان و15 دقيقة", "3 ساعات"]);
   });
   it("a price as plain text: from, per bike, per person, Free, or nothing", () => {
     expect(xpPriceText(xs({ id: "a", date: "2026-12-05" }), EN, "en")).toBe("from SAR 57.50 per bike");
@@ -462,7 +465,7 @@ describe("the day over the cards (xpDayHead)", () => {
     expect(xpDayHead("2027-01-05", "en", "2026-12-20", w).rest).toBe("Tuesday · 5 Jan 2027");
   });
   it("in Arabic, with Western digits", () => {
-    const d = xpDayHead("2026-12-22", "ar", "2026-12-20", { today: "اليوم", tomorrow: "غداً" });
+    const d = xpDayHead("2026-12-22", "ar", "2026-12-20", { today: "اليوم", tomorrow: "غدًا" });
     expect(d.rest).toContain("الثلاثاء");
     expect(d.rest).not.toMatch(/[٠-٩]/);
   });

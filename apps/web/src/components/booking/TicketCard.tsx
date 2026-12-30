@@ -26,7 +26,7 @@ import { BLOOD_PLATE_SIZE, bloodPlate } from "@/content/blood-plate";
 import type { BloodWords } from "@/content/blood-words";
 import { intlOf } from "@/i18n/locales";
 import { dayClock, dayText } from "@/lib/clock";
-import { fill } from "@/lib/fill";
+import { spanText } from "@/lib/span-text";
 import { vlDivKm, vlDivName, vlEdOf, vlIsDbl } from "@/lib/vlap";
 import { ahDivName, ahHold } from "@/lib/arena";
 import { isBloodId, type BloodReward } from "@/lib/blood";
@@ -506,9 +506,9 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   const rpW = rp ? routePageWords(locale) : null;
   const stLabel = { booked: t.stBooked, in: t.stIn, bike: t.stBike, done: t.stDone };
   // Before the start on the ride's day: the countdown to bike collection (or the gathering), then the start.
-  const cdT = { collect: t.cdCollect, gather: farm ? t.fhCdArrive : t.cdGather, start: farm ? t.fhCdDinner : t.cdStart, h: t.durH, hm: t.durHM, m: t.durM };
+  const cdT = { collect: t.cdCollect, gather: farm ? t.fhCdArrive : t.cdGather, start: farm ? t.fhCdDinner : t.cdStart, h: t.cdH, hm: t.cdHM, m: t.cdM };
   const moments = look === "live" && onDay && !active ? countdownMoments(s, primary.date) : [];
-  const dur = (min: number) => { const h = Math.floor(min / 60), m = min % 60; return h ? (m ? fill(t.durHM, { h, m }) : fill(t.durH, { h })) : fill(t.durM, { m }); };
+  const dur = (min: number) => spanText(Math.floor(min / 60), min % 60, { h: t.durH, hm: t.durHM, m: t.durM });
   const minutes = rows.reduce((m, r) => Math.max(m, r.rideDuration ?? 0), 0);
   // Checked in is not yet on a bike: the hand-over gives it out after the check-in.
   const ar = locale === "ar", inAt = pw ? gatherAt(rows, s, now, ar, "active") : [];
