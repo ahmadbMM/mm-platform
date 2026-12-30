@@ -35,7 +35,8 @@ export function inside(began: number): number {
  *  from the referrer, which a browser sends whole within one site: Next takes its own next-url header away before a page can
  *  read it. It decides how long to wait and nothing else; without it the page waits as any other. */
 export function movesInAccount(h: { get(name: string): string | null }): boolean {
-  if (h.get("sec-fetch-dest") !== "empty") return false;
+  // A page opened anew through the offline helper (public/sw.js) comes as "empty" too, with its mode still navigate.
+  if (h.get("sec-fetch-dest") !== "empty" || h.get("sec-fetch-mode") === "navigate") return false;
   try { return /^\/account(?:\/|$)/.test(new URL(h.get("referer") || "").pathname); } catch { return false; }
 }
 

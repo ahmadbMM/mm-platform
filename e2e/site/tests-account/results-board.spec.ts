@@ -323,7 +323,7 @@ test("a refused ask says why; a signed-out visitor is offered nothing", async ({
   await page.context().clearCookies();
   await visit(page, { signedIn: false });
   await page.goto("/results?id=7");
-  await expect(page.locator("h1")).toHaveText("Welcome back"); // the results are for accounts: the sign-in
+  await expect(page.locator("h1")).toHaveText("Sign in"); // the results are for accounts: the sign-in
   await expect(page.getByRole("button", { name: "This is me" })).toHaveCount(0);
   await expect(page.locator(".rs-ask, .rs-mine")).toHaveCount(0);
   await page.goto("/results");

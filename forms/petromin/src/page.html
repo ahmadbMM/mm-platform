@@ -66,6 +66,7 @@
   --green-press: var(--green); --notice: var(--green); --on-green: #FBF9F4;
   --tile-on: var(--ink); --tile-on-ink: var(--neon);
   --w7: 700; --w6: 600; --w5: 500;
+  --s7: 600; --s6: 500; --s5: 400; /* the same three at 15px and smaller, one step lighter */
   --font-latin: "Space Grotesk", system-ui, sans-serif;
   /* Latin words and digits in another script's page take Space Grotesk, as on the website. */
   --font-arabic: "IBM Plex Sans Arabic", "Space Grotesk", system-ui, sans-serif;
@@ -110,7 +111,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   position: relative; display: inline-flex; align-items: center; gap: 8px;
   min-height: 44px; padding: 0 14px 0 16px; border-radius: 999px;
   border: 1px solid var(--edge); background: transparent; color: var(--ink);
-  font-weight: var(--w7); font-size: 14px; cursor: pointer; transition: border-color 0.25s cubic-bezier(.25, .1, .25, 1), box-shadow 0.25s cubic-bezier(.25, .1, .25, 1);
+  font-weight: var(--w7); font-size: var(--mm-fs-14, 14px); cursor: pointer; transition: border-color 0.25s cubic-bezier(.25, .1, .25, 1), box-shadow 0.25s cubic-bezier(.25, .1, .25, 1);
 }
 .lang-wrap:hover, .lang-wrap:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px var(--ring); }
 .lang-wrap svg { flex: none; }
@@ -144,7 +145,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Stepper */
 .stepper { list-style: none; margin: 16px 0 24px; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.stepper-item { display: flex; flex-direction: column; gap: 8px; color: var(--faint); font-size: 12px; font-weight: var(--w7); letter-spacing: 0.3px; line-height: 1.25; }
+.stepper-item { display: flex; flex-direction: column; gap: 8px; color: var(--faint); font-size: var(--mm-fs-12, 12px); font-weight: var(--s7); letter-spacing: 0.3px; line-height: 1.25; }
 .stepper-bar { display: block; height: 4px; border-radius: 4px; background: rgba(0, 0, 0, 0.1); transition: background 0.3s cubic-bezier(.25, .1, .25, 1); }
 .stepper-item.done .stepper-bar { background: var(--green); }
 .stepper-item.active .stepper-bar { background: var(--ink); }
@@ -178,9 +179,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .session:active { transform: scale(0.99); }
 .session[aria-checked="true"] { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); background: var(--wash); }
 .session-date { font-weight: var(--w7); font-size: 16px; }
-.session-time { color: var(--ink); font-size: 14.5px; font-weight: var(--w6); }
-.session-facts { color: var(--muted); font-size: 13.5px; }
-.sessions-empty { margin: 0; padding: 18px; border-radius: 18px; border: 1px dashed var(--edge); color: var(--muted); font-size: 14px; text-align: center; }
+.session-time { color: var(--ink); font-size: var(--mm-fs-15, 15px); font-weight: var(--s6); }
+.session-facts { color: var(--muted); font-size: var(--mm-fs-14, 14px); }
+.sessions-empty { margin: 0; padding: 18px; border-radius: 18px; border: 1px dashed var(--edge); color: var(--muted); font-size: var(--mm-fs-14, 14px); text-align: center; }
 .sessions-help { align-self: center; }
 /* While the calendar answers: three grey cards where the nights will be. */
 .session.skeleton { pointer-events: none; border-color: var(--line); gap: 8px; }
@@ -189,7 +190,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .session.skeleton span:last-child { width: 35%; }
 .quiet {
   display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; padding: 0; border: 0; background: none;
-  font-weight: var(--w7); font-size: 15px; color: var(--green); text-decoration: underline; text-underline-offset: 3px;
+  font-weight: var(--s7); font-size: var(--mm-fs-15, 15px); color: var(--green); text-decoration: underline; text-underline-offset: 3px;
 }
 
 /* Actions */
@@ -197,7 +198,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .actions .submit { flex: 1; margin-top: 0; }
 .back {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 56px; padding: 0 18px; border-radius: 999px;
-  border: 1px solid var(--edge); background: transparent; color: var(--ink); font-weight: var(--w7); font-size: 15px;
+  border: 1px solid var(--edge); background: transparent; color: var(--ink); font-weight: var(--w7); font-size: var(--mm-fs-15, 15px);
   transition: border-color 0.25s cubic-bezier(.25, .1, .25, 1);
 }
 .back:hover { border-color: var(--green); color: var(--green); }
@@ -208,26 +209,26 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
 .banner {
   display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px;
   margin: 0 0 20px; padding: 12px 14px; border-radius: 18px; scroll-margin-top: 80px;
-  background: var(--red-bg); color: var(--red); border: 1px solid rgba(179, 38, 30, 0.35); font-weight: var(--w6); font-size: 14.5px;
+  background: var(--red-bg); color: var(--red); border: 1px solid rgba(179, 38, 30, 0.35); font-weight: var(--s6); font-size: var(--mm-fs-15, 15px);
 }
 .banner[hidden] { display: none; }
 .banner-icon { flex: none; }
 .banner-text { flex: 1; min-width: 60%; }
 .banner-help { font-weight: var(--w7); text-decoration: underline; }
 .banner-help[hidden] { display: none; }
-.banner-close { min-height: 44px; padding: 0 16px; border: 1px solid rgba(179, 38, 30, 0.55); border-radius: 999px; background: transparent; color: var(--red); font: inherit; font-size: 13.5px; font-weight: var(--w7); cursor: pointer; }
+.banner-close { min-height: 44px; padding: 0 16px; border: 1px solid rgba(179, 38, 30, 0.55); border-radius: 999px; background: transparent; color: var(--red); font: inherit; font-size: var(--mm-fs-14, 14px); font-weight: var(--w7); cursor: pointer; }
 .banner-close:hover { background: rgba(179, 38, 30, 0.08); }
 /* A notice: something that happened, not something wrong (a booking cancelled). */
-.notice { margin: 0 0 18px; padding: 12px 16px; border-radius: 18px; background: var(--wash); border: 1px solid var(--wash-edge); color: var(--notice); font-weight: var(--w7); font-size: 14.5px; }
+.notice { margin: 0 0 18px; padding: 12px 16px; border-radius: 18px; background: var(--wash); border: 1px solid var(--wash-edge); color: var(--notice); font-weight: var(--s7); font-size: var(--mm-fs-15, 15px); }
 .notice[hidden] { display: none; }
 
 /* Fields */
 .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 20px; }
 .field[hidden] { display: none; } /* display:flex would otherwise keep a hidden box on screen */
-label, .label { font-weight: var(--w7); font-size: 14px; }
+label, .label { font-weight: var(--s7); font-size: var(--mm-fs-14, 14px); }
 input {
   height: 50px; width: 100%; padding: 0 16px; border-radius: var(--r-ctl);
-  border: 1px solid var(--edge); background: #FFFFFF; color: var(--ink); font: inherit; font-weight: var(--w5);
+  border: 1px solid var(--edge); background: #FFFFFF; color: var(--ink); font: inherit; font-weight: 400;
   -moz-appearance: textfield; appearance: textfield;
   transition: border-color .2s cubic-bezier(.25, .1, .25, 1), box-shadow .2s cubic-bezier(.25, .1, .25, 1);
 }
@@ -244,7 +245,7 @@ input::placeholder { color: var(--faint); font-weight: 400; }
 .cc-wrap {
   position: relative; display: inline-flex; align-items: center; gap: 4px; flex: none;
   height: 50px; padding: 0 10px 0 14px; border-radius: var(--r-ctl); border: 1px solid var(--edge); background: #FFFFFF;
-  font-weight: var(--w7); font-size: 15px; cursor: pointer; transition: border-color .2s cubic-bezier(.25, .1, .25, 1), box-shadow .2s cubic-bezier(.25, .1, .25, 1);
+  font-weight: 400; font-size: var(--mm-fs-15, 15px); cursor: pointer; transition: border-color .2s cubic-bezier(.25, .1, .25, 1), box-shadow .2s cubic-bezier(.25, .1, .25, 1);
 }
 .cc-wrap:hover { border-color: var(--ink); }
 .cc-wrap:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px var(--ring); }
@@ -258,7 +259,7 @@ input:focus-visible { outline: none; }
 /* A box that is wrong stays red while it is typed in: red edge, red ring, never the green "active" one around it. */
 .field.invalid input, .field.invalid input:focus, .field.invalid input:hover { border-color: var(--red); }
 .field.invalid input:focus { box-shadow: 0 0 0 3px rgba(179, 38, 30, 0.18); }
-.err { display: none; align-items: flex-start; gap: 6px; margin: 0; font-size: 13.5px; font-weight: var(--w6); color: var(--red); overflow-wrap: anywhere; }
+.err { display: none; align-items: flex-start; gap: 6px; margin: 0; font-size: var(--mm-fs-14, 14px); font-weight: var(--s6); color: var(--red); overflow-wrap: anywhere; }
 /* The mark beside a message is drawn (a bar and a dot on a red disc), so a screen reader reads the message alone. */
 .err::before {
   content: ""; flex: none; width: 16px; height: 16px; margin-top: 2px; border-radius: 50%;
@@ -284,7 +285,7 @@ input:focus-visible { outline: none; }
 .tile {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 52px; border-radius: 999px; border: 1px solid var(--edge); background: #FFFFFF;
-  font-weight: var(--w7); font-size: 15px; color: var(--ink);
+  font-weight: var(--s7); font-size: var(--mm-fs-15, 15px); color: var(--ink);
   transition: background .2s, color .2s, border-color .2s, transform .15s;
 }
 .tile[hidden] { display: none; }
@@ -315,11 +316,11 @@ input:focus-visible { outline: none; }
 .rider { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 12px 12px 16px; padding-inline: 16px 12px; border-radius: 18px; background: var(--bg); border: 1px solid var(--line); }
 .rider.invalid { border-color: var(--red); }
 .rider-main { display: flex; flex-direction: column; min-width: 0; }
-.rider-head { font-size: 12px; font-weight: var(--w7); color: var(--muted); }
+.rider-head { font-size: var(--mm-fs-12, 12px); font-weight: var(--s7); color: var(--muted); }
 .rider-name-v { font-weight: var(--w7); overflow-wrap: anywhere; }
-.rider-meta { font-size: 13.5px; color: var(--muted); }
+.rider-meta { font-size: var(--mm-fs-14, 14px); color: var(--muted); }
 .rider-acts { display: flex; gap: 6px; flex: none; }
-.rider-change, .rider-remove { min-height: 44px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; font: inherit; font-size: 13.5px; font-weight: var(--w7); cursor: pointer; transition: background .2s cubic-bezier(.25, .1, .25, 1); }
+.rider-change, .rider-remove { min-height: 44px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; font: inherit; font-size: var(--mm-fs-14, 14px); font-weight: var(--w7); cursor: pointer; transition: background .2s cubic-bezier(.25, .1, .25, 1); }
 .rider-change { border: 1px solid var(--edge); color: var(--ink); }
 .rider-remove { border: 1px solid rgba(179, 38, 30, 0.55); color: var(--red); }
 .rider-change:hover { border-color: var(--green); color: var(--green); }
@@ -332,9 +333,9 @@ input:focus-visible { outline: none; }
 .review { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
 .rv { padding: 14px 16px 10px; border-radius: 18px; background: var(--bg); border: 1px solid var(--line); }
 .rv-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
-.rv-head h3 { margin: 0; font-size: 15px; }
-.rv-change { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--green); font-weight: var(--w7); font-size: 14.5px; text-decoration: underline; text-underline-offset: 3px; }
-.rv-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
+.rv-head h3 { margin: 0; font-size: var(--mm-fs-15, 15px); }
+.rv-change { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--green); font-weight: var(--s7); font-size: var(--mm-fs-15, 15px); text-decoration: underline; text-underline-offset: 3px; }
+.rv-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); font-size: var(--mm-fs-15, 15px); }
 .rv-head + .rv-row { border-top: 0; }
 .rv-k { color: var(--muted); flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .rv-v { font-weight: var(--w6); text-align: end; overflow-wrap: anywhere; }
@@ -350,7 +351,7 @@ input:focus-visible { outline: none; }
 @keyframes check-draw { to { stroke-dashoffset: 0; } }
 .success .title { margin: 0; }
 .result { margin: 0; color: var(--muted); }
-.done-note { margin: 4px 0 0; padding: 12px 14px; border-radius: 16px; background: var(--chip); font-size: 14.5px; font-weight: var(--w6); color: var(--ink); }
+.done-note { margin: 4px 0 0; padding: 12px 14px; border-radius: 16px; background: var(--chip); font-size: var(--mm-fs-15, 15px); font-weight: var(--s6); color: var(--ink); }
 .done-note[hidden] { display: none; }
 .card[data-state="success"] .form, .card[data-state="success"] .banner, .card[data-state="success"] .errsum { display: none; }
 .nw { white-space: nowrap; unicode-bidi: isolate; }
@@ -359,7 +360,7 @@ input:focus-visible { outline: none; }
 .save-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .pill {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px;
-  border: 1px solid var(--edge); background: #FFFFFF; color: var(--ink); font: inherit; font-size: 14px; font-weight: var(--w7); cursor: pointer;
+  border: 1px solid var(--edge); background: #FFFFFF; color: var(--ink); font: inherit; font-size: var(--mm-fs-14, 14px); font-weight: var(--s7); cursor: pointer;
   transition: border-color .2s cubic-bezier(.25, .1, .25, 1);
 }
 .pill:hover { border-color: var(--green); color: var(--green); }
@@ -369,7 +370,7 @@ input:focus-visible { outline: none; }
 /* The booking's buttons under the ticket. */
 .edit {
   display: flex; width: 100%; align-items: center; justify-content: center; gap: 6px; min-height: 52px; padding: 0 18px; border-radius: 999px;
-  border: 1px solid var(--edge); background: transparent; color: var(--ink); font: inherit; font-weight: var(--w7); font-size: 15px; cursor: pointer;
+  border: 1px solid var(--edge); background: transparent; color: var(--ink); font: inherit; font-weight: var(--w7); font-size: var(--mm-fs-15, 15px); cursor: pointer;
   transition: border-color 0.25s cubic-bezier(.25, .1, .25, 1);
 }
 .edit:hover { border-color: var(--green); color: var(--green); }
@@ -380,13 +381,13 @@ input:focus-visible { outline: none; }
 /* The phone's other registrations (Register another): one quiet button each, under the confirmation. */
 .others { width: 100%; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
 .others[hidden] { display: none; }
-.others-title { margin: 0 0 10px; font-size: 13.5px; font-weight: var(--w7); color: var(--muted); }
+.others-title { margin: 0 0 10px; font-size: var(--mm-fs-14, 14px); font-weight: var(--s7); color: var(--muted); }
 .others-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .other { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--edge); background: #FFFFFF; font-size: 14px; font-weight: var(--w7); font-variant-numeric: tabular-nums; transition: border-color .2s cubic-bezier(.25, .1, .25, 1); }
 .other:hover { border-color: var(--green); color: var(--green); }
 
 /* Help: the same place on every step and on the ticket (WCAG 3.2.6). */
-.help { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--green); font-weight: var(--w7); font-size: 14.5px; }
+.help { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--green); font-weight: var(--s7); font-size: var(--mm-fs-15, 15px); }
 
 /* Booking QR: the desk scans it to open the booking and check the rider in. */
 .qr { display: flex; justify-content: center; margin: 18px 0 6px; }
@@ -399,11 +400,11 @@ input:focus-visible { outline: none; }
 .ticket { position: relative; width: 100%; margin: 14px 0 2px; border-radius: var(--r-card); background: var(--bg); overflow: hidden; box-shadow: var(--lq-2); }
 .ticket::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--green); }
 .ticket-top { padding: 26px 22px 22px; text-align: center; }
-.ticket-label { font-size: 11.5px; font-weight: var(--w7); color: var(--faint); text-transform: uppercase; letter-spacing: 1.6px; }
+.ticket-label { font-size: var(--mm-fs-12, 12px); font-weight: var(--s7); color: var(--faint); }
 .ticket-num { margin-top: 8px; font-size: 58px; font-weight: var(--w7); line-height: 1; letter-spacing: -1.5px; color: var(--green); font-variant-numeric: tabular-nums; }
-.ticket-party { display: inline-block; margin-top: 12px; padding: 5px 14px; border-radius: 999px; background: var(--chip); font-size: 13px; font-weight: var(--w6); }
+.ticket-party { display: inline-block; margin-top: 12px; padding: 5px 14px; border-radius: 999px; background: var(--chip); font-size: var(--mm-fs-13, 13px); font-weight: var(--s6); }
 .ticket-party[hidden] { display: none; }
-.ticket-party b { font-weight: var(--w7); color: var(--green); }
+.ticket-party b { font-weight: var(--s7); color: var(--green); }
 .ticket-qr { margin-top: 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .ticket-qr .qr { margin: 0; }
 .ticket-cols { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 10px; padding: 20px 22px 18px; text-align: center; border-top: 1px dashed var(--edge); }
@@ -411,21 +412,21 @@ input:focus-visible { outline: none; }
 .ticket-cols::before { left: -11px; }
 .ticket-cols::after { right: -11px; }
 .ticket-col[hidden] { display: none; }
-.ticket-col .tl { margin-bottom: 5px; font-size: 11px; font-weight: var(--w7); color: var(--faint); text-transform: uppercase; letter-spacing: 0.8px; }
-.ticket-value { font-size: 14px; font-weight: var(--w6); line-height: 1.3; overflow-wrap: anywhere; }
-.ticket-riders { margin: 0; padding: 0 22px 14px; text-align: center; font-size: 13.5px; font-weight: var(--w6); color: var(--muted); }
+.ticket-col .tl { margin-bottom: 5px; font-size: var(--mm-fs-12, 12px); font-weight: var(--s7); color: var(--faint); }
+.ticket-value { font-size: var(--mm-fs-14, 14px); font-weight: var(--s6); line-height: 1.3; overflow-wrap: anywhere; }
+.ticket-riders { margin: 0; padding: 0 22px 14px; text-align: center; font-size: var(--mm-fs-14, 14px); font-weight: var(--s6); color: var(--muted); }
 .ticket-riders[hidden] { display: none; }
-.ticket-helmet { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 12px 18px 16px; border-top: 1px solid var(--line); font-size: 13.5px; font-weight: var(--w6); color: var(--muted); text-align: center; }
+.ticket-helmet { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 12px 18px 16px; border-top: 1px solid var(--line); font-size: var(--mm-fs-14, 14px); font-weight: var(--s6); color: var(--muted); text-align: center; }
 .ticket-helmet svg { flex: none; color: var(--green); }
 @media (max-width: 560px) { .ticket-cols { grid-template-columns: repeat(2, 1fr); } .ticket-num { font-size: 48px; } }
 
 /* Privacy Notice and the waiver: the two boxes on the last step, each with its text a tap away. */
 .privacy-field, .waiver-field { margin-top: 2px; margin-bottom: 12px; }
 .privacy-field[hidden] { display: none; } /* .field's display:flex would otherwise keep it on screen */
-.privacy-check { display: flex; align-items: flex-start; gap: 12px; font-weight: var(--w6); font-size: 15px; cursor: pointer; }
+.privacy-check { display: flex; align-items: flex-start; gap: 12px; font-weight: var(--s6); font-size: var(--mm-fs-15, 15px); cursor: pointer; }
 .privacy-check input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--green); }
 .field.invalid .privacy-check { color: var(--red); }
-.privacy-link { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; margin-inline-start: 34px; background: none; border: 0; padding: 0; font: inherit; font-size: 14px; font-weight: var(--w7); color: var(--green); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.privacy-link { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; margin-inline-start: 34px; background: none; border: 0; padding: 0; font: inherit; font-size: var(--mm-fs-14, 14px); font-weight: var(--s7); color: var(--green); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .foot-privacy { color: var(--ink); align-self: auto; font-size: inherit; margin: 0; min-height: 0; }
 /* Dialogs: centred on the screen (the owner's rule for pop-ups), on the page's cream, with a dimmed page behind. */
 .privacy-dialog, .sheet { width: min(640px, calc(100vw - 24px)); max-height: 88vh; padding: 22px 20px 16px; border: 0; border-radius: var(--r-card); background: var(--bg); color: var(--ink); box-shadow: var(--lq-3); }
@@ -434,18 +435,18 @@ input:focus-visible { outline: none; }
 .sheet-form .field { margin-bottom: 16px; }
 .sheet-actions { display: flex; gap: 10px; margin-top: 6px; }
 .sheet-actions .submit { flex: 1; margin-top: 0; }
-.sheet-err { margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; background: var(--red-bg); color: var(--red); font-weight: var(--w6); font-size: 14px; }
+.sheet-err { margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; background: var(--red-bg); color: var(--red); font-weight: var(--s6); font-size: var(--mm-fs-14, 14px); }
 .sheet-err[hidden] { display: none; }
 .ask-text { margin: 4px 0 18px; font-size: 16px; font-weight: var(--w6); line-height: 1.5; }
 .pv-title { margin: 0 0 12px; font-size: 20px; }
-.pv-note { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: var(--chip); font-size: 13.5px; font-weight: var(--w7); color: var(--muted); }
-.pv-body { font-size: 14.5px; line-height: 1.6; }
-.pv-body h3 { margin: 16px 0 6px; font-size: 15.5px; }
+.pv-note { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: var(--chip); font-size: var(--mm-fs-14, 14px); font-weight: var(--s7); color: var(--muted); }
+.pv-body { font-size: var(--mm-fs-15, 15px); line-height: 1.6; }
+.pv-body h3 { margin: 16px 0 6px; font-size: var(--mm-fs-15, 15px); }
 .pv-body p, .pv-body ul { margin: 0 0 8px; }
 .pv-body ul { padding-inline-start: 20px; }
-.pv-body a { color: var(--green); font-weight: var(--w7); }
-.pv-upd { color: var(--muted); font-size: 13px; }
-.pv-body table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 4px 0 10px; }
+.pv-body a { color: var(--green); font-weight: var(--s7); }
+.pv-upd { color: var(--muted); font-size: var(--mm-fs-13, 13px); }
+.pv-body table { width: 100%; border-collapse: collapse; font-size: var(--mm-fs-14, 14px); margin: 4px 0 10px; }
 .pv-body th, .pv-body td { border: 1px solid var(--line); padding: 6px 8px; text-align: start; vertical-align: top; }
 .pv-body th { background: var(--chip); }
 .pv-close { margin-top: 12px; width: 100%; }
@@ -458,16 +459,16 @@ input:focus-visible { outline: none; }
   .pv-body table, .pv-body tbody, .pv-body tr, .pv-body td { display: block; width: 100%; }
   .pv-body tr { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; margin-bottom: 8px; }
   .pv-body td { border: 0; padding: 2px 0; }
-  .pv-body td:first-child { font-weight: var(--w7); }
-  .pv-body td:not(:first-child)::before { content: attr(data-label); display: block; font-size: 11px; font-weight: var(--w7); color: var(--muted); text-transform: uppercase; }
+  .pv-body td:first-child { font-weight: var(--s7); }
+  .pv-body td:not(:first-child)::before { content: attr(data-label); display: block; font-size: var(--mm-fs-12, 12px); font-weight: var(--s7); color: var(--muted); }
 }
 
 /* Footer (the form's own page) */
 .foot {
   display: flex; justify-content: center; align-items: center; gap: 8px 18px; flex-wrap: wrap;
-  padding: 18px 20px 32px; font-size: 13px; color: var(--muted);
+  padding: 18px 20px 32px; font-size: var(--mm-fs-13, 13px); color: var(--muted);
 }
-.foot a { font-weight: var(--w7); color: var(--ink); }
+.foot a { font-weight: var(--s7); color: var(--ink); }
 
 /* ── One page, four kinds of rider (2026-11-13): the company step, an invited guest's account, and Dukan's look ── */
 
@@ -493,12 +494,12 @@ input:focus-visible { outline: none; }
 .ac-h { margin: 0 0 14px; font-size: 17px; font-weight: var(--w7); }
 .ac-opts { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
 .ac-opt { width: 100%; justify-content: flex-start; text-align: start; min-height: 60px; border-radius: 18px; padding: 10px 18px; background: #FFFFFF; }
-.ac-switch { margin: 6px 0 0; font-size: 14.5px; color: var(--muted); }
+.ac-switch { margin: 6px 0 0; font-size: var(--mm-fs-15, 15px); color: var(--muted); }
 .ac-switch .quiet { margin-top: 0; }
 .ac-panel > .quiet { margin-top: 4px; }
-.ac-who { margin: 0 0 16px; padding: 10px 14px; border-radius: 14px; background: var(--chip); font-weight: var(--w6); font-size: 14.5px; overflow-wrap: anywhere; }
+.ac-who { margin: 0 0 16px; padding: 10px 14px; border-radius: 14px; background: var(--chip); font-weight: var(--s6); font-size: var(--mm-fs-15, 15px); overflow-wrap: anywhere; }
 .ac-who:empty { display: none; }
-.ac-note { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0 0 18px; padding: 12px 14px; border-radius: 16px; background: var(--chip); font-size: 14.5px; font-weight: var(--w6); }
+.ac-note { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0 0 18px; padding: 12px 14px; border-radius: 16px; background: var(--chip); font-size: var(--mm-fs-15, 15px); font-weight: var(--s6); }
 .ac-note[hidden] { display: none; }
 .ac-fix[hidden] { display: none; }
 .ac-fix { margin-top: 0; align-self: flex-start; max-width: 100%; text-align: start; overflow-wrap: anywhere; }
@@ -523,11 +524,11 @@ input:focus-visible { outline: none; }
 .cc-face { font-variant-numeric: tabular-nums; }
 .em-block { border: 1px solid var(--line); border-radius: 18px; margin: 0 0 20px; padding: 14px 16px 0; min-width: 0; background: var(--bg); }
 .em-block[hidden] { display: none; }
-.em-block legend { padding: 0 6px; font-weight: var(--w7); font-size: 14px; }
+.em-block legend { padding: 0 6px; font-weight: var(--s7); font-size: var(--mm-fs-14, 14px); }
 
 /* A guest's ticket: its status on a full night, its bike, and the fare as the website's tickets write an amount. */
 .ticket-mark { display: none; margin: 0 auto 10px; }
-.ticket-status { display: inline-block; margin-top: 12px; padding: 5px 14px; border-radius: 999px; background: var(--ink); color: var(--neon); font-size: 13px; font-weight: var(--w7); }
+.ticket-status { display: inline-block; margin-top: 12px; padding: 5px 14px; border-radius: 999px; background: var(--ink); color: var(--neon); font-size: var(--mm-fs-13, 13px); font-weight: var(--s7); }
 .ticket-status[hidden] { display: none; }
 .amt { white-space: nowrap; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
 .amt-sign { font-family: "MM Riyal", var(--font-latin); }
@@ -542,7 +543,7 @@ html[data-co="dukan"] {
   --wash: rgba(27, 117, 99, 0.07); --wash-edge: rgba(27, 117, 99, 0.3); --ring: rgba(27, 117, 99, 0.2); --glow: rgba(27, 117, 99, 0.28);
   --notice: #004f3d; --on-green: #FFFFFF;
   --tile-on: var(--green); --tile-on-ink: #FFFFFF;
-  --w7: 600; --w6: 500; --w5: 400;
+  --w7: 600; --w6: 500; --w5: 400; /* --s7, --s6 and --s5 stay: its small text is this light already */
   --lq-1: 0 1px 2px rgba(16, 48, 42, .06), 0 2px 6px rgba(16, 48, 42, .05);
   --lq-2: 0 1px 2px rgba(16, 48, 42, .05), 0 4px 10px rgba(16, 48, 42, .06), 0 12px 28px rgba(16, 48, 42, .07);
   --lq-3: 0 2px 4px rgba(16, 48, 42, .05), 0 8px 16px rgba(16, 48, 42, .06), 0 16px 32px rgba(16, 48, 42, .07), 0 32px 64px rgba(16, 48, 42, .09);
@@ -582,7 +583,7 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
 .last-go b { font-weight: var(--w7); font-size: 16px; }
 .last-go span { font-size: 14px; overflow-wrap: anywhere; }
 .last .quiet { flex: none; margin-top: 0; }
-.draft-note { margin: 0 0 16px; padding: 10px 14px; border-radius: 14px; background: var(--chip); font-weight: var(--w6); font-size: 14.5px; }
+.draft-note { margin: 0 0 16px; padding: 10px 14px; border-radius: 14px; background: var(--chip); font-weight: var(--s6); font-size: var(--mm-fs-15, 15px); }
 .draft-note[hidden] { display: none; }
 .draft-note .quiet { margin-top: 0; margin-block: -10px; } /* 44 px to tap, the line no taller */
 
@@ -590,7 +591,7 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
 .errsum { scroll-margin-top: 84px; min-width: 0; overflow-wrap: anywhere; margin: 0 0 20px; padding: 14px 16px; border-radius: var(--r-ctl); border: 2px solid var(--red); background: var(--red-bg); }
 .errsum[hidden] { display: none; }
 .errsum:focus { outline: none; }
-.errsum-h { margin: 0 0 6px; font-size: 15px; font-weight: var(--w7); color: var(--red); }
+.errsum-h { margin: 0 0 6px; font-size: var(--mm-fs-15, 15px); font-weight: var(--w7); color: var(--red); }
 .errsum-list { margin: 0; padding-inline-start: 18px; }
 .errsum-list li { margin: 0; }
 .errsum-list a { color: var(--red); font-weight: var(--w6); text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 40px; }
@@ -915,7 +916,7 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
         </div>
         <div class="ticket-cols">
           <div class="ticket-col" id="chip-session"><div class="tl" data-t="Session">Session</div><div class="ticket-value" id="chip-session-value"></div></div>
-          <div class="ticket-col" id="tk-pickup"><div class="tl" data-t="Bike pickup">Bike pickup</div><div class="ticket-value" id="tk-pickup-value" dir="ltr"></div></div>
+          <div class="ticket-col" id="tk-pickup"><div class="tl" data-t="Bike pickup">Bike pickup</div><div class="ticket-value" id="tk-pickup-value" dir="auto"></div></div>
           <div class="ticket-col" id="tk-place"><div class="tl" data-t="Where">Where</div><div class="ticket-value" id="tk-place-value"></div></div>
           <div class="ticket-col"><div class="tl" data-t="Name">Name</div><div class="ticket-value" id="tk-name" dir="auto">—</div></div>
           <div class="ticket-col" id="chip"><div class="tl" data-t="Badge">Badge</div><div class="ticket-value" id="chip-value" dir="ltr"></div></div>
@@ -7378,14 +7379,20 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
   var sessions = [], selectedSession = null;
   var sessionsEl = $("#sessions");
   var TZ = "Asia/Riyadh";
+  // Arabic hours and days as the booking app writes them: "الخميس 7 يناير" with no comma after the weekday, "9 م" without
+  // ":00", the ص or م never alone on the next line (the website's lib/clock.ts).
+  function arTime(s) { return html.lang !== "ar" ? s : s.replace(/^([^\s\d،]+)،\s/, "$1 ").replace(/(\d):00(?=\s[صم])/g, "$1").replace(/(\d)\s(?=[صم](?:\s|$))/g, "$1\u00a0"); }
   function fmtDate(iso) {
     var d = new Date(iso); var loc = html.lang + "-u-ca-gregory-nu-latn"; // Gregorian, Western digits, in every language
-    try { return d.toLocaleDateString(loc, { timeZone: "Asia/Riyadh", weekday: "short", day: "numeric", month: "short" }); } catch (e) { return d.toDateString(); }
+    try { return arTime(d.toLocaleDateString(loc, { timeZone: "Asia/Riyadh", weekday: "short", day: "numeric", month: "short" })); } catch (e) { return d.toDateString(); }
   }
   function fmtTime(iso) {
     var d = new Date(iso); var loc = html.lang + "-u-ca-gregory-nu-latn"; // Gregorian, Western digits, in every language
-    try { return d.toLocaleTimeString(loc, { timeZone: "Asia/Riyadh", hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; }
+    try { return arTime(d.toLocaleTimeString(loc, { timeZone: "Asia/Riyadh", hour: html.lang === "ar" ? "numeric" : "2-digit", minute: "2-digit" })); } catch (e) { return ""; }
   }
+  // From a time to a time, and a day before its time, each with the page's own marks between them.
+  function span(a, b) { return a + (html.lang === "ar" ? " - " : " – ") + b; }
+  function comma() { return html.lang === "ar" ? "،" : ","; }
   // When bikes are handed out: the night's own "HH:MM" (bike_slots._collect, 18:45 on Petromin nights), on its day.
   function collectIso(s) {
     if (!s || !s.collect || !/^\d{1,2}:\d{2}$/.test(s.collect) || !s.start) return null;
@@ -7415,7 +7422,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       // No cap here: the session's capacity limits website bookings only. A partner
       // registration is never disabled or marked full, however many have signed up.
       var date = document.createElement("span"); date.className = "session-date"; date.textContent = fmtDate(s.start) + (nightTitle(s) ? " · " + nightTitle(s) : "");
-      var time = document.createElement("span"); time.className = "session-time"; time.textContent = fmtTime(s.start) + (s.end ? " – " + fmtTime(s.end) : "");
+      var time = document.createElement("span"); time.className = "session-time"; time.textContent = s.end ? span(fmtTime(s.start), fmtTime(s.end)) : fmtTime(s.start);
       var facts = document.createElement("span"); facts.className = "session-facts"; facts.textContent = factsLine(s);
       b.appendChild(date); b.appendChild(time); b.appendChild(facts);
       sessionsEl.appendChild(b);
@@ -7702,7 +7709,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     var n = 1; try { n = (parseInt(localStorage.getItem("mm-petromin-seq") || "0", 10) || 0) + 1; localStorage.setItem("mm-petromin-seq", String(n)); } catch (e) {}
     return (KIND === "dukan" ? "d-" : KIND === "guest" ? "i-" : selectedCompany === "Petrolube" ? "pl-" : "pm-") + String(n).padStart(3, "0");
   }
-  function sessionLabel(s) { return s ? fmtDate(s.start) + ", " + fmtTime(s.start) : ""; }
+  function sessionLabel(s) { return s ? fmtDate(s.start) + comma() + " " + fmtTime(s.start) : ""; }
   function collect() {
     var s = sessions.filter(function (x) { return x.id === selectedSession; })[0];
     return { kind: KIND, badge: KIND === "emp" ? asciiDigits($("#badge").value).trim() : "", name: $("#name").value.trim(), company: selectedCompany, phone: phoneE164(),
@@ -8201,7 +8208,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     };
     var c = s && collectIso(s), ph = String(d.phone || ""), code = cc.value;
     if (KIND !== "guest" && ph.indexOf("+" + code) === 0) ph = "+" + code + " " + ph.slice(code.length + 1);
-    var night = part("session", "Session", s ? reviewRow("Session", fmtDate(s.start) + ", " + fmtTime(s.start) + (s.end ? " – " + fmtTime(s.end) : "") + (nightTitle(s) ? " · " + nightTitle(s) : "")) +
+    var night = part("session", "Session", s ? reviewRow("Session", fmtDate(s.start) + comma() + " " + (s.end ? span(fmtTime(s.start), fmtTime(s.end)) : fmtTime(s.start)) + (nightTitle(s) ? " · " + nightTitle(s) : "")) +
       (c ? reviewRow("Bike pickup", fmtTime(c)) : "") + reviewRow("Where", placeOf(s)) : "");
     if (KIND === "guest") {
       // The account's name and mobile, the company typed, then the night and the bike.
@@ -8298,7 +8305,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
   // Arabic "م") alone on a line.
   function paintSession(d) {
     var s = d && d.session, el = $("#chip-session-value"); if (!s || !el) return;
-    el.innerHTML = '<span class="nw">' + esc(fmtDate(s.start)) + ",</span> " + '<span class="nw">' + esc(fmtTime(s.start)) + "</span>";
+    el.innerHTML = '<span class="nw">' + esc(fmtDate(s.start)) + comma() + "</span> " + '<span class="nw">' + esc(fmtTime(s.start)) + "</span>";
   }
   var _showSuccessDesign = showSuccess;
   showSuccess = function (d) {

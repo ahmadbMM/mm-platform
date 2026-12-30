@@ -4,9 +4,9 @@ import { LOCALES } from "@/i18n/locales";
 import { newsRows, newsSaid, placeNews } from "../booking-news";
 import { publicSeason } from "../season";
 import { askMinutes, comeTimes, stillComing } from "../still-coming";
-import { alsoTypes, atVenue, bringList, freeN, gatherAt, groupFacts, hereView, mayReturn, newSeats, placesOf, rideSaid, richPlace, sendRows, setAside, splitable, ticketAnswer, ticketAsk, wlNone } from "../ticket-plus";
+import { alsoTypes, atVenue, bringList, freeN, gatherAt, groupFacts, hereView, mayReturn, newSeats, placesOf, rideSaid, richPlace, sendRows, setAside, splitable, ticketAnswer, ticketAsk, typeOpen, typesOut, wlNone } from "../ticket-plus";
 import { cancelledGroups, icsAlarms, icsFor, icsPin, ticketRow, ticketSession, type TicketRow, type TicketSession } from "../tickets";
-import { xpNextAfter } from "../xp/home";
+import { xpNextAfter, xpOnAgain } from "../xp/home";
 import type { XpSession } from "../xp/session";
 
 // The ticket and My Bookings since the enhancements of 2026-12-25 (lib/ticket-plus.ts, lib/booking-news.ts, lib/still-coming.ts):
@@ -105,6 +105,30 @@ describe("the ride and its place", () => {
   });
 });
 
+describe("a bike type that ran out tonight (2026-12-30)", () => {
+  const s = S({ closed_types: ["Hybrid"] });
+  it("is said on the night to a rider still to come on a type staff closed, once for each type", () => {
+    expect(typesOut([B()], s, DAY, at("18:00"))).toEqual(["Hybrid"]);
+    expect(typesOut([B(), B({ id: "b-2" }), B({ id: "b-3", type_preference: "Road" })], s, DAY, at("18:00"))).toEqual(["Hybrid"]);
+    expect(typesOut([B()], S(), DAY, at("18:00"))).toEqual([]);
+    expect(typesOut([B()], S({ closed_types: [] }), DAY, at("18:00"))).toEqual([]);
+  });
+  it("is never said before the day, once it is over or called off, on another kind, nor to a rider waiting, checked in or with a bike set aside", () => {
+    expect(typesOut([B()], s, "2027-01-05", at("18:00", "2027-01-05"))).toEqual([]);
+    expect(typesOut([B()], s, DAY, at("23:59", "2027-01-07"))).toEqual([]);
+    expect(typesOut([B()], S({ closed_types: ["Hybrid"], ride_status: "cancelled" }), DAY, at("18:00"))).toEqual([]);
+    expect(typesOut([B()], S({ closed_types: ["Hybrid"], ride_kind: "saturday", event_kind: "community" }), DAY, at("05:00"))).toEqual([]);
+    for (const o of [{ status: "waitlist" }, { status: "active" }, { status: "done" }, { reserved: true }, { assigned_bike_id: "k1" }]) expect(typesOut([B(o)], s, DAY, at("18:00")), JSON.stringify(o)).toEqual([]);
+  });
+  it("offers another type only while one of ours is open with a place", () => {
+    const all = ["Road", "Hybrid", "Mountain", "Kids", "Own"];
+    expect(typeOpen(all, ["Hybrid"], [])).toBe(true);
+    expect(typeOpen(all, ["Hybrid"], [{ type: "Road", left: 0 }, { type: "Mountain", left: 1 }])).toBe(true);
+    expect(typeOpen(all, ["Hybrid"], [{ type: "Road", left: 0 }, { type: "Mountain", left: 0 }])).toBe(false);
+    expect(typeOpen(all, ["Hybrid", "Road", "Mountain"], [])).toBe(false);
+  });
+});
+
 describe("a party", () => {
   const two = [B(), B({ id: "b-2", name: "Omar Khalid", queue_num: 13 })];
   it("splits on a night alone, and sends every ticket but the account's own", () => {
@@ -120,6 +144,11 @@ describe("a party", () => {
     expect(cancelledGroups([c({}), c({ id: "b-2", cancelled_at: "2027-01-05T08:00:00Z" })], "2027-01-05")[0].back).toEqual(["b-1"]);
     expect(cancelledGroups([c({ cancelled_by: "staff" })], "2027-01-05")[0].back).toBeUndefined();
     expect(cancelledGroups([c({ paid: true, price: 57.5 })], "2027-01-05")[0].back).toBeUndefined();
+    // staff calling the whole ride off is told from staff cancelling this booking alone (2026-12-30)
+    expect(cancelledGroups([c({ cancelled_by: "staff", cancel_reason: "session_cancelled" })], "2027-01-05")[0]).toMatchObject({ by: "staff", off: true });
+    expect(cancelledGroups([c({ cancelled_by: "staff", cancel_reason: "no_show_twice" })], "2027-01-05")[0].off).toBeUndefined();
+    expect(S({ cancelled_at: "2027-01-05T10:00:00Z", off_reason: "wind" })).toMatchObject({ calledOff: true, offReason: "wind" });
+    expect(S({ off_reason: "other" })?.offReason).toBeUndefined();
     expect(mayReturn(S(), at("12:00"), true)).toBe(true);
     expect(mayReturn(S(), at("12:00"), false)).toBe(false);
     expect(mayReturn(S({ ride_kind: "vlap", event_kind: "community" }), at("12:00"), true)).toBe(false);
@@ -158,6 +187,13 @@ describe("the news", () => {
     const s = { id: "s1", kind: "jcc", date: DAY, start: "20:00" };
     expect(xpNextAfter([x("a", { status: "full" }), x("b", { members: true }), x("c", { gender: "male" }), x("d", { held: "booked" }), x("e")], s, "2027-01-05")?.id).toBe("e");
     expect(xpNextAfter([x("a", { date: "2027-01-02" })], s, "2027-01-01")).toBeNull();
+  });
+  it("a night called off and opened again is offered itself, while it has places the rider does not hold", () => {
+    const x = (id: string, o: object = {}) => ({ id, kind: "jcc", date: DAY, start: "20:00", bookable: true, status: "open", members: false, ...o }) as XpSession;
+    const later = x("s2", { date: "2027-01-08" });
+    expect(xpOnAgain([x("s1"), later], "s1")?.id).toBe("s1");
+    for (const o of [{ held: "booked" }, { status: "full" }, { out: true }, { bookable: false }]) expect(xpOnAgain([x("s1", o), later], "s1")).toBeNull();
+    expect(xpOnAgain([later], "s1")).toBeNull(); // still called off: not listed
   });
 });
 

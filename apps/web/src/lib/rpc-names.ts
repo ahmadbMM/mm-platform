@@ -106,6 +106,9 @@ export type Rpcs = {
   customer_fix_save: { p_id: unknown; p_token: unknown; p_values: unknown };
   customer_give_place: { p_id: unknown; p_token: unknown; p_entry_id: unknown; p_op?: unknown; p_phone?: unknown };
   customer_given_places: { p_id: unknown; p_token: unknown };
+  customer_goal: { p_id: unknown; p_token: unknown };
+  customer_goal_clear: { p_id: unknown; p_token: unknown };
+  customer_goal_set: { p_id: unknown; p_token: unknown; p_target: unknown; p_ends: unknown };
   customer_handoff_create: { p_id: unknown; p_token: unknown };
   customer_handoff_redeem: { p_code: unknown };
   customer_help: { p_id: unknown; p_token: unknown };

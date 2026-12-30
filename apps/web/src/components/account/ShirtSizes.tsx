@@ -1,6 +1,6 @@
 "use client";
 
-import "./shirt.css";
+import "@/components/account/pop-styles";
 import { SHIRT_SIZES, type ShirtSize } from "@/lib/shirt";
 
 // The six sizes as buttons, one pressed (lib/shirt.ts): the same letters in every language, read left to right.

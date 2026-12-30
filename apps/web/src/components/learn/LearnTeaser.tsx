@@ -1,6 +1,6 @@
 import { Link } from "@/i18n/navigation";
 import { ArrowIcon } from "@/components/site/Icons";
-import "./teaser.css";
+import "@/components/home/card-styles";
 
 // The question "Never learned to ride?" and the way to the lessons sign-up (/experiences/learn), on
 // Home (before "Experiences & business") and on Experiences (after the booking steps). Its words are

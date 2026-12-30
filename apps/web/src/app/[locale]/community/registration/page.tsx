@@ -6,8 +6,6 @@ import CommunitySiteForm from "@/components/forms/CommunitySiteForm";
 import * as form from "@/forms/site/community.markup";
 import { markupIn } from "@/lib/form-markup";
 import { loadFormNext } from "@/lib/next-step";
-import { loadSiteContent } from "@/lib/site";
-import { circuitOpen } from "@/lib/xp/circuit-open";
 
 // micromobility.sa/community/registration - the Community Membership Application as a page of the website (the user,
 // 2026-11-09): the site's header, footer and languages around the form forms/community builds, which keeps every rule
@@ -25,10 +23,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function CommunityRegistrationPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const [night, next] = await Promise.all([loadSiteContent().then(circuitOpen), loadFormNext("community", locale)]);
+  const next = await loadFormNext("community", locale);
   return (
     <FormPage locale={locale}>
-      <CommunitySiteForm lang={locale} markup={markupIn(form, locale)} night={night} next={next} />
+      <CommunitySiteForm lang={locale} markup={markupIn(form, locale)} next={next} />
     </FormPage>
   );
 }

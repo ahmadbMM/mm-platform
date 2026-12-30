@@ -7,6 +7,7 @@ import AccMenu, { type MenuGroup, type MenuRow, type MenuTile } from "@/componen
 import { Appointment, AccPurchases, AccWorkshop } from "@/components/account/AccLists";
 import { AccPersonal, AccRiding } from "@/components/account/AccDetails";
 import { AccDelete } from "@/components/account/AccPages";
+import AccRiders from "@/components/account/AccRiders";
 import TicketCard from "@/components/booking/TicketCard";
 import WalletCard from "@/components/account/WalletCard";
 import EmptyState from "@/components/site/EmptyState";
@@ -277,6 +278,14 @@ describe("Bookings", () => {
     expect(await none()).toMatchObject({ children: expect.stringContaining("No rides booked yet"), next: null }); // Experiences not switched on: nowhere to send them
     resetSiteContent(); content = EXPERIENCES_ON;
     expect((await none()).next).toEqual({ href: "/experiences", label: "See the dates" });
+  });
+  it("Riders I book for, empty, says a booking fills it only while bookings made here do (2026-12-30)", async () => {
+    const none = async (own: boolean) => {
+      resetSiteContent(); content = [{ key: "biz.public", value: { saved_riders: true } }, { key: "xp.general.ridersOn", value: own }];
+      return (findAll((await draw(["riders"], (fn) => (fn === "customer_riders_list" ? json([]) : null))).p, AccRiders)[0]?.props as { rw: { none: string } }).rw.none;
+    };
+    expect(await none(true)).toBe("The people you book for show here after a booking.");
+    expect(await none(false)).toBe("Nothing here yet.");
   });
   it("an account that has bought nothing, or has nothing in its wallet, is shown the dates (2026-12-25)", async () => {
     const dates = { href: "/experiences", label: "See the dates" };

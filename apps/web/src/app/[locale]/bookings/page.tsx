@@ -7,7 +7,7 @@ import { stayWords } from "@/content/alula-words";
 import type { Metadata } from "next";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { navFrom } from "@/components/site/PageShell";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import "@/components/account/account.css";
 import "@/components/account/account-menu.css";
 import "@/components/booking/booking.css";
@@ -21,6 +21,7 @@ import type { TicketPlus } from "@/components/booking/TicketPlusParts";
 import { xpHomeMoreWords } from "@/components/xp/XpHomeMore.words";
 import TicketCard, { TicketCancelled } from "@/components/booking/TicketCard";
 import TicketFold from "@/components/booking/TicketFold";
+import KeepTickets from "@/components/booking/KeepTicket";
 import TicketRecap, { type Recap } from "@/components/booking/TicketRecap";
 import { bookDay, countLine, inDays, soonText, soonWords } from "@/components/booking/Soon.words";
 import { xpWords } from "@/components/xp/xp.words";
@@ -40,10 +41,9 @@ import { FARM_NAME, farmName } from "@/content/farm-words";
 import { FRI_NAME, friName } from "@/content/fri-words";
 import { TESTRIDE_NAME, testrideName } from "@/content/testride-words";
 import { TYOUTH_NAME, tyouthName } from "@/content/tyouth-words";
-import { T100_NAME, t100Name, t100Words } from "@/content/t100-words";
-import { isT100Id, isT100Relay, T100_BIKE_TYPES, t100BikePrice, t100BikesOut, t100On } from "@/lib/t100";
-import { t100BikeWords } from "@/content/t100-bike.words";
-import { fmtSar } from "@/lib/fill";
+import { T100_NAME, t100Name } from "@/content/t100-words";
+import { t100TicketWords } from "@/content/t100-ticket";
+import { isT100Id, isT100Relay, t100BikesOut, t100On } from "@/lib/t100";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
 import LessonLinks from "@/components/learn/LessonLinks";
@@ -52,6 +52,7 @@ import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { bloodRewards, isBloodId, rewardGood } from "@/lib/blood";
 import { asLocale, resolvePage } from "@/lib/content";
 import { bookingLink, localHref } from "@/lib/links";
+import { isApple } from "@/lib/apple";
 import { pageState } from "@/lib/page-state";
 import { kindNames, loadRides, sessionName, UNLISTED_KINDS } from "@/lib/rides";
 import { isTriRelay, ktriBike, triTeamsOf } from "@/lib/ktri";
@@ -66,13 +67,15 @@ import { BOOTH_DIR, bfForRows, bloodDone, breakfastFor, cancelledGroups, countNo
   bookingRef, shareLink, soonOf, dayHeads, ticketRow, type TicketRow, type TicketSession, ticketCue, ticketGroups, ticketRoute, todayCode, wholeTickets } from "@/lib/tickets";
 import { heldState } from "@/lib/held";
 import { stillComing } from "@/lib/still-coming";
-import { mayReturn, wlNone } from "@/lib/ticket-plus";
+import { mfAt, mfHeld } from "@/lib/members-first";
+import { mayReturn, typeOpen, typesOut, wlNone } from "@/lib/ticket-plus";
+import { typeOptions } from "@/lib/booking";
 import { loadOffers, loadPlaces, waitTypes } from "@/lib/ticket-plus-server";
 import { ridesForViewer } from "@/lib/rides-viewer";
 import { notOpenYet, siteBookingWindow } from "@/lib/booking-window";
 import { FRI_GROUP_KM } from "@/lib/fri";
 import { RIDE_GROUP_KM } from "@/lib/kind-theme";
-import { xpNextAfter } from "@/lib/xp/home";
+import { xpNextAfter, xpOnAgain } from "@/lib/xp/home";
 import { xpShortDay } from "@/lib/xp/kind-view";
 import { fill } from "@/i18n/tx";
 import { xpSlug } from "@/lib/xp/kinds";
@@ -83,6 +86,7 @@ import { anyoneAhead, loadTicketSessions } from "@/lib/tickets-data";
 import { bikeReport, bikeSwap } from "@/lib/bike-report";
 import { loadBikeNames } from "@/lib/ride-record-data";
 import { walletOf } from "@/lib/wallet";
+import { dayClock } from "@/lib/clock";
 import { riyadhClock } from "@/lib/workshop-days";
 import { riyadhParts, upcomingJobs, workshopJobsOf, wsIn } from "@/lib/workshop-mine";
 import { serverL, serverLocalize } from "@/i18n/dicts";
@@ -162,11 +166,11 @@ async function drawBookings({ params, searchParams }: Props) {
   const v2 = await xpOn(content); // the rebuilt Experiences, for this request
   const app = navFrom(site).booking; // the booking app as staff set it
   const book = bookingLink(app, locale);
-  const handoff = (auth?: string) => bookingLink(`${app.replace(/[?#].*$/, "")}?handoff=site${auth ? `&auth=${auth}` : ""}`, locale);
   const again = localHref("/bookings", locale);
   // (the header and the footer round every view are the layout's: layout.tsx)
   if (read === "unread") return unreadView(tx, again, locale);
-  if (!acct) return signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin, handoff });
+  if (!acct) return signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin,
+    opens: tx("Sign in to see your bookings and tickets.", "يُرجى تسجيل الدخول لعرض الحجوزات والتذاكر.") });
 
   const notice = await handoffNotice({ tx, acct, state: handoffState });
   const a = { p_id: acct.id, p_token: acct.token };
@@ -246,7 +250,7 @@ async function drawBookings({ params, searchParams }: Props) {
     doneBefore.length || doneTonight.length || donorEarlier.length ? rpcServer<unknown>("customer_ride_albums", a).then((r) => (r.status === 200 ? albumsOf(r.data) : null)) : null,
   ]);
   // the next date is offered where nobody else gets a place, so the visitor's own list is read there too
-  const xp = xpRead ?? (waited.length || groups.some((g) => g.rows.every((r) => r.status === "waitlist")) ? await loadXp(locale) : null);
+  const xp = xpRead ?? (waited.length || cancelled.some((g) => g.off) || groups.some((g) => g.rows.every((r) => r.status === "waitlist")) ? await loadXp(locale) : null);
   // the ticket that says it: the soonest booking ahead that holds a place (never a waitlist)
   const careKey = careMine ? [...groups].sort((x, y) => x.date.localeCompare(y.date)).find((g) => g.rows.some((r) => r.status === "waiting" || r.status === "active"))?.key ?? null : null;
   // Self check-in on a Saturday ride (2026-12-13; lib/sat-selfci.ts, the booking app's _sr3mTkHtml): an approved place on
@@ -259,6 +263,7 @@ async function drawBookings({ params, searchParams }: Props) {
   // every ticket the page may draw: the ones ahead, tonight's finished, and the donation's (kept or not is known once its
   // rewards are read, below)
   const drawnGroups = [...groups, ...doneTonight, ...donorEarlier];
+  const onApple = isApple((await headers()).get("user-agent") ?? ""); // its Wallet button is drawn with the ticket
   const drawn = new Date().getTime(); // the countdown's first line, before the browser takes over
   const firstBike = (g: (typeof drawnGroups)[number]) => g.rows.find((r) => r.bikeId)?.bikeId ?? null;
   // "Report a bike problem" (2026-11-13): a booking holding more than one bike asks which one, by the bikes' names
@@ -274,8 +279,9 @@ async function drawBookings({ params, searchParams }: Props) {
   // What the tickets say beyond their rows, asked together: none of these reads waits on another.
   const [memR, winR, donorRewards, bikeNames, addonItems, vlPartners, ktTeams, typePrices, ahead, places, offers, typesOf] = await Promise.all([
     // A ride whose breakfast spot is for community members only (bike_slots._bfm) tells it to a member alone, and self
-    // check-in is a member's: whether the account is one is asked once for both.
-    [...sessions.values()].some((x) => x.bfMembers || x.kind === "saturday") || sciWant.length ? rpcServer<boolean>("community_member", a) : null,
+    // check-in is a member's; a circuit night members book first is another date for a member alone: whether the account is
+    // one is asked once for all three.
+    [...sessions.values()].some((x) => x.bfMembers || x.kind === "saturday") || sciWant.length || (rideData?.sessions.some((x) => x.kind === "jcc" && mfAt(x, drawn)) && groups.some((g) => sessions.get(g.sessionId)?.kind === "jcc")) ? rpcServer<boolean>("community_member", a) : null,
     sciWant.length ? rpcServer<unknown>("sat_selfci_window", {}) : null,
     drawnGroups.some((g) => isDonation(g.sessionId)) ? rpcServer<unknown>("customer_blood_rewards", a).then((r) => bloodRewards(r.data)) : null,
     // the bikes' names in one read: today's tickets' own (the first bike of each) and the bike-problem picker's
@@ -309,18 +315,14 @@ async function drawBookings({ params, searchParams }: Props) {
     // staff wrote up, a place on offer to a rider waiting, and the types such a rider may take
     groups.some((g) => sessions.get(g.sessionId)?.place) ? loadPlaces(acct.id, acct.token) : null,
     loadOffers(acct, waiting.filter((r) => r.wlAlso !== undefined || r.hereAt !== undefined).map((r) => r.id)),
-    Promise.all(groups.map(async (g) => [g.key, g.rows.some((r) => r.status === "waitlist" && r.wlAlso !== undefined) ? await waitTypes(rideOf(g.sessionId), rideData?.prices ?? [], hiddenTypes) : []] as const)).then((x) => new Map(x)),
+    Promise.all(groups.map(async (g) => [g.key, g.rows.some((r) => r.status === "waitlist" && r.wlAlso !== undefined) || typesOut(g.rows, sessions.get(g.sessionId), today, drawn).length ? await waitTypes(rideOf(g.sessionId), rideData?.prices ?? [], hiddenTypes) : []] as const)).then((x) => new Map(x)),
   ]);
   // the T100 race's bike is chosen on its ticket once its prices are out (card 61): the account's height leads the field, and
   // a type staff hid from the account is not offered
   const t1Hid = S(acct.profile?.hidden_types).split(",").map((x) => x.trim());
-  const t1Words = (g: { rows: TicketRow[] }) => ({
-    ...t100Words(tx),
-    bike: {
-      out: t1Out, height: Number(acct.profile?.height) || null, w: t100BikeWords(locale),
-      types: T100_BIKE_TYPES.filter((ty) => !t1Hid.includes(ty) || g.rows.some((r) => r.type === ty))
-        .map((ty) => { const p = t1Out ? t100BikePrice(content, ty, typePrices ?? {}) : null; return { type: ty, name: typeName(ty), price: p === null ? "" : fmtSar(p, locale) }; }),
-    },
+  const t1Words = (g: { rows: TicketRow[] }) => t100TicketWords({
+    locale, tx, content, fares: typePrices ?? {}, typeName, height: Number(acct.profile?.height) || null,
+    hidden: (ty) => t1Hid.includes(ty) && !g.rows.some((r) => r.type === ty),
   });
   // A Saturday ride tells its breakfast only to a rider checked in on it, or one staff let in (2026-12-11; lib/tickets.ts bfIn).
   {
@@ -355,7 +357,7 @@ async function drawBookings({ params, searchParams }: Props) {
     const id = safetyEntry(rs, s, drawn);
     return id ? safetyHref(id, app, locale) : null;
   };
-  // Changing a booking happens in the booking app: Edit reopens its date there, as the app's own Edit does; Reschedule and
+  // Changing a booking happens in the booking app: Edit reopens its date there, as the app's own Edit does; a move and
   // Cancel open its My Bookings. (Victory Lap's and Arena Heros' details change in My Bookings there.)
   const EV: Record<string, string> = { jcc: "jcc", saturday: "community", swim: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", rm10k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community", ktbus: "community", fri: "community", t100r: "community", testride: "testride", alula: "community" };
   const appLink = (params: Record<string, string>) => {
@@ -387,8 +389,9 @@ async function drawBookings({ params, searchParams }: Props) {
   // ── What the tickets gained on 2026-12-25 (TicketPlusParts.tsx) ──
   const biz = bizOf(content), pw = ticketPlusWords(locale), bw = serverLocalize(BOOKING, locale);
   const bwin = siteBookingWindow(content), hmw = xpHomeMoreWords(locale);
-  const nextOf = (s: TicketSession | undefined) => {
-    const n = s && xp && !hidden.includes("experiences") ? xpNextAfter(xp.sessions, { id: s.id, kind: s.kind, date: s.date, start: s.times?.[0], members: !s.open, gender: s.gender }, today) : null;
+  // `back`: a ride called off; opened again since, that very date comes first
+  const nextOf = (s: TicketSession | undefined, back = false) => {
+    const n = s && xp && !hidden.includes("experiences") ? (back && !s.calledOff ? xpOnAgain(xp.sessions, s.id) : null) ?? xpNextAfter(xp.sessions, { id: s.id, kind: s.kind, date: s.date, start: s.times?.[0], members: !s.open, gender: s.gender }, today) : null;
     return n ? { href: localHref(n.bookHref, locale), label: fill(hmw.bookOn, xpShortDay(n.date, locale, today)) } : null;
   };
   const bookableRide = (id: string) => { const r = rideOf(id); return r && !r.fbk && !notOpenYet(r.date, bwin, now, r.kind) ? r : null; };
@@ -399,9 +402,13 @@ async function drawBookings({ params, searchParams }: Props) {
     types: typesOf.get(g.key) ?? [],
     offers: new Map(g.rows.flatMap((r) => { const o = offers.get(r.id); return o ? [[r.id, localHref(`/?claim=${o}`, locale)] as const] : []; })),
     groups: { names: bw.groups, pace: bw.lvl.pace, km: ticketText.rtKm }, usualKm: { ...RIDE_GROUP_KM, ...FRI_GROUP_KM }, origin,
-    // another circuit night to move to: open, not this one and not one the account is on
-    moves: s?.kind === "jcc" && !!rideData?.sessions.some((x) => x.kind === "jcc" && x.id !== s.id && !x.full && x.left !== 0 && !groups.some((o) => o.sessionId === x.id) && !!bookableRide(x.id)),
+    // another circuit night to move to: open or full with its waitlist open (the rider is asked first), not this one, not one the
+    // account is on, nor one members still book first
+    moves: s?.kind === "jcc" && !!rideData?.sessions.some((x) => x.kind === "jcc" && x.id !== s.id && !mfHeld(x, memR?.data === true, drawn) && !groups.some((o) => o.sessionId === x.id) && !!bookableRide(x.id)),
+    otherType: typeOpen(typeOptions({ community: false, kind: "jcc", closedTypes: [] }, hiddenTypes), [...(s?.closedTypes ?? []), ...Object.entries(rideOf(g.sessionId)?.typePlaces ?? {}).filter(([, n]) => n === 0).map(([k]) => k)], typesOf.get(g.key) ?? []),
   });
+  // a ride staff called off, on its cancelled row: why, when they said, and the next date as the pop-up offers it (BookingNews)
+  const whyOff = { wind: pw.offWind, dust: pw.offDust, rain: pw.offRain, heat: pw.offHeat, venue: pw.offVenue };
 
   // ── What is ahead, soonest first ──
   const items: Ahead[] = groups.map((g, i) => {
@@ -424,9 +431,10 @@ async function drawBookings({ params, searchParams }: Props) {
         links={{ edit: ev ? appLink({ ev, session: g.sessionId }) : null, manage, place,
           // the live map follows the ride leader: a bike session's only (2026-10-18)
           live: g.date === today && (s ? s.bikes : !isNonBike(null, g.sessionId)) ? localHref(`/live?session=${encodeURIComponent(g.sessionId)}`, locale) : null,
-          share: shareLink(app, ev, g.sessionId), bookings: myBookings, safety: sfyLink(g.rows, s) }}
+          share: shareLink(app, ev, g.sessionId), bookings: myBookings, safety: sfyLink(g.rows, s),
+          help: hidden.includes("help") ? null : { href: localHref("/help", locale), label: w.help } }}
         route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} newRoute={newRouteFor(s, content, locale)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn}
-        wallet={{ bookingId: g.rows[0].id, groupIds: g.rows.map((r) => r.id) }} addonItems={addonItems} lockers={lockers} ownLockers={own.filter((l) => l.day === g.date)} vlPartners={vlPartners} ktTeams={ktTeams} t100={s?.kind === "t100r" ? t1Words(g) : null} balance={walletRead?.balance ?? null} blood={donor} bikeNames={bikeNames} account={acct.name} typePrices={typePrices} ktbusHref={s?.kind === "ktri" ? ktbusHref : null} care={g.key === careKey ? careMine : null} codeTags={codeTags} selfci={selfciOf.get(g.key) ?? null}/>
+        wallet={{ bookingId: g.rows[0].id, groupIds: g.rows.map((r) => r.id), apple: onApple }} addonItems={addonItems} lockers={lockers} ownLockers={own.filter((l) => l.day === g.date)} vlPartners={vlPartners} ktTeams={ktTeams} t100={s?.kind === "t100r" ? t1Words(g) : null} balance={walletRead?.balance ?? null} blood={donor} bikeNames={bikeNames} account={acct.name} typePrices={typePrices} ktbusHref={s?.kind === "ktri" ? ktbusHref : null} care={g.key === careKey ? careMine : null} codeTags={codeTags} selfci={selfciOf.get(g.key) ?? null}/>
     ) };
   });
   // the lockers taken without a booking, each evening with the QR the desk scans to hand the keys (2026-11-09); an
@@ -546,7 +554,7 @@ async function drawBookings({ params, searchParams }: Props) {
                 {cancelled.map((g) => {
                   const s = sessions.get(g.sessionId), r = g.back && bookableRide(g.sessionId);
                   const again = g.back && r && mayReturn(s, drawn, true) ? { ids: g.back, session: g.sessionId, label: r.full || r.wait || r.left === 0 ? pw.regJoinWlBtn : pw.cxBackBtn, no: pw.cxBackNo, failed: pw.errConnection } : null;
-                  return <li key={g.key}><TicketCancelled locale={locale} date={g.date} session={s} name={rideName(s, g.sessionId)} by={g.by} at={g.at} again={again} t={ticketText} gather={S(d.gather)} start={S(d.start)} /></li>;
+                  return <li key={g.key}><TicketCancelled locale={locale} date={g.date} session={s} name={rideName(s, g.sessionId)} by={g.by} at={g.at} again={again} next={g.off ? nextOf(s, true) : null} why={g.off && s?.calledOff && s.offReason ? whyOff[s.offReason] : ""} t={ticketText} gather={S(d.gather)} start={S(d.start)} /></li>;
                 })}
               </ul>
             )}
@@ -602,6 +610,8 @@ async function drawBookings({ params, searchParams }: Props) {
         </section>
       )}
       {!unread && <BookingNews locale={locale} />}
+      {/* the tickets ahead, kept on the phone as they were read now, for a gate with no signal (lib/offline.ts) */}
+      {!unread && <KeepTickets locale={locale} heading={w.bookings} read={drawn} at={dayClock(drawn, locale, { weekday: "short", day: "numeric", month: "short" })} />}
     </div>
   );
 }

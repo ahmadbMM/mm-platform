@@ -65,7 +65,7 @@ describe("the card and the look", () => {
     const { default: MembersArea } = await import("@/components/club/MembersArea");
     const a = memberArea({ status: 200, data: { ok: true, member: true, first_name: "Sara", credits: 0, tier: 0, next: 100, rides: 1, group_rides: 1, last: [], upcoming: [] }, message: "" });
     if (!a.ok || !a.member) throw new Error("not a member");
-    const props = { locale: "en", L: "en" as const, area: a, tierNames: ["Rider", "Pro", "Legend"] as [string, string, string], nameOf: () => "", bookAt: () => "", today: "2027-02-10", empty: "None" };
+    const props = { locale: "en", L: "en" as const, area: a, count: null, nameOf: () => "", bookAt: () => "", today: "2027-02-10", empty: "None" };
     const on = renderToStaticMarkup(createElement(MembersArea, { ...props, season: "ramadan" }));
     expect(on).toContain('<div class="club-mine club-members club-ssn-on"><h2>Your membership</h2>');
     expect(on).toContain('<div class="club-pane" id="club-pane-sess" data-part="sess"><div class="club-ssn club-ssn-ramadan">'); // it leads the Sessions part (2026-11-20)

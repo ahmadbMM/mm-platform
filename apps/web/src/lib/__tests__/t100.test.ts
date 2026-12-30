@@ -1,5 +1,5 @@
-import { T100_HOME_LANGS, t100HomeWords } from "../../components/t100/T100Home.words";
-import { t100Home, t100Parts } from "../t100";
+import { T100_HOME_LANGS, T100_LEFT_LANGS, t100DaysLeft, t100HomeWords } from "../../components/t100/T100Home.words";
+import { T100_EMPTY, readT100, t100Days, t100Home, t100Missing, t100Needs, t100Parts, t100Pick, t100TypeOf, type T100Form } from "../t100";
 import { routing } from "../../i18n/routing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENT_OF, infoWho, membersOnlyDate, rentsBikes } from "../event-info";
@@ -7,7 +7,12 @@ import { FEATURE_OK, FEATURED_KINDS, kindNames, loadRides, resetRides, rideKind,
 import { resetSiteContent } from "../site";
 import { memoSettled } from "../memo";
 import { isNonBike } from "../bike-kinds";
-import { liveSession, payableOnline } from "../booking-server";
+import { bookingEntries, checkBooking, liveSession, makeBooking, payableOnline, readInput } from "../booking-server";
+import { NO_KIND, kindStep, readKind, t100Entry, t100Refusal } from "../booking-kinds";
+import { hasDetailsStep, needsBike, regSteps, waiverKind } from "../booking";
+import { bookSessionOf } from "../booking-xp";
+import { t100StepWords } from "@/content/t100-step.words";
+import { t100TicketWords } from "@/content/t100-ticket";
 import { MEMBERS_EYES } from "../farm";
 import { pendingRaceRegs } from "../race-reg";
 import { isRaceRegKind, kindById, raceRegAsked, ticketRow, ticketSession } from "../tickets";
@@ -26,8 +31,8 @@ import { LOCALES } from "@/i18n/locales";
 import { collect } from "@/i18n/extract";
 
 // The Saudi Arabia T100 race registration (the booking app, 2026-12-09; lib/t100.ts): the KAUST Triathlon's sibling, a
-// date every visitor sees once staff switch it on (site_content 't100.on') and nobody sees before. A community member
-// or a T100 tag holder registers in the booking app; the site has no booking step for it.
+// date every visitor sees once staff switch it on (site_content 't100.on') and nobody sees before. Anyone registers, on
+// this site since 2026-12-30 (components/xp/XpT100.tsx) as in the booking app.
 
 const T1 = {
   id: "2027-04-23-t1", session_date: "2027-04-23", day: "Friday", status: "open", event_kind: "community", ride_kind: "t100r", title: "Saudi Arabia T100",
@@ -197,9 +202,9 @@ describe("the T100 race on Experiences", () => {
   });
   const nobody = { member: false, petromin: false };
 
-  it("has a kind of its own under the community card, seen by everyone, booked in the booking app", () => {
+  it("has a kind of its own under the community card, seen by everyone, booked here", () => {
     const k = xpKindFor("t100r");
-    expect(k).toMatchObject({ slug: "saudi-arabia-t100", card: "community", seen: "all", here: false, nameKey: null, color: "#02162d", unit: null });
+    expect(k).toMatchObject({ slug: "saudi-arabia-t100", card: "community", seen: "all", here: true, nameKey: null, color: "#02162d", unit: null });
     expect(xpKindOf("saudi-arabia-t100")?.kind).toBe("t100r");
     expect(xpKindOf("t100")?.kind).toBe("workshop"); // the T100 workshop keeps its address
     expect(xpSeenBy(k, nobody)).toBe(true);
@@ -212,7 +217,7 @@ describe("the T100 race on Experiences", () => {
     expect(xpSitemapPaths({ "experiences.v2.on": true }, sessions.filter((s) => s.kind !== "t100r"), "2027-03-01T12:00").join(" ")).not.toContain("saudi-arabia-t100");
     expect(xpFacts(null, "en", {}).kinds.t100r.about).toBe("");
   });
-  it("with its date: named, on its day, no price, and handed to the booking app for a member and for anyone else", () => {
+  it("with its date: named, on its day, no price, and booked here by a member and by anyone else", () => {
     for (const member of [false, true]) {
       const xp = build(sessions, member);
       const s = xp.find((x) => x.kind === "t100r")!;
@@ -221,7 +226,7 @@ describe("the T100 race on Experiences", () => {
       expect(s.out).toBeUndefined();
       const at = resolveXp(xp, "saudi-arabia-t100", "2027-04-23")!;
       expect(xpKindShown(at, { member, petromin: false })).toBe(true);
-      expect(xpDateAct(s, at.kind, { member, petromin: false }, (x) => `app?session=${x.id}`)).toEqual({ k: "book", href: `app?session=${T1.id}`, out: false });
+      expect(xpDateAct(s, at.kind, { member, petromin: false }, (x) => `app?session=${x.id}`)).toEqual({ k: "book", href: "/experiences/saudi-arabia-t100/2027-04-23/book", out: false });
       expect(xpPublic(s)).toBe(false); // no share preview or Event data: registering is not open to everyone
     }
     expect(xpPrice(toSession(T1)!, [{ type: "Road", price: 75 }], { member: true, vlap: false })).toEqual({ from: false, unit: null, free: false });
@@ -245,6 +250,88 @@ describe("the T100 race's ticket and question", () => {
   it("links T100's own registration and carries the community's code", () => {
     expect(T100_REG_URL).toBe("https://in.registrations.protriathletes.org/saudi-arabia-t100-2027");
     expect(T100_CODE).toBe("MICROMOBILITY15");
+  });
+});
+
+describe("registering for the T100 here (the booking app's short race step)", () => {
+  const f = (p: Partial<T100Form>): T100Form => ({ ...T100_EMPTY, ...p });
+  const today = "2027-03-01", live = liveSession(T1, today)!;
+  const acct = { name: "Sara Khalid", live: {}, rejected: [], gender: null, house: null };
+  const ask = (t100: unknown) => readInput({ sessionId: T1.id, riders: [{ name: "", height: "", type: "" }], waiver: true, seatOnly: true, kind: { t100 } })!;
+
+  it("asks its own step, no bike of the session's, the activity waiver, and is anyone's to book", () => {
+    expect(kindStep({ kind: "t100r" })).toBe("t100");
+    expect(needsBike({ kind: "t100r" })).toBe(false);
+    expect(hasDetailsStep({ kind: "t100r" })).toBe(true);
+    expect(regSteps({ kind: "t100r" })).toEqual([1, 2, 3]);
+    expect(waiverKind({ kind: "t100r" })).toBe("activity");
+    expect(live).toMatchObject({ kind: "t100r", open: true, members: false, free: true, approval: false });
+    expect(bookSessionOf(toSession(T1)!, { name: T100_NAME, day: "", time: "" }).members).toBe(false);
+  });
+  it("asks about a bike for the races with a bike leg alone, and a teammate's leg on a relay alone", () => {
+    expect(T100_RACES.map((r) => t100Needs(r).length)).toEqual([2, 3, 2, 3, 0, 0]);
+    expect(t100Pick(f({ race: "sprint_relay", bike: "mate" }), "sprint").bike).toBeNull();
+    expect(t100Pick(f({ race: "sprint_relay", bike: "rent" }), "sprint").bike).toBe("rent");
+    expect(t100Pick(f({ race: "sprint", bike: "own" }), "run5k").bike).toBeNull();
+  });
+  it("says the first thing missing, in the booking app's order", () => {
+    expect(t100Missing(f({}))).toBe("race");
+    expect(t100Missing(f({ race: "t100" }))).toBe("bike");
+    expect(t100Missing(f({ race: "t100", bike: "mate", must: true }))).toBe("bike"); // no teammate outside a relay
+    expect(t100Missing(f({ race: "t100", bike: "rent" }))).toBe("must");
+    expect(t100Missing(f({ race: "run1k" }))).toBe("must");
+    expect(t100Missing(f({ race: "t100_relay", bike: "mate", must: true }))).toBeNull();
+  });
+  it("keeps a bike of ours as one whose type is still to choose, never a type or a height", () => {
+    expect(t100TypeOf(f({ race: "t100", bike: "rent" }))).toBe("Any");
+    expect(t100TypeOf(f({ race: "sprint", bike: "own" }))).toBe("Own");
+    expect(t100TypeOf(f({ race: "sprint_relay", bike: "mate" }))).toBe("None");
+    expect(t100TypeOf(f({ race: "run5k", bike: "rent" }))).toBe("None"); // a run has no bike, whatever was sent
+    const input = ask({ race: "sprint", bike: "rent", must: true });
+    expect(bookingEntries(input, input.riders, live, acct, "activity-2026-11-v4")).toHaveLength(1);
+    expect(bookingEntries(input, input.riders, live, acct, "activity-2026-11-v4")[0]).toMatchObject({ type_preference: "Any", height: null, size: "", tri_race: "sprint", status: "waiting", seat_only: true, waiver_version: "activity-2026-11-v4" });
+    expect(t100Entry({ kind: "ktri" }, readKind({ t100: { race: "sprint", bike: "own", must: true } }))).toEqual({});
+  });
+  it("cleans the request and refuses what the step would", () => {
+    expect(readT100(null)).toBeNull();
+    expect(readT100({ race: "oly", bike: "borrow", must: "yes" })).toEqual({ race: null, bike: null, must: false });
+    expect(t100Refusal({ kind: "t100r" }, NO_KIND)).toBe("invalid");
+    expect(t100Refusal({ kind: "t100r" }, readKind({ t100: { race: "sprint", bike: "own" } }))).toBe("invalid"); // no promise
+    expect(t100Refusal({ kind: "t100r" }, readKind({ t100: { race: "run5k", must: true } }))).toBeNull();
+    expect(t100Refusal({ kind: "yoga" }, NO_KIND)).toBeNull();
+    expect(checkBooking({ ...ask({ race: "run5k", must: true }), waiver: false }, live, acct)).toEqual({ ok: false, error: "waiver" });
+    expect(checkBooking(ask({ race: "run5k", must: true }), live, { ...acct, live: { [T1.id]: 1 } })).toEqual({ ok: false, error: "already" });
+  });
+  it("books an account that is no member, with the race on the row, and starts no team", async () => {
+    const calls: { fn: string; a: Record<string, unknown> }[] = [];
+    const f0 = vi.fn(async (url: string, init?: RequestInit) => {
+      const fn = /\/rpc\/([a-z0-9_]+)/.exec(url)?.[1];
+      if (!fn) return url.includes("/site_content") ? json([{ key: "t100.on", value: true }]) : json([]);
+      calls.push({ fn, a: JSON.parse(String(init?.body ?? "{}")) });
+      return json(fn === "list_sessions" ? [T1] : fn === "my_bookings" ? [] : fn === "customer_create_booking" ? [{ id: "b1", queue_num: 4, status: "waiting", waitlist_num: null, price: 0 }] : fn === "customer_set_tri_race" ? true : null);
+    });
+    vi.stubGlobal("fetch", f0);
+    const who = { id: "c1", token: "a1b2c3d4e5f6a7b8c9d0", name: "Sara Khalid", profile: {} } as Parameters<typeof makeBooking>[0];
+    expect(await makeBooking(who, ask({ race: "sprint_relay" }), today, f0 as unknown as typeof fetch)).toEqual({ ok: false, error: "invalid" });
+    expect(calls.some((c) => c.fn === "customer_create_booking")).toBe(false);
+    const r = await makeBooking(who, ask({ race: "sprint_relay", bike: "mate", must: true }), today, f0 as unknown as typeof fetch);
+    expect(r).toMatchObject({ ok: true, booked: [{ id: "b1", status: "waiting" }] });
+    const fns = calls.map((c) => c.fn);
+    expect(calls.find((c) => c.fn === "customer_create_booking")!.a.p_entries).toMatchObject([{ type_preference: "None", tri_race: "sprint_relay" }]);
+    expect(calls.find((c) => c.fn === "customer_set_tri_race")!.a).toMatchObject({ p_id: "c1", p_entry_id: "b1", p_race: "sprint_relay" });
+    for (const no of ["community_member", "t100_member", "customer_tri_team"]) expect(fns).not.toContain(no);
+    vi.unstubAllGlobals();
+  });
+  it("says no bike price before staff put the prices out, and each language has every word", () => {
+    const words = (content: Record<string, unknown>) => t100TicketWords({ locale: "en", tx: serverL("en"), content, fares: { Road: 75 }, typeName: (t) => t, hidden: (t) => t === "Kids" }).bike!;
+    expect(words({ "t100.bikes": false, "t100.prices": { Road: 210 } })).toMatchObject({ out: false, height: null, types: [{ type: "Road", price: "" }, { type: "Hybrid", price: "" }, { type: "Mountain", price: "" }, { type: "Road Carbon", price: "" }] });
+    expect(words({ "t100.bikes": true, "t100.prices": { Road: 210 } }).types[0].price).toContain("210");
+    const en = t100StepWords("en");
+    for (const l of LOCALES) for (const [k, v] of Object.entries(t100StepWords(l.code))) {
+      expect(v.trim(), `${l.code} ${k}`).not.toBe("");
+      expect(v, `${l.code} ${k}`).not.toMatch(/[–—!٠-٩۰-۹०-९০-৯]|\p{Extended_Pictographic}/u);
+      if (l.code !== "en" && k === "must") expect(v, l.code).not.toBe(en.must);
+    }
   });
 });
 
@@ -296,8 +383,21 @@ describe("the countdown on Home", () => {
     expect(t100Home({ "t100.on": true, "t100.at": "2027-04-24T06:00:00+03:00" }, now)).toEqual({ at: Date.parse("2027-04-24T06:00:00+03:00"), now, open: true });
     expect(t100Home({ "t100.on": true, "t100.at": "soon" }, now)!.at).toBe(Date.parse("2027-04-23T00:00:00+03:00"));
     expect(t100Home({ "t100.on": true }, Date.parse("2027-04-25T00:00:00+03:00"))).toBeNull();
-    expect(t100Parts(now + 90061000, now)).toEqual([1, 1, 1, 1]);
-    expect(t100Parts(now - 5, now)).toEqual([0, 0, 0, 0]);
+  });
+  it("counts days and hours until the last day, then hours and minutes, never seconds (the owner's pick 77)", () => {
+    expect(t100Parts(now + 90061000, now)).toEqual([{ u: "d", n: 1 }, { u: "h", n: 1 }]);
+    expect(t100Parts(now + 86400_000, now)).toEqual([{ u: "d", n: 1 }, { u: "h", n: 0 }]);
+    expect(t100Parts(now + 86399_000, now)).toEqual([{ u: "h", n: 23 }, { u: "m", n: 59 }]);
+    expect(t100Parts(now - 5, now)).toEqual([{ u: "h", n: 0 }, { u: "m", n: 0 }]);
+  });
+  it("says the days left on Home's slim row, the day's word on the last one, and that it has come (pick 1)", () => {
+    const at = Date.parse("2027-04-23T00:00:00+03:00"), on = (iso: string) => t100Days(at, Date.parse(`${iso}+03:00`));
+    expect([on("2026-12-30T12:00:00"), on("2027-04-21T09:00:00"), on("2027-04-22T00:00:00"), on("2027-04-22T00:01:00"), on("2027-04-22T23:59:00"), on("2027-04-23T00:00:00")]).toEqual([113, 1, 1, "tomorrow", "tomorrow", "now"]);
+    expect(t100Days(Date.parse("2027-04-23T06:00:00+03:00"), Date.parse("2027-04-23T01:00:00+03:00"))).toBe("today");
+    expect([1, 2, 5, 13, 100, 113].map((n) => t100DaysLeft("ar", n))).toEqual(["بقي يوم واحد", "بقي يومان", "بقيت 5 أيام", "بقي 13 يومًا", "بقي 100 يوم", "بقي 113 يومًا"]);
+    expect([1, 3, 21, 113].map((n) => t100DaysLeft("ru", n))).toEqual(["Остался 1 день", "Осталось 3 дня", "Остался 21 день", "Осталось 113 дней"]);
+    expect([t100DaysLeft("en", 1), t100DaysLeft("en", 113)]).toEqual(["1 day left", "113 days left"]);
+    expect([...T100_LEFT_LANGS].sort()).toEqual([...routing.locales].sort());
   });
   it("speaks all the site's languages, with Latin digits", () => {
     expect([...T100_HOME_LANGS].sort()).toEqual([...routing.locales].sort());

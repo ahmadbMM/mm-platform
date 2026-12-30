@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { navFrom } from "@/components/site/PageShell";
 import { WaitBlock } from "@/components/site/PageWait";
@@ -67,6 +67,9 @@ import { loadBadgeData, loadBikeTypes, loadOpenKinds, loadRecordSessions } from 
 import { badgeRaces } from "@/lib/badge-times";
 import { myRecords } from "@/lib/my-records";
 import MyRecords from "@/components/account/MyRecords";
+import GoalCard from "@/components/account/GoalCard";
+import { goalWords } from "@/components/account/Goal.words";
+import { GOAL_BADGE, goalDown, goalOf } from "@/lib/goal";
 import { anniversaryOf, annivLine, triedKinds } from "@/lib/landmarks";
 import { helperPathOf } from "@/lib/helper-path";
 import { shareDays } from "@/lib/share-days";
@@ -84,6 +87,7 @@ import { rideNewsOf, unreadCommOf, unreadOf, updLang, updateWhere, updatesOf } f
 import { ladderOf } from "@/lib/learn-ladder";
 import { profilePct } from "@/lib/ride-record";
 import { fmtDayDate } from "@/lib/tickets";
+import { spanDash } from "@/lib/clock";
 import { serverL, serverLocalize } from "@/i18n/dicts";
 import { phrase } from "@/i18n/tx";
 import { LOCALES, intlOf, localeInfo } from "@/i18n/locales";
@@ -97,6 +101,10 @@ import CityLabel from "@/components/account/CityLabel";
 import { AccFocus, AccGuard } from "@/components/account/AccForm";
 import { AccAbout, AccContact, AccPersonal, AccResidence, AccRiding, type WaState } from "@/components/account/AccDetails";
 import { AccAmbassador, AccCompany, AccDelete, AccEmergency, AccPassword, type AmbMine, type CompanyRow, type EmRow } from "@/components/account/AccPages";
+import AccRiders from "@/components/account/AccRiders";
+import { ridersWords } from "@/components/account/Riders.words";
+import { savedRidersOf } from "@/lib/booking-xp";
+import { ridersPageOn, savedRidersOn } from "@/lib/xp/riders-on";
 import { AccPurchases, AccWorkshop } from "@/components/account/AccLists";
 import { AccUpdates, RideNews, UpdatesRow, type UpdView } from "@/components/account/AccNotify";
 import UnreadSeen from "@/components/account/UnreadSeen";
@@ -136,7 +144,7 @@ const TECH_WA = "966579543997";
 /** The titles of the pages whose words are not the menu's own. */
 const titlesOf = (locale: string): PageTitles => {
   const n = notifyWords(locale);
-  return { calendar: calendarWords(locale).row, notifications: n.notifications, updates: n.updates, learn: learnWords(locale).title, results: rsecWords(locale).myT, shirt: shirtWords(locale).title, cake: cakeWords(locale).title };
+  return { calendar: calendarWords(locale).row, notifications: n.notifications, updates: n.updates, learn: learnWords(locale).title, results: rsecWords(locale).myT, shirt: shirtWords(locale).title, cake: cakeWords(locale).title, riders: ridersWords(locale).title };
 };
 const TECH_SHOWN = "+966 57 954 3997";
 // Community and Saturday Social Ride inquiries (the user, 2026-12-25), as the booking app's row.
@@ -183,14 +191,13 @@ async function drawAccount({ params, searchParams }: Props) {
   const site = resolvePage(siteSchema, content, L);
   const c = resolvePage(accountSchema, content, L);
   const app = navFrom(site).booking; // the booking app as staff set it
-  const handoff = (auth?: string) => bookingLink(`${app.replace(/[?#].*$/, "")}?handoff=site${auth ? `&auth=${auth}` : ""}`, locale);
   const here = page ? accHref(page) : accHref(view);
   const again = localHref(here, locale); // this page once more, when a read failed
 
   // (the header and the footer round every view are the layout's: ../layout.tsx)
   if (read === "unread") return unreadView(tx, again, locale);
   // signed out: a company challenge's join link keeps its code on this device for the way back in (CompanyLink)
-  if (!acct) return <>{await signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin, handoff })}<CompanyLink signedIn={false} onPage={page === "company"} /></>;
+  if (!acct) return <>{await signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin })}<CompanyLink signedIn={false} onPage={page === "company"} /></>;
 
   const notice = await handoffNotice({ tx, acct, state: handoffState });
   const a = { p_id: acct.id, p_token: acct.token };
@@ -217,6 +224,8 @@ async function drawAccount({ params, searchParams }: Props) {
     const shown: AccPage = page ?? ACC_DEFAULT_PAGE; // the page drawn beside the menu (on a phone /account shows the menu alone)
     const cal = calendarWords(locale);
     const dev = deviceIn((await cookies()).get(DEVICE_COOKIE)?.value), ua = ((await headers()).get("user-agent") ?? "").slice(0, 600);
+    const ridersOn = ridersPageOn(content); // Riders I book for: while the Saved riders switch is on
+    if (page === "riders" && !ridersOn) redirect(localHref(accHref("account"), locale)); // no such page then, as the app: the menu
     // Everything the rows say, read at once with the account's own session; each read that fails, or a database without
     // the function, leaves its row out (or says nothing on it), as the booking app hides what the server cannot answer for.
     // The sports riders added (sport_option_list), for the Sport row of a rider who competes and for the Sport page: asked
@@ -226,7 +235,7 @@ async function drawAccount({ params, searchParams }: Props) {
       const x = r.status === 200 && Array.isArray(r.data) ? spOf(r.data[0]) : null;
       return x && (x.competes || shown === "sport") ? rpcServer<unknown>("sport_option_list", {}) : null;
     });
-    const [aboutR, emR, spR, shR, ckR, walletR, referralRaw, ambR, volR, purR, wsR, cochR, calR, delR, rnR, unR, llR, updR, devR, refR, merchRow, spListR, waR, btR, resR] = await Promise.all([
+    const [aboutR, emR, spR, shR, ckR, walletR, referralRaw, ambR, volR, purR, wsR, cochR, calR, delR, rnR, unR, llR, updR, devR, refR, merchRow, spListR, waR, btR, resR, rdR] = await Promise.all([
       rpcServer<Record<string, unknown>[]>("customer_about", a),
       rpcServer<unknown[]>("customer_emergency", a),
       spP,
@@ -262,6 +271,8 @@ async function drawAccount({ params, searchParams }: Props) {
       shown === "riding" ? rpcServer<unknown>("customer_blood_type", a) : null,
       // only the owner's own: my_results and my_board_places, read with the account's session
       shown === "results" ? Promise.all([readMyResultsFor(acct), readBoardPlaces(acct)]) : null,
+      // the riders the account saved (rentals 20261201230000): their row and their page
+      ridersOn ? rpcServer<unknown>("customer_riders_list", a) : null,
     ]);
     const about = aboutR.status === 200 && Array.isArray(aboutR.data) ? (aboutR.data[0] ?? null) : null;
     const aboutOn = !!about; // gender, profession, company and how they heard: once customer_about answers (the app's 'workplace' in cust)
@@ -270,6 +281,7 @@ async function drawAccount({ params, searchParams }: Props) {
     const emOn = emR.status === 200 && !!emRow;
     const em = emRow ? emState(emRow) : null;
     const emOf = (p: "" | "2"): EmRow | null => (emRow && S(emRow[`emergency${p}_name`]) ? { name: S(emRow[`emergency${p}_name`]), phone: S(emRow[`emergency${p}_phone`]), rel: S(emRow[`emergency${p}_relation`]) } : null);
+    const riders = rdR && rdR.status === 200 ? savedRidersOf(rdR.data) : null;
     // the sport question (rentals 20261110233000): its row once answered or asked
     const sp = spR.status === 200 && Array.isArray(spR.data) ? spOf(spR.data[0]) : null;
     const sh = shR.status === 200 && Array.isArray(shR.data) ? shirtOf(shR.data[0]) : null;
@@ -321,6 +333,7 @@ async function drawAccount({ params, searchParams }: Props) {
         row("personal", "person", v(dv.personal)), row("contact", "phone", v(dv.contact)), row("residence", "pin", v(cityVal)),
         ...(emOn ? [row("emergency", "people", em?.has ? { text: S(emRow?.emergency_name), add: false } : { text: w.addContact, add: true })] : []),
         row("riding", "bike", v(dv.riding)),
+        ...(riders ? [row("riders", "group")] : []),
         ...(sp ? [row("sport", "run", spValue)] : []),
         // "Add" in amber while the member is asked; else what they chose
         ...(ck ? [row("cake", "cake", ck.choice ? { text: ck.choice === "pic" ? ckw.optPic : ckw.optName, add: false } : { text: w.addX.replace("{0}", lcLabel(ckw.title, locale)), add: true })] : []),
@@ -391,6 +404,10 @@ async function drawAccount({ params, searchParams }: Props) {
             </>
           );
         }
+        case "riders":
+          // a booking made here keeps its riders only while the website's own switch is on: the empty page says so only then
+          return riders ? <AccRiders key="riders" w={w} rw={(await savedRidersOn()) ? ridersWords(locale) : { ...ridersWords(locale), none: walletWords(locale).empty }} initial={riders.map((r) => ({ id: r.id, name: r.name,
+            what: [r.bikeType ? typeName(r.bikeType) : "", r.heightCm ? `${r.heightCm} ${w.cm}` : ""].filter(Boolean).join(" · ") }))} /> : down(rdR) ? failed : empty;
         case "sport": {
           if (!sp) return down(spR) ? failed : empty;
           // a list that cannot be read just now keeps the rider's own added sports: an empty one would drop them on Save
@@ -423,7 +440,7 @@ async function drawAccount({ params, searchParams }: Props) {
         }
         case "company": {
           if (down(cochR)) return failed;
-          const when = Object.fromEntries(cochRows.map((r) => [r.id, [r.starts, r.ends].filter((d) => /^\d{4}-\d{2}-\d{2}/.test(d)).map((d) => fmtDayDate(d.slice(0, 10), locale)).join(" – ")]));
+          const when = Object.fromEntries(cochRows.map((r) => [r.id, [r.starts, r.ends].filter((d) => /^\d{4}-\d{2}-\d{2}/.test(d)).map((d) => fmtDayDate(d.slice(0, 10), locale)).join(spanDash(locale))]));
           // with nothing to show the page says so, unless a join link's code is being joined with (AccCompany)
           return <AccCompany w={w} rows={cochOn ? cochRows : []} open={cochOn && coch?.open === true} when={when} empty={walletWords(locale).empty} />;
         }
@@ -506,12 +523,17 @@ async function drawAccount({ params, searchParams }: Props) {
   // rentals 20261114082300; the booking app's F23): the card on Badges, the helper days under Rides led on Stats. Stats'
   // personal landmarks (F16): the first ride's anniversary card leads it for that week, and the kinds tried sit under By
   // event. My records (the booking app's _recHtml, 2026-11-18; lib/my-records.ts) follow Your rides on Stats.
+  // My goal (lib/goal.ts, 2026-12-30) comes before Your rides, as in the app: the rider's own, read for Stats alone.
   // The nights booked, their sessions and every badge, read once for the strip on the card above and for these two pages
   let recordP: Promise<Awaited<ReturnType<typeof readRecord>>> | null = null;
   const recordRead = () => (recordP ??= readRecord());
   async function readRecord() {
-    const [rows, badges, referralRaw] = await Promise.all([readBookings(acct!), loadBadgeData(acct!), referralP]);
+    const [rows, badges, referralRaw, goalRaw] = await Promise.all([readBookings(acct!), loadBadgeData(acct!), referralP,
+      view === "stats" ? rpcServer<unknown>("customer_goal", a) : Promise.resolve(null)]);
     if (rows === null) return null;
+    // a goal reached gives its badge as it is read, which the badges asked for at the same moment may not have yet
+    const goal = goalOf(goalRaw, today);
+    if (goal?.fresh && !badges.mine.some((b) => b.slug === GOAL_BADGE)) badges.mine.push({ slug: GOAL_BADGE, at: today });
     const record = recordRows(rows);
     const recSessions = await loadRecordSessions(record.map((r) => r.sessionId), acct!);
     badges.referralRode = referralRodeOf(referralRaw); // the Recruiter badge counts these friends
@@ -527,7 +549,7 @@ async function drawAccount({ params, searchParams }: Props) {
       ...(allBadges.some((x) => x.slug === "rm_buildup" && x.on) ? { rm_buildup: buBadge(tx) } : {}),
       // the AlUla Trail Race Trip's too (content/alula-words.ts, 2026-12-28): for community members' eyes alone
       ...(allBadges.some((x) => x.slug === "alula_trip" && x.on) ? { alula_trip: alulaBadge(tx) } : {}) } };
-    return { rows, record, recSessions, badges, allBadges, recordText };
+    return { rows, record, recSessions, badges, allBadges, recordText, goal, goalLate: goalDown(goalRaw) };
   }
   // The three newest badges and how many are held, along the foot of the profile card (card 65, lib/badge-strip.ts): a tap
   // opens Badges, whose page leaves it out. No badge, or a record that could not be read: the card as it was.
@@ -550,7 +572,7 @@ async function drawAccount({ params, searchParams }: Props) {
     const got = await recordRead();
     // no record from bookings that could not be read: every ride badge would read as not earned
     if (got === null) return <section className="ac-sec" aria-label={p === "stats" ? recordBase.stats : recordBase.badges}>{failed}</section>;
-    const { record, recSessions, badges, allBadges, recordText } = got;
+    const { record, recSessions, badges, allBadges, recordText, goal, goalLate } = got;
     const d = resolvePage(experiencesSchema, content, L).dates;
     const names = { ...kindNames(d), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx), tyouth: tyouthName(tx), testride: testrideName(tx), t100r: t100Name(tx) };
     const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, testride: TESTRIDE_NAME, t100r: T100_NAME };
@@ -584,6 +606,8 @@ async function drawAccount({ params, searchParams }: Props) {
       <section className="ac-sec" aria-label={recordText.stats}>
         {anniv && <Anniversary locale={locale} years={anniv.years} first={anniv.first} firstLabel={recordText.first} line={annivLine(content, locale)} />}
         {!stats && !led && <p className="ac-none">{recordText.none}</p>}
+        {(goal || goalLate) && <GoalCard locale={locale} first={goal?.goal ?? null} season={goal?.season ?? ""} failed={goalLate} today={today}
+          w={{ ...goalWords(locale), change: w.change, save: w.save, saved: w.saved, cancel: w.cancel, errBusy: w.errBusy, errConn: w.errConn, retry: tryAgain }} />}
         <RideRecord part="stats" locale={locale} stats={stats} led={led} badges={[]} t={recordText} typeName={typeName} dur={dur} helper={helperLine(locale, helper)} />
         {recs && <MyRecords locale={locale} recs={recs} />}
         <RideMore locale={locale} more={more} t={recordText} typeName={typeName} kindName={kindName}

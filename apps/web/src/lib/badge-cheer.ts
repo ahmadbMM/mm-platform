@@ -11,7 +11,7 @@
 // One at a time. With no storage it never pops rather than popping on every visit. Plain logic, tested; the data is read
 // by app/api/account/badge-new, the pop-up drawn by components/account/BadgeCelebrate.tsx.
 import type { BadgeItem, RecordSession } from "./ride-record";
-import { DEFE_RIDE_IDS, onBike, vlEdition } from "./ride-record";
+import { DEFE_RIDE_IDS, OWN_DOING, onBike, vlEdition } from "./ride-record";
 import type { TicketRow } from "./tickets";
 
 export const BDG_FRESH_MS = 3 * 864e5;
@@ -86,7 +86,7 @@ export function cheersOf(items: BadgeItem[], days: Record<string, string>, words
     const [name, how, about] = words(x);
     out.push({ slug: x.slug, icon: x.icon, color: x.color, name, how, about, kind,
       at: kind === "given" ? x.given?.at ?? null : kind === "event" ? days[x.slug] : null,
-      given: kind === "given" && x.given?.at ? { line: givenLine(x.given.at), note: x.given.note || null } : null });
+      given: kind === "given" && x.given?.at && !OWN_DOING.has(x.slug) ? { line: givenLine(x.given.at), note: x.given.note || null } : null });
   }
   return out;
 }

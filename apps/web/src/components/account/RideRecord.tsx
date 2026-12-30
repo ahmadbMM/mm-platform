@@ -2,9 +2,9 @@ import BadgeGrid, { type BadgeView } from "./BadgeGrid";
 import { askChoices, askTarget, canAsk, type AskChoice, type BadgeReq } from "@/lib/badge-request";
 import Medal from "./Medal";
 import type { T } from "./RideRecord.text";
-import { fill } from "@/lib/fill";
+import { spanText } from "@/lib/span-text";
 import { fill as fillAt } from "@/i18n/tx";
-import { closestBadges, ladderLevel, type BadgeItem, type RideStats } from "@/lib/ride-record";
+import { OWN_DOING, closestBadges, ladderLevel, type BadgeItem, type RideStats } from "@/lib/ride-record";
 import { intlOf } from "@/i18n/locales";
 import type { BadgeRace } from "@/lib/badge-times";
 
@@ -39,7 +39,7 @@ export default function RideRecord({ locale, stats, led, badges, t, typeName, du
     try { return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Riyadh" }).format(d); }
     catch { return ""; }
   };
-  const time = (min: number) => { const h = Math.floor(min / 60), m = min % 60; return h ? (m ? fill(dur.hm, { h, m }) : fill(dur.h, { h })) : fill(dur.m, { m }); };
+  const time = (min: number) => spanText(Math.floor(min / 60), min % 60, dur);
   const facts: [string, string][] = stats ? [
     [t.year, String(stats.year)],
     ...(stats.fav ? [[t.fav, typeName(stats.fav)] as [string, string]] : []),
@@ -59,7 +59,7 @@ export default function RideRecord({ locale, stats, led, badges, t, typeName, du
       slug: x.slug, icon: x.icon, color: x.color, on: x.on, name, how, about, prog: x.p,
       levels: x.lv ? x.lv.map((y) => { const [nm, hw] = words(y); return { slug: y.slug, icon: y.icon, color: y.color, on: y.on, name: nm, how: hw, prog: y.p }; }) : null,
       lvN: x.lvN,
-      given: x.given ? { line: fillAt(t.givenBy, day(x.given.at)), note: x.given.note || null } : null,
+      given: x.given && !OWN_DOING.has(x.slug) ? { line: fillAt(t.givenBy, day(x.given.at)), note: x.given.note || null } : null,
       season: x.season?.curTo ? fillAt(t.seasonOpen, day(x.season.curTo)) : x.season?.next ? fillAt(t.seasonSoon, day(x.season.next)) : null,
       ask: reqs ? askTarget(x)?.slug ?? null : null,
       askSlugs: reqs ? (x.lv ?? [x]).filter(canAsk).map((y) => y.slug) : [],

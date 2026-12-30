@@ -15,6 +15,7 @@ import { membersOnlyDate } from "@/lib/event-info";
 import { xpSteps } from "@/lib/booking-xp";
 import { MDT_MAX, mdtOk } from "@/lib/booking-draft";
 import { remindIcsHref, remindWhen } from "@/lib/open-remind";
+import { dayPlus } from "@/lib/buildup-plan";
 import { fmtClock, fmtDayNoYear } from "@/lib/tickets";
 import type { XpFaq as Faq, XpGeneral, XpKindFacts } from "@/lib/xp/facts";
 import type { NewRouteView } from "@/lib/new-route";
@@ -22,7 +23,8 @@ import { xpNextAfter, xpNextFree } from "@/lib/xp/home";
 import type { XpQuote } from "@/lib/xp/kind-proof";
 import { appliedWords } from "./Applied.words";
 import { xpDateAct, xpDayHead, xpDayTile, xpDuration, xpRides, xpShortDay, xpWho } from "@/lib/xp/kind-view";
-import { xpDayLabel, xpFill, xpTime, xpWithOff, type XpResolved, type XpSession, type XpWeather } from "@/lib/xp/session";
+import { withMore } from "@/lib/xp/weather-answers";
+import { stayDay, xpDayLabel, xpFill, xpTime, xpWithOff, type XpResolved, type XpSession, type XpWeather } from "@/lib/xp/session";
 import { announceKind } from "@/lib/announce-ask";
 import { withNext } from "@/lib/signup";
 import { announceWords } from "./Announce.words";
@@ -95,6 +97,8 @@ export type XpKindExtra = {
   satRoute: RouteWords | null;
   /** A line and three answers for a newcomer, said where staff wrote none (content/xp-answers.ts, 2026-12-25). */
   said?: { pitch: string; faq: readonly Faq[] } | null;
+  /** The weather's questions staff have answered (lib/xp/weather-answers.ts), after the kind's own. */
+  wxFaq?: readonly Faq[];
   /** The visitor has not finished a ride of this kind yet: the line stands under the name, not in the fold. */
   newcomer?: boolean;
   /** What a weekly ride says in a week without a date ("Every Saturday, 6 AM"). */
@@ -164,7 +168,8 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
     { k: "host", label: kw.host, value: src?.host || facts.host },
     // where it is paid is this site's own booking's, said where a price is (a free session has nothing to pay)
     // (a Victory Lap date paid on its organiser's website says that instead: the owner's 2nd Edition, 2026-12-28)
-    { k: "pay", label: kw.pay, value: src?.pay ?? (at.kind.here && src?.priceFrom != null && !src.free ? x.general.payRow : "") },
+    // (one paid by bank transfer is not paid at the booth either: it says nothing here, its ticket says how)
+    { k: "pay", label: kw.pay, value: src?.pay ?? (at.kind.here && kind !== "vlap" && src?.priceFrom != null && !src.free ? x.general.payRow : "") },
   ];
   const more: XpFact[] = [
     { k: "included", label: kw.included, value: facts.included },
@@ -172,8 +177,9 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
     { k: "bringOwn", label: P?.w.brOwnK ?? "", value: bring?.own ?? null },
     { k: "onDate", label: P?.w.ptLbl ?? "", value: P && picked ? privacyTicks(picked.privacy, picked.gender, P.w) : null },
   ];
-  // the cancel rule is this site's own booking's: said for the kinds booked here
-  const terms: XpFact[] = at.kind.here ? [{ k: "cancel", label: kw.cancel, value: x.general.cancelRow }] : [];
+  // the cancel rule is this site's own booking's: said for the kinds booked here, but the Saudi Arabia T100 and Victory Lap,
+  // whose race is entered, paid and cancelled on its organiser's site
+  const terms: XpFact[] = at.kind.here && kind !== "t100r" && kind !== "vlap" ? [{ k: "cancel", label: kw.cancel, value: x.general.cancelRow }] : [];
   // the About's {start} and friends are a date's times: with no date to read them from, a text that needs them is left out
   // a date with one time (a start, no gathering) says the kind's About for such a date when it has one (Victory Lap's)
   const nw = newRouteWords(locale),
@@ -183,7 +189,10 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
   // a date on a new route names no usual turn: its own route's drawing, or nothing while it is held back
   const route = src?.newRoute ? "" : facts.route;
   const hasRoute = !!(route || x.satRoute || x.newRoute);
-  const pitch = facts.pitch || x.said?.pitch || "", faq = facts.faq.length ? facts.faq : x.said?.faq ?? [];
+  const pitch = facts.pitch || x.said?.pitch || "", faq = withMore<Faq>(facts.faq.length ? facts.faq : x.said?.faq ?? [], x.wxFaq ?? []);
+  // a trip's plan: each day under its number and, on a stay, its date
+  const dayOf = (n: number) => { const d = src?.stay ? dayPlus(src.stay.in, n - 1) : ""; return d && src?.stay && d <= src.stay.out ? ` · ${stayDay(d, locale)}` : ""; };
+  const days = (facts.days ?? []).map((d) => ({ name: `${fill(kw.day, d.n)}${dayOf(d.n)}`, text: d.text }));
   const lead = x.newcomer ? pitch : "";
   const hasAbout = !!(about || picked?.description);
   // the disclosure names what it holds (the owner's pick: "Meeting point, route and about"), in the page's own words
@@ -267,12 +276,14 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
   const mdtIds = kind === "jcc" && at.kind.here ? at.dates.filter((s) => mdtOk(s) && items.some((i) => i.id === s.id && i.go && !i.go.out)).map((s) => s.id) : [];
   // MET Norway's forecast, credited where the chip is, as its licence (CC BY 4.0) asks
   const chip = (w: XpWeather | null) => picked && w && picked.start ? (
-    <p className="xpk-chips"><span className="xpk-chip" data-weather={w.symbol || "1"} title={kw.wxCredit}><XpkIcon name="temp" size={15} /><bdi>{fill(kw.tempAt, w.tempC, fmtClock(picked.start, locale))}</bdi></span><span className="xpk-wx-credit">{kw.wxCredit}</span></p>
+    <p className="xpk-chips"><span className="xpk-chip" data-weather={w.symbol || "1"} title={kw.wxCredit}><XpkIcon name="temp" size={15} /><bdi>{w.feelsC != null ? fill(kw.tempFeels, w.tempC, w.feelsC) : fill(kw.tempAt, w.tempC, fmtClock(picked.start, locale))}</bdi></span><span className="xpk-wx-credit">{kw.wxCredit}</span></p>
   ) : null;
   // a forecast still being asked for keeps the chip's room, with the chip's own words unseen in it so it wraps as the chip
-  // will; the room stays when the answer is that there is none, or the facts below would move under a finger
+  // will (the longer ones in the humid months); the room stays under the chip, and when the answer is that there is none, or
+  // the facts below would move under a finger
+  const humid = !!picked && picked.date.slice(5, 7) >= "04" && picked.date.slice(5, 7) <= "11";
   const room = picked?.start ? (
-    <p className="xpk-chips" style={{ visibility: "hidden" }}><span className="xpk-chip"><XpkIcon name="temp" size={15} /><bdi>{fill(kw.tempAt, 30, fmtClock(picked.start, locale))}</bdi></span><span className="xpk-wx-credit">{kw.wxCredit}</span></p>
+    <p className="xpk-chips" style={{ visibility: "hidden" }}><span className="xpk-chip"><XpkIcon name="temp" size={15} /><bdi>{humid ? fill(kw.tempFeels, 30, 38) : fill(kw.tempAt, 30, fmtClock(picked.start, locale))}</bdi></span><span className="xpk-wx-credit">{kw.wxCredit}</span></p>
   ) : null;
 
   return (
@@ -287,7 +298,7 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
       </header>
       {!inPane && <XpMoveIn />}
       {x.weatherLate
-        ? <Suspense fallback={room}>{x.weatherLate.then((w) => chip(w) ?? room)}</Suspense>
+        ? <div className="xpk-wx">{room}<Suspense fallback={null}>{x.weatherLate.then(chip)}</Suspense></div>
         : chip(x.weather)}
       {lead && <p className="xpk-pitch xa-lead">{lead}</p>}
       <XpFacts rows={top} className="xa-facts" />
@@ -316,7 +327,7 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
               {about && <p>{about}</p>}
             </section>
           )}
-          <XpSteps steps={facts.steps} title={kw.steps} />
+          <XpSteps steps={facts.steps} days={days} title={kw.steps} />
           <XpFaq items={faq} title={kw.faq} />
           <XpQuotes quotes={x.quotes} rides={rides} words={kw} />
           {x.calHref && <p className="xpk-foot"><XpKindCal path={x.calHref}><XpkIcon name="calPlus" size={17} />{kw.follow}</XpKindCal></p>}

@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { xpKindFor } from "../xp/kinds";
-import { XP_CAL_HOST, xpCalFeed, xpCalItems } from "../xp/kind-cal";
+import { XP_CAL_HOST, xpCalFeed, xpCalItems, xpCalNote } from "../xp/kind-cal";
 import type { XpSession } from "../xp/session";
+import { xpKindWords } from "@/components/xp/XpKind.words";
 import { free, xs } from "./xp-kind-fixtures";
 
 // A kind's calendar to follow (lib/xp/kind-cal.ts, app/api/xp/cal/[kind]/route.ts; the owner's pick XF14): a public
@@ -55,6 +56,30 @@ describe("the feed", () => {
     const text = xpCalFeed({ name: "x", origin: "https://micromobility.sa", items: mixed, now: NOW });
     expect(events(text)).toHaveLength(1);
     expect(text).not.toMatch(/ATTENDEE|ORGANIZER|SAR|spots?|seats?|booked/i);
+  });
+});
+
+describe("a date's note", () => {
+  const o = { booth: true, locale: "en", words: xpKindWords("en") };
+  const MAP = "https://www.google.com/maps/dir/?api=1&destination=21.624565%2C39.106812";
+  const night = xs({ id: "n", date: "2026-12-06", collect: "20:15" });
+  it("says when bikes go out, that it is paid at the booth, and the way there", () => {
+    expect(xpCalNote(night, o)).toBe(`Bike collection from 8:15 PM. Pay at the booth.\n${MAP}`);
+    expect(xpCalNote(night, { ...o, locale: "ar", words: xpKindWords("ar") })).toBe(`استلام الدراجات من 8:15\u00a0م. الدفع عند الكشك.\n${MAP}`);
+  });
+  it("carries no pay words on a free date, one paid elsewhere, one said no price, or a kind not booked here", () => {
+    for (const s of [free({ id: "f", date: "2026-12-06", kind: "jcc", collect: "20:15" }), { ...night, pay: "On their website" }, { ...night, priceFrom: undefined }]) expect(xpCalNote(s, o)).toBe(`Bike collection from 8:15 PM.\n${MAP}`);
+    expect(xpCalNote(night, { ...o, booth: false })).not.toMatch(/pay/i);
+  });
+  it("is the date's own map link where it has no pin, and nothing at all with nothing to say", () => {
+    expect(xpCalNote(sat("s", "2026-12-05", { place: { name: "x", map: "https://maps.example/s", pin: null } }), o)).toBe("https://maps.example/s");
+    expect(xpCalNote(sat("s", "2026-12-05"), o)).toBe("");
+    expect(xpCalFeed({ name: "x", origin: "https://micromobility.sa", items: [sat("s", "2026-12-05")], note: (s) => xpCalNote(s, o), now: NOW })).not.toContain("DESCRIPTION");
+  });
+  it("is folded and escaped into the entry", () => {
+    const text = xpCalFeed({ name: "x", origin: "https://micromobility.sa", items: [night], note: (s) => xpCalNote(s, o), now: NOW });
+    expect(events(text)[0].DESCRIPTION).toBe(`Bike collection from 8:15 PM. Pay at the booth.\\n${MAP}`);
+    for (const line of text.split("\r\n")) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
   });
 });
 

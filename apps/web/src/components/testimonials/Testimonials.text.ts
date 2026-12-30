@@ -67,7 +67,7 @@ export const T = {
     photoPick: "إضافة صورة", photoChange: "تغيير الصورة", photoRemove: "حذف الصورة",
     nameQ: "كيف يظهر اسمك", anonymous: "بدون اسم",
     consent: "يحق لـ MicroMobility نشر هذه الشهادة على موقعها الإلكتروني",
-    send: "إرسال", sent: "شكراً لك. تُنشر بعد أن يراجعها فريقنا.",
+    send: "إرسال", sent: "شكرًا لك. تُنشر بعد أن يراجعها فريقنا.",
     mineTitle: "شهاداتك", waiting: "بانتظار المراجعة", published: "منشورة", notPublished: "غير منشورة",
     remove: "حذف", removeSure: "الضغط مرة أخرى للحذف", removeFail: OURS.ar,
     loadFail: OURS.ar, retry: "إعادة المحاولة",

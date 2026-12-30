@@ -24,7 +24,7 @@ export default function OpenNow({ hours, dayFmt }: { hours: Hours; dayFmt: DateP
   const status = s.open ? (tx("Open now", "مفتوح الآن")) : (tx("Closed", "مغلق"));
   const detail = s.next === "closes" ? fill(tx("closes {time}", "يغلق {time}"), { time: hourText(s.hour, locale) })
     : s.next === "opens" ? fill(tx("opens {time}", "يفتح {time}"), { time: hourText(s.hour, locale) })
-    : s.next === "tomorrow" ? (tx("opens tomorrow", "يفتح غداً"))
+    : s.next === "tomorrow" ? (tx("opens tomorrow", "يفتح غدًا"))
     : s.next === "saturday" ? (tx("opens Saturday", "يفتح السبت"))
     : s.next === "day" ? fill(tx("opens {day}", "يفتح {day}"), { day: fmtPattern(dayFmt, s.day) }) : "";
   const open = s.open;

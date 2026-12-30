@@ -193,6 +193,14 @@ test.describe('@webkit Petromin form, 2026-11-11', () => {
   });
 });
 
+test('in Arabic the night reads as the booking app writes a day and its hours', async ({ page }) => {
+  await page.route('**/rest/v1/rpc/rider_sessions', (r) => r.fulfill(json([S1])));
+  await page.goto('/petromin?lang=ar');
+  await expect(page.locator('#sessions .session-date')).toContainText('الأحد 8 فبراير');
+  await expect(page.locator('#sessions .session-time')).toHaveText('7 م - 9 م');
+  await expect(page.locator('#sessions .session-facts')).toContainText('6:45 م');
+});
+
 test.describe('a phone set to another time zone, and a narrow phone', () => {
   test.use({ timezoneId: 'America/New_York', viewport: { width: 320, height: 640 } });
   test('the night reads in Jeddah time, and nothing is wider than a 320 px screen', async ({ page }) => {

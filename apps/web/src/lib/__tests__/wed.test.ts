@@ -307,7 +307,7 @@ describe("a Wednesday Community Ride ticket (My Account)", () => {
     const html = card([ticketRow(base)!]);
     expect(html).toMatch(/^<article class="tk-card ev-wed/);
     expect(html).toContain("Gathering 6:30 PM · Start 7 PM");
-    expect(html).toContain('<span class="tk-venue">Meeting point</span>');
+    expect(html).toMatch(/class="tk-venue[^>]*>Meeting point</);
     expect(html).toContain(`href="${MAP.replace(/&/g, "&amp;")}"`);
     expect(html).toContain("#4");
     expect(html).toMatch(/SAR<\/span> 75/);

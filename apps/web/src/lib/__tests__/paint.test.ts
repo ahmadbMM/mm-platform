@@ -270,21 +270,31 @@ describe("a Tee Painting Workshop ticket (My Account)", () => {
   it("has no bike, is paid, at Red Mug Caffe", () => {
     expect(tp).toMatchObject({ kind: "paint", bikes: false, gathers: false, free: false, approval: false, price: 130, meetUrl: MAP });
   });
-  it("wears its look: the mark, what it is, Red Mug Caffe and its map, its price and total, never how or where to pay", () => {
+  it("wears its look: the mark, what it is, Red Mug Caffe and its map, its price and total, and how it is paid", () => {
     const html = card([ticketRow(base)!]);
     expect(html).toMatch(/^<article class="tk-card ev-paint/);
     expect(html).toContain('<span class="tk-logo" aria-hidden="true"><img class="tk-logo-paint" src="/site/tk/paint-mark.svg"');
     expect(html).toContain('<div class="tk-tp-know"><p><span class="tk-tp-k">What</span><span class="tk-tp-v">Paint and colour your own MicroMobility T-shirt</span></p></div>');
     expect(html).toContain("Red Mug Caffe");
     expect(html).toContain(`href="${MAP}"`);
-    expect(html).toMatch(/<div class="tk-total"><span class="tk-total-k">Total<\/span><strong><bdi class="tk-amt" dir="ltr">.*?SAR<\/span> 130<\/bdi><\/strong>/);
-    // "Pending", never "Pay at the booth": how it is paid is told later (the booking app's _payWord for the workshop, 2026-12-20)
+    expect(html).toMatch(/<div class="tk-total"><span class="tk-total-k">Total<\/span><small class="tk-vat">VAT included<\/small><strong><bdi class="tk-amt" dir="ltr">.*?SAR<\/span> 130<\/bdi><\/strong>/);
+    // "Pending", never "Pay at the booth" (the booking app's _payWord for the workshop, 2026-12-20)
     expect(html).toContain(`<span class="tk-pay due"><span class="dot" aria-hidden="true"></span>${TICKET.en.payPending}</span>`);
     expect(html).not.toContain(TICKET.en.payDue);
-    expect(html).not.toMatch(/tk-wallet|Wallet|bank transfer|receipt/i); // no Wallet switch, no pass, no transfer
-    expect(html).not.toMatch(/>Edit<|>Reschedule</);
+    expect(html).not.toMatch(/tk-wallet|Wallet/i); // no Wallet switch, no pass
+    expect(html).not.toContain("vt-tk"); // a read without the transfer's columns asks for none
+    expect(html).not.toMatch(/>Edit<|>Move to another date</);
     // its calendar entry says Red Mug Caffe
     expect(decodeURIComponent(/href="data:text\/calendar;charset=utf-8,([^"]*)"/.exec(html)?.[1] ?? "")).toContain("LOCATION:Red Mug Caffe");
+  });
+  // the owner's option 48 (2026-12-30): the race's transfer block beside "Pending", to MicroMobility's own account
+  it("asks for the bank transfer and its receipt while it is to pay, and for nothing once it is paid, free or waited for", () => {
+    const say = (o: object) => card([ticketRow({ ...base, vl_ticket: null, vl_receipt_at: null, ...o })!]);
+    expect(say({})).toContain('<p class="vt-tk-q">Transfer the amount and upload the receipt.</p>');
+    expect(say({})).toContain("Upload receipt");
+    expect(say({ vl_ticket: "buy", vl_receipt_at: "2099-11-25T08:00:00Z" })).toContain("Receipt sent.");
+    expect(say({ paid: true, vl_ticket: "buy", vl_receipt_at: "2099-11-25T08:00:00Z" })).toContain(TICKET.en.vtPaidNote);
+    for (const o of [{ paid: true }, { price: 0 }, { status: "waitlist" }]) expect(say(o), JSON.stringify(o)).not.toContain("vt-tk");
   });
   it("says it in Arabic", () => {
     const html = card([ticketRow(base)!], true);

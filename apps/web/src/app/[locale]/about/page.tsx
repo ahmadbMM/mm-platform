@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
-import { searchTitle } from "@/lib/search-title";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
+import { searchTitle } from "@/lib/search-title";
+import HolidayHours from "@/components/site/HolidayHours";
+import { DATE_STYLES, datePattern } from "@/lib/date-pattern";
+import { holidaysOf, hoursOf } from "@/lib/store-hours";
 import PageShell from "@/components/site/PageShell";
 import MapEmbed from "@/components/about/MapEmbed";
 import MessageForm from "@/components/site/MessageForm";
@@ -18,17 +21,17 @@ import { slugId } from "@/lib/slug";
 import { serverL } from "@/i18n/dicts";
 import { phrase } from "@/i18n/tx";
 import { bg } from "@/lib/img";
-import { ArrowIcon } from "@/components/site/Icons";
-import HolidayHours from "@/components/site/HolidayHours";
-import { DATE_STYLES, datePattern } from "@/lib/date-pattern";
-import { holidaysOf, hoursOf } from "@/lib/store-hours";
+import { ArrowIcon, OutIcon } from "@/components/site/Icons";
 
-// micromobility.sa/about - who we are (the company profile's own story, numbers, vision, mission
-// and values), where to find us, visitor questions, the contact details with a live open / closed
-// sign and a map, and "Join the team": an application that lands in the staff page's Messages.
+// micromobility.sa/about - who we are: the story, the two places with their map links and the company's registrations (the
+// owner's pick 107, 2026-12-30). The parts staff can add stand between them as before: numbers, vision, mission and values, cards,
+// visitor questions, the contact details with a live open / closed sign and a map, and "Join the team": an application that
+// lands in the staff page's Messages. A part switched off or left empty is not drawn.
 type Sec = Record<string, unknown>;
 const S = (v: unknown) => (typeof v === "string" ? v : "");
 const list = (v: unknown) => (Array.isArray(v) ? (v as Sec[]) : []);
+/** The story's paragraphs, one a line. */
+const story = (v: unknown) => S(v).split(/\n+/).map((x) => x.trim()).filter(Boolean);
 
 const SOCIAL: Record<string, { en: string; ar: string }> = {
   instagram: phrase("Instagram", "إنستغرام"), x: phrase("X", "إكس"), tiktok: phrase("TikTok", "تيك توك"), snapchat: phrase("Snapchat", "سناب شات"), youtube: phrase("YouTube", "يوتيوب"),
@@ -41,7 +44,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("about");
   const c = resolvePage(aboutSchema, content, asLocale(locale));
-  return pageMeta({ path: "/about", locale, ...searchTitle(content, locale, "about", `${S(c.hero.eyebrow)} · ${SITE_NAME}`), description: S(c.hero.text), closed, image: list(c.tour.items).map((x) => S(x.image)).find(Boolean) }) // the first place's photo on a shared link;
+  return pageMeta({ path: "/about", locale, ...searchTitle(content, locale, "about", `${S(c.hero.eyebrow)} · ${SITE_NAME}`), description: story(c.hero.text)[0], closed, image: list(c.tour.items).map((x) => S(x.image)).find(Boolean) }) // the first place's photo on a shared link;
 }
 
 export default async function AboutPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -58,8 +61,9 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
   const contact = site.contact;
   const hours = S(contact.hoursText);
   const numbers = list(c.hero.numbers).filter((x) => S(x.value) && S(x.label));
-  const values = list(c.story.values).filter((x) => S(x.title));
+  const values = c.story.show !== true ? [] : list(c.story.values).filter((x) => S(x.title));
   const places = list(c.tour.items).filter((x) => S(x.name));
+  const photos = places.some((x) => S(x.image));
   const brands = list(c.tour.brands).map((x) => S(x.name)).filter(Boolean);
   const cards = list(c.links.items).filter((x) => S(x.title) && S(x.href) && shown(S(x.href)));
   const faq = list(c.faq.items).filter((x) => S(x.q) && S(x.a));
@@ -80,7 +84,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
         <section className="ab-hero">
           <p className="ab-eyebrow">{S(c.hero.eyebrow)}</p>
           <h1>{S(c.hero.title)}</h1>
-          <p className="ab-lead">{S(c.hero.text)}</p>
+          {story(c.hero.text).map((x, i) => <p key={i} className="ab-lead">{x}</p>)}
         </section>
 
         {numbers.length > 0 && (
@@ -89,10 +93,10 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
           </section>
         )}
 
-        <section className="ab-vm">
+        {c.story.show === true && <section className="ab-vm">
           {S(c.story.vision) && <div className="ab-vm-dark"><p className="ab-eyebrow">{S(c.story.visionTitle)}</p><p>{S(c.story.vision)}</p></div>}
           {S(c.story.mission) && <div className="ab-vm-light"><p className="ab-eyebrow">{S(c.story.missionTitle)}</p><p>{S(c.story.mission)}</p></div>}
-        </section>
+        </section>}
 
         {values.length > 0 && (
           <section className="ab-sec" aria-labelledby="ab-values-h">
@@ -112,8 +116,10 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
             <div className="ab-tour">
               {places.map((x, i) => (
                 <div key={i}>
-                  {S(x.image) ? <div className="ab-tour-img" role="img" aria-label={S(x.name)} style={{ backgroundImage: `url('${bg(S(x.image), 640)}')` }} /> : <div className="ab-tour-img" aria-hidden="true" />}
-                  <div className="ab-tour-cap"><strong className="ab-num">{String(i + 1).padStart(2, "0")}</strong><div><strong>{S(x.name)}</strong>{S(x.text) && <span>{S(x.text)}</span>}</div></div>
+                  {/* a grey box holds the row even only where another place has its photo */}
+                  {S(x.image) ? <div className="ab-tour-img" role="img" aria-label={S(x.name)} style={{ backgroundImage: `url('${bg(S(x.image), 640)}')` }} /> : photos && <div className="ab-tour-img" aria-hidden="true" />}
+                  <div className="ab-tour-cap"><h3 id={`ab-place-${i}`}>{S(x.name)}</h3>{S(x.text) && <p>{S(x.text)}</p>}</div>
+                  {S(x.href) && <a id={`ab-place-${i}-go`} aria-labelledby={`ab-place-${i}-go ab-place-${i}`} className="ab-line" href={S(x.href)} target="_blank" rel="noopener noreferrer">{tx("Directions", "الاتجاهات")}<OutIcon size={15} /></a>}
                 </div>
               ))}
             </div>
@@ -151,7 +157,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
           </section>
         )}
 
-        <section className="ab-contact" id="contact" aria-labelledby="ab-contact-h">
+        {c.contact.show === true && <section className="ab-contact" id="contact" aria-labelledby="ab-contact-h">
           <div className="ab-contact-card">
             <div className="ab-contact-head">
               <h2 id="ab-contact-h">{S(c.contact.title)}</h2>
@@ -174,22 +180,22 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
             <MapEmbed title={S(c.contact.title)} label={tx("Show the map", "اعرض الخريطة")}
               src={`https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=16&hl=${L}&output=embed`} />
           )}
-        </section>
+        </section>}
 
         {(S(site.legal.legalName) || S(site.legal.cr)) && (
           <section className="ab-company" aria-labelledby="ab-company-h">
             <h2 id="ab-company-h">{tx("Company details", "بيانات الشركة")}</h2>
             <dl>
               {S(site.legal.legalName) && <div>{dt(tx("Legal name", "الاسم النظامي"))}<dd>{S(site.legal.legalName)}</dd></div>}
-              {S(site.legal.cr) && <div>{dt(tx("Commercial registration", "السجل التجاري"))}<dd className="mm-lat">{S(site.legal.cr)}</dd></div>}
-              {S(site.legal.unified) && <div>{dt(tx("Unified number", "الرقم الموحد"))}<dd className="mm-lat">{S(site.legal.unified)}</dd></div>}
-              {S(site.legal.vat) && <div>{dt(tx("VAT number", "الرقم الضريبي"))}<dd className="mm-lat">{S(site.legal.vat)}</dd></div>}
-              {S(site.legal.address) && <div>{dt(tx("Registered address", "العنوان المسجل"))}<dd>{S(site.legal.address)}{S(site.legal.shortAddress) && <small className="mm-lat">{tx("Short address", "العنوان المختصر")} {S(site.legal.shortAddress)}</small>}</dd></div>}
+              {S(site.legal.cr) && <div>{dt(tx("Commercial registration", "السجل التجاري"))}<dd><span className="mm-lat">{S(site.legal.cr)}</span></dd></div>}
+              {S(site.legal.unified) && <div>{dt(tx("Unified number", "الرقم الموحد"))}<dd><span className="mm-lat">{S(site.legal.unified)}</span></dd></div>}
+              {S(site.legal.vat) && <div>{dt(tx("VAT number", "الرقم الضريبي"))}<dd><span className="mm-lat">{S(site.legal.vat)}</span></dd></div>}
+              {S(site.legal.address) && <div>{dt(tx("Registered address", "العنوان المسجل"))}<dd>{S(site.legal.address)}{S(site.legal.shortAddress) && <small>{tx("Short address", "العنوان المختصر")} <span className="mm-lat">{S(site.legal.shortAddress)}</span></small>}</dd></div>}
             </dl>
           </section>
         )}
 
-        <section className="ab-jobs" id="jobs" aria-labelledby="ab-jobs-h">
+        {c.jobs.show === true && <section className="ab-jobs" id="jobs" aria-labelledby="ab-jobs-h">
           <div className="ab-jobs-card">
             <div className="ab-jobs-info">
               <h2 id="ab-jobs-h">{S(c.jobs.title)}</h2>
@@ -207,7 +213,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
                 sendLabel={S(c.jobs.button)} doneTitle={S(c.jobs.doneTitle)} doneText={S(c.jobs.doneText)} />
             </div>
           </div>
-        </section>
+        </section>}
       </div>
     </PageShell>
   );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LOCALE_CODES } from "@/i18n/locales";
-import { SHARE_LOGO, SITE_ALT_NAMES, SITE_NAME, oneName, pageMeta, shareTitleOf } from "../seo";
+import { SHARE_LOGO, SITE_ALT_NAMES, SITE_NAME, oneName, pageMeta, shareTitleOf, tabTitle } from "../seo";
 
 // What every page says of itself to search engines and on a shared link (lib/seo.ts pageMeta).
 
@@ -20,6 +20,13 @@ describe("a shared link's card", () => {
     // a date's own day is part of its name, not of the company's
     expect(shareTitleOf("Open Sports Day · Sun 27 Dec · MicroMobility")).toBe("Open Sports Day · Sun 27 Dec");
     expect(shareTitleOf("يوم الرياضة المفتوح · الأحد، 27 ديسمبر · MicroMobility")).toBe("يوم الرياضة المفتوح · الأحد، 27 ديسمبر");
+  });
+  it("an Arabic page's title ends with the name in Arabic, in the tab and the search result; the card still leaves it out", () => {
+    const ar = meta({ locale: "ar", title: `التجارب · ${SITE_NAME}` });
+    expect([ar.title, ar.og.title, ar.og.siteName]).toEqual(["التجارب · مايكروموبيليتي", "التجارب", "MicroMobility"]);
+    expect(meta({ locale: "ar", title: "مايكروموبيليتي - دراجات فاخرة" }).title).toBe("مايكروموبيليتي - دراجات فاخرة");
+    expect(meta({ locale: "ur", title: `تجربات · ${SITE_NAME}` }).title).toBe("تجربات · MicroMobility");
+    expect(tabTitle("الخزائن | MicroMobility", "ar")).toBe("الخزائن · مايكروموبيليتي");
   });
   it("takes the name off its end alone, however it was typed there, and is never left empty", () => {
     for (const t of ["Lockers | MicroMobility", "Lockers · Micromobility", "Lockers · MicroMobility "]) expect(shareTitleOf(t), t).toBe("Lockers");

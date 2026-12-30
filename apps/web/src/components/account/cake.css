@@ -9,6 +9,6 @@
 .ck-pick.ck-bad { border-color: var(--mm-error); }
 .ck-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 .ck-hint { margin: 0; color: var(--mm-n600); font-size: var(--mm-fs-13); line-height: 1.45; }
-.ck-name { margin: 0; padding: 12px 16px; border-radius: var(--mm-r-ctl); border: 1px solid rgba(0, 0, 0, .12); background: #faf8f3; font-size: var(--mm-fs-17); font-weight: 700; color: var(--mm-black); overflow-wrap: anywhere; }
+.ck-name { margin: 0; padding: 12px 16px; border-radius: var(--mm-r-ctl); border: 1px solid rgba(0, 0, 0, .12); background: #faf8f3; font-size: var(--mm-fs-17); font-weight: var(--mm-fw-title); color: var(--mm-black); overflow-wrap: anywhere; }
 .ck-thumb { display: block; width: 64px; height: 64px; border-radius: var(--mm-r-tile); object-fit: cover; border: 1px solid rgba(0, 0, 0, .09); background: var(--mm-white); }
 .ck-name-line { overflow-wrap: anywhere; }

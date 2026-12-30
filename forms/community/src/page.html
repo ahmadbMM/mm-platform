@@ -77,7 +77,7 @@ body {
   min-height: 100vh; min-height: 100dvh;
   display: flex; flex-direction: column;
   background: var(--paper); color: var(--ink);
-  font-family: var(--font); font-size: 15px; line-height: 1.5;
+  font-family: var(--font); font-size: var(--mm-fs-15, 15px); line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 html[lang="ar"] body, html[lang="ur"] body { font-family: var(--font-arabic); }
@@ -99,7 +99,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .brand { display: flex; align-items: center; gap: 12px; }
 .mark { height: 36px; display: grid; place-items: center; flex: none; }
 .mark img { height: 36px; width: auto; display: block; }
-.brand-label { font-weight: 600; font-size: 13px; padding: 5px 12px; border-radius: 999px; background: var(--ink); color: var(--neon); }
+.brand-label { font-weight: var(--mm-fw-label, 500); font-size: var(--mm-fs-13, 13px); padding: 5px 12px; border-radius: 999px; background: var(--ink); color: var(--neon); }
 .lang-wrap {
   position: relative; display: inline-flex; align-items: center; gap: 8px;
   min-height: 44px; padding: 0 14px; border-radius: 999px;
@@ -110,7 +110,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* 16 px, or an iPhone zooms in on a tap; the system face, so the Arabic option's word fetches no font of ours */
 .lang {
   appearance: none; -webkit-appearance: none; border: 0; background: transparent; padding: 0; margin: 0;
-  color: inherit; font-family: system-ui, sans-serif; font-size: 16px; font-weight: 600; cursor: pointer; min-height: 42px; max-width: 140px;
+  color: inherit; font-family: system-ui, sans-serif; font-size: 16px; font-weight: var(--mm-fw-strong, 600); cursor: pointer; min-height: 42px; max-width: 140px;
 }
 .lang:focus { outline: none; }
 /* the ring goes on the pill instead, as on the dial-code pill (.cc-wrap) */
@@ -132,28 +132,28 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .payoff-inline { display: none; }
 }
 .side-card { background: var(--card); border-radius: var(--r-card); box-shadow: var(--lq-1); padding: 24px 26px; }
-.side-h { margin: 0 0 12px; font-size: 17px; font-weight: 600; }
+.side-h { margin: 0 0 12px; font-size: 17px; font-weight: var(--mm-fw-strong, 600); }
 
 /* Titles */
-.title { font-weight: 700; font-size: 26px; line-height: 1.2; margin: 0 0 18px; text-wrap: balance; }
+.title { font-weight: var(--mm-fw-title, 700); font-size: 26px; line-height: 1.2; margin: 0 0 18px; text-wrap: balance; }
 .title:focus, .screen-title:focus, .errsum:focus { outline: none; }
-.screen-title { font-weight: 600; font-size: 20px; line-height: 1.3; margin: 0 0 18px; }
-.q-title { font-weight: 600; font-size: 17px; line-height: 1.35; margin: 0 0 4px; }
+.screen-title { font-weight: var(--mm-fw-strong, 600); font-size: 20px; line-height: 1.3; margin: 0 0 18px; }
+.q-title { font-weight: var(--mm-fw-strong, 600); font-size: 17px; line-height: 1.35; margin: 0 0 4px; }
 /* IBM Plex Sans Arabic stands taller than Latin: two lines of a title or a choice never touch */
 html:is([lang="ar"], [lang="ur"]) .title { line-height: 1.4; }
 html:is([lang="ar"], [lang="ur"]) :is(.screen-title, .q-title) { line-height: 1.5; }
-.note { margin: 0 0 16px; padding: 10px 14px; border-radius: var(--r-ctl); background: var(--card-2); font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.note { margin: 0 0 16px; padding: 10px 14px; border-radius: var(--r-ctl); background: var(--card-2); font-size: var(--mm-fs-13, 13px); font-weight: var(--mm-fw-body, 400); color: var(--ink-2); }
 .note[hidden] { display: none; }
 
 /* What membership gives, and how joining works */
 .payoff-inline { margin: 0 0 24px; padding: 18px 18px 6px; border-radius: 20px; background: var(--card-2); }
 .gets { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; }
-.gets li { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 500; }
+.gets li { display: flex; align-items: center; gap: 12px; font-size: var(--mm-fs-15, 15px); font-weight: var(--mm-fw-body, 400); }
 .gets-ic { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--go-wash); color: var(--go); }
-.how-h { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.how-h { margin: 0 0 8px; font-size: var(--mm-fs-13, 13px); font-weight: var(--mm-fw-label, 500); color: var(--ink-2); }
 .how { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
-.how li { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); }
-.how-n { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--paper); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.how li { display: flex; align-items: center; gap: 10px; font-size: var(--mm-fs-13, 13px); color: var(--ink-2); }
+.how-n { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--paper); font-size: var(--mm-fs-12, 12px); font-weight: var(--mm-fw-label, 500); font-variant-numeric: tabular-nums; }
 
 /* Progress: one short bar a screen */
 .progress { margin: 0 0 20px; }
@@ -176,32 +176,32 @@ html[dir="rtl"] .screen { animation-name: screen-in-rtl; }
 /* The error summary: every problem of a refused Continue, each a link to its question */
 .errsum { min-width: 0; overflow-wrap: anywhere; margin: 0 0 20px; padding: 14px 16px; border-radius: var(--r-ctl); border: 2px solid var(--red); background: var(--red-wash); }
 .errsum[hidden] { display: none; }
-.errsum-h { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--red); }
+.errsum-h { margin: 0 0 6px; font-size: var(--mm-fs-15, 15px); font-weight: var(--mm-fw-strong, 600); color: var(--red); }
 .errsum-list { margin: 0; padding-inline-start: 18px; overflow-wrap: anywhere; }
 .errsum-list li { margin: 0; }
-.errsum-list a { color: var(--red); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 40px; }
+.errsum-list a { color: var(--red); font-weight: var(--mm-fw-body, 400); text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 40px; }
 
 /* Banner (the server's answers that belong to no question) */
 .banner {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   margin: 0 0 20px; padding: 12px 14px; border-radius: var(--r-ctl);
-  background: var(--red-wash); color: var(--red); border: 1px solid var(--red-line); font-weight: 500; font-size: 13px;
+  background: var(--red-wash); color: var(--red); border: 1px solid var(--red-line); font-weight: var(--mm-fw-body, 400); font-size: var(--mm-fs-13, 13px);
 }
 .banner[hidden] { display: none; }
 .banner-text { flex: 1; min-width: 12em; }
-.banner-close { min-height: 40px; padding: 0 14px; border: 1px solid var(--red-line); border-radius: 999px; background: transparent; color: var(--red); font-size: 13px; font-weight: 600; }
+.banner-close { min-height: 40px; padding: 0 14px; border: 1px solid var(--red-line); border-radius: 999px; background: transparent; color: var(--red); font-size: var(--mm-fs-13, 13px); font-weight: var(--mm-fw-strong, 600); }
 .banner-act { flex: none; min-height: 40px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 999px; background: var(--red); color: #FFFFFF; font-size: 13px; font-weight: 600; }
 .banner-act[hidden] { display: none; }
 
 /* Fields */
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
 .field[hidden] { display: none; }
-label, .label { font-weight: 600; font-size: 13px; color: var(--ink-2); }
-.req { color: var(--red); font-weight: 600; margin-inline-start: 2px; }
-.flag { display: inline-block; margin-inline-start: 6px; padding: 1px 8px; border-radius: 999px; background: var(--amber-wash); color: var(--amber); font-size: 12px; font-weight: 600; vertical-align: 1px; }
+label, .label { font-weight: var(--mm-fw-label, 500); font-size: var(--mm-fs-13, 13px); color: var(--ink-2); }
+.req { color: var(--red); font-weight: var(--mm-fw-label, 500); margin-inline-start: 2px; }
+.flag { display: inline-block; margin-inline-start: 6px; padding: 1px 8px; border-radius: 999px; background: var(--amber-wash); color: var(--amber); font-size: var(--mm-fs-12, 12px); font-weight: var(--mm-fw-label, 500); vertical-align: 1px; }
 input {
   height: 50px; width: 100%; padding: 0 16px; border-radius: var(--r-ctl);
-  border: 1px solid var(--line-3); background: var(--card); color: var(--ink); font: inherit; font-size: 16px; font-weight: 400;
+  border: 1px solid var(--line-3); background: var(--card); color: var(--ink); font: inherit; font-size: 16px; font-weight: var(--mm-fw-body, 400);
   -moz-appearance: textfield; appearance: textfield;
   transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
 }
@@ -210,18 +210,18 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-app
 input::placeholder { color: var(--ink-3); opacity: 1; }
 input:hover { border-color: var(--ink-2); }
 input:focus { outline: none; border-color: var(--go); box-shadow: 0 0 0 3px var(--go-ring); }
-.err { display: none; margin: 0; font-size: 13px; font-weight: 500; color: var(--red); overflow-wrap: anywhere; }
+.err { display: none; margin: 0; font-size: var(--mm-fs-13, 13px); font-weight: var(--mm-fw-body, 400); color: var(--red); overflow-wrap: anywhere; }
 .field.invalid > .err, .field.invalid .err { display: block; }
 .field.invalid input, .field.invalid .cc-wrap, .field.invalid .sel-wrap select, .field.invalid .affix { border-color: var(--red); }
 .field.invalid input:focus { box-shadow: 0 0 0 3px var(--red-line); }
 .field.invalid .tile { border-color: var(--red-line); }
 /* A soft warning: the value may be right; the rider goes on by pressing Continue */
-.warn { display: none; margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--amber-wash); color: var(--amber); font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+.warn { display: none; margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--amber-wash); color: var(--amber); font-size: var(--mm-fs-13, 13px); font-weight: var(--mm-fw-body, 400); overflow-wrap: anywhere; }
 .field.warned .warn { display: block; }
 .field.warned input { border-color: var(--amber); }
 .fix {
   align-self: flex-start; max-width: 100%; min-height: 40px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--go);
-  background: var(--go-wash); color: var(--go); font-weight: 600; font-size: 13px; text-align: start; overflow-wrap: anywhere;
+  background: var(--go-wash); color: var(--go); font-weight: var(--mm-fw-strong, 600); font-size: var(--mm-fs-13, 13px); text-align: start; overflow-wrap: anywhere;
 }
 .fix[hidden] { display: none; }
 
@@ -241,7 +241,7 @@ input:focus { outline: none; border-color: var(--go); box-shadow: 0 0 0 3px var(
 .cc-wrap:hover { border-color: var(--ink-2); }
 .cc-wrap:focus-within { border-color: var(--go); box-shadow: 0 0 0 3px var(--go-ring); }
 .cc-wrap svg { flex: none; color: var(--ink-3); }
-.cc-face { font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; pointer-events: none; }
+.cc-face { font-size: 16px; font-weight: var(--mm-fw-label, 500); font-variant-numeric: tabular-nums; pointer-events: none; }
 .cc-wrap .cc { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
 .cc { appearance: none; -webkit-appearance: none; border: 0; background: transparent; }
 
@@ -266,7 +266,7 @@ input:focus { outline: none; border-color: var(--go); box-shadow: 0 0 0 3px var(
 .affix input:focus { box-shadow: none; }
 .add-link {
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: -6px 0 14px; padding: 0 14px; border-radius: 999px;
-  border: 1px dashed var(--line-3); background: transparent; color: var(--go); font-size: 13px; font-weight: 600;
+  border: 1px dashed var(--line-3); background: transparent; color: var(--go); font-size: var(--mm-fs-13, 13px); font-weight: var(--mm-fw-label, 500);
 }
 .add-link:hover { background: var(--go-wash); }
 .add-link[hidden] { display: none; }
@@ -274,7 +274,7 @@ input:focus { outline: none; border-color: var(--go); box-shadow: 0 0 0 3px var(
 /* Date of birth: three boxes, typed */
 .dob-row { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 10px; max-width: 320px; }
 .dob-part { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.dob-part .sub { font-weight: 500; font-size: 12px; color: var(--ink-3); }
+.dob-part .sub { font-weight: var(--mm-fw-body, 400); font-size: var(--mm-fs-12, 12px); color: var(--ink-3); }
 .dob-part input { text-align: center; font-variant-numeric: tabular-nums; padding: 0 8px; }
 
 /* Nationality: type to search, the matches in a list under the box */
@@ -287,13 +287,13 @@ input:focus { outline: none; border-color: var(--go); box-shadow: 0 0 0 3px var(
   background: var(--card); border-radius: var(--r-ctl); box-shadow: var(--lq-3), 0 0 0 1px var(--line);
 }
 .combo-list[hidden] { display: none; }
-.combo-list li { min-height: 44px; display: flex; align-items: center; padding: 8px 12px; border-radius: 10px; cursor: pointer; font-size: 15px; }
+.combo-list li { min-height: 44px; display: flex; align-items: center; padding: 8px 12px; border-radius: 10px; cursor: pointer; font-size: var(--mm-fs-15, 15px); }
 .combo-list li[aria-selected="true"], .combo-list li:hover { background: var(--go-wash); color: var(--go-2); }
 .combo-list li.combo-none { color: var(--ink-3); cursor: default; background: none; }
 .combo-list li.combo-sep { min-height: 0; height: 1px; padding: 0; margin: 4px 8px; background: var(--line); pointer-events: none; }
 
 /* Selects: how they heard, the emergency relation, the federation list */
-select { font: inherit; }
+select { font: inherit; font-weight: var(--mm-fw-body, 400); }
 .sel-wrap { position: relative; display: block; min-width: 0; }
 .sel-wrap::after {
   content: ""; position: absolute; inset-inline-end: 16px; top: 50%; width: 8px; height: 8px; margin-top: -6px;
@@ -315,17 +315,17 @@ html[dir="rtl"] .sel-wrap select { padding: 0 16px 0 40px; }
 .tile {
   position: relative; min-height: 48px; padding: 8px 14px; border-radius: var(--r-ctl);
   border: 1px solid var(--line-3); background: var(--card); color: var(--ink);
-  font-size: 15px; font-weight: 500; line-height: 1.3; text-align: center;
+  font-size: var(--mm-fs-15, 15px); font-weight: var(--mm-fw-body, 400); line-height: 1.3; text-align: center;
   transition: background .2s var(--ease), border-color .2s var(--ease), box-shadow .2s var(--ease), transform .15s var(--ease);
 }
 .tile:hover { border-color: var(--ink-2); }
 .tile:active { transform: scale(0.98); }
-.tile[aria-checked="true"] { border-color: var(--go); box-shadow: inset 0 0 0 1px var(--go); background: var(--go-wash); color: var(--go-2); font-weight: 600; }
+.tile[aria-checked="true"] { border-color: var(--go); box-shadow: inset 0 0 0 1px var(--go); background: var(--go-wash); color: var(--go-2); font-weight: var(--mm-fw-label, 500); }
 
 /* Chips: the federations picked */
 .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .chips:empty { display: none; }
-.chip { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 4px 0 12px; border-radius: 999px; background: var(--go-wash); color: var(--go-2); font-size: 13px; font-weight: 500; }
+.chip { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 4px 0 12px; border-radius: 999px; background: var(--go-wash); color: var(--go-2); font-size: var(--mm-fs-13, 13px); font-weight: var(--mm-fw-body, 400); }
 html[dir="rtl"] .chip { padding: 0 12px 0 4px; }
 .chip-x { position: relative; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: inherit; display: grid; place-items: center; }
 /* a 40px place to tap around the 28px mark (the gap between chips is 8px, so two never overlap) */
@@ -335,7 +335,7 @@ html[dir="rtl"] .chip { padding: 0 12px 0 4px; }
 /* A block inside a screen: the parent or guardian */
 .sub-block { margin: 4px 0 18px; padding: 18px 16px 2px; border-radius: 20px; background: var(--card-2); }
 .sub-block[hidden] { display: none; }
-.sub-title { margin: 0 0 14px; font-size: 17px; font-weight: 600; }
+.sub-title { margin: 0 0 14px; font-size: 17px; font-weight: var(--mm-fw-strong, 600); }
 
 /* Tick boxes: the required notice confirmation and the optional ride news, never one box */
 .consent { margin-bottom: 12px; }
@@ -347,9 +347,9 @@ html[dir="rtl"] .chip { padding: 0 12px 0 4px; }
 .tick:focus-visible { outline: 2px solid var(--go); outline-offset: 3px; }
 .tick[aria-checked="true"] { background: var(--go); border-color: var(--go); }
 .tick[aria-checked="true"]::after { content: ""; width: 6px; height: 11px; margin-top: -3px; border-right: 2.5px solid #FFFFFF; border-bottom: 2.5px solid #FFFFFF; transform: rotate(45deg); }
-.tick-lbl { font-size: 15px; color: var(--ink-2); line-height: 1.45; }
+.tick-lbl { font-size: var(--mm-fs-15, 15px); color: var(--ink-2); line-height: 1.45; }
 .field.invalid .tick { border-color: var(--red); }
-.pv-link { display: inline; padding: 0; border: 0; background: none; color: var(--go); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pv-link { display: inline; padding: 0; border: 0; background: none; color: var(--go); font: inherit; font-weight: var(--mm-fw-label, 500); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .tick-lbl .pv-link, .note .pv-link { padding-block: 4px; }
 /* "Sign in instead", under the summary's links and as tall as they are */
 .errsum .pv-link { display: inline-flex; align-items: center; min-height: 40px; }
@@ -357,9 +357,9 @@ html[dir="rtl"] .chip { padding: 0 12px 0 4px; }
 /* Check your answers */
 .check-list { margin: 0 0 18px; padding: 0; border-top: 1px solid var(--line); }
 .ck-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.ck-row dt { grid-column: 1; font-size: 13px; font-weight: 600; color: var(--ink-2); }
-.ck-row dd { grid-column: 1; margin: 0; font-size: 15px; overflow-wrap: anywhere; }
-.ck-row .ck-change { grid-column: 2; grid-row: 1 / span 2; align-self: center; min-height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--go); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.ck-row dt { grid-column: 1; font-size: var(--mm-fs-13, 13px); font-weight: var(--mm-fw-label, 500); color: var(--ink-2); }
+.ck-row dd { grid-column: 1; margin: 0; font-size: var(--mm-fs-15, 15px); overflow-wrap: anywhere; }
+.ck-row .ck-change { grid-column: 2; grid-row: 1 / span 2; align-self: center; min-height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--go); font-size: var(--mm-fs-13, 13px); font-weight: var(--mm-fw-label, 500); text-decoration: underline; text-underline-offset: 3px; }
 .ck-row .ck-change:hover { background: var(--go-wash); }
 
 /* Actions: Back and Continue, kept in view at the foot of the card while it scrolls */
@@ -375,7 +375,7 @@ html[dir="rtl"] .chip { padding: 0 12px 0 4px; }
 .actions .submit { flex: 1; margin-top: 0; }
 .back {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0 18px; border-radius: 999px;
-  border: 1px solid var(--line-3); background: var(--card); color: var(--ink); font-weight: 600; font-size: 15px;
+  border: 1px solid var(--line-3); background: var(--card); color: var(--ink); font-weight: var(--mm-fw-strong, 600); font-size: var(--mm-fs-15, 15px);
 }
 .back:hover { border-color: var(--go); color: var(--go); }
 .back[hidden], .submit[hidden] { display: none; }
@@ -395,7 +395,7 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
 .submit-line:hover { background: var(--go-wash); color: var(--go-2); }
 .login-box { margin-top: 8px; }
 .login-box[hidden] { display: none; }
-.login-alt { margin: 12px 0 22px; text-align: center; font-size: 13px; }
+.login-alt { margin: 12px 0 22px; text-align: center; font-size: var(--mm-fs-13, 13px); }
 .login-alt .pv-link { display: inline-block; padding: 6px 4px; }
 
 /* Done: sent, a member already, and where an application is */
@@ -411,7 +411,7 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
 @keyframes check-draw { to { stroke-dashoffset: 0; } }
 .success .title { margin: 0; }
 .result { margin: 0; color: var(--ink-2); }
-.done-note { margin: 4px 0 0; padding: 12px 14px; border-radius: var(--r-ctl); background: var(--card-2); width: 100%; font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+.done-note { margin: 4px 0 0; padding: 12px 14px; border-radius: var(--r-ctl); background: var(--card-2); width: 100%; font-size: var(--mm-fs-13, 13px); color: var(--ink-2); overflow-wrap: anywhere; }
 .done-note:empty { display: none; }
 .done-acts, .track-acts { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
 .done-acts .submit, .track-acts .submit { margin-top: 0; }
@@ -431,9 +431,9 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
 .tk-done .tk-dot { background: var(--go); border-color: var(--go); }
 .tk-now .tk-dot { border-color: var(--go); box-shadow: inset 0 0 0 4px var(--card), inset 0 0 0 11px var(--go); }
 .tk-end .tk-dot { background: var(--ink-3); border-color: var(--ink-3); }
-.tk-step b { display: block; font-size: 15px; font-weight: 600; }
-.tk-step p { margin: 4px 0 0; color: var(--ink-2); font-size: 13px; }
-.tk-next b { color: var(--ink-3); font-weight: 500; }
+.tk-step b { display: block; font-size: var(--mm-fs-15, 15px); font-weight: var(--mm-fw-label, 500); }
+.tk-step p { margin: 4px 0 0; color: var(--ink-2); font-size: var(--mm-fs-13, 13px); }
+.tk-next b { color: var(--ink-3); font-weight: var(--mm-fw-body, 400); }
 .tk-again { display: block; margin-top: 6px; color: var(--ink); }
 .tk-free { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; text-align: start; }
 .tk-free b { font-size: 15px; }
@@ -447,28 +447,28 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
 }
 .acct-note[hidden] { display: none; }
 .acct-check { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--go); color: #FFFFFF; }
-.acct-title { display: block; font-size: 15px; font-weight: 600; }
-.acct-sub { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-2); }
+.acct-title { display: block; font-size: var(--mm-fs-15, 15px); font-weight: var(--mm-fw-strong, 600); }
+.acct-sub { display: block; margin-top: 2px; font-size: var(--mm-fs-13, 13px); color: var(--ink-2); }
 .si-temp { align-items: flex-start; background: var(--amber-wash); color: var(--amber); }
 .si-temp .pv-link { display: inline-block; margin-top: 8px; }
-.loading-note { display: flex; align-items: center; gap: 10px; margin: 8px 0 24px; color: var(--ink-2); font-weight: 500; }
+.loading-note { display: flex; align-items: center; gap: 10px; margin: 8px 0 24px; color: var(--ink-2); font-weight: var(--mm-fw-body, 400); }
 .loading-note[hidden] { display: none; }
 .card[data-state="loading"] .step, .card[data-state="loading"] .actions, .card[data-state="loading"] .progress { display: none; }
 
 /* The emergency contact (2026-10-07): the first required, a second behind its button */
 .em-block[hidden], .em2[hidden], .em-add[hidden] { display: none; }
 .em2 { margin-top: 6px; padding-top: 16px; border-top: 1px dashed var(--line-2); }
-.em-h { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+.em-h { margin: 0 0 12px; font-size: var(--mm-fs-15, 15px); font-weight: var(--mm-fw-strong, 600); }
 .em-add {
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; margin-bottom: 14px;
-  border: 1px dashed var(--line-3); background: transparent; color: var(--go); font-size: 13px; font-weight: 600;
+  border: 1px dashed var(--line-3); background: transparent; color: var(--go); font-size: var(--mm-fs-13, 13px); font-weight: var(--mm-fw-strong, 600);
 }
 .em-add:hover { background: var(--go-wash); }
 
 /* Footer (the page on its own) */
-.foot { display: flex; justify-content: center; align-items: center; gap: 8px 18px; flex-wrap: wrap; padding: 8px 20px 32px; font-size: 13px; color: var(--ink-3); }
-.foot a { font-weight: 600; color: var(--ink-2); display: inline-block; padding: 4px 0; }
-.foot-pv { font-size: 13px; color: var(--ink-2); text-decoration: none; padding: 4px 0; }
+.foot { display: flex; justify-content: center; align-items: center; gap: 8px 18px; flex-wrap: wrap; padding: 8px 20px 32px; font-size: var(--mm-fs-13, 13px); color: var(--ink-3); }
+.foot a { font-weight: var(--mm-fw-label, 500); color: var(--ink-2); display: inline-block; padding: 4px 0; }
+.foot-pv { font-size: var(--mm-fs-13, 13px); color: var(--ink-2); text-decoration: none; padding: 4px 0; }
 .help { flex-basis: 100%; text-align: center; color: var(--go) !important; }
 
 /* Privacy Notice: a centred dialog on every screen */
@@ -481,22 +481,22 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
 }
 @keyframes pv-in { from { transform: scale(0.97); opacity: 0; } to { transform: none; opacity: 1; } }
 .pv-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.pv-title { margin: 0; font-size: 20px; font-weight: 600; }
-.pv-upd { color: var(--ink-3); font-size: 13px; font-weight: 500; margin-top: 2px; }
+.pv-title { margin: 0; font-size: 20px; font-weight: var(--mm-fw-strong, 600); }
+.pv-upd { color: var(--ink-3); font-size: var(--mm-fs-13, 13px); font-weight: var(--mm-fw-body, 400); margin-top: 2px; }
 .pv-x { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--card); display: grid; place-items: center; }
 .pv-x:hover { border-color: var(--go); color: var(--go); }
-.pv-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--card-2); font-size: 13px; font-weight: 500; }
+.pv-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--card-2); font-size: var(--mm-fs-13, 13px); font-weight: var(--mm-fw-body, 400); }
 .pv-note[hidden] { display: none; }
-.pv-body { font-size: 15px; color: var(--ink-2); }
-.pv-body h3 { margin: 20px 0 6px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.pv-body { font-size: var(--mm-fs-15, 15px); color: var(--ink-2); }
+.pv-body h3 { margin: 20px 0 6px; font-size: var(--mm-fs-15, 15px); font-weight: var(--mm-fw-strong, 600); color: var(--ink); }
 .pv-body p { margin: 0 0 10px; }
 .pv-body ul { margin: 0 0 10px; padding-inline-start: 20px; }
 .pv-body li { margin-bottom: 4px; }
-.pv-body a { color: var(--go); font-weight: 600; }
+.pv-body a { color: var(--go); font-weight: var(--mm-fw-label, 500); }
 .pv-tw { overflow-x: auto; margin: 0 0 12px; }
-.pv-t { width: 100%; border-collapse: collapse; font-size: 13px; }
+.pv-t { width: 100%; border-collapse: collapse; font-size: var(--mm-fs-13, 13px); }
 .pv-t th, .pv-t td { text-align: start; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
-.pv-t th { font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.pv-t th { font-size: var(--mm-fs-12, 12px); font-weight: var(--mm-fw-label, 500); color: var(--ink-3); }
 @media (max-width: 560px) {
   .pv-backdrop { padding: 12px; }
   .pv-box { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); padding: 18px 16px 24px; }
@@ -504,7 +504,7 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
   .pv-t, .pv-t tbody, .pv-t tr, .pv-t td { display: block; width: 100%; }
   .pv-t tr { padding: 8px 0; border-bottom: 1px solid var(--line); }
   .pv-t td { border: 0; padding: 3px 0; }
-  .pv-t td::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+  .pv-t td::before { content: attr(data-label); display: block; font-size: var(--mm-fs-12, 12px); font-weight: var(--mm-fw-label, 500); color: var(--ink-3); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -5621,7 +5621,9 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   // database belongs to: a hand-over code or a change link made in one database means nothing in the other.
   var BOOKING_URL = SITE_FORM && /^https:\/\/[^\s"'<>\\?#]+\/$/.test(SITE_FORM.booking || "") ? SITE_FORM.booking : "https://experiences.micromobility.sa/";
   var HELP_WA = "https://wa.me/966534423513";
-  // The website says whether a circuit night can be booked now (SITE_FORM.night): "Application sent" then offers one. The
+  // The website says whether a circuit night can be booked now (SITE_FORM.night: yes, or an answer on its way, nightCame
+  // below): "Application sent" then offers one, and
+  // so does the page of an application still waiting. The
   // page built on its own does not know, and keeps "Open the booking site".
   var NIGHT = !!(SITE_FORM && SITE_FORM.night === true);
   // What the website offers an applicant who was not approved (its lib/next-step.ts); none on the page built on its own.
@@ -5653,11 +5655,16 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   function site(key) { return (SH.SITE_T[lang] && SH.SITE_T[lang][key]) || SH.SITE_T.en[key] || key; }
   function langInfo(code) { for (var i = 0; i < SH.LANGS.length; i++) if (SH.LANGS[i].code === code) return SH.LANGS[i]; return SH.LANGS[0]; }
   function locale() { return langInfo(lang).locale; }
+  // Arabic hours and days as the booking app writes them: "الخميس 7 يناير" with no comma after the weekday, "9 م" without
+  // ":00", the ص or م never alone on the next line (the website's lib/clock.ts).
+  function arTime(s) { return lang !== "ar" ? s : s.replace(/^([^\s\d،]+)،\s/, "$1 ").replace(/(\d):00(?=\s[صم])/g, "$1").replace(/(\d)\s(?=[صم](?:\s|$))/g, "$1\u00a0"); }
   function rtl() { return !!langInfo(lang).rtl; }
   function toAscii(s) { return String(s == null ? "" : s).replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); }).replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); }).replace(/[०-९]/g, function (c) { return String(c.charCodeAt(0) - 0x0966); }).replace(/[০-৯]/g, function (c) { return String(c.charCodeAt(0) - 0x09E6); }); }
   function clean(v) { return String(v == null ? "" : v).replace(/[​-‏‪-‮⁦-⁩﻿ ]/g, " ").replace(/\s+/g, " ").trim(); }
   // A list in the reader's language: Arabic and Urdu join with their own comma.
   function listJoin(a) { return a.join(lang === "ar" || lang === "ur" ? "، " : ", "); }
+  // The company's name at the end of the tab's title: an Arabic page carries the Arabic one, as the site's own titles do.
+  function brand() { return lang === "ar" ? "مايكروموبيليتي" : "MicroMobility"; }
   // A value in its own direction inside the page's text (an email, a number, a handle in an Arabic line).
   function iso(s) { return "⁦" + s + "⁩"; }
 
@@ -5777,8 +5784,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     $$("#signin-link2, #banner-signin, #si-temp-a").forEach(function (a) { a.href = signInUrl() + (a.id === "signin-link2" ? "&auth=forgot" : ""); }); // signin-link2 is Forgot password (no Google or Apple sign-in, 2026-11-09)
     if (TRACK_D) trackPaint(); else if (!$("#track-seen").hidden) paintSeen();
     $("#member-go").href = appUrl("");
-    $("#book-link").textContent = NIGHT ? tr("Book a circuit night") : tr("Open the booking site");
-    $("#book-link").href = appUrl(NIGHT ? "ev=jcc" : "");
+    paintBook();
     $("#ack-lbl").innerHTML = ackLabel(site("privacyAckOpt"), "pv-open");
     $("#xack-lbl").innerHTML = ackLabel(site("privacyAckOpt"), "pv-open-x");
     $("#gack-lbl").innerHTML = ackLabel(tr("I am their parent or legal guardian, I agree to this application, and I have read the {0}"), "pv-open-g");
@@ -5955,11 +5961,18 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var p = isoDate.split("-").map(Number), t = todayKsa().split("-").map(Number);
     var a = t[0] - p[0]; if (t[1] < p[1] || (t[1] === p[1] && t[2] < p[2])) a--; return a;
   }
+  // A ride's hours as staff wrote them ("05:45 - 06:15"); in Arabic "5:45 ص - 6:15 ص".
+  function hoursText(v) {
+    if (lang !== "ar") return v;
+    return String(v).replace(/\d{1,2}:\d{2}/g, function (x) {
+      try { return arTime(new Date("2000-01-01T" + ("0" + x).slice(-5) + ":00Z").toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit", timeZone: "UTC" })); } catch (e) { return x; }
+    }).replace(/\s*[-–]\s*/, " - ");
+  }
   function dayText(v, weekday) {
     var d = /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? new Date(v + "T12:00:00Z") : new Date(v);
     if (isNaN(d)) return "";
     var o = { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Riyadh" }; if (weekday) o.weekday = "long";
-    try { return d.toLocaleDateString(locale(), o); } catch (e) { return d.toISOString().slice(0, 10); } // Gregorian, Latin digits where the site uses them
+    try { return arTime(d.toLocaleDateString(locale(), o)); } catch (e) { return d.toISOString().slice(0, 10); } // Gregorian, Latin digits where the site uses them
   }
 
   /* ── Phone: country code + number, E.164 out, Google's libphonenumber mobile patterns (the
@@ -6682,7 +6695,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     $("#acct-made").hidden = !(first2 && acct && acct.made);
     $("#acct-pending").hidden = !(first2 && acct && acct.pending);
     $("#acct-skip").hidden = !(first2 && $$("[data-skipped]").length);
-    document.title = (errsumOn ? tr("Error:") + " " : "") + titleOf(screen) + " | " + tr("Community membership") + " | MicroMobility";
+    document.title = (errsumOn ? tr("Error:") + " " : "") + titleOf(screen) + " | " + tr("Community membership") + " | " + brand();
   }
   $("#back").addEventListener("click", function () {
     if (busy) return;
@@ -7278,12 +7291,12 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var who = p.email || (p.phone ? fmtPhone(p.phone) : "");
     $("#result-signin").textContent = who ? tr("You sign in with {id} and your password.", { id: iso(who) }) : "";
     $("#wa-help").href = HELP_WA;
-    document.title = tr("Application sent") + " | " + tr("Community membership") + " | MicroMobility";
+    document.title = tr("Application sent") + " | " + tr("Community membership") + " | " + brand();
     if (!repaint) { $("#success-title").focus({ preventScroll: true }); var c = $("#card"); if (c.getBoundingClientRect().top < 0) c.scrollIntoView({ block: "start" }); }
   }
   // The booking app, on Home or on the circuit's dates.
   function appUrl(to) { return BOOKING_URL + "?" + (to ? to + "&" : "") + "lang=" + lang; }
-  // The two ways to it from here open it signed in, as the Saturday and Farm House forms do: a one-time code (two minutes,
+  // The ways to it from here open it signed in, as the Saturday and Farm House forms do: a one-time code (two minutes,
   // one use; customer_handoff_create) asked for at the tap, the button busy meanwhile. With no code the app opens as the
   // link says, and goes on after its own sign-in. A tap that opens another tab keeps the plain link.
   var going = false, handedOff = false;
@@ -7302,12 +7315,22 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     });
   }
   toApp("#book-link", function () { return NIGHT ? "ev=jcc" : ""; });
+  function paintBook() {
+    $("#book-link").textContent = NIGHT ? tr("Book a circuit night") : tr("Open the booking site");
+    $("#book-link").href = appUrl(NIGHT ? "ev=jcc" : "");
+  }
+  // The website's page is kept for everyone, so it asks as the form opens and the answer comes a moment later (2026-12-30). One
+  // that comes once "Application sent" is on the screen changes nothing there: no button turns into another under a finger.
+  (function nightCame() {
+    var on = SITE_FORM && SITE_FORM.night;
+    if (on && typeof on.then === "function") on.then(function (yes) { if (yes === true && !sent) { NIGHT = true; paintBook(); if (TRACK_D) trackPaint(); } }, function () {});
+  })();
   toApp("#member-go", function () { return ""; });
   // Back from the booking app to this page as the browser kept it.
   window.addEventListener("pageshow", function (e) {
     if (!e.persisted) return;
     if (handedOff) { location.reload(); return; } // signed in over there: a fresh page here, not the last applicant's
-    going = false; $("#book-link").removeAttribute("aria-busy"); $("#member-go").removeAttribute("aria-busy");
+    going = false; ["#book-link", "#member-go", "#track-book"].forEach(function (id) { var a = $(id); if (a) a.removeAttribute("aria-busy"); });
   });
   function showMember() {
     hideBanner(); DRAFT.clear(); DR = null; $("#draft-note").hidden = true;
@@ -7618,7 +7641,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   function trackPaint() {
     var d = TRACK_D; if (!d) return;
     $("#track-title").textContent = d.first ? tr("{name}, your application", { name: d.first }) : tr("Your application");
-    document.title = $("#track-title").textContent + " | MicroMobility";
+    document.title = $("#track-title").textContent + " | " + brand();
     $("#track-sent").textContent = tr("Sent on {date}", { date: dayText(d.sent_at) }) + (d.updated_at ? " · " + tr("Updated on {date}", { date: dayText(d.updated_at) }) : "");
     var steps = [], acts = [];
     var add = function (state, title, body) { steps.push('<li class="tk-step tk-' + state + '"><span class="tk-dot" aria-hidden="true"></span><div><b>' + esc(title) + "</b>" + (body ? "<p>" + body + "</p>" : "") + "</div></li>"); };
@@ -7637,10 +7660,15 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       add("now", tr("Do you still want to join?"), "");
       acts.unshift('<button type="button" class="submit" data-still="1">' + esc(tr("Yes")) + "</button>", '<button type="button" class="submit submit-line" data-still="0">' + esc(tr("No, close my application")) + "</button>");
     } else if (still && still.answer === "yes") add("done", tr("Do you still want to join?"), esc(tr("Yes")) + " · " + esc(dayText(still.at)));
-    if (d.status === "pending") add(d.fix || asks ? "next" : "now", tr("With our team"), esc(tr("Our team reviews every application and replies on WhatsApp.")));
+    if (d.status === "pending") {
+      add(d.fix || asks ? "next" : "now", tr("With our team"), esc(tr("Our team reviews every application and replies on WhatsApp.")));
+      // Meanwhile, the nights anyone can book, as "Application sent" offers them (the owner, 2026-12-30); after the changes asked, when there are any.
+      if (NIGHT) acts.push('<a id="track-book" class="submit' + (acts.length ? " submit-line" : "") + '" href="' + esc(appUrl("ev=jcc")) + '">' + esc(tr("Book a circuit night")) + "</a>");
+    }
     else if (d.status === "approved") { add("done", tr("Approved"), esc(dayText(d.decided_at)) + ". " + esc(tr("Welcome to the community. You can now book the community rides on the booking site."))); acts.push(openSite()); }
     else if (d.status === "invited") {
-      var rd = d.ride || {}, when = [dayText(rd.date, true), rd.time ? iso(rd.time) : "", rd.title || ""].filter(Boolean).join(" · ");
+      // the Arabic hours read right to left: iso() would put the first hour last
+      var rd = d.ride || {}, when = [dayText(rd.date, true), rd.time ? (lang === "ar" ? "\u2068" + hoursText(rd.time) + "\u2069" : iso(rd.time)) : "", rd.title || ""].filter(Boolean).join(" · ");
       add("done", tr("Invited to a ride"), (when ? esc(when) + ". " : "") + esc(rd.cancelled ? tr("That ride was cancelled. Our team will be in touch.") : tr("Your place is in {tab} on the booking site.", { tab: site("tabMyRides") })));
       acts.push(openSite());
     } else if (d.status === "rejected" && d.still && d.still.answer === "no") add("end", tr("Your application is closed."), esc(dayText(d.still.at)));
@@ -7651,6 +7679,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     }).join("") + "</div>");
     $("#track-steps").innerHTML = steps.join("");
     $("#track-acts").innerHTML = acts.join("") + '<a class="submit submit-line" href="' + HELP_WA + '" target="_blank" rel="noopener">' + esc(tr("WhatsApp us")) + "</a>";
+    if ($("#track-book")) toApp("#track-book", function () { return "ev=jcc"; });
   }
   var stillBusy = false;
   $("#track-acts").addEventListener("click", async function (e) {

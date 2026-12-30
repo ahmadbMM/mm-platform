@@ -1,7 +1,8 @@
 import { bi, type PageSchema } from "@/content/types";
 
 // The Gallery (Gallery.dc.html): photos staff upload, each with an optional caption and tag; the
-// tags become the filters. It starts with the community photos from Home's photo wall.
+// tags become the filters. It starts with the community photos from Home's photo wall, and ends with a
+// way to book, as Routes does.
 const txt = <I extends string>(id: I, max: number, en: string, ar: string, dEn: string, dAr: string) => ({ id, type: "text" as const, max, label: bi(en, ar), def: bi(dEn, dAr) });
 
 export const gallerySchema = {
@@ -24,6 +25,7 @@ export const gallerySchema = {
       fields: [
         {
           id: "items", type: "list", maxItems: 60, label: bi("Photos", "الصور"),
+          hint: bi("A caption says what the photo shows: the ride, the place, the month. Never a rider's name.", "التعليق يصف ما في الصورة: الجولة والمكان والشهر، من دون أسماء المشاركين."),
           item: [
             { id: "image", type: "image", label: bi("Photo", "الصورة"), def: "" },
             txt("caption", 80, "Caption", "التعليق", "", ""),
@@ -31,6 +33,16 @@ export const gallerySchema = {
           ],
           def: Array.from({ length: 12 }, (_, i) => ({ image: { url: `/site/home/gallery-${i + 1}.jpg` } })),
         },
+      ],
+    },
+    {
+      id: "cta",
+      label: bi("Bottom of the page", "أسفل الصفحة"),
+      fields: [
+        txt("title", 60, "Title", "العنوان", "Ride with us.", "الركوب معنا."),
+        txt("text", 200, "Text", "النص", "", ""),
+        txt("button", 30, "Button", "الزر", "See the rides", "عرض الجولات"),
+        { id: "href", type: "link", label: bi("Button link", "رابط الزر"), def: "/experiences" },
       ],
     },
   ],

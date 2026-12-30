@@ -14,7 +14,7 @@ import { siteBookingWindow } from "@/lib/booking-window";
 import { asLocale, resolvePage, type Locale } from "@/lib/content";
 import { heldRows } from "@/lib/held";
 import { pageState } from "@/lib/page-state";
-import { kindNames, loadPastRides, type RideKind } from "@/lib/rides";
+import { kindNames, loadPastRides, loadRides, type RideKind } from "@/lib/rides";
 import { ridesForViewer } from "@/lib/rides-viewer";
 import type { Season } from "@/lib/season";
 import { viewerSeason } from "@/lib/season-server";
@@ -81,20 +81,23 @@ async function ownRows(): Promise<BookingRow[] | null> {
   return s ? readBookings(s) : null;
 }
 
-async function read(locale: string): Promise<XpPage | null> {
+/** `anyone`: as a visitor who is not signed in is given them, whoever is asking: no account's membership, tags, bookings,
+ *  season nor the weeks behind (loadXpAnyone). */
+async function read(locale: string, anyone = false): Promise<XpPage | null> {
   const state = await pageState("experiences");
   if (!(await xpOn(state.content))) return null;
   const L = asLocale(locale);
   const tx = serverL(locale);
-  const [rides, member, petromin, mine, past, season] = await Promise.all([ridesForViewer(), communityMember(), flag("petromin_member"), ownRows(), loadPastRides(), viewerSeason()]);
+  const [rides, member, petromin, mine, past, season] = await Promise.all(anyone ? [loadRides(), false, false, null, [], null]
+    : [ridesForViewer(), communityMember(), flag("petromin_member"), ownRows(), loadPastRides(), viewerSeason()]);
   const held = heldRows(mine);
   const all = rides?.sessions ?? [];
   // asked only while such a date is on the books, as the old page does, and for a Saturday ride staff called off: while the
   // rides are taken by code it was open to everyone, so it is told as cancelled (lib/xp/session.ts xpCalledOff)
   const sat = all.some((s) => s.kind === "saturday") || rides?.others?.some((o) => o.off && o.kind === "saturday");
-  const signedIn = !!decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
+  const signedIn = !anyone && !!decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
   const [vlap, satLink, applied] = await Promise.all([
-    all.some((s) => s.kind === "vlap") ? flag("vlap_member") : false,
+    !anyone && all.some((s) => s.kind === "vlap") ? flag("vlap_member") : false,
     sat ? rpcServer<boolean>("saturday_link_only", {}).then((r) => r.data === true) : false,
     signedIn && !member && all.some((s) => s.members) ? communityApplied() : null, // asked only where Join the Community could show
   ]);
@@ -144,4 +147,7 @@ export async function xpMaySend(slug: string): Promise<boolean> {
 /** The rebuilt Experiences for this request, or null while the switch is off for it (lib/xp/switch.ts): the caller
  *  then answers as the site does today (not found, or the old page). Read once a request, however many parts of the
  *  page ask (its metadata and its body). */
-export const loadXp: (locale: string) => Promise<XpPage | null> = cache(read);
+export const loadXp: (locale: string) => Promise<XpPage | null> = cache((locale: string) => read(locale));
+
+/** The same as anyone is given them, for a page that is one for every visitor (Home's Coming up, lib/xp/coming-up.ts). */
+export const loadXpAnyone: (locale: string) => Promise<XpPage | null> = cache((locale: string) => read(locale, true));

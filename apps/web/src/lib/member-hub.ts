@@ -1,4 +1,5 @@
 import { intlOf } from "@/i18n/locales";
+import { dayText } from "./clock";
 import type { RideKind } from "./rides";
 
 // Two pieces of the booking app's Community tab in a member's area on /club (components/club/MembersArea.tsx), from the
@@ -100,7 +101,7 @@ export function planBoxes(plan: HubPlan, locale: string): PlanBox[] {
   try { fmt = new Intl.DateTimeFormat(intlOf(locale), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }); } catch { /* the date as it is */ }
   return plan.days.map((x) => {
     let label = x.date;
-    try { if (fmt) label = fmt.format(new Date(`${x.date}T12:00:00Z`)); } catch { /* the date as it is */ }
+    try { if (fmt) label = dayText(fmt.format(new Date(`${x.date}T12:00:00Z`)), locale); } catch { /* the date as it is */ }
     return { ...x, n: String(Number(x.date.slice(8, 10))), label };
   });
 }

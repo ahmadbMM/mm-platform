@@ -75,6 +75,15 @@
     "34": { "$value": { "value": 34, "unit": "px" } },
     "field": { "$value": { "value": 16, "unit": "px" }, "$description": "a typed box: an iPhone zooms the page into one set smaller" }
   },
+  "weight": {
+    "$type": "fontWeight",
+    "$description": "type: the four weights both faces have. Text of 15px and smaller goes one step lighter than what it says at a larger size; a title, a price, a ticket's number and a button stay at 700",
+    "$extensions": { "sa.micromobility.css": { "prefix": "fw-" } },
+    "body": { "$value": 400, "$description": "running text, and what is typed in a field" },
+    "label": { "$value": 500, "$description": "a field's label, a small name" },
+    "strong": { "$value": 600, "$description": "a word that leads its line, a small mark" },
+    "title": { "$value": 700, "$description": "a title, a price, a ticket's number, a button" }
+  },
   "radius": {
     "$type": "dimension",
     "$description": "corners, the booking app's ladder",
@@ -98,7 +107,11 @@
     "4": { "$value": { "value": 16, "unit": "px" } },
     "5": { "$value": { "value": 20, "unit": "px" } },
     "6": { "$value": { "value": 24, "unit": "px" } },
-    "8": { "$value": { "value": 32, "unit": "px" } }
+    "8": { "$value": { "value": 32, "unit": "px" } },
+    "12": { "$value": { "value": 48, "unit": "px" }, "$description": "between two sections of a page, on a phone" },
+    "18": { "$value": { "value": 72, "unit": "px" }, "$description": "... and before a new theme" },
+    "24": { "$value": { "value": 96, "unit": "px" }, "$description": "between two sections, on a computer" },
+    "32": { "$value": { "value": 128, "unit": "px" }, "$description": "... and before a new theme" }
   },
   "shadow": {
     "$type": "shadow",

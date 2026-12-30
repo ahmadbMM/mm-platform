@@ -1,13 +1,15 @@
 import { bi, type PageSchema } from "@/content/types";
 
-// About & Contact (About.dc.html). The story, the numbers, the vision, mission and values are the
-// company profile's own (Profile - MicroMobility.pdf, 2026); the design's timeline and team were
-// placeholders ("[Year]", "[Name]"), and its test loop, trade-ins, parking and nutrition brands
-// were examples, so they are left out. The contact details come from the site-wide content.
-// "Join the team" sends an application that lands in the staff page's Messages (kind jobs).
+// About & Contact (About.dc.html), one short page as the owner chose it (2026-12-30): the story, the two places with their map
+// links and the company's registrations (Website > Whole site > Legal line). The story says only what the site says elsewhere:
+// since 2016 (Home's headline), the circuit evenings and community rides, the lessons (Experiences > Learn to ride), the
+// companies' rides and events (Business) and the store. No photo is set: staff add their own. The other parts are kept for
+// staff to switch on - vision, mission and values (the company profile's own, 2026), the contact card, "Join the team" (an
+// application lands in the staff page's Messages, kind jobs) - or start as empty lists, which show nothing.
 const txt = <I extends string>(id: I, max: number, en: string, ar: string, dEn: string, dAr: string) => ({ id, type: "text" as const, max, label: bi(en, ar), def: bi(dEn, dAr) });
 const long = <I extends string>(id: I, max: number, en: string, ar: string, dEn: string, dAr: string) => ({ id, type: "longtext" as const, max, label: bi(en, ar), def: bi(dEn, dAr) });
 const link = <I extends string>(id: I, en: string, ar: string, def: string) => ({ id, type: "link" as const, label: bi(en, ar), def });
+const show = { id: "show", type: "toggle" as const, label: bi("Show this section", "إظهار هذا القسم"), def: false };
 const img = <I extends string>(id: I, en: string, ar: string, def: string) => ({ id, type: "image" as const, label: bi(en, ar), def });
 
 export const aboutSchema = {
@@ -20,19 +22,14 @@ export const aboutSchema = {
       fields: [
         txt("eyebrow", 40, "Small label", "العبارة الصغيرة", "About us", "من نحن"),
         txt("title", 60, "Title", "العنوان", "The home of cycling in Jeddah.", "بيت الدراجات في جدة."),
-        long("text", 320, "Text", "النص",
-          "Since 2016, MicroMobility has been a Saudi company specialising in bicycles and modern mobility. Today we're a store, a workshop, a rental fleet and a riding community - building cycling culture on the Red Sea coast, one ride at a time.",
-          "منذ 2016، مايكروموبيليتي شركة سعودية متخصصة في الدراجات ووسائل التنقل الحديثة. اليوم نحن متجر وورشة وأسطول تأجير ومجتمع ركوب - نبني ثقافة الدراجات على ساحل البحر الأحمر، رحلة برحلة."),
+        long("text", 700, "Story", "القصة",
+          "MicroMobility is a Saudi company that has worked in cycling in Jeddah since 2016.\nToday we run evening rides at the Jeddah Corniche Circuit and community rides, teach children and adults to ride, and plan rides and events for companies. Our store in Al Sharafeyah sells bikes, accessories, apparel and gear.",
+          "مايكروموبيليتي شركة سعودية تعمل في مجال الدراجات في جدة منذ 2016.\nننظّم اليوم جولات مسائية في حلبة كورنيش جدة وجولات مجتمعية، ونعلّم الصغار والكبار ركوب الدراجة، ونخطط جولات الشركات وفعالياتها. وفي متجرنا في الشرفية دراجات وإكسسوارات وملابس ومعدات."),
         {
           id: "numbers", type: "list", maxItems: 4, label: bi("Numbers", "الأرقام"),
           hint: bi("Only real numbers - leave the list empty rather than guess.", "أرقام حقيقية فقط - اترك القائمة فارغة بدل التخمين."),
           item: [txt("value", 12, "Number", "الرقم", "", ""), txt("label", 60, "What it counts", "ماذا يعني", "", "")],
-          def: [
-            { value: bi("2016", "2016"), label: bi("the year we started", "سنة البداية") },
-            { value: bi("12", "12"), label: bi("cycling trips a year across the Kingdom", "رحلة دراجات سنوياً داخل المملكة") },
-            { value: bi("2–3", "2–3"), label: bi("national and sporting events a year", "فعاليات وطنية ورياضية سنوياً") },
-            { value: bi("2 years", "سنتان"), label: bi("of free maintenance (spare parts excluded)", "صيانة مجانية (لا تشمل قطع الغيار)") },
-          ],
+          def: [],
         },
       ],
     },
@@ -40,6 +37,7 @@ export const aboutSchema = {
       id: "story",
       label: bi("Vision, mission and values", "الرؤية والرسالة والقيم"),
       fields: [
+        show,
         txt("visionTitle", 40, "Vision: title", "الرؤية: العنوان", "Our vision", "رؤيتنا"),
         long("vision", 300, "Vision: text", "الرؤية: النص",
           "To make MicroMobility products a global standard of strength, precision and reliability, representing excellence and performance in the field of bicycles.",
@@ -68,21 +66,20 @@ export const aboutSchema = {
       label: bi("Where to find us", "أين تجدنا"),
       fields: [
         txt("eyebrow", 40, "Small label", "العبارة الصغيرة", "Where to find us", "أين تجدنا"),
-        txt("title", 60, "Title", "العنوان", "What you'll find here.", "ماذا ستجد عندنا؟"),
+        txt("title", 60, "Title", "العنوان", "Two places in Jeddah.", "مكانان في جدة."),
         {
           id: "items", type: "list", maxItems: 4, label: bi("Places", "الأماكن"),
-          item: [img("image", "Photo", "الصورة", ""), txt("name", 40, "Name", "الاسم", "", ""), long("text", 160, "Text", "النص", "", "")],
+          item: [img("image", "Photo", "الصورة", ""), txt("name", 40, "Name", "الاسم", "", ""), long("text", 160, "Text", "النص", "", ""), { ...link("href", "Map link", "رابط الخريطة", ""), optional: true }],
           def: [
-            { image: { url: "/site/about/store.jpg" }, name: bi("The store", "المتجر"), text: bi("Battle and Alvas bikes, accessories, apparel and gear - Thu Al-Nurayn St, Al Sharafeyah.", "دراجات Battle وAlvas والإكسسوارات والملابس والمعدات - شارع ذي النورين، الشرفية.") },
-            { image: { url: "/site/workshop/mechanic.jpg" }, name: bi("The workshop", "الورشة"), text: bi("Maintenance, repairs and custom builds, with genuine spare parts.", "صيانة وإصلاح وتخصيص بقطع غيار أصلية.") },
-            { image: { url: "/site/about/circuit.jpg" }, name: bi("The JCC pop-up", "متجر JCC المؤقت"), text: bi("Bike rentals and evening rides at the Jeddah Corniche Circuit.", "تأجير الدراجات والجولات المسائية في حلبة كورنيش جدة.") },
+            { name: bi("The store", "المتجر"), text: bi("Battle and Alvas bikes, accessories, apparel and gear - Thu Al-Nurayn St, Al Sharafeyah.", "دراجات Battle وAlvas والإكسسوارات والملابس والمعدات - شارع ذي النورين، الشرفية."), href: { href: "https://maps.app.goo.gl/zoJuVDraMQzDBD6f9" } },
+            { name: bi("The JCC pop-up", "متجر JCC المؤقت"), text: bi("Bike rentals and evening rides at the Jeddah Corniche Circuit.", "تأجير الدراجات والجولات المسائية في حلبة كورنيش جدة."), href: { href: "https://maps.app.goo.gl/RgRGuy6gDT4F6Lve8" } },
           ],
         },
         txt("brandsTitle", 40, "Brands: heading", "العلامات: العنوان", "Brands we carry", "العلامات التي نمثلها"),
         {
           id: "brands", type: "list", maxItems: 12, label: bi("Brands", "العلامات"),
           item: [txt("name", 30, "Brand", "العلامة", "", "")],
-          def: ["Battle", "Alvas", "EasyDo", "Garmin"].map((n) => ({ name: bi(n, n) })),
+          def: [],
         },
       ],
     },
@@ -95,11 +92,7 @@ export const aboutSchema = {
           id: "items", type: "list", maxItems: 3, label: bi("Cards", "البطاقات"),
           hint: bi("A card that opens a page that is switched off is not shown.", "البطاقة التي تفتح صفحة متوقفة لا تظهر."),
           item: [txt("title", 50, "Title", "العنوان", "", ""), long("text", 200, "Text", "النص", "", ""), txt("cta", 30, "Link text", "نص الرابط", "", ""), link("href", "Link", "الرابط", "")],
-          def: [
-            { title: bi("Rides & experiences", "الجولات والتجارب"), text: bi("Evening sessions on the Corniche Circuit, open to everyone, and community rides for Club members.", "جلسات مسائية على حلبة الكورنيش مفتوحة للجميع، وجولات مجتمعية لأعضاء النادي."), cta: bi("Book a ride", "حجز جولة"), href: { href: "/experiences" } },
-            { title: bi("For business", "للشركات"), text: bi("Corporate rides, events and fleet programmes, planned and delivered end to end.", "رحلات الشركات والفعاليات وبرامج الأساطيل، نخطط لها وننفذها بالكامل."), cta: bi("Business", "للشركات"), href: { href: "/business" } },
-            { title: bi("The Club", "النادي"), text: bi("Our community membership: ride credits, perks and member rides.", "عضوية مجتمعنا: رصيد ركوب ومزايا وجولات للأعضاء."), cta: bi("Join the Club", "انضم إلى النادي"), href: { href: "/club" } },
-          ],
+          def: [],
         },
       ],
     },
@@ -113,12 +106,7 @@ export const aboutSchema = {
         {
           id: "items", type: "list", maxItems: 8, label: bi("Questions", "الأسئلة"),
           item: [txt("q", 120, "Question", "السؤال", "", ""), long("a", 400, "Answer", "الإجابة", "", "")],
-          def: [
-            { q: bi("When is the store open?", "متى يفتح المتجر؟"), a: bi("We're open {hours}.", "نفتح {hours}.") },
-            { q: bi("Where can I rent a bike?", "أين أستأجر دراجة؟"), a: bi("At the Jeddah Corniche Circuit: evening sessions on Sundays and Tuesdays, open to everyone. Pick a date and book on the Experiences page.", "في حلبة كورنيش جدة: جلسات مسائية يومي الأحد والثلاثاء مفتوحة للجميع. اختر موعدك واحجز من صفحة التجارب.") },
-            { q: bi("Does my bike come with a warranty?", "هل تأتي دراجتي بضمان؟"), a: bi("Yes: two years of free maintenance (spare parts not included), a two-year warranty on shift levers and a two-year replacement service for all the brands we sell. Terms and conditions apply.", "نعم: صيانة مجانية لمدة سنتين (لا تشمل قطع الغيار)، وضمان سنتين على أذرع تبديل السرعات، وخدمة استبدال لمدة سنتين لجميع العلامات التي نبيعها. تطبق الشروط والأحكام.") },
-            { q: bi("How do I book a service?", "كيف أحجز صيانة؟"), a: bi("Request it on the Workshop page: pick the service and a preferred day and time, and we confirm.", "اطلبها من صفحة الورشة: اختر الخدمة واليوم والوقت المفضل، ونؤكد لك الموعد.") },
-          ],
+          def: [],
         },
       ],
     },
@@ -127,6 +115,7 @@ export const aboutSchema = {
       label: bi("Contact", "التواصل"),
       hint: bi("The address, phone, email, hours and social links are the site-wide contact details (Site > Contact and hours).", "العنوان والجوال والبريد وساعات العمل وروابط التواصل من بيانات الموقع العامة (الموقع > التواصل والمواعيد)."),
       fields: [
+        show,
         txt("title", 40, "Title", "العنوان", "Get in touch", "تواصل معنا"),
         txt("waBtn", 40, "Button: WhatsApp", "الزر: واتساب", "Message us on WhatsApp", "مراسلتنا عبر واتساب"),
         txt("messageBtn", 40, "Link: message form", "الرابط: نموذج الرسالة", "Send us a message", "مراسلتنا"),
@@ -140,6 +129,7 @@ export const aboutSchema = {
       label: bi("Join the team", "انضم للفريق"),
       hint: bi("Applications land in the staff page: Website > Messages, as Job applications.", "تصل الطلبات إلى صفحة الموظفين: الموقع > الرسائل، كطلبات توظيف."),
       fields: [
+        show,
         txt("title", 40, "Title", "العنوان", "Join the team", "انضم للفريق"),
         long("noRoles", 200, "When no role is open", "عند عدم وجود وظائف", "No open roles right now - send us your details and we'll keep them for future openings.", "لا وظائف شاغرة حالياً - أرسل بياناتك ونحتفظ بها للفرص القادمة."),
         txt("rolesTitle", 60, "When roles are open", "عند وجود وظائف", "Open roles right now", "الوظائف الشاغرة حالياً"),
@@ -153,7 +143,7 @@ export const aboutSchema = {
         long("placeholder", 200, "Message box hint", "تلميح مربع الرسالة", "Tell us about yourself - your experience and when you could start. Add a link to your CV or LinkedIn if you have one.", "عرّفنا بنفسك - خبرتك ومتى يمكنك البدء. أضف رابط سيرتك الذاتية أو حسابك في LinkedIn إن وُجد."),
         txt("button", 30, "Button", "الزر", "Send application", "أرسل طلبك"),
         txt("doneTitle", 60, "Sent: title", "بعد الإرسال: العنوان", "Application sent.", "تم إرسال طلبك."),
-        long("doneText", 200, "Sent: text", "بعد الإرسال: النص", "Thank you. We'll be in touch if there's a fit.", "شكراً لك. سنتواصل معك إن وُجدت فرصة مناسبة."),
+        long("doneText", 200, "Sent: text", "بعد الإرسال: النص", "Thank you. We'll be in touch if there's a fit.", "شكرًا لك. سنتواصل معك إن وُجدت فرصة مناسبة."),
       ],
     },
   ],

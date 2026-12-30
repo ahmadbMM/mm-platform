@@ -31,7 +31,8 @@ test("signed out: the sign-in, nobody's name", async ({ page }) => {
   await signIn(page, "en", false);
   await page.goto("/leaderboard?b=longest&g=female");
   await expect(page).toHaveURL(/\/results\?/); // the boards live in Results since 2026-12-08
-  await expect(page.locator("h1")).toHaveText("Welcome back");
+  await expect(page.locator("h1")).toHaveText("Sign in");
+  await expect(page.locator(".ac-text")).toHaveText("Sign in to see race results and the leaderboards."); // the page it guards
   await expect(page.locator("main")).not.toContainText("Noor Ahmed");
 });
 

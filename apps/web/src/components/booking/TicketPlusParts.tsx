@@ -29,9 +29,11 @@ export type TicketPlus = {
   origin: string | null;
   /** Another circuit night stands open to move to. */
   moves: boolean;
+  /** A booked bike type staff closed tonight (lib/ticket-plus.ts typesOut): whether another of our bikes may be taken instead. */
+  otherType: boolean;
 };
 
-export const whoWords = (w: TicketPlusWords): WhoWords => ({ who: w.crWho, pick: w.crWhoPick, everyone: w.sessWhoAll, move: w.moveNight,
+export const whoWords = (w: TicketPlusWords): WhoWords => ({ who: w.crWho, pick: w.crWhoPick, everyone: w.sessWhoAll,
   free: { one: w.crFree_one, two: w.crFree_two, few: w.crFree_few, many: w.crFree_many, other: w.crFree_other } });
 export const placeWords = (w: TicketPlusWords, close: string): PlaceWords => ({ google: w.mapsGoogle, apple: w.mapsApple, parking: w.plT_parking, send: w.acUpdSend, copied: w.vtCopied, close });
 /** A place that says more than where it is, ready for its pop-up; null for one that does not. */

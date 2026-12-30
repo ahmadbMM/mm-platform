@@ -186,7 +186,7 @@ describe("the card", () => {
     const { memberArea } = await import("../members");
     const a = memberArea({ status: 200, data: { ok: true, member: true, first_name: "Sara", credits: 0, tier: 0, next: 100, rides: 1, group_rides: 1, last: [], upcoming: [] }, message: "" });
     if (!a.ok || !a.member) throw new Error("not a member");
-    const props = { locale: "en", L: "en" as const, area: a, tierNames: ["Rider", "Pro", "Legend"] as [string, string, string], nameOf: () => "Saturday Social Ride",
+    const props = { locale: "en", L: "en" as const, area: a, count: null, nameOf: () => "Saturday Social Ride",
       bookAt: (id: string, kind: string | null) => `https://book.example.test/?ev=${kind}&session=${id}`, today: TODAY, empty: "None" };
     const html = renderToStaticMarkup(createElement(MembersArea, { ...props, bup: { plan: plan!, name: "T100 Triathlon Prep" } }));
     const at = (x: string) => html.indexOf(x);

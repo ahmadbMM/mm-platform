@@ -1,8 +1,7 @@
 "use client";
 
-import "./rating.css";
-import "./emergency.css";
-import "./shirt.css";
+import "@/components/account/pop-styles";
+import "@/components/account/form-styles";
 import { useEffect, useRef, useState } from "react";
 import { useL } from "@/i18n/TxProvider";
 import { fixGateWords } from "./FixGate.words";

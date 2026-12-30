@@ -131,7 +131,7 @@ export default function AmbassadorPortal(p: Props) {
     <div className="amb-portal" role="region" aria-label={t.card} ref={portalBox} tabIndex={-1}>
       <div className="amb-card">
         <div className="amb-card-top">
-          <span className="amb-card-brand"><img src="/site/logo-mark.png" alt="MicroMobility" /><span>{t.card}</span></span>
+          <span className="amb-card-brand"><img src="/site/logo-mark.webp" alt="MicroMobility" /><span>{t.card}</span></span>
           <span className="amb-chip">{p.tierNames[tier]}</span>
         </div>
         <strong className="amb-card-name">{data.first_name}</strong>

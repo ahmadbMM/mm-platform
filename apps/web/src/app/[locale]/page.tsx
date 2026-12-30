@@ -24,6 +24,7 @@ import { readFeatured } from "@/lib/testimonials-server";
 import { xpOn } from "@/lib/xp/switch-server";
 import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { storeKey } from "@/lib/badge-cheer";
+import { inTime } from "@/lib/in-time";
 import { merchHome } from "@/lib/merch-server";
 import { buildUpHome } from "@/lib/rm10k-server";
 import { surveyHome } from "@/lib/survey-server";
@@ -31,6 +32,8 @@ import { t100Home } from "@/lib/t100";
 import { draftWords } from "@/lib/page-state";
 import { withDraft } from "@/lib/site-draft";
 import { t100MineAt } from "@/lib/t100-server";
+import { xpComingUp } from "@/lib/xp/coming-up";
+import { loadXpAnyone } from "@/lib/xp/load";
 
 // micromobility.sa. While the site is closed (Coming Soon on in the staff page, or Home not
 // released yet) visitors get the Coming Soon screen and staff previewing get the real Home.
@@ -114,13 +117,15 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   //   - the Riyadh Marathon Build Up Race's card under it, for a member while the race is featured (lib/rm10k-server.ts).
   const acct = decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
   const t100 = t100Home(s.content, new Date().getTime());
-  //   - and, for a signed-in rider while the T100 card is up, whether they are registered and the next date to train at.
-  const [featured, mLook, survey, buildUp, xp, mine] = await Promise.all([testimonialsOn(s.content) ? readFeatured() : [], merchHome(), surveyHome(acct), hidden.includes("experiences") ? null : buildUpHome(acct, locale), xpOn(s.content), acct && t100?.open && !hidden.includes("experiences") ? t100MineAt(locale) : null]);
+  //   - and, for a signed-in rider while the T100 card is up, whether they are registered (its row then opens their bookings).
+  //   - Coming up, the next dates anyone can book, the same for every visitor (lib/xp/coming-up.ts); left out when it is late.
+  const rides = async () => { const x = hidden.includes("experiences") ? null : await inTime(loadXpAnyone(locale)); return x && { sessions: xpComingUp(x.sessions), today: x.today }; };
+  const [featured, mLook, survey, buildUp, xp, mine, up] = await Promise.all([testimonialsOn(s.content) ? readFeatured() : [], merchHome(), surveyHome(acct), hidden.includes("experiences") ? null : buildUpHome(acct, locale), xpOn(s.content), acct && t100?.open && !hidden.includes("experiences") ? t100MineAt(locale) : null, rides()]);
   const merch = mLook && (mLook.show.home_card || mLook.show.popup) ? { who: acct ? storeKey(acct.id) : null, look: mLook } : null;
   return (
     <>
       <JsonLd data={companyData(site as Record<string, Record<string, unknown>>, locale)} />
-      <HomePage locale={locale} home={resolvePage(homeSchema, s.content, L)} site={site} preview={s.previewing} hidden={hidden} learn={learn} featured={featured} xp={xp} merch={merch} survey={survey} buildUp={buildUp} t100={t100} t100Mine={mine} />
+      <HomePage locale={locale} home={resolvePage(homeSchema, s.content, L)} site={site} preview={s.previewing} hidden={hidden} learn={learn} featured={featured} xp={xp} merch={merch} survey={survey} buildUp={buildUp} t100={t100} t100Mine={!!mine} up={up} />
     </>
   );
 }

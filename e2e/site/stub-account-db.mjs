@@ -7,7 +7,7 @@
 // content: its defaults), and a function it does not know answers as one the database does not have (404, PGRST202).
 // Test-only routes (POST /__reset, POST /__scene with any of {learner, freshBadge, tmAsk, member, owes}, GET /__state) set and
 // read the scene; they are not part of any real API.
-// POST /__reset {scene: "manage"} sets the scene the ticket's changes are tried on (tests-account/manage.spec.ts): the
+// POST /__reset {scene: "manage"} (with {wait: "<booking>"} that row is on the waitlist) sets the scene the ticket's changes are tried on (tests-account/manage.spec.ts): the
 // circuit night in five days held by Sara and Omar Khalid with an add-on and a locker, a night in six on its waitlist, two
 // more open nights to move to, the add-ons the night sells, and the lockers; customer_booking_update, customer_create_booking,
 // customer_addon_stock and the customer_locker_* functions change it as the database would, in outline; so does
@@ -46,12 +46,16 @@
 // database's in outline (the version's questions only, show_if, option ids, ranges, required on Send, done, autosave).
 // The rest of the Experiences enhancements (rentals 20261227*; tests-rest/xp-rest.spec.ts): POST /__fn {name: answer} makes a
 // function the database may not have yet answer this, and notes each call in st.writes; none answers until a spec says so, as
-// a database before those migrations. With CONTENT in the environment (JSON {key: value}) the site's content answers it.
+// a database before those migrations; {name: {__status: 503}} makes it fail that way. With CONTENT in the environment (JSON {key: value}) the site's content answers it.
+// The rider's own goal on Stats (rentals 20261231161000; tests-account/goal.spec.ts): customer_goal, customer_goal_set and
+// customer_goal_clear keep one goal in st.goal; POST /__goal {goal: {target, done, starts_on, ends_on, reached}, season} sets it
+// and the season's last day.
 // Nothing here reaches a real database.
 import { createServer } from "node:http";
 
 const PORT = Number(process.env.STUB_PORT || 8797);
 const CONTENT = Object.entries(JSON.parse(process.env.CONTENT || "{}")).map(([key, value]) => ({ key, value, updated_at: "2026-12-25T00:00:00Z" }));
+const RIDE_PRICES = JSON.parse(process.env.RIDE_PRICES || "[]"); // the bike fares (ride_prices rows), for a run that shows a price
 const pad = (n) => String(n).padStart(2, "0");
 const ksa = () => new Date(Date.now() + 3 * 3600e3);
 const iso = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
@@ -361,7 +365,7 @@ const MANAGE_WRITES = {
       Object.assign(b, { session_id: to.id, session_date: to.session_date, session_day: to.day, queue_num: n, status: to.status === "full" ? "waitlist" : "waiting" });
       for (const l of st.lockers) if (l.booking_id === b.id) l.day = to.session_date;
     }
-    for (const k of ["height", "size", "type_preference", "addons"]) if (k in p) b[k] = p[k];
+    for (const k of ["height", "size", "type_preference", "addons", "rating_exp", "rating_bike", "rating_detail"]) if (k in p) b[k] = p[k];
     return true;
   },
   customer_create_booking: (a) => {
@@ -369,8 +373,13 @@ const MANAGE_WRITES = {
     for (const e of a.p_entries || []) {
       const n = Math.max(0, ...st.bookings.filter((x) => x.session_id === e.session_id).map((x) => x.queue_num || 0)) + 1;
       const id = `e-new${st.bookings.length + 1}`;
-      st.bookings.push({ ...e, id, queue_num: n, price: 75 });
-      out.push({ id, queue_num: n, status: e.status, waitlist_num: null, price: 75 });
+      // a race's place costs nothing here, and the question of its own registration starts unanswered
+      const price = e.tri_race || e.vl ? 0 : 75;
+      // a Victory Lap place: a new Doubles team gets its code, a join takes the team's, and the last step is not answered yet
+      const { join, ...vl } = e.vl ?? {};
+      const place = e.vl ? { vl: { ...vl, ...(["wd", "md", "xd"].includes(vl.race) && !vl.pair ? { team: join ?? "VL-7QX4" } : {}) }, vl_ticket: null, vl_receipt_at: null, data_share_at: e.share_ok ? new Date().toISOString() : null } : {};
+      st.bookings.push({ ...e, ...(e.tri_race ? { race_reg: null } : {}), ...place, id, queue_num: n, price });
+      out.push({ id, queue_num: n, status: e.status, waitlist_num: null, price });
     }
     return out;
   },
@@ -471,7 +480,7 @@ const SESSIONS = () => [
 ];
 const BOOKINGS = () => [
   { id: "e-sat1", session_id: "s-sat", session_date: day(2), session_day: wd(day(2)), status: "waiting", queue_num: 4, price: 0, paid: false, name: "Sara Khalid", type_preference: "Hybrid" },
-  { id: "e-jcc1", session_id: "s-jcc", session_date: day(5), session_day: wd(day(5)), status: "waiting", queue_num: 11, price: 75, paid: false, name: "Sara Khalid", type_preference: "Hybrid" },
+  { id: "e-jcc1", session_id: "s-jcc", session_date: day(5), session_day: wd(day(5)), status: "waiting", queue_num: 11, price: 75, paid: false, name: "Sara Khalid", type_preference: "Hybrid", ticket_key: "0123456789abcdef0123456789abcdef" },
   { id: "e-old1", session_id: "s-old", session_date: day(-12), session_day: wd(day(-12)), status: "done", queue_num: 7, price: 75, paid: true, name: "Sara Khalid", type_preference: "Hybrid", rating_detail: {} },
   { id: "e-cx1", session_id: "s-cx", session_date: day(9), session_day: wd(day(9)), status: "cancelled", cancelled_by: "customer", queue_num: 3, price: 75, paid: false, name: "Sara Khalid", type_preference: "Hybrid" },
 ];
@@ -678,11 +687,21 @@ const READS = {
   },
   community_member: () => false,
   customer_helper_path: () => ({ ok: true, member: false }),
-  customer_my_badges: () => (st.scene.freshBadge ? [{ slug: "spirit", at: st.badgeAt, note: "For helping a new rider all evening." }] : []),
+  customer_my_badges: () => [...(st.scene.freshBadge ? [{ slug: "spirit", at: st.badgeAt, note: "For helping a new rider all evening." }] : []),
+    ...(st.goal?.reached ? [{ slug: "goal_reached", icon: "target", color: "green", system: true, at: `${day(0)}T00:30:00Z`, note: null }] : [])],
   customer_badge_requests: () => [],
   customer_vl_teams: () => [],
+  customer_goal: () => goalNow(),
 };
+const goalNow = () => ({ ok: true, goal: st.goal && (st.goal.reached || st.goal.ends_on >= day(0)) ? st.goal : null, season_end: st.season ?? null, today: day(0), new_badge: false });
 const WRITES = {
+  customer_goal_set: (a) => {
+    const run = goalNow().goal?.reached === false ? st.goal : null, done = run?.done ?? 0;
+    if (a.p_target <= done) return { ok: false, error: "low", done };
+    st.goal = { target: a.p_target, done, starts_on: run?.starts_on ?? day(0), ends_on: a.p_ends, reached: false };
+    return goalNow();
+  },
+  customer_goal_clear: () => { st.goal = null; return goalNow(); },
   public_feedback_send: () => st.care.fb,
   customer_distance_claim: (a) => {
     if (st.claims.filter((c) => c.status === "pending").length >= 3) return { ok: false, error: "limit" };
@@ -743,9 +762,10 @@ createServer((req, res) => {
   req.on("end", () => {
     if (req.method === "OPTIONS") return send(res, 204);
     if (url.pathname === "/__reset") {
-      let scene = "";
-      try { scene = raw ? JSON.parse(raw).scene ?? "" : ""; } catch { scene = ""; }
+      let scene = "", wait = "";
+      try { ({ scene = "", wait = "" } = raw ? JSON.parse(raw) : {}); } catch { scene = ""; }
       st = scene === "manage" ? manageScene() : scene === "xp" ? xpScene() : fresh();
+      for (const b of st.bookings) if (b.id === wait) b.status = "waitlist"; // one row of a party left on the waitlist
       return send(res, 200, { ok: true });
     }
     // POST /__tix {sessions, bookings}: these sessions and bookings alone (the ticket look compared with the booking app's)
@@ -753,10 +773,12 @@ createServer((req, res) => {
       try { const o = JSON.parse(raw || "{}"); st = fresh(); st.tix = o.sessions || []; st.bookings = o.bookings || []; st.lockers = []; } catch { /* as it was */ }
       return send(res, 200, { ok: true });
     }
+    if (url.pathname === "/__goal") { try { const o = JSON.parse(raw || "{}"); st.goal = o.goal ?? null; st.season = o.season ?? null; } catch { /* as it was */ } return send(res, 200, goalNow()); }
     if (url.pathname === "/__scene") { try { Object.assign(st.scene, JSON.parse(raw || "{}")); } catch { /* the scene as it was */ } return send(res, 200, st.scene); }
     if (url.pathname === "/__state") return send(res, 200, st);
     if (url.pathname === "/__fn") { try { st.fn = { ...st.fn, ...JSON.parse(raw || "{}") }; } catch { /* as it was */ } return send(res, 200, { ok: true }); }
     if (url.pathname === "/rest/v1/site_content" && CONTENT.length) return send(res, 200, CONTENT);
+    if (url.pathname === "/rest/v1/ride_prices") return send(res, 200, RIDE_PRICES);
     if (url.pathname === "/__care") {
       try { const o = JSON.parse(raw || "{}"); if (typeof o.fb === "string") st.care.fb = o.fb; if (Array.isArray(o.mine)) st.care.mine = o.mine; } catch { /* the scene as it was */ }
       return send(res, 200, st.care);
@@ -790,7 +812,7 @@ createServer((req, res) => {
       let a = {};
       try { a = raw ? JSON.parse(raw) : {}; } catch { a = {}; }
       const fn = m[1];
-      if (st.fn && fn in st.fn) { st.writes.push({ fn, a });
+      if (st.fn && fn in st.fn) { st.writes.push({ fn, a }); const bad = st.fn[fn]?.__status; if (bad) return send(res, bad, { message: "failed" });
         const v = st.fn[fn];
         // sessions a spec gives, by the status the site asks for: the listed ones, or the rest (one called off is closed)
         if (fn === "list_sessions" && Array.isArray(v)) return send(res, 200, v.filter((s) => !/status=(?:not\.)?in\./.test(url.search) || /status=not\.in\./.test(url.search) === !["open", "full"].includes(s.status)));

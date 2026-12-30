@@ -6,6 +6,13 @@
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
 
+# The helper for a phone with no signal (public/sw.js) and its page: the browser asks each time whether they changed, so a
+# new one, or the one that takes it off every phone, is there with the next page opened.
+/sw.js
+  Cache-Control: no-cache
+/offline/*
+  Cache-Control: no-cache
+
 # The site's own photos and logos keep their names across builds; a day is safe.
 /site/*
   Cache-Control: public, max-age=86400
@@ -15,6 +22,12 @@
 # sign and the headings' face were asked for again on every page.)
 /fonts/*
   Cache-Control: public, max-age=604800
+
+# The T100 card's own cut of its lettering (scripts/t100-card-font.py), named by its content: a new cut is a new name.
+# ("! Cache-Control" drops the week the rule above gives every font: Cloudflare joins the two otherwise.)
+/fonts/t100/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
 
 # The registration forms' pictures (forms/*/design): plain names that stay across builds, so a day.
 /forms/*

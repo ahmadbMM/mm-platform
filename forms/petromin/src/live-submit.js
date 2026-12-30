@@ -440,7 +440,7 @@
     };
     var c = s && collectIso(s), ph = String(d.phone || ""), code = cc.value;
     if (KIND !== "guest" && ph.indexOf("+" + code) === 0) ph = "+" + code + " " + ph.slice(code.length + 1);
-    var night = part("session", "Session", s ? reviewRow("Session", fmtDate(s.start) + ", " + fmtTime(s.start) + (s.end ? " – " + fmtTime(s.end) : "") + (nightTitle(s) ? " · " + nightTitle(s) : "")) +
+    var night = part("session", "Session", s ? reviewRow("Session", fmtDate(s.start) + comma() + " " + (s.end ? span(fmtTime(s.start), fmtTime(s.end)) : fmtTime(s.start)) + (nightTitle(s) ? " · " + nightTitle(s) : "")) +
       (c ? reviewRow("Bike pickup", fmtTime(c)) : "") + reviewRow("Where", placeOf(s)) : "");
     if (KIND === "guest") {
       // The account's name and mobile, the company typed, then the night and the bike.
@@ -537,7 +537,7 @@
   // Arabic "م") alone on a line.
   function paintSession(d) {
     var s = d && d.session, el = $("#chip-session-value"); if (!s || !el) return;
-    el.innerHTML = '<span class="nw">' + esc(fmtDate(s.start)) + ",</span> " + '<span class="nw">' + esc(fmtTime(s.start)) + "</span>";
+    el.innerHTML = '<span class="nw">' + esc(fmtDate(s.start)) + comma() + "</span> " + '<span class="nw">' + esc(fmtTime(s.start)) + "</span>";
   }
   var _showSuccessDesign = showSuccess;
   showSuccess = function (d) {

@@ -158,7 +158,7 @@ describe("a rider's own page whose reads are late (lib/soon.ts)", () => {
       expect((await sent("customer_profile", ["riding"], STAY_MS)).out, from).toBe(true);
     }
     // from another page, a page opened anew, and an address that only begins alike
-    for (const h of [at("/club"), at("/account", "document"), at("/accountant"), { "sec-fetch-dest": "empty" }]) {
+    for (const h of [at("/club"), at("/account", "document"), at("/accountant"), { "sec-fetch-dest": "empty" }, { ...at("/account"), "sec-fetch-mode": "navigate" }]) {
       jar.headers = h;
       expect((await sent("customer_profile", ["riding"], SOON_MS)).out, JSON.stringify(h)).toBe(true);
     }

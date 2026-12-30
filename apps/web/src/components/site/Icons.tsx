@@ -12,6 +12,16 @@ export function ArrowIcon({ size = 18, className = "" }: P) {
   );
 }
 
+/** An arrow out of the page: a link that opens another site. It points the same way in every language, as the footer's. */
+export function OutIcon({ size = 18, className = "" }: P) {
+  return (
+    <svg className={`mm-ic ${className}`.trim()} viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor"
+      strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M7 17L17 7M9 7h8v8" />
+    </svg>
+  );
+}
+
 export function CloseIcon({ size = 18, className = "" }: P) {
   return (
     <svg className={`mm-ic ${className}`.trim()} viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor"

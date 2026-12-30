@@ -53,11 +53,17 @@ const BRAND_END = new RegExp(`\\s*[·|]\\s*${SITE_NAME}\\s*$`, "i");
  *  og:site_name. The company's name alone, and one that opens a title (Home's), stay. */
 export const shareTitleOf = (title: string): string => title.replace(BRAND_END, "").trim() || SITE_NAME;
 
+/** The company's name as a page's title ends with it: in Arabic script on an Arabic page, as Home's own title writes it. */
+export const titleName = (locale: string): string => (locale === "ar" ? SITE_NAME_AR : SITE_NAME);
+/** A tab's title in the page's language: "التجارب · مايكروموبيليتي", "Experiences · MicroMobility". */
+export const tabTitle = (title: string, locale: string): string =>
+  (locale === "ar" && shareTitleOf(title) !== title ? `${shareTitleOf(title)} · ${titleName(locale)}` : title);
+
 export type PageMetaInput = {
   /** The page's address without a language: "/", "/club", "/journal/first-ride". */
   path: string;
   locale: string;
-  /** The tab's and the search result's title: "<page> · MicroMobility" (SITE_NAME). */
+  /** The tab's and the search result's title: "<page> · MicroMobility" (SITE_NAME); an Arabic page's ends with the Arabic name. */
   title: string;
   /** The title on a shared link's card, where it is not the page's own without the company's name (shareTitleOf). */
   shareTitle?: string;
@@ -84,7 +90,7 @@ export function pageMeta({ path, locale, title, shareTitle, description, shareDe
   const images = [SHARE_LOGO];
   const card = { title: oneName(shareTitle || shareTitleOf(title)), description: shareDescription || description || undefined };
   return {
-    title: oneName(title),
+    title: tabTitle(oneName(title), code),
     description: description || undefined,
     robots: closed || noindex ? { index: false, follow: false } : undefined,
     alternates: { canonical: url, languages: languageAlternates(path, missing) },

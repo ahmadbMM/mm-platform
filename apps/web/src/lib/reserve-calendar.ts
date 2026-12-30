@@ -6,6 +6,7 @@
 // shown is the one tapped, else the picked date's, else the first; the arrows go to the month before or after that has
 // dates. Plain logic here, so it can be tested: components/experiences/ExperienceSteps.tsx draws it.
 import { intlOf } from "@/i18n/locales";
+import { dayText } from "./clock";
 import type { Held } from "./held";
 
 export type CalView = "list" | "cal";
@@ -88,7 +89,7 @@ export const calTitle = (ym: string, locale: string): string => {
 /** The week's days by their narrow names, Sunday first. */
 export const calWeekdays = (locale: string): string[] => Array.from({ length: 7 }, (_, i) => fmt(locale, { weekday: "narrow" }, new Date(Date.UTC(2024, 0, 7 + i, 12))));
 /** A day in full for a screen reader, "Saturday 14 November" (the booking app's _rcLong). */
-export const calLong = (iso: string, locale: string): string => fmt(locale, { weekday: "long", day: "numeric", month: "long" }, new Date(`${iso}T12:00:00Z`)) || iso;
+export const calLong = (iso: string, locale: string): string => dayText(fmt(locale, { weekday: "long", day: "numeric", month: "long" }, new Date(`${iso}T12:00:00Z`)), locale) || iso;
 
 /** A day's name for a screen reader: the day, its dates' names, and the visitor's own place there (Booked, On the waitlist,
  *  Reserved) or, when every date of it is closed as fully booked, Fully booked. */

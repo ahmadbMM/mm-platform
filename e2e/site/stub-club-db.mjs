@@ -5,7 +5,7 @@
 // report with its photo, a call for volunteers, the year), the Mentorship programme (mentor_feed and its writes), her
 // invitation code and her bookings. hub_feed also carries the club's numbers and each session's riders, with numbers
 // no page may show, so a test can look for them. A scene (POST /__reset {scene}) changes the bookings: "regular" (six
-// rides done, a Saturday ride booked ahead), "new" (two rides done: the first five rides), "recap" (a ride done
+// rides done, a Saturday ride booked ahead), "titled" (the same, holding a Community title; the others hold none), "new" (two rides done: the first five rides), "recap" (a ride done
 // yesterday, nothing ahead, the report from that ride). The writes change the state; GET /__state reads it. Every other
 // read answers empty and an unknown function as one the database does not have (404, PGRST202). Nothing here reaches a
 // real database.
@@ -85,6 +85,8 @@ const READS = {
   },
   community_member: () => true,
   customer_my_badges: () => [],
+  customer_my_titles: () => ({ ok: true, member: true, hidden: false, shown: null,
+    titles: st.scene === "titled" ? [{ id: "t-early", name: "Early Bird", name_ar: "الطائر المبكر", color: "gold", at: day(-20) }] : [] }),
 };
 const ok = { ok: true };
 const WRITES = {

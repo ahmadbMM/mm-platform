@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { dayText } from "../clock";
 import { DATE_STYLES, datePattern, fmtPattern } from "../date-pattern";
 import { LOCALE_CODES, intlOf } from "@/i18n/locales";
 
 // A date the browser writes from the server's description (lib/date-pattern.ts) reads exactly as the
-// server would have written it, in every language the site speaks, for every way the site writes one.
+// server would have written it (Arabic without the comma after the weekday, lib/clock.ts dayText), in every language the site speaks, for every way the site writes one.
 const OPTIONS: Intl.DateTimeFormatOptions[] = Object.values(DATE_STYLES);
 // Every month, every weekday, every hour of the day, and the hours either side of Riyadh's midnight.
 const MOMENTS = [
@@ -18,7 +19,7 @@ describe("datePattern and fmtPattern", () => {
       for (const o of OPTIONS) {
         const p = datePattern(code, o);
         const real = new Intl.DateTimeFormat(intlOf(code), o);
-        for (const t of MOMENTS) expect(fmtPattern(p, new Date(t)), `${code} ${JSON.stringify(o)} ${new Date(t).toISOString()}`).toBe(real.format(new Date(t)));
+        for (const t of MOMENTS) expect(fmtPattern(p, new Date(t)), `${code} ${JSON.stringify(o)} ${new Date(t).toISOString()}`).toBe(dayText(real.format(new Date(t)), code));
       }
     });
   }

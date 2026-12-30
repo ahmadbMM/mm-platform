@@ -7,7 +7,7 @@ import { announce, postManage, useRefresh } from "./manage-client";
 import { hourKept, postTicket } from "./ticket-client";
 import { netSay } from "@/lib/net-words";
 import "./booking.css";
-import "./ticket-plus.css";
+import "@/components/booking/ticket-styles";
 
 // What happened to a rider's bookings since they last looked (the owner's picks 18 and 21, 2026-12-25; the booking app's
 // _wtPlaceOpen and _newsOpen), on My Bookings and on Experiences: first "You have a place", one ride at a time, to be answered

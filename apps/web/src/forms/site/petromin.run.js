@@ -2876,14 +2876,20 @@ var MMAccount = (function () {
   var sessions = [], selectedSession = null;
   var sessionsEl = $("#sessions");
   var TZ = "Asia/Riyadh";
+  // Arabic hours and days as the booking app writes them: "الخميس 7 يناير" with no comma after the weekday, "9 م" without
+  // ":00", the ص or م never alone on the next line (the website's lib/clock.ts).
+  function arTime(s) { return html.lang !== "ar" ? s : s.replace(/^([^\s\d،]+)،\s/, "$1 ").replace(/(\d):00(?=\s[صم])/g, "$1").replace(/(\d)\s(?=[صم](?:\s|$))/g, "$1\u00a0"); }
   function fmtDate(iso) {
     var d = new Date(iso); var loc = html.lang + "-u-ca-gregory-nu-latn"; // Gregorian, Western digits, in every language
-    try { return d.toLocaleDateString(loc, { timeZone: "Asia/Riyadh", weekday: "short", day: "numeric", month: "short" }); } catch (e) { return d.toDateString(); }
+    try { return arTime(d.toLocaleDateString(loc, { timeZone: "Asia/Riyadh", weekday: "short", day: "numeric", month: "short" })); } catch (e) { return d.toDateString(); }
   }
   function fmtTime(iso) {
     var d = new Date(iso); var loc = html.lang + "-u-ca-gregory-nu-latn"; // Gregorian, Western digits, in every language
-    try { return d.toLocaleTimeString(loc, { timeZone: "Asia/Riyadh", hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; }
+    try { return arTime(d.toLocaleTimeString(loc, { timeZone: "Asia/Riyadh", hour: html.lang === "ar" ? "numeric" : "2-digit", minute: "2-digit" })); } catch (e) { return ""; }
   }
+  // From a time to a time, and a day before its time, each with the page's own marks between them.
+  function span(a, b) { return a + (html.lang === "ar" ? " - " : " – ") + b; }
+  function comma() { return html.lang === "ar" ? "،" : ","; }
   // When bikes are handed out: the night's own "HH:MM" (bike_slots._collect, 18:45 on Petromin nights), on its day.
   function collectIso(s) {
     if (!s || !s.collect || !/^\d{1,2}:\d{2}$/.test(s.collect) || !s.start) return null;
@@ -2913,7 +2919,7 @@ var MMAccount = (function () {
       // No cap here: the session's capacity limits website bookings only. A partner
       // registration is never disabled or marked full, however many have signed up.
       var date = document.createElement("span"); date.className = "session-date"; date.textContent = fmtDate(s.start) + (nightTitle(s) ? " · " + nightTitle(s) : "");
-      var time = document.createElement("span"); time.className = "session-time"; time.textContent = fmtTime(s.start) + (s.end ? " – " + fmtTime(s.end) : "");
+      var time = document.createElement("span"); time.className = "session-time"; time.textContent = s.end ? span(fmtTime(s.start), fmtTime(s.end)) : fmtTime(s.start);
       var facts = document.createElement("span"); facts.className = "session-facts"; facts.textContent = factsLine(s);
       b.appendChild(date); b.appendChild(time); b.appendChild(facts);
       sessionsEl.appendChild(b);
@@ -3200,7 +3206,7 @@ var MMAccount = (function () {
     var n = 1; try { n = (parseInt(localStorage.getItem("mm-petromin-seq") || "0", 10) || 0) + 1; localStorage.setItem("mm-petromin-seq", String(n)); } catch (e) {}
     return (KIND === "dukan" ? "d-" : KIND === "guest" ? "i-" : selectedCompany === "Petrolube" ? "pl-" : "pm-") + String(n).padStart(3, "0");
   }
-  function sessionLabel(s) { return s ? fmtDate(s.start) + ", " + fmtTime(s.start) : ""; }
+  function sessionLabel(s) { return s ? fmtDate(s.start) + comma() + " " + fmtTime(s.start) : ""; }
   function collect() {
     var s = sessions.filter(function (x) { return x.id === selectedSession; })[0];
     return { kind: KIND, badge: KIND === "emp" ? asciiDigits($("#badge").value).trim() : "", name: $("#name").value.trim(), company: selectedCompany, phone: phoneE164(),
@@ -3699,7 +3705,7 @@ var MMAccount = (function () {
     };
     var c = s && collectIso(s), ph = String(d.phone || ""), code = cc.value;
     if (KIND !== "guest" && ph.indexOf("+" + code) === 0) ph = "+" + code + " " + ph.slice(code.length + 1);
-    var night = part("session", "Session", s ? reviewRow("Session", fmtDate(s.start) + ", " + fmtTime(s.start) + (s.end ? " – " + fmtTime(s.end) : "") + (nightTitle(s) ? " · " + nightTitle(s) : "")) +
+    var night = part("session", "Session", s ? reviewRow("Session", fmtDate(s.start) + comma() + " " + (s.end ? span(fmtTime(s.start), fmtTime(s.end)) : fmtTime(s.start)) + (nightTitle(s) ? " · " + nightTitle(s) : "")) +
       (c ? reviewRow("Bike pickup", fmtTime(c)) : "") + reviewRow("Where", placeOf(s)) : "");
     if (KIND === "guest") {
       // The account's name and mobile, the company typed, then the night and the bike.
@@ -3796,7 +3802,7 @@ var MMAccount = (function () {
   // Arabic "م") alone on a line.
   function paintSession(d) {
     var s = d && d.session, el = $("#chip-session-value"); if (!s || !el) return;
-    el.innerHTML = '<span class="nw">' + esc(fmtDate(s.start)) + ",</span> " + '<span class="nw">' + esc(fmtTime(s.start)) + "</span>";
+    el.innerHTML = '<span class="nw">' + esc(fmtDate(s.start)) + comma() + "</span> " + '<span class="nw">' + esc(fmtTime(s.start)) + "</span>";
   }
   var _showSuccessDesign = showSuccess;
   showSuccess = function (d) {

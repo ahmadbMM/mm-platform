@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // A ticket's own changes on Bookings, made on the website (the user, 2026-11-19: "make sure all customers can do everything
 // they want in the booking app to do it on the main website"; components/booking/TicketManage.tsx): Cancel with the booking
-// app's reasons, Leave waitlist, Edit of the party, Add-ons, the locker's Change, Remove and Add a locker, and Reschedule,
+// app's reasons, Leave waitlist, Edit of the party, Add-ons, the locker's Change, Remove and Add a locker, and Move to another date,
 // against stub-account-db.mjs's "manage" scene: Sara Khalid and Omar Khalid on the circuit night in five days (an energy
 // gel on Sara's row, her locker 7 for 9-11 PM), Sara on the waitlist of the night in six, two more open nights to move to.
 // Every change lands in the stub's memory, never in a real database. MANAGE_SHOTS=<dir> also saves the screenshots.
@@ -53,16 +53,25 @@ async function open(page: Page) {
   await expect(party(page).locator(".tk-acts-dlg").getByRole("button", { name: "Add-ons", includeHidden: true })).toHaveCount(1);
 }
 
-test("Cancel asks why, says the party goes with it, needs Other's words, and cancels every rider with the reason", async ({ page }) => {
+test("Cancel offers the other dates first, then asks why, says the party goes with it, needs Other's words, and cancels every rider with the reason", async ({ page }) => {
   await signIn(page);
   await open(page);
   await act(party(page), "Cancel");
   await expect(dialog(page)).toContainText("Omar Khalid"); // the dialog names the booking and its party
   const d = dialog(page);
-  await expect(d.getByRole("heading", { name: "Why are you cancelling?" })).toBeVisible();
+  await expect(d.getByRole("heading", { name: "Cancel booking" })).toBeVisible();
   // the party is named, nobody ticked yet (2026-12-25): Everyone is the whole booking
   await expect(d).toContainText("Who can’t come?");
+  // the two choices (2026-12-30): the other dates, the ones with a place first, and the cancel; no reason is asked yet
+  await expect(d.getByRole("heading", { name: "Move to another date" })).toBeVisible();
+  await expect(d.locator(".mg-rs-o").first()).toContainText("Available");
+  await expect(d.getByRole("radio")).toHaveCount(0);
+  await d.locator(".mg-rs-o").first().click();
+  await expect(d.getByRole("alert")).toHaveText("Choose who can’t come."); // nothing moves while nobody is ticked
+  expect(await writes(page, "customer_booking_change")).toEqual([]);
   await d.getByRole("checkbox", { name: "Everyone" }).check();
+  await d.getByRole("button", { name: "Cancel the booking for all 2" }).click();
+  await expect(d.getByRole("heading", { name: "Why are you cancelling?" })).toBeVisible();
   await expect(d.getByRole("radio")).toHaveCount(9);
   const go = d.getByRole("button", { name: "Cancel the booking for all 2" });
   await go.click();
@@ -101,7 +110,7 @@ test("dialogs that cannot be fetched are said so, with a way on; once they come,
   await context.setOffline(false);
   await page.unroute(later);
   await act(party(page), "Cancel");
-  await expect(dialog(page).getByRole("heading", { name: "Why are you cancelling?" })).toBeVisible();
+  await expect(dialog(page).getByRole("heading", { name: "Cancel booking" })).toBeVisible();
   await expect(said).toHaveCount(0);
 });
 
@@ -111,6 +120,7 @@ test("Leave waitlist on a booking all on the waitlist: the same reasons, the but
   await act(waitlisted(page), "Leave waitlist");
   const d = dialog(page);
   await expect(d).not.toContainText("This cancels the booking for all");
+  await d.getByRole("button", { name: "Leave waitlist" }).click(); // over the other dates; then why
   await d.getByRole("radio", { name: "Change of plans" }).check();
   await d.getByRole("button", { name: "Leave waitlist" }).click();
   await expect(dialog(page)).toHaveCount(0);
@@ -231,19 +241,27 @@ test("The locker: Change its time and door on the cabinet, Remove it, then Add a
   await expect(party(page).locator(".tk-lk-line")).toContainText("Locker 2 · 6 PM - 8 PM");
 });
 
-test("Reschedule lists the other circuit nights, a full one as Waitlist, and moves the whole booking in one write", async ({ page }) => {
+test("Move to another date lists the other circuit nights, a full one as Waitlist, and moves the whole booking in one write", async ({ page }) => {
   await signIn(page);
   await nights(page, 3);
   await open(page);
-  await act(party(page), "Reschedule");
+  await act(party(page), "Move to another date");
   const d = dialog(page);
-  await expect(d.getByRole("heading", { name: "Move your booking" })).toBeVisible();
+  await expect(d.getByRole("heading", { name: "Move to another date" })).toBeVisible();
   await expect(d).toContainText("Pick another session to move all your riders to.");
   const opts = d.locator(".mg-rs-o");
   await expect(opts).toHaveCount(3); // the full night in six days, the night in seven and the one in nine; never the Saturday ride or its own
   await expect(opts.nth(0)).toContainText("Waitlist");
   await expect(opts.nth(0)).toBeEnabled(); // a full night can be picked since 2026-12-30: the rider is asked first
   await expect(opts.nth(1)).toContainText("Available");
+  // the cancel dialog offers the same dates, the ones with a place first (2026-12-30)
+  await page.keyboard.press("Escape");
+  await act(party(page), "Cancel");
+  await expect(opts).toHaveCount(3);
+  await expect(opts.nth(0)).toContainText("Available");
+  await expect(opts.nth(2)).toContainText("Waitlist");
+  await page.keyboard.press("Escape");
+  await act(party(page), "Move to another date");
   await opts.nth(1).click();
   await expect(dialog(page)).toHaveCount(0);
   const s = await state(page);
@@ -258,7 +276,7 @@ test("A move onto a full night says what it means first; Keep booking changes no
   await signIn(page);
   await nights(page, 3);
   await open(page);
-  await act(party(page), "Reschedule");
+  await act(party(page), "Move to another date");
   const d = dialog(page);
   await d.locator(".mg-rs-o").first().click();
   await expect(d.getByRole("heading", { name: "You will be on the waitlist" })).toBeVisible();
@@ -271,7 +289,7 @@ test("A move onto a full night says what it means first; Keep booking changes no
   let s = await state(page);
   for (const id of ["e-jcc1", "e-jcc2"]) expect(s.bookings.find((b) => b.id === id)).toMatchObject({ session_id: "s-jcc", status: "waiting" }); // nothing moved yet
   await d.getByRole("button", { name: "Keep booking" }).click();
-  await expect(d.getByRole("heading", { name: "Move your booking" })).toBeVisible(); // the list again
+  await expect(d.getByRole("heading", { name: "Move to another date" })).toBeVisible(); // the list again
   await d.locator(".mg-rs-o").first().click();
   await d.getByRole("button", { name: "Join waitlist" }).click();
   await expect(dialog(page)).toHaveCount(0);
@@ -309,8 +327,11 @@ test("Arabic: the dialogs speak the booking app's Arabic", async ({ page }) => {
   await page.goto("/bookings");
   await unfold(page);
   await act(party(page), "إلغاء");
-  await expect(dialog(page).getByRole("heading", { name: "ما سبب الإلغاء؟" })).toBeVisible();
   await expect(dialog(page)).toContainText("من لن يتمكن من الحضور؟");
+  await expect(dialog(page).getByRole("heading", { name: "نقل إلى موعد آخر" })).toBeVisible();
+  await dialog(page).getByRole("checkbox", { name: "الجميع" }).check();
+  await dialog(page).locator(".mg-red-l").click();
+  await expect(dialog(page).getByRole("heading", { name: "ما سبب الإلغاء؟" })).toBeVisible();
   await expect(dialog(page).getByRole("button", { name: "إبقاء الحجز" })).toBeVisible();
 });
 
@@ -328,6 +349,8 @@ test("screenshots", async ({ page }, info) => {
     await party(page).screenshot({ path: `${dir}/manage-ticket-${lang}-${width}.png` });
     const btn = (en: string, ar: string) => party(page).locator(".tk-manage, .tk-lk-line").getByRole("button", { name: lang === "ar" ? ar : en, exact: true });
     await btn("Cancel", "إلغاء").click();
+    await dialog(page).locator(".mg-who-t").last().click();
+    await dialog(page).locator(".mg-red-l").click();
     await dialog(page).locator(".mg-cr-opt").last().click();
     await shot("cancel");
     await page.keyboard.press("Escape");
@@ -344,7 +367,7 @@ test("screenshots", async ({ page }, info) => {
     await dialog(page).locator(".tk-lk-cab").waitFor();
     await shot("locker");
     await page.keyboard.press("Escape");
-    await party(page).locator(".tk-manage button").nth(1).click(); // Reschedule
+    await party(page).locator(".tk-manage button").nth(1).click(); // Move to another date
     await dialog(page).locator(".mg-rs-o").first().waitFor();
     await shot("move");
     await page.keyboard.press("Escape");

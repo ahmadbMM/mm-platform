@@ -1,9 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import "./rating.css";
+import "@/components/account/pop-styles";
 import "@/components/testimonials/testimonials.css";
-import "@/components/site/empty-state.css";
+import "@/components/site/small-styles";
 import type Card from "./RateRide";
 import NotFetched from "@/components/booking/NotFetched";
 

@@ -11,7 +11,6 @@ import Leaderboard from "@/components/leaderboard/Leaderboard";
 import { boardWords } from "@/components/leaderboard/Leaderboard.words";
 import EmptyState from "@/components/site/EmptyState";
 import { BackIcon } from "@/components/site/Icons";
-import { navFrom } from "@/components/site/PageShell";
 import TmFrame from "@/components/testimonials/TmFrame";
 import { signedOutView } from "@/components/account/gate";
 import "@/components/learn/learn.css";
@@ -27,7 +26,7 @@ import { askSession } from "@/lib/ask-server";
 import { asLocale, resolvePage } from "@/lib/content";
 import { asAge, asBoard, BOARD_PATH, startGender } from "@/lib/distance-board";
 import { readDistanceBoard, readMyDistances } from "@/lib/distance-board-server";
-import { bookingLink, localHref } from "@/lib/links";
+import { localHref } from "@/lib/links";
 import { pageState } from "@/lib/page-state";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { firstNameOf } from "@/lib/share-picture";
@@ -89,14 +88,14 @@ export default async function ResultsPage({ params, searchParams }: { params: Pr
   const rw = rsecWords(locale), bw = boardWords(locale), xw = rrWords(locale);
   const session = await askSession();
   const at = await askSite(locale);
-  const frame = (body: React.ReactNode) => <TmFrame locale={locale} at={at}>{body}</TmFrame>;
+  const frame = (body: React.ReactNode) => <TmFrame locale={locale} at={at} plain>{body}</TmFrame>;
   // the site's sign-in, as My Account and Bookings show it; signed in, the page opens again where it was
   const signIn = async () => {
     const { content } = await pageState();
     const c = resolvePage(accountSchema, content, asLocale(locale));
-    const app = navFrom(at.site).booking;
-    const handoff = (auth?: string) => bookingLink(`${app.replace(/[?#].*$/, "")}?handoff=site${auth ? `&auth=${auth}` : ""}`, locale);
-    return frame(await signedOutView({ tx: serverL(locale), locale, expired: false, signin: c.signin, handoff }));
+    const tx = serverL(locale);
+    return frame(await signedOutView({ tx, locale, expired: false, signin: c.signin,
+      opens: tx("Sign in to see race results and the leaderboards.", "يُرجى تسجيل الدخول لعرض نتائج السباقات ولوحات المتصدرين.") }));
   };
   if (!session) return signIn();
 

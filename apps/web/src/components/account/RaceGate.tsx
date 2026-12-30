@@ -1,8 +1,6 @@
 "use client";
 
-import "./rating.css";
-import "./waiver.css";
-import "./race-gate.css";
+import "@/components/account/pop-styles";
 import { useEffect, useRef, useState } from "react";
 import { useL } from "@/i18n/TxProvider";
 import { DEFE_RACE_CODE, raceRegLink } from "@/lib/tickets";

@@ -15,7 +15,8 @@ import type { RideSession } from "./rides";
 export function bookSessionOf(s: RideSession, said: { name: string; day: string; time: string; typeLeft?: Record<string, number>; struckFree?: string; newRoute?: BookSession["newRoute"] }): BookSession {
   const community = s.kind !== "jcc" && s.kind !== "snd96";
   return {
-    id: s.id, date: s.date, kind: s.kind, name: said.name, full: s.full, community, members: s.members, free: s.free, approval: !!s.approval,
+    // the Saudi Arabia T100 is anyone's to register for, whatever its row says (lib/event-info.ts membersOnlyDate)
+    id: s.id, date: s.date, kind: s.kind, name: said.name, full: s.full, community, members: s.members && s.kind !== "t100r", free: s.free, approval: !!s.approval,
     // an event's seat, and the Tee Painting Workshop's place, at the session's own price
     seat: s.kind === "event" || s.kind === "paint" ? s.price ?? 0 : null,
     capacity: (s.approval ? s.spots || s.capacity : s.capacity) || 12, left: s.left ?? null, wlCap: s.wlCap ?? null,
@@ -29,6 +30,7 @@ export function bookSessionOf(s: RideSession, said: { name: string; day: string;
     ...(s.newRoute ? { newRoute: said.newRoute ?? true } : {}),
     ...(said.typeLeft && Object.keys(said.typeLeft).length ? { typeLeft: said.typeLeft } : {}),
     ...(s.wait ? { wait: true as const } : {}),
+    ...(s.kind === "vlap" ? { vl: s.vl ?? null } : {}),
     // the Triathlon Youth Session's fares said crossed out, free (lib/tyouth.ts)
     ...(s.kind === "tyouth" && said.struckFree ? { struckFree: said.struckFree } : {}),
   };

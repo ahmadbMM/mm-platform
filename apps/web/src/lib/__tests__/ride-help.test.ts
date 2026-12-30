@@ -156,7 +156,8 @@ describe("on the ticket", () => {
 describe("the Help page's Rides & bookings answer", () => {
   it("names the ticket's button in every language", () => {
     for (const l of LOCALE_CODES) {
-      const a = (resolvePage(helpSchema, null, l).topics.rides as { a: string }[])[4].a;
+      const at = (resolvePage(helpSchema, null, "en").topics.rides as { q: string }[]).findIndex((x) => x.q === "What if I need help during a ride?");
+      const a = (resolvePage(helpSchema, null, l).topics.rides as { a: string }[])[at].a;
       expect(a, l).toContain(rideHelpWords(l).btn);
     }
   });

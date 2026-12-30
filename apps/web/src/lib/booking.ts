@@ -92,6 +92,8 @@ export type BookSession = {
    *  night's) crossed out with these words beside it ("Free · 100% discount", the server's: content/tyouth-words.ts). The
    *  session is free all the same (`free`): nothing is charged. */
   struckFree?: string;
+  /** Victory Lap's settings (sessions.vl; lib/vlap.ts vlConfig): the races and divisions its step offers. */
+  vl?: unknown;
   /** The ride asks each rider's T-shirt size (sessions.ask_shirt, lib/shirt.ts; the user, 2026-12-18): the review asks it,
    *  required, and the booking saves it to the account first (/api/booking, customer_set_shirt). */
   askShirt?: true;
@@ -164,7 +166,7 @@ export type Step = 1 | 2 | 2.5 | 3;
 /** The Friday Ride's Ride group step: none on a date that is one ride (bike_slots._one, 2026-12-21), which goes straight to
  *  the review as the Friday Ride did before its two options. */
 export const hasFriGroupStep = (s: Pick<BookSession, "kind"> & { one?: boolean }) => s.kind === "fri" && !s.one;
-export const hasDetailsStep = (s: Pick<BookSession, "kind"> & { one?: boolean }) => needsBike(s) || hasFriGroupStep(s) || s.kind === "event" || s.kind === "farm" || s.kind === "ktri" || s.kind === "ktbus" || isRun(s) || isRace(s) || s.kind === "blood";
+export const hasDetailsStep = (s: Pick<BookSession, "kind"> & { one?: boolean }) => needsBike(s) || hasFriGroupStep(s) || s.kind === "event" || s.kind === "farm" || s.kind === "ktri" || s.kind === "ktbus" || s.kind === "t100r" || isRun(s) || isRace(s) || s.kind === "blood";
 export function regSteps(s: Pick<BookSession, "kind" | "one">): Step[] {
   const st: Step[] = [1];
   if (hasDetailsStep(s)) st.push(2);

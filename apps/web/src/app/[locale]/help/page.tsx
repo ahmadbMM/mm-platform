@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
-import { searchTitle } from "@/lib/search-title";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
+import { searchTitle } from "@/lib/search-title";
+import { helpAnswerIds } from "@/lib/help-links";
 import PageShell from "@/components/site/PageShell";
 import JsonLd from "@/components/site/JsonLd";
 import { faqData } from "@/lib/structured-data";
 import HelpBody, { type HelpTab } from "@/components/help/HelpBody";
 import "@/components/help/help.css";
 import "@/components/site/message-form.css";
-import { HELP_TOPICS, helpAnswers, helpSchema } from "@/content/pages/help";
+import { HELP_TOPICS, helpAnchor, helpSchema } from "@/content/pages/help";
 import { siteSchema } from "@/content/pages/site";
 import { asLocale, resolvePage } from "@/lib/content";
 import { pageState } from "@/lib/page-state";
 import { serverL } from "@/i18n/dicts";
-import { helpAnswerIds } from "@/lib/help-links";
+import { riyadhClock } from "@/lib/workshop-days";
+import { weatherAnswers, withMore } from "@/lib/xp/weather-answers";
 
 // micromobility.sa/help - answers, WhatsApp and a call, and a message form whose messages land in
 // the staff page (Messages).
@@ -36,12 +38,13 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
   const tx = serverL(locale);
   const qas = (v: unknown) => list(v).map((x) => ({ q: S(x.q), a: S(x.a) }));
   const english = resolvePage(helpSchema, content, "en").topics as Sec;
-  const byMessage = hidden.includes("workshop") ? tx("Message us on WhatsApp or call the store with your bike and what it needs, and the team agrees a day with you.", "برسالة واتساب أو اتصال بالمتجر، مع نوع دراجتك وما تحتاجه، ويتفق معك الفريق على اليوم.") : null;
+  // the weather's questions, one text here and on every outdoor ride, once staff have answered them (the owner, 2026-12-30)
+  const wx = weatherAnswers(content, L, riyadhClock(new Date()).slice(0, 10)).map((x, i) => ({ ...x, id: `weather-${i + 1}` }));
   const tabs: HelpTab[] = HELP_TOPICS.map((id) => {
-    const ids = helpAnswerIds(qas(english[id]));
+    const en = qas(english[id]), ids = helpAnswerIds(en);
     return {
-      id, label: S(h.topics[`${id}Tab`]),
-      items: helpAnswers(qas(h.topics[id]), qas(english[id]), byMessage).map((x, i) => ({ ...x, id: ids[i] })).filter((x) => x.q && x.a),
+    id, label: S(h.topics[`${id}Tab`]),
+    items: withMore<HelpTab["items"][number]>(qas(h.topics[id]).map((x, i) => ({ ...x, id: ids[i], anchor: helpAnchor(en[i]?.q ?? "") })).filter((x) => x.q && x.a), id === "rides" ? wx : []),
     };
   }).filter((x) => x.items.length > 0);
   const phone = S(site.contact.phone).replace(/[^\d+]/g, "");
@@ -59,6 +62,7 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
         <HelpBody
           locale={locale}
           tabs={tabs}
+          mapWord={tx("Map", "الخريطة")}
           form={{ title: S(h.contact.formTitle), text: S(h.contact.formText), button: S(h.contact.button), doneTitle: S(h.contact.doneTitle), doneText: S(h.contact.doneText) }}
         />
         {(wa || phone) && (

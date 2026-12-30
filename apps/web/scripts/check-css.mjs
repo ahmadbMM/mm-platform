@@ -1,4 +1,4 @@
-// The site's colours, text sizes and corners stay on the shared scale (packages/design-tokens: --mm-...; 2026-12-25).
+// The site's colours, text sizes, weights and corners stay on the shared scale (packages/design-tokens: --mm-...; 2026-12-25).
 // The stylesheets were written with raw values - 500 copies of the action green, 165 text sizes - so a colour or a size
 // was changed in dozens of files. They move onto the tokens one component at a time; this count keeps what has moved
 // where it is, as the booking app's check-staff-css.mjs and check-rider-css.mjs do there. In every stylesheet of the site
@@ -6,7 +6,9 @@
 //   hex      a raw hex colour outside a custom property (a component's own colour is named once, as a custom property,
 //            and that is where its hex lives);
 //   size     a font-size (or a font shorthand) with a raw px length;
-//   radius   a border-radius with a raw px length.
+//   radius   a border-radius with a raw px length;
+//   weight   a font-weight (or a font shorthand's) as a number: the four are --mm-fw-body, -label, -strong and -title
+//            (2026-12-30). An event drawn in its own typeface keeps its numbers: they are the baseline's.
 // scripts/css-baseline.json holds how many of each a stylesheet still has: a list that only shrinks. More than that, or
 // any at all in a new stylesheet, fails: use the token the message names, or name the colour once as a custom property.
 //
@@ -27,8 +29,8 @@ import { tokensOf } from "@mm/design-tokens/build.mjs";
 
 const ROOT = new URL("../", import.meta.url);
 const BASELINE = new URL("./css-baseline.json", import.meta.url);
-const KINDS = ["hex", "size", "radius"];
-const SAY = { hex: "raw hex colour", size: "raw px text size", radius: "raw px corner" };
+const KINDS = ["hex", "size", "radius", "weight"];
+const SAY = { hex: "raw hex colour", size: "raw px text size", radius: "raw px corner", weight: "raw font weight" };
 
 const blank = (s) => s.replace(/[^\n]/g, " ");
 /** The stylesheet with its comments, strings and url(...) blanked, every other character where it was. */
@@ -62,6 +64,7 @@ export function declarations(css) {
 
 const HEX = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b/gi;
 const PX = /(?<![\w.-])(\d*\.?\d+)px\b/g;
+const WEIGHT = /^(?:(?:italic|normal|oblique)\s+)?([1-9]\d{2})(?=\s|$)/;
 const isRadius = (p) => /^border-(?:(?:top|bottom|start|end)-(?:left|right|start|end)-)?radius$/.test(p);
 // a height is a control's only in the rule of one (a box that is merely that tall keeps its number)
 const isControl = (sel) => /btn|button|\bgo\b|-go\b|pill|chip|submit|cta|\b(?:input|select|textarea)\b|acts?\b|tab|seg|choose|pick/i.test(sel);
@@ -74,19 +77,21 @@ export function rawValues(css) {
     if (d.prop.startsWith("--")) continue;
     const v = noVars(d.value);
     for (const h of v.matchAll(HEX)) out.push({ kind: "hex", raw: h[0], at: d.at + h.index, sel: d.sel, prop: d.prop, line: d.line });
+    const w = (d.prop === "font-weight" || d.prop === "font") && !d.sel.startsWith("@") && WEIGHT.exec(v);
+    if (w) out.push({ kind: "weight", raw: w[1], at: d.at + w[0].length - w[1].length, sel: d.sel, prop: d.prop, line: d.line });
     const kind = d.prop === "font-size" || d.prop === "font" ? "size" : isRadius(d.prop) ? "radius" : "";
     if (kind) for (const n of v.matchAll(PX)) if (Number(n[1])) out.push({ kind, raw: n[0], at: d.at + n.index, sel: d.sel, prop: d.prop, line: d.line });
   }
   return out;
 }
-export const countOf = (css) => { const n = { hex: 0, size: 0, radius: 0 }; for (const r of rawValues(css)) n[r.kind]++; return n; };
+export const countOf = (css) => { const n = { hex: 0, size: 0, radius: 0, weight: 0 }; for (const r of rawValues(css)) n[r.kind]++; return n; };
 
 const squash = (v) => v.toLowerCase().replace(/\s+/g, "").replace(/(^|[^\d.])0+\./g, "$1.");
 const long = (h) => (h.length === 4 ? `#${[...h.slice(1)].map((c) => c + c).join("")}` : h).toLowerCase();
 
 /** The tokens as the stylesheets look for them: by what they hold. */
 export function tokenIndex(tokens) {
-  const by = { hex: new Map(), rgba: new Map(), size: new Map(), radius: new Map(), shadow: new Map(), time: new Map(), ease: new Map(), height: new Map() };
+  const by = { hex: new Map(), rgba: new Map(), size: new Map(), radius: new Map(), weight: new Map(), shadow: new Map(), time: new Map(), ease: new Map(), height: new Map() };
   let field = "";
   for (const t of tokens) {
     if (t.selector !== ":root") continue;
@@ -96,6 +101,7 @@ export function tokenIndex(tokens) {
     else if (t.name.startsWith("--mm-fs-")) put(by.size, parseFloat(t.value));
     else if (t.name.startsWith("--mm-h-")) put(by.height, parseFloat(t.value));
     else if (t.name.startsWith("--mm-r-")) put(by.radius, parseFloat(t.value));
+    else if (t.type === "fontWeight") put(by.weight, Number(t.value));
     else if (t.type === "shadow") put(by.shadow, squash(t.value));
     else if (t.type === "duration") put(by.time, parseFloat(t.value));
     else if (t.type === "cubicBezier") put(by.ease, squash(t.value));
@@ -111,7 +117,7 @@ export function tokenFor(r, ix, snap = false) {
   const n = parseFloat(r.raw), steps = ix[r.kind];
   if (r.kind === "size" && n === 16) return TYPED.test(r.sel) ? ix.field : null;
   if (steps.has(n)) return steps.get(n);
-  if (!snap || (r.kind === "size" ? n < 11 || n > 21 : n < 7)) return null;
+  if (r.kind === "weight" || !snap || (r.kind === "size" ? n < 11 || n > 21 : n < 7)) return null;
   const reach = r.kind === "radius" ? 2 : n < 16 ? 0.5 : 1;
   const near = [...steps.keys()].filter((s) => Math.abs(s - n) <= reach).sort((a, b) => Math.abs(a - n) - Math.abs(b - n) || b - a)[0];
   return near === undefined ? null : steps.get(near);

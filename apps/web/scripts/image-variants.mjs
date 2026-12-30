@@ -4,7 +4,8 @@
 // visitor the full photo - 4.2 MB of them - and never the JPEG when a WebP of that size exists: the
 // 350 KB business photo on Home is 78 KB as WebP. Two are left alone: og.jpg, the picture a shared
 // link shows (the apps that fetch it want a JPEG), and photos that are WebP already (nothing to
-// gain from a copy of the whole). PNGs get the two smaller copies but no copy of the whole: the
+// gain from a copy of the whole). The collection's pictures (site/merch) are drawn as they are too, its cards from a small
+// copy made by hand (<name>-card.webp, three times the size shown). PNGs get the two smaller copies but no copy of the whole: the
 // PNGs here are logos with transparent backgrounds, drawn as they are.
 // A photo replaced under the same name gets new copies: scripts/image-variants.sources.json keeps a hash of each
 // photo the copies were made from, and a photo whose hash has changed loses all its copies (an old width's too) and
@@ -18,6 +19,8 @@ import sharp from "sharp";
 
 const ROOT = "public/site";
 const WIDTHS = [640, 1280];
+// Home's two large photos, on a phone of two pixels to a point: 1280 px was a third more than its screen has (2026-12-30).
+const MORE = { "site/home/hero.jpg": [960], "site/home/hero-bike.webp": [960] };
 const MIN_BYTES = 40 * 1024;
 const VARIANT = /\.w\d+\.webp$/;
 const SKIP = new Set(["site/og.jpg"]);
@@ -40,14 +43,14 @@ function walk(dir) {
 const manifest = {};
 for (const file of walk(ROOT).sort()) {
   const rel = relative("public", file).split("\\").join("/");
-  if (!/\.(jpe?g|png|webp)$/i.test(file) || VARIANT.test(file) || SKIP.has(rel) || statSync(file).size < MIN_BYTES) continue;
+  if (!/\.(jpe?g|png|webp)$/i.test(file) || VARIANT.test(file) || rel.startsWith("site/merch/") || SKIP.has(rel) || statSync(file).size < MIN_BYTES) continue;
   const { width } = await sharp(file).metadata();
   if (!width) continue;
   const hash = createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 16);
   sources["/" + rel] = hash;
   if (before["/" + rel] && before["/" + rel] !== hash) for (const old of copiesOf(file)) unlinkSync(old); // replaced
   // The smaller copies, never larger than the photo; then, for a JPEG, the whole photo as WebP.
-  const widths = [...WIDTHS.filter((w) => w < width), ...(/\.jpe?g$/i.test(file) ? [width] : [])];
+  const widths = [...[...WIDTHS, ...(MORE[rel] ?? [])].sort((a, b) => a - b).filter((w) => w < width), ...(/\.jpe?g$/i.test(file) ? [width] : [])];
   const made = [];
   for (const w of widths) {
     const out = file.replace(/\.(jpe?g|png|webp)$/i, `.w${w}.webp`);

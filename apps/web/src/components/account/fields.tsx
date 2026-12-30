@@ -1,18 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { cityFile, dobRange } from "@/lib/account-profile";
-import { monthNames, natOptions, type NatOption } from "@/lib/nationality";
+import { cityFile } from "@/lib/account-profile";
+import { natOptions, type NatOption } from "@/lib/nationality";
 import { intlOf } from "@/i18n/locales";
-import { riyadhToday } from "@/lib/learn";
 import { useTxLocale } from "@/i18n/TxProvider";
 import DialSelect from "./DialSelect";
 import { netCode } from "@/lib/net-words";
 
-// The account form's pickers, shared by the details form and the correction request: the birth
-// date as day, month and year (the booking app's dobFieldHtml: the years run from 5 to 100 years
-// ago, and a day or month the chosen year puts out of reach cannot be picked), the country of
-// residence and its cities (public/cities/<iso2>.json, the booking app's own lists - Palestine
+// The account form's pickers, shared by the details form and the correction request: the
+// country of residence and its cities (public/cities/<iso2>.json, the booking app's own lists - Palestine
 // includes Jerusalem; Israel is on no list), the nationality, and the mobile with its country code.
 
 /** The country list as the pickers show it, built in the browser once the page has drawn (Intl's
@@ -100,63 +97,6 @@ export function CitySelect({ id, country, value, onChange, locale, placeholder, 
       {value && (!cities || !known) && <option value={value}>{value}</option>}
       {cities?.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
     </select>
-  );
-}
-
-/** Day, month and year for a birth date; `onChange` hears YYYY-MM-DD once all three are chosen, else "". */
-export function DobPicker({ idBase, value, onChange, locale, labels, disabled }: {
-  idBase: string; value: string; onChange: (v: string, partial: boolean) => void; locale: string; labels: { day: string; month: string; year: string }; disabled?: boolean;
-}) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  const [y, setY] = useState(m ? +m[1] : 0), [mo, setMo] = useState(m ? +m[2] : 0), [d, setD] = useState(m ? +m[3] : 0);
-  const onClient = useOnClient();
-  const months = useMemo(() => (onClient ? monthNames(locale) : null), [onClient, locale]);
-  const { max, min } = dobRange(riyadhToday());
-  const yMax = +max.slice(0, 4), yMin = +min.slice(0, 4);
-  const mMax = y === yMax ? +max.slice(5, 7) : 12;
-  const dim = y && mo ? new Date(Date.UTC(y, mo, 0)).getUTCDate() : 31;
-  const dMax = y === yMax && mo === +max.slice(5, 7) ? +max.slice(8, 10) : 31;
-  // The oldest year offered is limited the same way from below (a date before the oldest allowed could be picked whole,
-  // and the save then answered as if a part were missing).
-  const mMin = y === yMin ? +min.slice(5, 7) : 1;
-  const dMin = y === yMin && mo === +min.slice(5, 7) ? +min.slice(8, 10) : 1;
-  // A day the chosen year and month put out of reach - past the month's end, or after the youngest birth date allowed -
-  // is cleared, not kept, whichever of the three is chosen last (the booking app's _dobSync).
-  const fitDay = (yy: number, mm: number, dd: number) =>
-    yy && mm && (dd > new Date(Date.UTC(yy, mm, 0)).getUTCDate() || (yy === yMax && mm === +max.slice(5, 7) && dd > +max.slice(8, 10)) ||
-      (yy === yMin && mm === +min.slice(5, 7) && dd < +min.slice(8, 10))) ? 0 : dd;
-  const emit = (yy: number, mm: number, dd: number) => {
-    const full = yy && mm && dd ? `${yy}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}` : "";
-    onChange(full, !full && !!(yy || mm || dd));
-  };
-  const years: number[] = [];
-  if (y > yMax) years.push(y);
-  for (let yy = yMax; yy >= yMin; yy--) years.push(yy);
-  if (y && y < yMin) years.push(y);
-  return (
-    <div className="ac-dob" role="group">
-      <select id={`${idBase}-d`} className={d ? "" : "ph"} aria-label={labels.day} value={d || ""} disabled={disabled}
-        onChange={(e) => { const v = +e.target.value || 0; setD(v); emit(y, mo, v); }}>
-        <option value="">{labels.day}</option>
-        {Array.from({ length: dim }, (_, i) => i + 1).map((n) => <option key={n} value={n} disabled={n > dMax || n < dMin}>{n}</option>)}
-      </select>
-      <select id={`${idBase}-m`} className={mo ? "" : "ph"} aria-label={labels.month} value={mo || ""} disabled={disabled}
-        onChange={(e) => { const v = +e.target.value || 0; const dd = fitDay(y, v, d); setMo(v); setD(dd); emit(y, v, dd); }}>
-        <option value="">{labels.month}</option>
-        {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => <option key={n} value={n} disabled={n > mMax || n < mMin}>{months?.[n - 1] ?? n}</option>)}
-      </select>
-      <select id={`${idBase}-y`} className={y ? "" : "ph"} aria-label={labels.year} value={y || ""} disabled={disabled}
-        onChange={(e) => {
-          const v = +e.target.value || 0;
-          // A month or day the new year puts out of reach is cleared, not kept.
-          const mm = (v === yMax && mo > +max.slice(5, 7)) || (v === yMin && mo < +min.slice(5, 7)) ? 0 : mo;
-          const dd = fitDay(v, mm, d);
-          setY(v); setMo(mm); setD(dd); emit(v, mm, dd);
-        }}>
-        <option value="">{labels.year}</option>
-        {years.map((n) => <option key={n} value={n}>{n}</option>)}
-      </select>
-    </div>
   );
 }
 

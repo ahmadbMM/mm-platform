@@ -1,6 +1,6 @@
 "use client";
 
-import "./emergency.css";
+import "@/components/account/form-styles";
 import { useState } from "react";
 import { useL, useTxLocale } from "@/i18n/TxProvider";
 import { BLOOD_TYPES, btShow, btValid, type BloodType } from "@/lib/blood-type";

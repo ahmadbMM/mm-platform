@@ -105,6 +105,7 @@ export const T = {
       volunteer: ["Volunteer", "Volunteer at one of our events.", "For giving your time to help run a MicroMobility event. Given by our team."],
       talent_scout: ["Talent Scout", "Help a fellow Micromobilian get a job.", "For helping someone from the MicroMobility community get hired or find a job, anywhere. Given by our team."],
       microvan: ["Drove the MicroVan","Drive the MicroVan.","For taking the wheel of the MicroVan, MicroMobility’s black and green van. Given by our team."], // Drove the MicroVan (2026-12-30), staff-given, held only
+      goal_reached: ["Goal reached", "Reach a goal you set in Stats.", "For setting yourself a number of sessions and finishing them in time."], // the rider's own goal on Stats, reached (lib/goal.ts, 2026-12-30), held only
       swim_instructor: ["Swimming Instructor", "Teach swimming in our community.", "For the swimming instructors of the MicroMobility community, who teach others to swim. Given by our team."],
       volunteer_10: ["Volunteer 10", "Give 10 hours as a volunteer.", "The Volunteer badge's next level, for 10 hours given to MicroMobility events. It comes with the hours."],
       volunteer_25: ["Volunteer 25", "Give 25 hours as a volunteer.", "For 25 hours given to MicroMobility events. It comes with the hours."],
@@ -250,6 +251,7 @@ export const T = {
       volunteer: ["التطوع", "التطوع في إحدى فعالياتنا.", "لمن منح وقته للمساعدة في تنظيم فعالية من فعاليات مايكروموبيليتي. يمنحه فريقنا."],
       talent_scout: ["اكتشاف المواهب", "مساعدة أحد أفراد مجتمع مايكروموبيليتي في الحصول على وظيفة.", "لمن ساعد أحد أفراد مجتمع مايكروموبيليتي على التوظيف أو إيجاد وظيفة، في أي مكان. يمنحه فريقنا."],
       microvan: ["قيادة المايكروفان","قيادة فان مايكروموبيليتي.","لمن تولّى قيادة المايكروفان، فان مايكروموبيليتي الأسود والأخضر. يمنحه فريقنا."],
+      goal_reached: ["تحقق الهدف", "بلوغ هدف شخصي محدَّد في الإحصاءات.", "لمن حدّد عددًا من الجلسات هدفًا شخصيًا وأتمّها قبل موعدها."],
       swim_instructor: ["تدريب السباحة", "تعليم السباحة في مجتمعنا.", "لمن يعلّم الآخرين السباحة في مجتمع مايكروموبيليتي. يمنحه فريقنا."],
       volunteer_10: ["التطوع 10", "تطوع لمدة 10 ساعات.", "المستوى التالي من وسام التطوع، لعشر ساعات في فعاليات مايكروموبيليتي. يأتي مع الساعات."],
       volunteer_25: ["التطوع 25", "تطوع لمدة 25 ساعة.", "لخمس وعشرين ساعة في فعاليات مايكروموبيليتي. يأتي مع الساعات."],

@@ -3,7 +3,7 @@
    .shr-probe holds a medal for the moment its colours are read; a green badge is the brand green on the picture. */
 .shr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; }
 .shr-btn svg { flex: none; }
-.shr-line { margin-top: 8px; padding: 0 18px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-pill); background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-13); font-weight: 700; cursor: pointer; }
+.shr-line { margin-top: 8px; padding: 0 18px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-pill); background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-title); cursor: pointer; }
 .shr-probe { position: absolute; inset-inline-start: 0; top: 0; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
 .shr-probe .bdc-green { --bc: var(--mm-green-neon); }
 
@@ -19,13 +19,13 @@ dialog.shr-dlg::backdrop { background: rgba(26, 25, 25, .5); }
 .shr-sw-box::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--mm-white); }
 .shr-sw input:checked + .shr-sw-box { background: var(--mm-green-ink); }
 .shr-sw input:checked + .shr-sw-box::after { inset-inline-start: 21px; }
-.shr-sw-txt { font-size: var(--mm-fs-14); font-weight: 700; }
+.shr-sw-txt { font-size: var(--mm-fs-14); font-weight: var(--mm-fw-strong); }
 /* A race badge with no result linked (2026-12-30): the ask to link it first, and the way to the race. */
 .shr-link { margin: 14px 0 0; font-size: var(--mm-fs-13); line-height: 1.45; text-align: start; }
 .shr-link p { margin: 0 0 8px; }
 .shr-find { text-decoration: none; }
 .shr-acts { display: grid; gap: 10px; margin-top: 14px; }
-.shr-go, .shr-x { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; border-radius: var(--mm-r-pill); font: inherit; font-size: var(--mm-fs-13); font-weight: 700; cursor: pointer; }
+.shr-go, .shr-x { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; border-radius: var(--mm-r-pill); font: inherit; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-title); cursor: pointer; }
 .shr-go { border: 0; background: var(--mm-green-ink); color: var(--mm-offwhite); }
 .shr-go:disabled { opacity: .55; cursor: default; }
 .shr-x { border: 1px solid var(--mm-line-2); background: var(--mm-white); color: var(--mm-black); }

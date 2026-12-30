@@ -163,7 +163,7 @@ async function area(locale: string, plan: HubPlan | null, month: HubMonth | null
   if (!a.ok || !a.member) throw new Error("not a member");
   const names: Record<string, string> = { saturday: "Saturday Social Ride", jcc: "JCC night", blood: "Blood Donation", yoga: "Yoga" };
   return renderToStaticMarkup(createElement(MembersArea, {
-    locale, L: locale === "ar" ? "ar" : "en", area: a, tierNames: ["Rider", "Pro", "Legend"], nameOf: () => "Saturday Social Ride",
+    locale, L: locale === "ar" ? "ar" : "en", area: a, count: null, nameOf: () => "Saturday Social Ride",
     bookAt: (id: string) => `https://book.example.test/?session=${id}`, today: "2026-12-27", empty: "None",
     plan, month, kindName: (k) => names[k] ?? k,
   }));

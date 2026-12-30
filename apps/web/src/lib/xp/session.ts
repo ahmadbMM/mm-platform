@@ -14,6 +14,7 @@ import { intlOf } from "@/i18n/locales";
 import { eventCity, type EventCity } from "@/lib/structured-data";
 import { SG_KINDS } from "@/lib/session-gender";
 import type { BringKey, OffReason, Privacy } from "@/lib/ticket-plus-read";
+import { clockSpan } from "@/lib/clock";
 import { dayWord, fmtClock, fmtDayNoYear, meetHeld, type TicketRow, type VenueWords } from "@/lib/tickets";
 import { xpKindFor, xpKindOf, xpKindsOfCard, xpSeenBy, type XpKind, type XpSlug, type XpUnit } from "./kinds";
 
@@ -42,7 +43,7 @@ import { xpKindFor, xpKindOf, xpKindsOfCard, xpSeenBy, type XpKind, type XpSlug,
 export type XpStatus = "open" | "few" | "full" | "waitlist" | "notOpen" | "membersFirst" | "off";
 export type XpHeld = "booked" | "waitlist" | "reserved";
 /** The forecast at the start time (XF16); filled by the weather's own reader, absent until then. */
-export type XpWeather = { tempC: number; symbol: string };
+export type XpWeather = { tempC: number; symbol: string; /** What it feels like, when that is three degrees or more above the air. */ feelsC?: number };
 
 export type XpSession = {
   /** The booking system's session id (the booking is made on it). */
@@ -429,7 +430,7 @@ export function xpDays(sessions: readonly XpSession[]): { date: string; sessions
 export function xpTime(s: Pick<XpSession, "start" | "end" | "stay">, locale: string): string {
   if (s.stay) return s.stay.text; // the AlUla Trail Race Trip: its stay, never a time of day (2026-12-28)
   if (!s.start) return "";
-  return s.end ? `${fmtClock(s.start, locale)} – ${fmtClock(s.end, locale)}` : fmtClock(s.start, locale);
+  return s.end ? clockSpan(fmtClock(s.start, locale), fmtClock(s.end, locale)) : fmtClock(s.start, locale);
 }
 
 /** A text with {gather} {start} {end} and {collect} filled from the date, in the page's clock (a kind's About:

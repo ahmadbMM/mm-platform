@@ -1,7 +1,6 @@
 "use client";
 
-import "./rating.css";
-import "./waiver.css";
+import "@/components/account/pop-styles";
 import "./sport.css";
 import { useEffect, useRef, useState } from "react";
 import { useL, useTxLocale } from "@/i18n/TxProvider";

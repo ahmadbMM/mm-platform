@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Ic } from "@/components/experiences/BookIcons";
-import { monthNames } from "@/lib/nationality";
 import { useTabLoop } from "@/components/site/use-dialog-focus";
 
 // The pieces the kinds' own steps of the booking share (the owner's pick XB02-A, 2026-12-01): what a kind's step hands
@@ -74,43 +73,6 @@ export function KindPop({ title, close, closeLabel, children, alert = false }: {
           {children}
         </div>
       </div>
-    </div>
-  );
-}
-
-/** A birth date as day, month and year pickers (the booking's profile pop-up draws the same three). The value is
- *  YYYY-MM-DD, "" until all three are picked and make a real day. */
-export function DobPick({ value, onChange, locale, words, disabled, invalid, labelId }: {
-  value: string; onChange: (v: string) => void; locale: string; words: { day: string; month: string; year: string }; disabled?: boolean; invalid?: boolean; labelId: string;
-}) {
-  const init = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "";
-  const [bd, setBd] = useState({ y: init.slice(0, 4), m: init.slice(5, 7), d: init.slice(8, 10) });
-  const [months, setMonths] = useState<string[]>([]);
-  useEffect(() => { requestAnimationFrame(() => setMonths(monthNames(locale))); }, [locale]);
-  const year = new Date().getFullYear();
-  const years = Array.from({ length: 96 }, (_, i) => String(year - 5 - i));
-  const dimOf = (y: string, m: string) => (y && m ? new Date(Number(y), Number(m), 0).getDate() : 31);
-  const dim = dimOf(bd.y, bd.m);
-  const set = (n: { y: string; m: string; d: string }) => {
-    const d = n.d && Number(n.d) > dimOf(n.y, n.m) ? "" : n.d;
-    setBd({ ...n, d });
-    onChange(n.y && n.m && d ? `${n.y}-${n.m}-${d}` : "");
-  };
-  return (
-    <div className="bk-dob" role="group" aria-labelledby={labelId} data-dob>
-      <select aria-label={words.day} value={bd.d} disabled={disabled} aria-invalid={invalid || undefined} onChange={(e) => set({ ...bd, d: e.target.value })}>
-        <option value="">{words.day}</option>
-        {Array.from({ length: dim }, (_, i) => String(i + 1).padStart(2, "0")).map((d) => <option key={d} value={d}>{Number(d)}</option>)}
-      </select>
-      <select aria-label={words.month} value={bd.m} disabled={disabled} aria-invalid={invalid || undefined} onChange={(e) => set({ ...bd, m: e.target.value })}>
-        <option value="">{words.month}</option>
-        {Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0")).map((mm, i) => <option key={mm} value={mm}>{months[i] ?? mm}</option>)}
-      </select>
-      <select aria-label={words.year} value={bd.y} disabled={disabled} aria-invalid={invalid || undefined} onChange={(e) => set({ ...bd, y: e.target.value })}>
-        <option value="">{words.year}</option>
-        {bd.y && !years.includes(bd.y) && <option value={bd.y}>{bd.y}</option>}
-        {years.map((y) => <option key={y} value={y}>{y}</option>)}
-      </select>
     </div>
   );
 }

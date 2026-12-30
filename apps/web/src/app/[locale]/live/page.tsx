@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
-import SignIn from "@/components/account/SignInOnDemand";
+import { signInPage } from "@/components/account/gate";
 import { cookies } from "next/headers";
 import LiveMap from "@/components/live/LiveMap";
 import "@/components/account/account.css";
@@ -32,8 +32,6 @@ import { bookingsWord } from "@/components/site/Bookings.words";
 // micromobility.sa/live?session=<id> - where the ride leader is during a ride, for a rider with a
 // booking on it (the account's ticket links here on the day). The map itself is
 // components/live/LiveMap.tsx; the positions come through /api/live with the account cookie.
-const S = (v: unknown) => (typeof v === "string" ? v : "");
-
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   return pageMeta({ path: "/live", locale, title: `${serverL(locale)("Live map", "الخريطة المباشرة")} · ${SITE_NAME}`, noindex: true });
@@ -63,18 +61,7 @@ async function drawLive({ params, searchParams }: Props) {
 
   if (!acct) {
     const c = resolvePage(accountSchema, content, L);
-    return (
-      <div className="ac">
-        <section className="ac-card">
-          <img src="/site/logo-dark.png" alt="MicroMobility" className="ac-logo" />
-          <p className="ac-eyebrow">{title}</p>
-          <h1>{S(c.signin.title)}</h1>
-          <p className="ac-text">{tx("Sign in with your MicroMobility account to see where your ride is.", "يُرجى تسجيل الدخول بحساب مايكروموبيليتي لمعرفة أين وصلت جولتك.")}</p>
-          {/* Create account and Forgot password are the sign-in's own, on this site (the user, 2026-11-19) */}
-          <SignIn locale={locale} />
-        </section>
-      </div>
-    );
+    return signInPage({ tx, locale, title: c.signin.title, opens: tx("Sign in with your MicroMobility account to see where your ride is.", "يُرجى تسجيل الدخول بحساب مايكروموبيليتي لمعرفة أين وصلت جولتك.") });
   }
 
   // The ride's name and day, for the heading (read with the account's token: a private ride too); a

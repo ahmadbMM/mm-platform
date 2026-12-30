@@ -8,7 +8,7 @@ import { emailMeant } from "../learn";
 import { normalizePhone, toAsciiDigits } from "../rpc-client";
 import {
   FORGOT_WA_SHOWN, forgotWaHref, herePath, idDialShown, joinName, nameTyped, newCustomerId, safeNext, signinIdentifier, signupCheck, signupDraft, signupFieldsOf,
-  signupLeft, signupProblems, signupRefusal, siteAuthHref, withNext,
+  signupLeft, signupOpensOn, signupProblems, signupScreenOf, signupTyped, signupRefusal, siteAuthHref, withNext,
   type SignupFields,
 } from "../signup";
 
@@ -148,22 +148,46 @@ describe("signupFieldsOf", () => {
   });
 });
 
-// The boxes kept in the tab while /signup is typed (after the review of 2026-12-25): they came back whenever the page
-// opened, however long after, to whoever opened it.
+// What the device keeps while Create account is typed: twelve hours since 2026-12-30 (the owner's pick; a closed tab lost it),
+// with the screen it was left on and the ride it was for.
 describe("signupDraft", () => {
   const at = Date.UTC(2026, 11, 25, 9);
-  const typed = { first: "Sara", last: "Al Harbi", gender: "female", email: "sara@example.com", cc: "+20", phone: "010 1234 5678", height: "165", em1: em, em2: EM_EMPTY };
-  it("gives the boxes back within half an hour of the last edit, and to no one after", () => {
+  const typed = { first: "Sara", last: "Al Harbi", gender: "female", email: "sara@example.com", cc: "+20", phone: "010 1234 5678", height: "165", em1: em, screen: 2, next: "/experiences/open-sports-day/2027-01-06/book" };
+  it("gives the boxes back within twelve hours of the last edit, and to no one after", () => {
     const text = JSON.stringify({ at, ...typed });
     expect(signupDraft(text, at + 5_000)).toEqual(typed);
-    expect(signupDraft(text, at + 30 * 60_000)).toEqual(typed);
-    expect(signupDraft(text, at + 30 * 60_000 + 1)).toBeNull();
-    expect(signupDraft(JSON.stringify(typed), at)).toBeNull(); // no time on it: kept by the page before this
+    expect(signupDraft(text, at + 12 * 3_600_000)).toEqual(typed);
+    expect(signupDraft(text, at + 12 * 3_600_000 + 1)).toBeNull();
+    expect(signupDraft(JSON.stringify(typed), at)).toBeNull(); // no time on it
     for (const none of [null, "", "{", "null", "[]", "5"]) expect(signupDraft(none, at), String(none)).toBeNull();
   });
-  it("puts back only what a box takes, never a password or a tick", () => {
-    const text = JSON.stringify({ at, ...typed, gender: "x", cc: "66", password: "ride the corniche", privacy: true, news: true, em1: { name: "Huda", cc: "abc", rel: "boss" }, em2: null });
-    expect(signupDraft(text, at)).toEqual({ ...typed, gender: "", cc: "+966", em1: { ...EM_EMPTY, name: "Huda" }, em2: EM_EMPTY });
+  it("puts back only what a box takes, never a password, a tick, a second contact or a way off the site", () => {
+    const text = JSON.stringify({ at, ...typed, gender: "x", cc: "66", password: "ride the corniche", privacy: true, news: true, em1: { name: "Huda", cc: "abc", rel: "boss" }, em2: em, screen: 7, next: "//evil.example" });
+    expect(signupDraft(text, at)).toEqual({ ...typed, gender: "", cc: "+966", em1: { ...EM_EMPTY, name: "Huda" }, screen: 1, next: "" });
+  });
+  it("is worth keeping once anything is typed", () => {
+    const none = { first: " ", last: "", gender: "" as const, email: "", cc: "+20", phone: "", height: "", em1: EM_EMPTY };
+    expect(signupTyped(none)).toBe(false);
+    expect(signupTyped({ ...none, height: "165" })).toBe(true);
+    expect(signupTyped({ ...none, em1: { ...EM_EMPTY, name: "Huda" } })).toBe(true);
+  });
+});
+
+describe("the three screens of Create account", () => {
+  const none: SignupFields = { first: "", last: "", gender: "", email: "", cc: "+966", phone: "", password: "", height: "", em1: EM_EMPTY, em2: null, privacy: false, news: false };
+  it("ask the same answers: every problem has its screen, and they come in the screens' order", () => {
+    const at = signupProblems(none).map((p) => [signupScreenOf(p), "which" in p ? p.error : p.field]);
+    expect(at).toEqual([
+      [1, "first"], [1, "last"], [1, "gender"], [2, "phone"], [2, "email"], [2, "password"], [3, "height"], [3, "em_name"], [3, "em_phone"], [3, "em_relation"], [3, "privacy"],
+    ]);
+    expect(signupScreenOf({ error: "account_taken" })).toBe(3); // beside the button that sent it
+    expect(signupScreenOf({ error: "email_taken", field: "email" })).toBe(2);
+  });
+  it("open again where the form was left, or on an earlier one that still wants something", () => {
+    expect(signupOpensOn(none, 3)).toBe(1);
+    expect(signupOpensOn({ ...ok, password: "" }, 3)).toBe(2); // the password is never kept
+    expect(signupOpensOn({ ...ok, password: "" }, 1)).toBe(1);
+    expect(signupOpensOn(ok, 3)).toBe(3);
   });
 });
 
@@ -391,8 +415,8 @@ describe("signupProblems", () => {
       { error: "enter_name", field: "first" },
       { error: "name_short", field: "last" },
       { error: "gender", field: "gender" },
-      { error: "email_invalid", field: "email" },
       { error: "phone_invalid", field: "phone" },
+      { error: "email_invalid", field: "email" },
       { error: "password_short", field: "password" },
       { error: "height", field: "height" },
       { error: "em_name", which: 1 },
@@ -445,7 +469,7 @@ describe("the person check", () => {
     const dir = join("src", "components");
     const forms = readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".tsx"))
       .map((f) => [f, readFileSync(join(dir, f), "utf8")] as const).filter(([, s]) => s.includes("<Turnstile "));
-    expect(forms.length).toBeGreaterThanOrEqual(4);
+    expect(forms.length).toBeGreaterThanOrEqual(3); // a booking's Your details draws the sign-up's own form since 2026-12-30
     for (const [f, s] of forms) {
       expect(s, f).toContain("if (busy || ck.held()) return;");
       expect(s, f).toContain("if (TURNSTILE_SITE_KEY && !check) { setAgain((n) => n + 1); ck.hold(); return; }");

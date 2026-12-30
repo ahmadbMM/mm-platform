@@ -3,13 +3,13 @@
    labels, white rounded cards. Logical properties throughout, so Arabic and Urdu mirror it. */
 
 /* Where the page sits, above the title. */
-.ct-crumbs { margin: 0 0 22px; font-size: 13.5px; color: var(--mm-n600); }
+.ct-crumbs { margin: 0 0 22px; font-size: var(--mm-fs-14); color: var(--mm-n600); }
 .ct-crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .ct-crumbs li { display: inline-flex; align-items: center; gap: 8px; }
 .ct-crumbs li + li::before { content: "›"; color: var(--mm-n400); }
 [dir="rtl"] .ct-crumbs li + li::before { content: "‹"; }
-.ct .ct-crumbs a { color: var(--mm-green-ink); font-weight: 700; }
-.ct-crumbs [aria-current] { color: var(--mm-black); font-weight: 700; }
+.ct .ct-crumbs a { color: var(--mm-green-ink); font-weight: var(--mm-fw-strong); }
+.ct-crumbs [aria-current] { color: var(--mm-black); font-weight: var(--mm-fw-strong); }
 
 /* Categories and sub-types: a tile each, on its cover when staff set one. */
 .ct-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 14px; margin: 0 0 44px; }
@@ -20,7 +20,7 @@
 .ct-tile > * { position: relative; }
 .ct-tile strong { font-size: 24px; letter-spacing: -.6px; line-height: 1.1; }
 .ct-tile p { margin: 0; color: var(--mm-n200); font-size: var(--mm-fs-14); line-height: 1.5; }
-.ct-tile em { font-style: normal; color: var(--mm-green-neon); font-weight: 700; font-size: var(--mm-fs-12); text-transform: uppercase; letter-spacing: 1px; }
+.ct-tile em { font-style: normal; color: var(--mm-green-neon); font-weight: var(--mm-fw-title); font-size: var(--mm-fs-12); text-transform: uppercase; letter-spacing: 2px; }
 
 /* Models: cards, three across. */
 .ct-section { margin-top: 44px; }
@@ -29,7 +29,7 @@
 .ct .ct-card:hover { border-color: rgba(7, 122, 75, .5); }
 .ct-card-img { aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; background: #eef2ee; margin-bottom: 8px; }
 .ct-card-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.ct-card-kicker { color: var(--mm-green-ink); font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; }
+.ct-card-kicker { color: var(--mm-green-ink); font-size: var(--mm-fs-12); font-weight: var(--mm-fw-title); text-transform: uppercase; letter-spacing: 2px; }
 .ct-card strong { font-size: var(--mm-fs-17); letter-spacing: -.3px; line-height: 1.3; }
 .ct-card p { margin: 0; color: var(--mm-n600); font-size: var(--mm-fs-14); line-height: 1.55; }
 
@@ -40,7 +40,7 @@
 .ct-model h1 { font-size: clamp(var(--mm-fs-34), 4.4vw, 58px); letter-spacing: -2px; line-height: 1; margin: 0 0 14px; }
 .ct-model .pg-lead { margin-bottom: 22px; }
 .ct-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 18px; margin: 0 0 22px; color: var(--mm-n600); font-size: var(--mm-fs-15); }
-.ct-price { color: var(--mm-black); font-weight: 800; font-size: 22px; letter-spacing: -.4px; }
+.ct-price { color: var(--mm-black); font-weight: var(--mm-fw-title); font-size: 22px; letter-spacing: -.4px; }
 .ct-gallery { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .ct-gallery-main { margin: 0; aspect-ratio: 4 / 3; border-radius: 24px; overflow: hidden; background: #eef2ee; }
 .ct-gallery-main img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -49,7 +49,7 @@
 .ct-thumbs button[aria-current="true"] { border-color: var(--mm-green-ink); }
 .ct-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ct-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
-.ct-swatches button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 12px 14px; border-radius: var(--mm-r-pill); border: 1px solid rgba(0, 0, 0, .2); background: var(--mm-white); color: #4a534c; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.ct-swatches button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 12px 14px; border-radius: var(--mm-r-pill); border: 1px solid rgba(0, 0, 0, .2); background: var(--mm-white); color: #4a534c; font: inherit; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-strong); cursor: pointer; }
 .ct-swatches button[aria-pressed="true"] { border-color: var(--mm-green-ink); color: var(--mm-green-ink); box-shadow: inset 0 0 0 1px var(--mm-green-ink); }
 .ct-sw { width: 18px; height: 18px; border-radius: 50%; background: var(--mm-n200); border: 1px solid rgba(0, 0, 0, .15); }
 .ct-desc { max-width: 760px; margin: 0 0 36px; }
@@ -57,10 +57,10 @@
 .ct-specs { margin: 0 0 36px; }
 .ct-specs h2 { font-size: clamp(24px, 2.6vw, var(--mm-fs-34)); letter-spacing: -1.2px; margin: 0 0 18px; }
 .ct-spec-group { background: var(--mm-white); border: 1px solid rgba(0, 0, 0, .08); border-radius: 22px; padding: 22px 24px; margin-bottom: 12px; }
-.ct-spec-group h3 { margin: 0 0 12px; font-size: var(--mm-fs-13); font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: var(--mm-green-ink); }
+.ct-spec-group h3 { margin: 0 0 12px; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-title); letter-spacing: 2px; text-transform: uppercase; color: var(--mm-green-ink); }
 .ct-spec-group dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 14px 24px; }
 .ct-spec-group dl > div { border-top: 1px solid rgba(0, 0, 0, .08); padding-top: 10px; }
-.ct-spec-group dt { font-size: var(--mm-fs-12); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--mm-n600); }
+.ct-spec-group dt { font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); color: var(--mm-n600); }
 .ct-spec-group dd { margin: 4px 0 0; font-size: 16px; color: var(--mm-black); overflow-wrap: anywhere; }
 .ct-sheet { margin: 0 0 44px; }
 .ct-more h2 { font-size: clamp(24px, 2.6vw, var(--mm-fs-34)); letter-spacing: -1.2px; margin: 0 0 18px; }

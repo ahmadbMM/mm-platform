@@ -163,6 +163,16 @@ describe("page switches", () => {
     expect(hiddenPageTarget("/", on)).toBeNull();
     expect(hiddenPageTarget("/preview", on)).toBeNull();
   });
+  it("sends one that has a stand-in there instead, until it is switched on itself (the owner, 2026-12-30)", () => {
+    const live = { "page.club.visible": true, "page.help.visible": true };
+    expect(["/workshop", "/bikes", "/bikes/road/carbon", "/about", "/terms", "/ambassadors", "/journal", "/journal/chain-care"].map((p) => hiddenPageTarget(p, live)))
+      .toEqual(["/help#service", "/store", "/store", "/help", "/privacy", "/club", "/", "/"]);
+    expect(hiddenPageTarget("/ar/workshop", live)).toBe("/ar/help#service");
+    expect(hiddenPageTarget("/workshop", { ...live, "page.workshop.visible": true })).toBeNull();
+    // a stand-in that is switched off itself is no way on
+    expect(hiddenPageTarget("/ambassadors", { "page.help.visible": true })).toBe("/");
+    expect(hiddenPageTarget("/ar/about", on)).toBe("/ar");
+  });
   it("keeps the language of an old /en/... or /ar/... address it turns away", () => {
     expect(hiddenPageTarget("/ar/help", on)).toBe("/ar");
     expect(hiddenPageTarget("/en/experiences", null)).toBe("/en");

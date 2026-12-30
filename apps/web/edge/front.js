@@ -1,5 +1,6 @@
 // The front of the site: everything a request meets before the site itself (Next, as OpenNext builds it) is asked.
-// www.micromobility.sa moves to micromobility.sa, a page that cannot differ between visitors is answered from the
+// www.micromobility.sa moves to micromobility.sa, an address with a language in front moves to the page in that language
+// (src/lib/lang-prefix.ts), a page that cannot differ between visitors is answered from the
 // edge's copy (src/lib/page-cache.ts), staging marks every page as staging, a plain address names itself as
 // canonical, each answer's scripts get a nonce of their own with the policy that asks for it (src/lib/csp-nonce.ts), and
 // the session cookies go by the names a browser guards (src/lib/cookie-names.ts).
@@ -11,6 +12,7 @@ import { asksInArabic, plainCanonical, servePage } from "../src/lib/page-cache";
 import { faceFiles, faceTags, learnFaces, neutralLinks } from "../src/lib/early-links";
 import { apexTarget, movedStatus } from "../src/lib/canonical-host";
 import { browserCookies, siteCookies } from "../src/lib/cookie-names";
+import { langPrefixAnswer } from "../src/lib/lang-prefix";
 import { strictPage } from "../src/lib/csp-nonce";
 import { encrypted } from "../src/lib/hsts";
 import { prefixTitles } from "../src/lib/staging";
@@ -72,6 +74,8 @@ export function front(site) {
       if (apex) return Response.redirect(apex, movedStatus(request.method));
       // the Arabic letters' files are looked up beside the page, never before it
       const answer = async () => {
+        const moved = langPrefixAnswer(request);
+        if (moved) return moved;
         const arabic = asksInArabic(request);
         const [kept, files] = await Promise.all([servePage(siteCookies(request), env, ctx, site(env)), arabic ? faceFiles(env) : []]);
         return browserCookies(request, dressed(request, env, isHtml(kept) ? early(kept, env, ctx, arabic, files) : kept));

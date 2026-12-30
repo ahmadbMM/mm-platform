@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingWindow, notOpenYet, opensAt, opensOn, opensText, siteBookingWindow } from "../booking-window";
+import { bookingWindow, notOpenYet, opensAt, opensInWords, opensOn, opensText, siteBookingWindow } from "../booking-window";
 import { durText, opensIn, opensLine, riyadhMs } from "../opens-in";
 
 // The booking window, exactly as the database applies it (_booking_window_guard): a date beyond it
@@ -76,13 +76,15 @@ describe("the countdown to the window", () => {
     expect(durText({ h: 2, m: 10 }, ws)).toBe("2 h 10 min");
     expect(durText({ h: 0, m: 45 }, ws)).toBe("45 min");
     expect(durText({ h: 3, m: 0 }, ws)).toBe("3 h");
-    expect(durText({ h: 2, m: 10 }, { hm: "{h} س {m} د", h: "{h} س", m: "{m} د" })).toBe("2 س 10 د");
+    // Arabic counts in words, each number with its own form, never in single letters
+    const ar = opensInWords((_e, a) => a ?? _e), said = ([[2, 10], [26, 45], [1, 0], [2, 0], [3, 0], [11, 1], [0, 2], [0, 5], [0, 30], [24, 0], [103, 0]] as const).map(([h, m]) => durText({ h, m }, ar));
+    expect(said).toEqual(["ساعتين و10 دقائق", "26 ساعة و45 دقيقة", "ساعة واحدة", "ساعتين", "3 ساعات", "11 ساعة ودقيقة واحدة", "دقيقتين", "5 دقائق", "30 دقيقة", "24 ساعة", "103 ساعات"]);
   });
   it("says the countdown within a day, and the day with a 12-hour time further away", () => {
     const open = opensAt("2026-10-10", { days: 7, at: "21:30" });
     expect(opensText("2026-10-10", { days: 7, at: "21:30" }, "en", en, open - 130 * 60000)).toBe("Booking opens in 2 h 10 min");
     expect(opensText("2026-10-10", { days: 7, at: "21:30" }, "en", en, open - 45 * 60000)).toBe("Booking opens in 45 min");
-    expect(opensText("2026-10-10", { days: 7, at: "21:30" }, "ar", (_e, a) => a ?? _e, open - 130 * 60000)).toBe("يبدأ الحجز بعد 2 س 10 د");
+    expect(opensText("2026-10-10", { days: 7, at: "21:30" }, "ar", (_e, a) => a ?? _e, open - 130 * 60000)).toBe("يبدأ الحجز بعد ساعتين و10 دقائق");
     expect(opensText("2026-10-10", { days: 7, at: "21:30" }, "en", en, open - 2 * 86400e3)).toBe("Booking opens Sat 3 Oct at 9:30 PM");
     expect(opensText("2026-10-10", { days: 7, at: "21:30" }, "en", en)).toBe("Booking opens Sat 3 Oct at 9:30 PM");
   });

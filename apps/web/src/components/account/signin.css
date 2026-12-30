@@ -1,0 +1,38 @@
+/* The sign-in (SignIn.tsx) as the booking app draws it, a plain page of the site and not a card on a tinted ground, with
+   the app's own sizes (the owner's pick of 2026-12-30, "one sign-in look on both sites"): the title at 26, boxes and the
+   button 48 high, the boxes' corners 14 and what is typed in them 17. The form keeps those sizes wherever it opens (a
+   booking's pop-up, Your details, an Ask page); the plain page is the account's, Bookings', Results', the live map's and
+   Forgot password's. */
+.ac.ac-plain { background: var(--mm-offwhite); padding: 32px 16px 64px; }
+.ac-plain > .ac-card { max-width: 432px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.ac.ac-plain h1 { margin: 0 0 28px; font-size: var(--mm-fs-26); font-weight: var(--mm-fw-title); letter-spacing: normal; line-height: 1.2; }
+.ac.ac-plain h1:has(+ .ac-text) { margin-bottom: 8px; }
+/* Forgot password, or a temporary password's own step, in the form's place is the page then: its title is the page's */
+.ac-plain > .ac-card:has(.su-fg-title, .ac-pc-title) > :is(h1, .ac-text, .ac-err) { display: none; }
+.ac.ac-plain .su-fg > h1 { margin-bottom: 0; }
+.ac-plain :is(.su-fg-title, .ac-pc-title) { font-size: var(--mm-fs-26); font-weight: var(--mm-fw-title); letter-spacing: normal; }
+
+:is(.si-form, .ac-plain .ac-form) input { min-height: 48px; padding: 10px 14px; border-radius: var(--mm-r-ctl); font-size: var(--mm-fs-17); font-weight: var(--mm-fw-body); line-height: 1.5; }
+.si-form input { text-overflow: ellipsis; }
+.si-form input::placeholder { color: var(--mm-ink-3); font-weight: var(--mm-fw-label); opacity: 1; }
+.si-form .em-phone > select.em-cc { width: 100px; min-height: 48px; padding-block: 10px; line-height: 1.5; border-radius: var(--mm-r-ctl); font-size: var(--mm-fs-17); }
+/* a small phone: the dial code gives the number room for its hint, whole in every language; inside a card on the smallest,
+   the hints are a step smaller too */
+@media (max-width: 380px) {
+  .si-form .em-phone { gap: 6px; }
+  .si-form .em-phone > select.em-cc { width: 82px; padding-inline-start: 10px; }
+  .si-form .em-phone > input { padding-inline: 10px; }
+}
+@media (max-width: 355px) { .si-form:not(.ac-plain .si-form) input::placeholder { font-size: var(--mm-fs-13); } }
+.si-form :is(.su-field, .su-pwd-lbl) > label { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: var(--mm-ink-2); }
+.si-form .su-forgot { margin-inline-end: -4px; font-weight: var(--mm-fw-label); }
+:is(.si-form, .ac-plain) .ac-go { min-height: 48px; }
+.si-form .ac-go { margin-top: 10px; }
+.si-form .su-switch { margin-bottom: 4px; border-radius: var(--mm-r-ctl); font-size: var(--mm-fs-17); }
+@media (max-width: 480px) { .si-form .su-switch { padding: 6px 8px; column-gap: 6px; } }
+@media (max-width: 380px) { .si-form .su-switch { font-size: var(--mm-fs-15); } }
+/* Mobile / Email: the sign-up's two pills (signup.css .su-pill), on the boxes' corners */
+.si-form .su-pills { margin-bottom: 2px; }
+.si-form .su-pill { min-height: 48px; border-radius: var(--mm-r-ctl); }
+/* what is typed is left to right; an empty box's hint stands at the reading side of an Arabic or Urdu page */
+[dir="rtl"] .si-form input:placeholder-shown { text-align: right; }

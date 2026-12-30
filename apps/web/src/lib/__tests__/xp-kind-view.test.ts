@@ -39,7 +39,9 @@ describe("the page's own words (XpKind.words.ts)", () => {
       expect(Object.keys(w).sort(), locale).toEqual(keys);
       for (const k of keys) {
         expect(w[k].trim(), `${locale}.${k}`).not.toBe("");
-        for (const ph of ["{0}", "{1}"]) expect(w[k].split(ph).length, `${locale}.${k} ${ph}`).toBe((XP_KIND_WORDS.en as Record<string, string>)[k].split(ph).length);
+        // a length in Arabic carries its four forms (lib/span-text.ts): the last, for any other number, holds the value
+        const said = w[k].split("|").at(-1)!;
+        for (const ph of ["{0}", "{1}"]) expect(said.split(ph).length, `${locale}.${k} ${ph}`).toBe((XP_KIND_WORDS.en as Record<string, string>)[k].split(ph).length);
       }
     }
     expect(xpKindWords("xx")).toEqual(xpKindWords("en"));
@@ -72,6 +74,7 @@ describe("a day, a length, a price as the page says them", () => {
     expect(xpDuration(135, KW)).toBe("2 h 15 min");
     expect(xpDuration(0, KW)).toBe("");
     expect(xpDuration(null, KW)).toBe("");
+    expect([45, 60, 90, 120, 135, 180].map((m) => xpDuration(m, xpKindWords("ar")))).toEqual(["45 دقيقة", "ساعة واحدة", "90 دقيقة", "ساعتان", "ساعتان و15 دقيقة", "3 ساعات"]);
   });
   it("a price as plain text: from, per bike, per person, Free, or nothing", () => {
     expect(xpPriceText(xs({ id: "a", date: "2026-12-05" }), EN, "en")).toBe("from SAR 57.50 per bike");
@@ -381,12 +384,39 @@ describe("the page (XpKindView)", () => {
       const el = waits(XpKindView(propsOf({ x: extra({ weatherLate: Promise.resolve(w) as never }) })));
       return render((await (el?.props as { children: Promise<ReactElement> }).children));
     };
-    expect(await drawn(null)).toMatch(/^<p class="xpk-chips" style="visibility:hidden">/);
+    expect(await drawn(null)).toBe(""); // nothing over the room, which stays
     expect(await drawn({ tempC: 27, symbol: "clearsky_day" })).toMatch(/^<p class="xpk-chips"><span class="xpk-chip" data-weather="clearsky_day"/);
+  });
+  it("says what it feels like in the chip's own words when the forecast's reader gives it, and keeps the longer room in the humid months", () => {
+    const text = (html: string) => html.replace(/<[^>]+>/g, "");
+    const html = text(page({ x: extra({ weather: { tempC: 31, feelsC: 38, symbol: "fair_night" } }) }));
+    expect(html).toContain("31°C, feels like 38°C");
+    expect(html).not.toContain("31°C at");
+    const late = (date: string) => text(page({ at: at("jcc", [xs({ id: "j", date })], "j"), x: extra({ weatherLate: new Promise<null>(() => {}) }) }));
+    expect(late("2026-07-05")).toContain("30°C, feels like 38°C");
+    expect(late("2026-12-08")).toContain("30°C at 8 PM");
+  });
+  it("draws a trip's plan as a row a day under its date, in place of the steps, and nothing while it is not written", () => {
+    const trip = { ...free({ id: "a1", date: "2027-01-21", kind: "alula" }), start: null, end: null, minutes: null, stay: { in: "2027-01-21", out: "2027-01-23", text: "x" } };
+    const html = page({ at: at("alula", [trip], "a1"), facts: { ...FACTS, steps: ["Not said"], days: [{ n: 1, text: "Check in" }, { n: 3, text: "Check out" }] } });
+    expect(html).toMatch(/<h3>Day 1 · 21 Jan<\/h3><p>Check in<\/p>/);
+    expect(html).toMatch(/<h3>Day 3 · 23 Jan<\/h3><p>Check out<\/p>/);
+    expect(html).not.toContain("Not said");
+    expect(html).not.toContain("Day 2");
+    expect(page({ at: at("alula", [trip], "a1"), facts: FACTS })).not.toContain("xpk-steps");
+  });
+  it("puts the weather's questions after the kind's own, each asked once, and the way on under an answer that has one", () => {
+    const wxFaq = [{ q: "What if the weather is bad?", a: "Ours." }];
+    const said = { pitch: "", faq: [{ q: "Can my child learn to ride?", a: "Yes.", link: { href: "/experiences/learn", label: "Sign up for a lesson" } }] };
+    const html = page({ facts: FACTS, x: extra({ said, wxFaq }) });
+    expect(html.indexOf("Can my child")).toBeLessThan(html.indexOf("What if the weather"));
+    expect(html).toContain('<a class="xpk-faq-go" href="/experiences/learn">Sign up for a lesson</a>');
+    const own = page({ facts: { ...FACTS, faq: [{ q: "What if the weather is bad?", a: "Theirs." }] }, x: extra({ said, wxFaq }) });
+    expect(own).toContain("Theirs."); expect(own).not.toContain("Ours."); expect(own).not.toContain("Can my child");
   });
   it("draws the questions as folded rows and the steps numbered, only when staff wrote some", () => {
     const html = page({ facts: { ...FACTS, steps: ["Collect your bike", "Ride the circuit"], faq: [{ q: "Do I need my own bike?", a: "No." }] } });
-    expect(html).toMatch(/<details><summary><span>Do I need my own bike\?<\/span>/);
+    expect(html).toMatch(/<details><summary><span dir="auto">Do I need my own bike\?<\/span>/);
     expect(html).toContain("What you’ll do");
     expect(html).toMatch(/<ol><li><span class="xpk-step-n" aria-hidden="true">1<\/span><span>Collect your bike<\/span><\/li>/);
   });
@@ -435,7 +465,7 @@ describe("the day over the cards (xpDayHead)", () => {
     expect(xpDayHead("2027-01-05", "en", "2026-12-20", w).rest).toBe("Tuesday · 5 Jan 2027");
   });
   it("in Arabic, with Western digits", () => {
-    const d = xpDayHead("2026-12-22", "ar", "2026-12-20", { today: "اليوم", tomorrow: "غداً" });
+    const d = xpDayHead("2026-12-22", "ar", "2026-12-20", { today: "اليوم", tomorrow: "غدًا" });
     expect(d.rest).toContain("الثلاثاء");
     expect(d.rest).not.toMatch(/[٠-٩]/);
   });

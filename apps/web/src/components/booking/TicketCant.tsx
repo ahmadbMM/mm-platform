@@ -49,7 +49,7 @@ export default function TicketCant({ open, onClose, booking, rows, split, move, 
         {split && <WhoTicks rows={rows} who={who} everyone={t.everyone} label={t.who} onFlip={() => setErr("")} />}
         {err && <p className="tk-brp-err" role="alert" id={`${id}-e`}>{err}</p>}
         <div className="tk-dlg-acts">
-          {move && <button type="button" className="mg-btn" disabled={busy} onClick={() => { if (split && !k) { setErr(t.pick); return; } setErr(""); setMoving(true); }}>{t.move}</button>}
+          {move && <button type="button" className="mg-btn" disabled={busy} onClick={() => { if (split && !k) { setErr(t.pick); return; } setErr(""); setMoving(true); }}>{w.rsTitle}</button>}
           <button type="button" className="mg-btn mg-red" disabled={busy} aria-busy={busy || undefined} onClick={go}>{label}</button>
           <button type="button" className="mg-btn" disabled={busy} onClick={close}>{w.keep}</button>
         </div>

@@ -15,7 +15,8 @@ import {
 } from "@/lib/account-profile";
 import { BLOOD_TYPES, btShow } from "@/lib/blood-type";
 import type { AccWords } from "./AccountMenu.words";
-import { CitySelect, CountrySelect, DobPicker, PhoneInput, uploadPhoto, useNatOptions } from "./fields";
+import DobBoxes, { isDob } from "@/components/DobBoxes";
+import { CitySelect, CountrySelect, PhoneInput, uploadPhoto, useNatOptions } from "./fields";
 import { cakeWords } from "./Cake.words";
 import { SaveRow, postAcc, profileProblem, reloadSignedOut, useDirty, useSave } from "./AccForm";
 import AnswerList from "./AnswerList";
@@ -59,24 +60,25 @@ export function AccPersonal({ w, locale, initial }: { w: AccWords; locale: strin
   const router = useRouter();
   const nat = useNatOptions(locale);
   const base = useMemo(() => ({ ...splitName3(initial.name), birth: initial.birth, nationality: initial.nationality, gender: initial.gender }), [initial]);
-  const [f, setF] = useState({ ...base, birthPartial: false });
+  const [f, setF] = useState(base);
   const [saved, setSaved] = useState(base);
   const [errs, setErrs] = useState<Errs>({});
   const [photo, setPhoto] = useState(initial.photo);
   const [photoBusy, setPhotoBusy] = useState<"" | "add" | "remove">(""); // what the photo is waiting for
   const [photoErr, setPhotoErr] = useState("");
   const s = useSave();
-  const isDirty = f.first !== saved.first || f.middle !== saved.middle || f.last !== saved.last || f.birth !== saved.birth || f.birthPartial
+  const isDirty = f.first !== saved.first || f.middle !== saved.middle || f.last !== saved.last || f.birth !== saved.birth
     || f.nationality !== saved.nationality || f.gender !== saved.gender;
   useDirty(isDirty);
   const set = (patch: Partial<typeof f>) => { setF((c) => ({ ...c, ...patch })); s.edited(); };
   const nameErr = (v: typeof f) => { const e = nameError(v.first, v.middle, v.last); return e === "name_chars" ? w.errNameChars : e === "name_short" ? w.errNameShort : e ? w.errName : ""; };
+  const birthSays = (v: string) => { const e = v && dobError(v); return e ? (e === "birth_young" ? w.errDobYoung : isDob(v) && e === "birth_future" ? w.errDobFuture : w.errDobPart) : undefined; };
   const check = (v: typeof f): Errs => {
     const e: Errs = {};
     const n = nameErr(v);
     if (n) e[!v.first.trim() ? "acm-first" : !v.last.trim() ? "acm-last" : "acm-first"] = n;
-    if (v.birthPartial) e["acm-birth-d"] = w.errDobPart;
-    else if (v.birth) { const d = dobError(v.birth); if (d) e["acm-birth-d"] = d === "birth_future" ? w.errDobFuture : d === "birth_young" ? w.errDobYoung : w.errDobPart; }
+    const born = birthSays(v.birth);
+    if (born) e["acm-birth-d"] = born;
     return e;
   };
   const blur = (k: string) => setErrs((c) => ({ ...c, [k]: check(f)[k] }));
@@ -150,8 +152,9 @@ export function AccPersonal({ w, locale, initial }: { w: AccWords; locale: strin
       </div>
       <div className="acm-grid">
         <Field id="acm-birth-d" label={w.birth} err={errs["acm-birth-d"]}>
-          <DobPicker idBase="acm-birth" value={f.birth} locale={locale} labels={{ day: w.day, month: w.month, year: w.year }}
-            onChange={(v, partial) => { set({ birth: v, birthPartial: partial }); setErrs((c) => ({ ...c, "acm-birth-d": undefined })); }} />
+          <DobBoxes className="ac-dob" idBase="acm-birth" value={f.birth} words={{ day: w.day, month: w.month, year: w.year }} invalid={!!errs["acm-birth-d"]}
+            onChange={(v) => { set({ birth: v }); setErrs((c) => ({ ...c, "acm-birth-d": undefined })); }}
+            onLeave={(v) => setErrs((c) => ({ ...c, "acm-birth-d": birthSays(v) }))} />
         </Field>
         <Field id="acm-nat" label={w.nationality}>
           <CountrySelect id="acm-nat" value={f.nationality} opts={nat} placeholder={w.natPick} onChange={(v) => set({ nationality: v })} />

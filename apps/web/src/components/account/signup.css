@@ -7,33 +7,41 @@
 .su-switch {
   box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 8px; row-gap: 2px;
   width: 100%; min-height: 56px; margin: 0 0 4px; padding: 10px 16px; border: 1.5px solid #05603b; border-radius: var(--mm-r-tile);
-  background: var(--mm-green-wash); color: #05603b; font-size: 16px; font-weight: 600; line-height: 1.4; text-align: center;
+  background: var(--mm-green-wash); color: #05603b; font-size: 16px; font-weight: var(--mm-fw-strong); line-height: 1.4; text-align: center;
   text-decoration: none; cursor: pointer; transition: background var(--mm-t-fast);
 }
 .su-switch:hover { background: rgba(7, 122, 75, .14); }
 .su-switch:active { background: rgba(7, 122, 75, .2); }
 .su-switch-head { color: var(--mm-n700); }
-.su-switch-link { display: inline-flex; align-items: center; gap: 4px; color: #05603b; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.su-switch-link { display: inline-flex; align-items: center; gap: 4px; color: #05603b; font-weight: var(--mm-fw-strong); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
 [dir="rtl"] .su-switch-go { transform: scaleX(-1); }
 .su-card > h1 + .su-switch { margin-top: 6px; margin-bottom: 14px; }
 
 /* The sign-in's Password row */
 .su-pwd-field { display: flex; flex-direction: column; gap: 6px; }
 .su-pwd-lbl { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-.su-pwd-lbl > label { font-size: var(--mm-fs-13); font-weight: 700; color: var(--mm-n700); }
-.su-forgot { min-height: 44px; margin: -12px 0; padding: 0 4px; border: 0; background: none; color: var(--mm-green-ink); font: inherit; font-size: var(--mm-fs-13); font-weight: 700; cursor: pointer; }
+.su-pwd-lbl > label { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); color: var(--mm-n700); }
+.su-forgot { min-height: 44px; margin: -12px 0; padding: 0 4px; border: 0; background: none; color: var(--mm-green-ink); font: inherit; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); cursor: pointer; }
 .su-forgot:hover { text-decoration: underline; text-underline-offset: 3px; }
 .su-forgot:focus-visible, .su-switch:focus-visible, .su-back:focus-visible, .su-pill:focus-visible { border-radius: 6px; }
 
-/* The form */
-.su-form { display: flex; flex-direction: column; gap: 14px; }
+/* The form: three screens (2026-12-30) under the booking steps' bar, the screen's name and "1 of 3" over it */
+.su-form, .su-screen { display: flex; flex-direction: column; gap: 14px; }
+.su-screen[hidden] { display: none; }
+.su-prog { display: grid; gap: var(--mm-sp-2); margin: 2px 0; }
+.su-prog-l { display: flex; align-items: baseline; justify-content: space-between; gap: var(--mm-sp-3); margin: 0; scroll-margin-top: 96px; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong); line-height: 1.3; letter-spacing: 0; color: var(--mm-black); }
+.su-prog-n { flex: none; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-body); color: var(--mm-ink-2); font-variant-numeric: tabular-nums; }
+.su-prog-b { display: block; height: 6px; border-radius: var(--mm-r-pill); background: var(--mm-track); overflow: hidden; }
+.su-prog-b > i { display: block; height: 100%; width: 33.34%; border-radius: var(--mm-r-pill); background: var(--mm-green-ink); }
+.su-form[data-screen="2"] .su-prog-b > i { width: 66.67%; }
+.su-form[data-screen="3"] .su-prog-b > i { width: 100%; }
 .su-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .su-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; }
-.su-field > span, .su-field > label { font-size: var(--mm-fs-13); font-weight: 700; color: var(--mm-n700); }
-.su-req { color: var(--mm-error); font-weight: 700; }
+.su-field > span, .su-field > label { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); color: var(--mm-n700); }
+.su-req { color: var(--mm-error); font-weight: var(--mm-fw-strong); }
 .su-input {
   box-sizing: border-box; width: 100%; min-width: 0; min-height: 50px; border: 1px solid #7d857f; border-radius: var(--mm-r-tile);
-  padding: 12px 14px; background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-field); font-weight: 400;
+  padding: 12px 14px; background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-field); font-weight: var(--mm-fw-body);
 }
 .su-input::placeholder { color: #8a928c; }
 .su-input { text-overflow: ellipsis; } /* a hint longer than its box ends in dots, not in half a word ("Enter your phone nu") */
@@ -47,13 +55,13 @@ select.su-input {
 .em-phone > select.su-input { background-position: right 8px center; padding-inline-end: 26px; }
 select.su-input.su-ph { color: #6b736d; }
 select.su-input option { color: var(--mm-black); }
-.su-ferr { margin: 0; color: var(--mm-error); font-size: var(--mm-fs-13); font-weight: 600; line-height: 1.45; }
+.su-ferr { margin: 0; color: var(--mm-error); font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); line-height: 1.45; }
 
 /* The one button beside a mistake that puts it right (SignIn.tsx, SignupFix.tsx) */
 .su-ferr, .ac-err { overflow-wrap: anywhere; }
 .su-fix, .ac a.su-fix {
   box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin: 0; padding: 10px 16px;
-  border: 1.5px solid #05603b; border-radius: var(--mm-r-tile); background: var(--mm-white); color: #05603b; font: inherit; font-size: var(--mm-fs-15); font-weight: 700; line-height: 1.35;
+  border: 1.5px solid #05603b; border-radius: var(--mm-r-tile); background: var(--mm-white); color: #05603b; font: inherit; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-title); line-height: 1.35;
   text-align: center; text-decoration: none; overflow-wrap: anywhere; cursor: pointer;
 }
 .su-fix:hover { background: var(--mm-green-wash); }
@@ -62,18 +70,18 @@ select.su-input option { color: var(--mm-black); }
 .su-pills { display: flex; gap: 8px; }
 .su-pill {
   flex: 1 1 0; min-width: 0; min-height: 48px; border: 1px solid rgba(0, 0, 0, .18); border-radius: var(--mm-r-tile); background: var(--mm-white);
-  color: var(--mm-n700); font: inherit; font-size: var(--mm-fs-15); font-weight: 600; cursor: pointer;
+  color: var(--mm-n700); font: inherit; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-label); cursor: pointer;
 }
 .su-pill[aria-pressed="true"] { background: var(--mm-black); border-color: var(--mm-black); color: var(--mm-offwhite); }
 
 /* The emergency contact (EmergencyFields.tsx in this look) */
 .su-em { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; padding-top: 16px; border-top: 1px solid rgba(0, 0, 0, .1); }
-.su-em-h { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 -4px; font-size: var(--mm-fs-15); font-weight: 700; color: var(--mm-black); }
+.su-em-h { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 -4px; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-title); color: var(--mm-black); }
 .su-em .em-two { display: flex; flex-direction: column; gap: 14px; }
-.su-opt { color: #6b736d; font-weight: 500; font-size: var(--mm-fs-13); }
+.su-opt { color: #6b736d; font-weight: var(--mm-fw-body); font-size: var(--mm-fs-13); }
 .su-add {
   align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--mm-r-pill);
-  border: 1px solid rgba(0, 0, 0, .16); background: transparent; color: var(--mm-green-ink); font: inherit; font-size: var(--mm-fs-14); font-weight: 700; cursor: pointer;
+  border: 1px solid rgba(0, 0, 0, .16); background: transparent; color: var(--mm-green-ink); font: inherit; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-title); cursor: pointer;
 }
 .su-add:hover { background: var(--mm-green-wash); }
 
@@ -81,8 +89,15 @@ select.su-input option { color: var(--mm-black); }
 .su-tick { display: flex; align-items: flex-start; gap: 10px; font-size: var(--mm-fs-14); line-height: 1.5; color: var(--mm-n700); cursor: pointer; }
 .su-tick + .su-tick, .su-ferr + .su-tick { margin-top: -4px; }
 .su-tick > input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--mm-green-ink); cursor: pointer; }
-.su-tick a { color: var(--mm-green-ink); font-weight: 700; }
-.su-go { margin-top: 6px; }
+.su-tick a { color: var(--mm-green-ink); font-weight: var(--mm-fw-strong); }
+.su-acts { display: flex; gap: 10px; margin-top: 6px; }
+.su-acts > .su-go { flex: 1 1 auto; min-width: 0; margin-top: 0; padding: 0 var(--mm-sp-4); }
+.su-prev {
+  flex: none; min-height: 52px; padding: 0 var(--mm-sp-5); border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-pill); background: var(--mm-white);
+  color: var(--mm-black); font: inherit; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-title); cursor: pointer;
+}
+.su-prev:hover { background: var(--mm-sand); }
+.su-prev:disabled { opacity: .6; cursor: default; }
 
 /* Forgot password */
 .su-fg { display: flex; flex-direction: column; gap: 14px; }
@@ -93,7 +108,7 @@ select.su-input option { color: var(--mm-black); }
 .su-fg-num { margin: -4px 0 0; text-align: center; color: var(--mm-n600); font-size: var(--mm-fs-14); font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
 .su-back {
   align-self: center; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border: 0; background: none;
-  color: var(--mm-n600); font: inherit; font-size: var(--mm-fs-14); font-weight: 700; text-decoration: none; cursor: pointer;
+  color: var(--mm-n600); font: inherit; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-strong); text-decoration: none; cursor: pointer;
 }
 .ac a.su-back { color: var(--mm-n600); }
 .su-back:hover > span { text-decoration: underline; text-underline-offset: 3px; }

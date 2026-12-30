@@ -28,6 +28,7 @@ const CSS = {
   color: cssColor,
   dimension: dim,
   fontFamily: (v) => (Array.isArray(v) ? v : [v]).map((f) => (/^[a-z-]+$/i.test(f) ? f : `"${f}"`)).join(", "),
+  fontWeight: String,
   duration: (v) => `${short(v.value)}${v.unit}`,
   cubicBezier: (v) => `cubic-bezier(${v.map(short).join(", ")})`,
   shadow: (v) => (Array.isArray(v) ? v : [v]).map(layer).join(", "),
@@ -40,6 +41,7 @@ function wrong(type, v) {
   if (type === "color") return c(v) ? "" : "a colour is { colorSpace: srgb, components, hex: #RRGGBB, alpha? }";
   if (type === "dimension") return d(v) ? "" : "a dimension is { value, unit: px or rem }";
   if (type === "fontFamily") return typeof v === "string" || (Array.isArray(v) && v.every((x) => typeof x === "string")) ? "" : "a font family is a name or a list of names";
+  if (type === "fontWeight") return Number.isInteger(v) && v >= 1 && v <= 1000 ? "" : "a font weight is a whole number, 1 to 1000";
   if (type === "duration") return isObj(v) && typeof v.value === "number" && (v.unit === "ms" || v.unit === "s") ? "" : "a duration is { value, unit: ms or s }";
   if (type === "cubicBezier") return Array.isArray(v) && v.length === 4 && v.every((x) => typeof x === "number") && v[0] >= 0 && v[0] <= 1 && v[2] >= 0 && v[2] <= 1 ? "" : "an easing is four numbers, x between 0 and 1";
   if (type === "shadow") return (Array.isArray(v) ? v : [v]).every((s) => isObj(s) && c(s.color) && [s.offsetX, s.offsetY, s.blur, s.spread].every(d)) ? "" : "a shadow is { color, offsetX, offsetY, blur, spread, inset? }, or a list of them";

@@ -4,12 +4,12 @@
 .lv-note.warn { border-style: solid; border-color: rgba(138, 92, 20, .4); color: var(--mm-amber); }
 .lv-map-wrap { position: relative; }
 .lv-map { height: min(62svh, 560px); min-height: 320px; border-radius: 22px; overflow: hidden; background: #e8ece8; border: 1px solid rgba(0, 0, 0, .1); }
-.lv-map-note { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; color: var(--mm-n600); font-size: var(--mm-fs-14); font-weight: 600; pointer-events: none; }
+.lv-map-note { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; color: var(--mm-n600); font-size: var(--mm-fs-14); font-weight: var(--mm-fw-label); pointer-events: none; }
 .lv-legend { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.lv-chip { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--mm-white); border: 1px solid rgba(0, 0, 0, .1); border-radius: var(--mm-r-pill); padding: 8px 14px 8px 12px; font-size: 13.5px; color: var(--mm-n600); }
+.lv-chip { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--mm-white); border: 1px solid rgba(0, 0, 0, .1); border-radius: var(--mm-r-pill); padding: 8px 14px 8px 12px; font-size: var(--mm-fs-14); color: var(--mm-n600); }
 .lv-chip i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
 .lv-chip strong { color: var(--mm-black); }
-.lv-btn { margin-inline-start: auto; border: 1px solid rgba(0, 0, 0, .2); background: var(--mm-white); border-radius: var(--mm-r-pill); min-height: 40px; padding: 0 18px; font: inherit; font-weight: 700; font-size: 13.5px; cursor: pointer; color: var(--mm-black); }
+.lv-btn { margin-inline-start: auto; border: 1px solid rgba(0, 0, 0, .2); background: var(--mm-white); border-radius: var(--mm-r-pill); min-height: 40px; padding: 0 18px; font: inherit; font-weight: var(--mm-fw-title); font-size: var(--mm-fs-14); cursor: pointer; color: var(--mm-black); }
 .lv-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; max-width: 980px; }
 .lv-head p { margin: 0; color: var(--mm-n600); font-size: var(--mm-fs-15); }
 .lv .maplibregl-ctrl-attrib { font-size: 11px; }

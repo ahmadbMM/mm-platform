@@ -49,7 +49,7 @@ Micromobility is a bicycle company in Jeddah, Saudi Arabia (since 2016). It runs
 - a bike store (the exclusive Saudi distributor of the Battle, Alvas, Camp and Strauss brands, and an authorised Garmin seller), with an online store;
 - a workshop, meaning a bike service and repair centre;
 - "experiences": bike rental and evening ride sessions at the Jeddah Corniche Circuit (the Formula 1 track), community group rides, a Saturday social ride, a triathlon pool session and events;
-- a members' Club, with ride credits and tiers;
+- a members' Club (the Community membership, by application);
 - an Ambassador program, with personal codes and points;
 - corporate services: fleets, events, activations and maintenance contracts.
 
@@ -89,28 +89,28 @@ Keep each term consistent everywhere it appears.
 - **service** (bike service): a maintenance or repair job. **tune-up**: a basic service.
 - **Store**: the bike shop, both physical and online.
 - **booking app**: the separate web app where rides are booked.
-- **credits** (Club ride credits) and **points** (ambassador points) are two different things. Keep them apart.
+- **points** (ambassador points): the Club has none; its ride credits are gone since 2026-12-30.
 - **code**: a personal promo or ambassador code.
 - **waitlist**: the queue for a place when a session is full.
-- **tier**: a membership level. The tier names are Scout, Captain, Elite (ambassadors) and Rider, Pro, Legend (Club). **Every language translates them** (the owner's decision, 2026-09-25): a real word of the language, never the English and never a sound-for-sound transliteration (スカウト, स्काउट, رايدر). Render each name the same way everywhere it appears, and add the language's word for "level" (Stufe, nivel, स्तर, درجہ, ランク…) where the bare name would read as a plain word ("Fahrer" alone is "driver"). Tier names are filled into templates such as "{0} credits to reach {1}". The names in use:
+- **tier**: a membership level. The tier names are Scout, Captain and Elite (ambassadors; the Club's Rider, Pro and Legend are gone since 2026-12-30). The Club's **titles** (Newcomer, Regular, Pro, Elite, Legend) are the booking app's own words, in `components/club/RiderTitles.words.ts`: a text that names them says them as that file does. **Every language translates them** (the owner's decision, 2026-09-25): a real word of the language, never the English and never a sound-for-sound transliteration (スカウト, स्काउट, رايدر). Render each name the same way everywhere it appears, and add the language's word for "level" (Stufe, nivel, स्तर, درجہ, ランク…) where the bare name would read as a plain word ("Fahrer" alone is "driver"). Tier names are filled into templates such as "{0} pts to reach {1}". The names in use:
 
-  | | Scout | Captain | Elite | Rider | Pro | Legend |
-  |---|---|---|---|---|---|---|
-  | ar | كشاف | قائد | نخبة | راكب | محترف | أسطورة |
-  | de | Späher | Kapitän | Elite | Fahrer | Profi | Legende |
-  | fr | Éclaireur | Capitaine | Élite | Cycliste | Pro | Légende |
-  | es | Explorador | Capitán | Élite | Ciclista | Profesional | Leyenda |
-  | pt | Explorador | Capitão | Elite | Ciclista | Profissional | Lenda |
-  | ru | Разведчик | Капитан | Элита | Велосипедист | Профи | Легенда |
-  | id | Penjelajah | Kapten | Elit | Pesepeda | Profesional | Legenda |
-  | ms | Peneroka | Kapten | Elit | Penunggang | Profesional | Legenda |
-  | tl | Manggagalugad | Kapitan | Piling-pili | Siklista | Propesyonal | Alamat |
-  | hi | खोजी | कप्तान | श्रेष्ठ | सवार | माहिर | दिग्गज |
-  | ne | अन्वेषक | कप्तान | विशिष्ट | सवार | सिपालु | दिग्गज |
-  | bn | অভিযাত্রী | অধিনায়ক | অভিজাত | আরোহী | দক্ষ | কিংবদন্তি |
-  | ur | کھوجی | کپتان | ممتاز | سوار | ماہر | افسانوی |
-  | zh | 探索者 | 队长 | 精英 | 骑士 | 高手 | 传奇 |
-  | ja | 探検家 | 隊長 | 精鋭 | 乗り手 | 達人 | 伝説 |
+  | | Scout | Captain | Elite |
+  |---|---|---|---|
+  | ar | كشاف | قائد | نخبة |
+  | de | Späher | Kapitän | Elite |
+  | fr | Éclaireur | Capitaine | Élite |
+  | es | Explorador | Capitán | Élite |
+  | pt | Explorador | Capitão | Elite |
+  | ru | Разведчик | Капитан | Элита |
+  | id | Penjelajah | Kapten | Elit |
+  | ms | Peneroka | Kapten | Elit |
+  | tl | Manggagalugad | Kapitan | Piling-pili |
+  | hi | खोजी | कप्तान | श्रेष्ठ |
+  | ne | अन्वेषक | कप्तान | विशिष्ट |
+  | bn | অভিযাত্রী | অধিনায়ক | অভিজাত |
+  | ur | کھوجی | کپتان | ممتاز |
+  | zh | 探索者 | 队长 | 精英 |
+  | ja | 探検家 | 隊長 | 精鋭 |
 
   Nepali Elite is विशिष्ट because श्रेष्ठ alone reads as the surname Shrestha; Bengali Scout is অভিযাত্রী (explorer), not অনুসন্ধানী (investigative). "Pro fitting" is a professional bike fitting, not the tier.
 - **Shift levers**: the controls on the handlebar that change gear, covered by a two-year warranty. Only the levers, never the derailleur or the whole gear system (Russian шифтеры, not переключатели передач).
@@ -139,7 +139,6 @@ Keep each term consistent everywhere it appears.
   - VAT: your language's term for value-added tax.
   - CR: the Saudi Commercial Registration number.
   - Unified No.: the Saudi Unified National Number of a company.
-  - Maroof: a Saudi e-commerce verification service; keep "Maroof".
 - **Pop-up**: a temporary stand at the circuit.
 
 ## Your language

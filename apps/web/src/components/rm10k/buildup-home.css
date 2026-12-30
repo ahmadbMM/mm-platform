@@ -14,16 +14,16 @@
 .buh-art::after { content: ""; position: absolute; inset: 0; background: var(--rt-rmb) var(--buh-side) clamp(24px, 7vw, 110px) center / min(100% - 560px, 440px) auto no-repeat, linear-gradient(var(--buh-turn), rgba(179, 32, 15, .95) 0, rgba(179, 32, 15, .82) 40%, rgba(179, 32, 15, .1) 80%); }
 .buh :is(.buh-h, .buh-s) { max-width: 520px; }
 .buh-in { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; box-sizing: border-box; min-height: 148px; padding: 22px clamp(16px, 5vw, 72px); }
-.buh-k { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: var(--mm-fs-13); font-weight: 700; line-height: 1.35; }
+.buh-k { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-title); line-height: 1.35; }
 .buh-k svg, .buh-cta svg, .buh-st svg { flex: none; }
 .buh-h { font-size: clamp(22px, 3vw, 30px); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; text-wrap: balance; }
-.buh-s { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; font-size: var(--mm-fs-15); font-weight: 600; font-variant-numeric: tabular-nums; }
+.buh-s { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong); font-variant-numeric: tabular-nums; }
 .buh-s i { flex: none; width: 1px; height: 12px; background: rgba(255, 255, 255, .6); }
 .buh-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; margin-top: auto; padding-top: 6px; }
 .buh-cta { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; box-sizing: border-box; padding: 8px 22px; border-radius: var(--mm-r-pill); background: var(--mm-white); color: #8f1a0c; font-size: var(--mm-fs-15); font-weight: 800; }
 .buh:hover .buh-cta { background: #ffeede; }
 [dir="rtl"] .buh-cta svg { transform: scaleX(-1); }
-.buh-st { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: var(--mm-fs-15); font-weight: 700; } /* a status is a word, never a filled pill */
+.buh-st { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-title); } /* a status is a word, never a filled pill */
 /* the keyboard's ring (app/focus.css) in white, and on Home's band inside it: outside it would be cut off at the screen's sides */
 .buh { --mm-ring: var(--mm-white); --mm-ring-gap: -5px; }
 :is(html[lang="ar"], html[lang="ur"]) .buh-h { line-height: 1.4; }

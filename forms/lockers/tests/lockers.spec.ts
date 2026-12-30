@@ -557,7 +557,9 @@ test('Arabic: right to left, the cabinet as it stands (1 on the left), prices an
   await ready(page);
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('#cab-label')).toHaveText('اختر خزانتك');
-  await expect(page.locator('#days .pill').first()).toHaveText('الليلة');
+  await expect(page.locator('#days .pill')).toHaveText(['الليلة', 'الثلاثاء 17 نوفمبر']);
+  // the hours as the booking app writes them: no ":00", a hyphen between (cx30, 2026-12-30)
+  await expect(page.locator('#periods .opt b')).toHaveText(['6 م - 8 م', '9 م - 11 م', '6 م - 11 م']);
   // the grid stays left to right in Arabic, as the real cabinet stands: 1-2-3 on the top row from the left
   const [b1, b2, b3] = [(await door(page, 1).boundingBox())!, (await door(page, 2).boundingBox())!, (await door(page, 3).boundingBox())!];
   expect(b1.x).toBeLessThan(b2.x); expect(b2.x).toBeLessThan(b3.x);

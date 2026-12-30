@@ -330,7 +330,7 @@ describe("the breakfast stop, held until staff show it (reveal_at 'infinity')", 
     expect(spotHeld({ revealAt: "infinity", location: null, breakfast: null }, NOW)).toBe(false);
     expect(meetHeld({ kind: "rm10k", revealAt: "infinity", meetUrl: null, location: null, breakfast: null }, NOW)).toBe(false);
     expect(revealWhen("infinity", "en", "2026-12-24", { today: "Today", tomorrow: "Tomorrow" })).toBe("");
-    expect(revealWhen("infinity", "ar", "2026-12-24", { today: "اليوم", tomorrow: "غداً" })).toBe("");
+    expect(revealWhen("infinity", "ar", "2026-12-24", { today: "اليوم", tomorrow: "غدًا" })).toBe("");
   });
   it("held: nothing about breakfast, and no announced-at line, on Experiences, the ticket, its calendar file", () => {
     const s = toSession(HELD)!, t = ticketSession(HELD)!;
@@ -426,14 +426,14 @@ describe("its ticket (My Account)", () => {
     expect(html).toMatch(/^<article class="tk-card ev-rm10k/);
     expect(html).toContain("Runner number");
     expect(html).toContain('<span class="tk-type tk-km">10 km</span>');
-    expect(html).toContain('<span class="tk-venue">Jeddah Promenade</span>');
+    expect(html).toMatch(/class="tk-venue[^>]*>Jeddah Promenade</);
     // where and when the bib is collected (the user, 2026-12-25), its map beside it
     const bib = /<div class="bu-bib">([\s\S]*?)<\/div>/.exec(html)![1];
     expect(bib.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<a [\s\S]*/, "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()).toMatch(/^Bib and kit collection Tomorrow · Fri 25 Dec · 2–10 PM Race Village, Jeddah Promenade$/);
     expect(bib).toContain(`<a class="bu-bib-map" href="${MAP}" target="_blank" rel="noopener">Map</a>`);
     expect(html).toContain('<span class="tk-defe-k">Race</span><span class="tk-defe-v">Jeddah Promenade · Sat 26 Dec · waves from 6:00 to 6:40 AM</span>');
     expect(html).toContain("Gathering 5:30 AM · Start 6 AM");
-    expect(html).not.toMatch(/>Edit<|>Reschedule</);
+    expect(html).not.toMatch(/>Edit<|>Move to another date</);
     expect(html).not.toMatch(/bike|ride\b/i);
   });
   it("has no wallet pass, and says nothing of the held breakfast stop", () => {
@@ -470,7 +470,7 @@ describe("its ticket (My Account)", () => {
     const html = card({ race_reg: "yes" }, s, true);
     expect(html).toContain("بروميناد جدة");
     expect(html).toContain('<span class="bu-bib-k">استلام رقم السباق والعُدّة</span>');
-    expect(html).toContain("<b>غداً</b> · <bdi>الجمعة 25 ديسمبر</bdi> · <bdi>2–10 م</bdi>");
+    expect(html).toContain("<b>غدًا</b> · <bdi>الجمعة 25 ديسمبر</bdi> · <bdi>2\u00a0م - 10\u00a0م</bdi>");
     expect(html).toContain("<span>قرية السباق، بروميناد جدة</span>");
     expect(html).toContain("سبق أن أكّدت تسجيلك في السباق عبر صفحته الرسمية.");
   });

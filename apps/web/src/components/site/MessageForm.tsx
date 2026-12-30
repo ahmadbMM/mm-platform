@@ -12,7 +12,8 @@ import { netSay } from "@/lib/net-words";
 
 // A message to the team (site_message_send): the business enquiry, the help centre's form and a
 // job application (About). All land in the staff page's Messages. A name, the message and one
-// way to answer (email or mobile) are required; the database checks everything again.
+// way to answer (email or mobile) are required; the database checks everything again. The help centre's asks for the mobile
+// first and needs it, the email a second way (2026-12-30): riders and the team talk on WhatsApp.
 // `topics` lets the sender pick the topic (a job application's role); the first is preselected.
 type Props = {
   locale: string;
@@ -21,6 +22,8 @@ type Props = {
   topics?: { id: string; label: string }[];
   topicLabel?: string;
   placeholder?: string;
+  /** What the message is about, already written on its first line; nothing added to it is no message yet. */
+  start?: string;
   withCompany?: boolean;
   /** A company's or group's enquiry: the wanted date, how many people, the city and whose bikes, all optional (lib/group-enquiry.ts). */
   withGroup?: boolean;
@@ -36,12 +39,12 @@ const never = () => () => {};
 const todayHere = () => riyadhClock(new Date()).slice(0, 10);
 
 export default function MessageForm(p: Props) {
-  const t = useLocalize(T);
+  const t = useLocalize(T), byPhone = p.kind === "help";
   const [name, setName] = useState("");
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(p.start ? `${p.start}\n` : "");
   const [gDate, setGDate] = useState("");
   const [gPeople, setGPeople] = useState("");
   const [gCity, setGCity] = useState<GroupCity>("");
@@ -102,10 +105,13 @@ export default function MessageForm(p: Props) {
     const nm = cleanName(name), em = email.trim().toLowerCase(), ph = phone.trim() ? normalizePhone(phone) : "";
     if (!nameOk(nm)) return fail(t.errors.name, "name");
     if (!namePartsOk(nm)) return fail(t.errors.name_short, "name"); // every part two letters or more: "Ali K" is not a name
-    if (em && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(em)) return fail(t.errors.email, "email");
+    const badEmail = !!em && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(em);
+    if (byPhone && !ph) return fail(t.errors.need_phone, "phone");
+    if (badEmail && !byPhone) return fail(t.errors.email, "email"); // what is wrong is said in the order the boxes stand
     if (ph && (!/^\+[1-9]\d{7,14}$/.test(ph) || (ph.startsWith("+966") && !/^\+9665\d{8}$/.test(ph)))) return fail(t.errors.phone, "phone");
+    if (badEmail) return fail(t.errors.email, "email");
     if (!em && !ph) return fail(t.errors.contact, "contact");
-    if (!message.trim()) return fail(t.errors.message, "message");
+    if (!message.trim() || message.trim() === p.start) return fail(t.errors.message, "message");
     // a date typed in part reads as "" here, as no date does: only the box itself tells the two apart
     if (dateBox.current?.validity.badInput) return fail(t.errors.gdate, "gdate");
     const g = p.withGroup ? groupOf({ date: gDate, people: gPeople, city: gCity, bikes: gBikes }, todayHere()) : null;
@@ -129,7 +135,7 @@ export default function MessageForm(p: Props) {
     return (
       <div ref={doneBox} tabIndex={-1} className={`mf-done ${p.className || ""}`} role="status">
         <strong>{p.doneTitle}</strong>
-        <span>{p.doneText}</span>
+        {p.doneText && <span>{p.doneText}</span>}
         <small>{t.ref}: <b className="mm-lat">{done}</b></small>
         {p.withGroup && (
           <>
@@ -145,12 +151,16 @@ export default function MessageForm(p: Props) {
     );
   }
 
+  const phoneBox = (
+    <input className="mf-input" {...mark("phone")} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t.phone} aria-label={t.phone} aria-required={byPhone || undefined} inputMode="tel" autoComplete="tel" dir="ltr" maxLength={20} />
+  );
   return (
     <div ref={fields} className={`mf-fields ${p.className || ""}`}>
       <input dir="auto" ref={nameBox} className={`mf-input${p.withCompany ? "" : " mf-wide"}`} {...mark("name")} value={name} onChange={(e) => setName(e.target.value.replace(/[-‐-―]/g, " "))} placeholder={t.name} aria-label={t.name} autoComplete="name" maxLength={120} />
       {p.withCompany && <input dir="auto" className="mf-input" value={company} onChange={(e) => setCompany(e.target.value)} placeholder={t.company} aria-label={t.company} autoComplete="organization" maxLength={120} />}
-      <input className="mf-input" {...mark("email")} value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.email} aria-label={t.email} type="email" autoComplete="email" dir="ltr" maxLength={254} />
-      <input className="mf-input" {...mark("phone")} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t.phone} aria-label={t.phone} inputMode="tel" autoComplete="tel" dir="ltr" maxLength={20} />
+      {byPhone && phoneBox}
+      <input className="mf-input" {...mark("email")} value={email} onChange={(e) => setEmail(e.target.value)} placeholder={byPhone ? t.emailOpt : t.email} aria-label={byPhone ? t.emailOpt : t.email} type="email" autoComplete="email" dir="ltr" maxLength={254} />
+      {!byPhone && phoneBox}
       {p.withGroup && (
         <>
           <label className="mf-lab">

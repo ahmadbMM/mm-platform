@@ -1,12 +1,12 @@
 /* The personal landmarks on Stats (Landmarks.tsx; the booking app's .lm-anniv and .lm-kinds, new features build F16):
    the anniversary card leads the page; the kinds tried sit under By event as one of its lists. */
 .lm-anniv { display: grid; gap: 6px; }
-.lm-anniv-t { font-size: var(--mm-fs-20); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.lm-anniv-t { font-size: var(--mm-fs-20); font-weight: var(--mm-fw-title); line-height: 1.25; overflow-wrap: anywhere; }
 .lm-anniv-d { font-size: var(--mm-fs-15); color: var(--mm-ink-3); }
 .myr .lm-anniv-l { margin-top: 8px; font-size: var(--mm-fs-15); line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
-.lm-anniv-s { font-size: var(--mm-fs-15); font-weight: 600; color: var(--mm-ink-3); }
+.lm-anniv-s { font-size: var(--mm-fs-15); font-weight: var(--mm-fw-label); color: var(--mm-ink-3); }
 .lm-kinds-h { display: flex; justify-content: space-between; gap: 16px; }
-.lm-kinds-h bdi { font-weight: 600; font-variant-numeric: tabular-nums; }
+.lm-kinds-h bdi { font-weight: var(--mm-fw-label); font-variant-numeric: tabular-nums; }
 .lm-kinds ul { display: grid; margin: 0; padding: 0; list-style: none; }
 .lm-kinds li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 0; border-top: 1px solid var(--mm-line); font-size: var(--mm-fs-15); color: var(--mm-ink-3); overflow-wrap: anywhere; }
 .lm-kinds li.on { color: var(--mm-black); }

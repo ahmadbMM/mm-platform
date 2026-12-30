@@ -298,7 +298,7 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
             {extras.merch?.look.show.home_card && (
               // the app's own card for the collection (_mchCardHtml): the T-shirt on white, its words, the arrow
               <a className="xh-mch" href={MERCH_PATH} data-merch-card="">
-                <span className="xh-mch-pic"><img src="/site/merch/tee-black-back.webp" alt="" width={72} height={72} decoding="async" /></span>
+                <span className="xh-mch-pic"><img src="/site/merch/tee-black-back-card.webp" alt="" width={72} height={72} decoding="async" /></span>
                 <span className="xh-mch-copy">
                   <span className="xh-mch-kick">{lookText(extras.merch.look.text.badge, locale) ?? w.mchKick}</span>
                   <span className="xh-mch-title">{lookText(extras.merch.look.text.card_title, locale) ? <bdi>{lookText(extras.merch.look.text.card_title, locale)}</bdi> : <bdi dir="ltr">MMC x KAUST</bdi>}</span>

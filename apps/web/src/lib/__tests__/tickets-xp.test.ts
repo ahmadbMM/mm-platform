@@ -297,7 +297,7 @@ describe("the ticket and its row under the rebuilt Experiences", () => {
 
 // ── The page itself, with the switch on and off ──
 const jar = vi.hoisted(() => ({ account: "" }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }), headers: async () => new Headers() }));
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
 function findAll(n: unknown, type: unknown, out: ReactElement[] = []): ReactElement[] {
   if (Array.isArray(n)) { for (const x of n) findAll(x, type, out); return out; }
