@@ -214,7 +214,7 @@ html:is([lang="ar"], [lang="ur"]) .xpb-strip-h { line-height: 1.45; }
   .xpb-tile.w2 .xpb-pic { width: 100%; max-width: 96px; }
   .xpb-tile.w2 .xpb-tile-t { flex: none; align-items: center; }
 }
-/* under them, when the type picked says Waitlist: the next night that still has it (the owner, 2026-12-30) */
+/* under them (a party: under all its riders), when a type picked says Waitlist: the next night that still has it (the owner, 2026-12-30) */
 .xpb-nx { margin-top: 10px; padding-block: 8px; line-height: 1.3; }
 .xpb-nx svg { flex: none; }
 /* every bike side by side, in the steps' own centred pop-up */
@@ -238,6 +238,12 @@ html:is([lang="ar"], [lang="ur"]) .xpb-strip-h { line-height: 1.45; }
 .xpb-rl-m > span { position: relative; padding-inline-start: 13px; }
 .xpb-rl-m > span::before { content: "\00b7"; position: absolute; inset-inline-start: 5px; }
 .xpb-rl .bk-change { min-width: 0; padding: 0 4px; font-size: var(--mm-fs-14); }
+/* the narrowest phones, a party's open row: "Another rider" under the name, which keeps its words whole */
+@media (max-width: 359px) {
+  .xpb-rb > .xpb-rl { flex-wrap: wrap; row-gap: 0; }
+  .xpb-rb > .xpb-rl > .xpb-rl-b { flex-basis: 150px; }
+  .xpb-rb > .xpb-rl > .bk-change { order: 1; margin-inline-start: 30px; }
+}
 .xpb-rl-x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-inline-end: -12px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--mm-ink-2); cursor: pointer; }
 .xpb-rl-x:hover { color: var(--mm-black); }
 .xpb-rb { padding: 4px 0 10px; }

@@ -1,4 +1,4 @@
-import { genderRefused, typeOptions, type BookAccount, type BookSession, type Rider } from "@/lib/booking";
+import { genderRefused, typeOptions, typeWaits, type BookAccount, type BookSession, type Rider } from "@/lib/booking";
 import type { RideSession } from "@/lib/rides";
 
 // A bike type that says Waitlist, and a coming night that still has it (the owner's pick 34, 2026-12-30; the booking app's
@@ -12,9 +12,10 @@ export type TypeNight = { id: string; href: string; label: string } & Pick<BookS
 /** How many coming nights are read for it at most. */
 export const TYPE_NIGHTS_MAX = 5;
 
-/** Whether a type of this night can say Waitlist to a party of up to `cap`, so that the coming nights are worth reading. */
-export const typesShort = (s: Pick<RideSession, "full" | "wait">, typeLeft: Record<string, number>, cap: number): boolean =>
-  s.full || !!s.wait || Object.values(typeLeft).some((n) => n < cap);
+/** Whether a type of this night can say Waitlist to a party of up to `cap`, so that the coming nights are worth reading:
+ *  never where a full type cannot be waited for (a Petromin night), nor for a type staff closed on the date. */
+export const typesShort = (s: Pick<RideSession, "kind" | "full" | "wait" | "closedTypes">, typeLeft: Record<string, number>, cap: number): boolean =>
+  typeWaits(s) && (s.full || !!s.wait || Object.entries(typeLeft).some(([ty, n]) => n < cap && !(s.closedTypes ?? []).includes(ty)));
 
 /** A coming night as the steps carry it; null where its places by type should have been read and were not, so a night whose
  *  type may be full is never offered. */

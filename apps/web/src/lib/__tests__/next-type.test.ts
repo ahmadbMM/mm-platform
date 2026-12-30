@@ -30,8 +30,10 @@ describe("the next night that still has the types picked", () => {
     expect(typeNightOf({ ...s, typePlaces: undefined } as RideSession, { href: "/a", label: "A" }, {})).toMatchObject({ id: "a", left: 9 });
   });
   it("the nights are read only where a type can say Waitlist to a party", () => {
-    expect(typesShort({ full: false }, { Road: 3 }, 3)).toBe(false);
-    expect(typesShort({ full: false }, { Road: 2 }, 3)).toBe(true);
-    expect(typesShort({ full: true }, {}, 3)).toBe(true);
+    expect(typesShort({ kind: "jcc", full: false }, { Road: 3 }, 3)).toBe(false);
+    expect(typesShort({ kind: "jcc", full: false }, { Road: 2 }, 3)).toBe(true);
+    expect(typesShort({ kind: "jcc", full: true }, {}, 3)).toBe(true);
+    expect(typesShort({ kind: "petromin", full: false }, { Road: 0 }, 3)).toBe(false); // says Full there: nothing to wait for
+    expect(typesShort({ kind: "jcc", full: false, closedTypes: ["Kids"] }, { Kids: 0, Road: 9 }, 3)).toBe(false); // not offered at all
   });
 });

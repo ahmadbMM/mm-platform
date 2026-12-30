@@ -30,7 +30,7 @@ import { bookingLink, localHref } from "@/lib/links";
 import { timesText } from "@/lib/rides";
 import { ridesForViewer } from "@/lib/rides-viewer";
 import { titleName } from "@/lib/seo";
-import { SOON_MS, soon } from "@/lib/soon";
+import { SOON_MS, inTime, soon } from "@/lib/soon";
 import { t100TicketWords } from "@/content/t100-ticket";
 import { tyouthFree } from "@/content/tyouth-words";
 import { fmtClock } from "@/lib/tickets";
@@ -160,7 +160,7 @@ export default async function XpBookPage({ params, searchParams }: Params) {
       <div className="xp-page">
         <div className="xp-book xpb-col" data-session={s.id}>
           {await soon(reads.then(async ([typeLeft, items]) => {
-            const nights = await nightsOf(typeLeft);
+            const nights = (await inTime(nightsOf(typeLeft)))?.got ?? []; // late, and the steps go out without them
             const events = eventsOf(typeLeft);
             return (
           <BookingFlow locale={locale} words={flowWords(locale, [...events[0].sessions, ...more], t1)} events={events} prices={priceMap(rides?.prices ?? [])} maxPrices={faresOf(rides?.prices).max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax} groupMax={biz.groupRideMax}

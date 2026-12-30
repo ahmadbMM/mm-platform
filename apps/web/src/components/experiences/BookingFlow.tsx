@@ -1644,7 +1644,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     );
     const typeField = (r: XpPartyRider, i: number) => {
       if (ownQ(sel)) return ownField(r, i);
-      const opts = bikeOpts(r, i), label = `bk-type-l-${i}`, nx = nextNight(r, i);
+      const opts = bikeOpts(r, i), label = `bk-type-l-${i}`, nx = ticks || qty > 1 ? null : nextNight(r, i);
       return (
         <div className="bk-field" id={`bk-type-${i}`}>
           <div className="xpb-tl"><span className="bk-label" id={label}>{t.typePref}</span>
@@ -1656,6 +1656,8 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
       );
     };
     const lines2 = !free ? riderPrices(sel, payers, prices, acctLite, maxPrices) : [];
+    // a party: one button under all its rows, so that it stays when the rider who waits folds to a line
+    const nxAll = (ticks || qty > 1) && !ownQ(sel) ? riders.map((r, i) => nextNight(r, i)).find((x) => x) ?? null : null;
     body = (
       <section aria-labelledby="bk-riders-h">
         {head(t.ridersTitle, "bk-riders-h")}
@@ -1703,6 +1705,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
             );
           })}
           </>)}
+          {nxAll && <button type="button" className="bk-btn2 wide xpb-nx" onClick={() => carryTo(nxAll)}><CalendarIcon size={18} /><span>{nxAll.label}</span></button>}
         </div>
         {bar(2, (
           <>

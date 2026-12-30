@@ -119,6 +119,13 @@ test("a type that says Waitlist offers the next night that still has it, and the
   await page.locator(".xpb-tile[data-ty=Hybrid]").click();
   await expect(nx).toHaveCount(0); // a type with places offers nothing else
   await page.locator(".xpb-tile[data-ty=Road]").click();
+  // a party keeps one button under its riders, also when the one who waits is folded to a line
+  await page.getByRole("button", { name: "One adult more" }).click();
+  await expect(page.locator(".xpb-rl[data-rider='0']")).toContainText("Road");
+  await expect(nx).toHaveCount(1);
+  await expect(nx).toHaveText(/^Book \w{3} \d/);
+  await page.getByRole("button", { name: "One adult fewer" }).click();
+  await expect(nx).toHaveCount(1);
   await nx.click();
   await expect(page).toHaveURL(new RegExp(`/experiences/open-sports-day/${day(7)}/book`));
   await expect(page.locator("h1")).toHaveText("Rider details");
