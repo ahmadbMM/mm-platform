@@ -32,7 +32,7 @@ type Booking = { id: string; name: string; number: number | null; checked_in: bo
 type Entered = { closes_at: string; caps: Record<string, boolean>; briefing: string | null; hours_mode: string; role: string | null; lead?: boolean;
   clock_in?: string | null; clock_out?: string | null; clock_out_by?: string | null; children?: boolean | null; counts: { booked: number; in: number; donated: number; visitors?: number } | null };
 type Mate = { shift: number; name: string; role: string | null; status: string; me: boolean; lead: boolean; clock_in: string | null; clock_out: string | null;
-  clock_in_by: string | null; clock_out_by: string | null; briefed: boolean };
+  clock_in_by: string | null; clock_out_by: string | null; briefed: boolean; late_min?: number | null };
 
 type Work = {
   id: string; ent: Entered; found: Booking[]; list: Booking[] | null; q: string; show: string; sort: string; msg: string; scanning: boolean;
@@ -1019,7 +1019,7 @@ function mateRowWith(m: Mate, acts: Act[]): HTMLElement {
   return h("div", { class: `card row mate${unsentNow ? " is-unsent" : ""}`, "data-shift": m.shift },
     h("div", { class: "row-who" },
       h("p", { class: "name" }, nm(m.name), m.me ? h("span", { class: "num" }, ` · ${t("teamYou")}`) : null),
-      h("div", { class: "chips" }, state, m.role ? chip(m.role) : null, m.lead ? chip(t("leadMark"), "lead", "flag") : null, m.briefed ? chip(t("briefDone"), "", "doc") : null,
+      h("div", { class: "chips" }, state, m.late_min && !m.clock_in ? chip(t("lateChip", m.late_min), "warn", "clock") : null, m.role ? chip(m.role) : null, m.lead ? chip(t("leadMark"), "lead", "flag") : null, m.briefed ? chip(t("briefDone"), "", "doc") : null,
         unsentNow ? chip(t("notSent"), "warn", "again") : null)),
     main || rest.length ? h("div", { class: "row-acts" },
       main ? button(main.label, main.run, out ? "secondary" : "soft", { class: `btn btn-${out ? "secondary" : "soft"} row-main` }) : null,

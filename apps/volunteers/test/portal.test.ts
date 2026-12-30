@@ -162,6 +162,16 @@ describe("a mark waiting as Not sent that the database then refuses", () => {
     expect(listed()).toEqual(["Beach clean-up · Omar Saleh · Check out: This person is no longer on the team."]);
   });
 
+  it("tells the lead who runs late, until they are in", async () => {
+    const mate = { shift: 7, name: "Omar Saleh", role: null, status: "accepted", me: false, lead: false, clock_in: null, clock_out: null, clock_in_by: null, clock_out_by: null, briefed: false, late_min: 20 };
+    says.volunteer_team = { body: [mate] };
+    await open({ hash: "#team/s1" });
+    expect(p.one("#t-list")?.textContent).toContain("20 min late");
+    says.volunteer_team = { body: [{ ...mate, clock_in: "2026-12-25T14:00:00Z" }] };
+    await open({ hash: "#team/s1" });
+    expect(p.one("#t-list")?.textContent).not.toContain("late");
+  });
+
   it("stops I have finished until it was read", async () => {
     says.volunteer_enter = { body: { ...entered, hours_mode: "clock" } };
     await twoWaiting();
