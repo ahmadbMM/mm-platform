@@ -1904,6 +1904,19 @@ test('the status page: invited to a ride, not approved, a link that leads nowher
   await page.reload();
   await expect(page.locator('#track-steps .tk-step').last()).toContainText('السبت 31 أكتوبر 2026');
   await expect(page.locator('#track-steps .tk-step').last()).toContainText('5:45 ص - 6:15 ص');
+  // and in that order on the screen, each hour with its own mark at its left (the text alone passes when they are drawn scrambled)
+  const at = await page.locator('#track-steps .tk-step p').last().evaluate((p) => {
+    const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      const s = n.textContent || '', a = s.indexOf('5:45'), b = s.indexOf('6:15');
+      if (a < 0 || b < 0) continue;
+      const left = (i: number, len: number) => { const r = document.createRange(); r.setStart(n!, i); r.setEnd(n!, i + len); return r.getBoundingClientRect().left; };
+      return [left(a, 4), left(a + 5, 1), left(b, 4), left(b + 5, 1)];
+    }
+    return [];
+  });
+  expect(at).toHaveLength(4);
+  expect([...at].sort((x, y) => y - x)).toEqual(at); // 5:45, its mark, 6:15, its mark: from right to left
 });
 
 test('a signed-in account with a waiting application is given its status page; this device names one sent before', async ({ page }) => {

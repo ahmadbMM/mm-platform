@@ -2017,7 +2017,8 @@
     }
     else if (d.status === "approved") { add("done", tr("Approved"), esc(dayText(d.decided_at)) + ". " + esc(tr("Welcome to the community. You can now book the community rides on the booking site."))); acts.push(openSite()); }
     else if (d.status === "invited") {
-      var rd = d.ride || {}, when = [dayText(rd.date, true), rd.time ? iso(hoursText(rd.time)) : "", rd.title || ""].filter(Boolean).join(" · ");
+      // the Arabic hours read right to left: iso() would put the first hour last
+      var rd = d.ride || {}, when = [dayText(rd.date, true), rd.time ? (lang === "ar" ? "\u2068" + hoursText(rd.time) + "\u2069" : iso(rd.time)) : "", rd.title || ""].filter(Boolean).join(" · ");
       add("done", tr("Invited to a ride"), (when ? esc(when) + ". " : "") + esc(rd.cancelled ? tr("That ride was cancelled. Our team will be in touch.") : tr("Your place is in {tab} on the booking site.", { tab: site("tabMyRides") })));
       acts.push(openSite());
     } else if (d.status === "rejected") add("end", tr("Not approved this time"), esc(tr("Thank you for applying. We could not approve your application this time.")));
