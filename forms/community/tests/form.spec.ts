@@ -1883,7 +1883,7 @@ test('the status page of a waiting application offers a circuit night when one i
   await expect(page.locator('#track-acts a')).toHaveText(['Make the changes', 'Book a circuit night', 'WhatsApp us']);
   answer = { ...waiting, status: 'rejected', decided_at: '2026-10-23T08:00:00Z' };
   await page.reload();
-  await expect(page.locator('#track-acts a')).toHaveText(['WhatsApp us']);
+  await expect(page.locator('#track-acts > a')).toHaveText(['WhatsApp us']);
   answer = waiting;
   await page.reload();
   expect(await wentTo(page, () => page.click('#track-book'))).toBe('https://experiences.micromobility.sa/?ev=jcc&lang=en');
@@ -1917,14 +1917,14 @@ test('the status page: invited to a ride, not approved, a link that leads nowher
   answer = { ok: true, first: 'Karim', lang: 'en', status: 'rejected', sent_at: '2026-10-20T08:00:00Z', updated_at: null, decided_at: '2026-10-23T08:00:00Z', fix: null, fix_done_at: null, ride: null };
   await page.reload();
   await expect(page.locator('#track-steps .tk-end b')).toHaveText('Not approved this time');
-  await expect(page.locator('#track-acts a')).toHaveText(['WhatsApp us']);
+  await expect(page.locator('#track-acts > a')).toHaveText(['WhatsApp us']);
   // changes asked and never made, then decided: the request is no step any more, and no link leads to a page that
   // can only say the application is gone (2026-11-10 bug hunt)
   answer = { ok: true, first: 'Karim', lang: 'en', status: 'rejected', sent_at: '2026-10-20T08:00:00Z', updated_at: null, decided_at: '2026-10-23T08:00:00Z',
     fix: { asked_at: '2026-10-21T08:00:00Z', fields: ['instagram'], note: null, token: 'ef'.repeat(18) }, fix_done_at: null, ride: null };
   await page.reload();
   await expect(page.locator('#track-steps .tk-step b')).toHaveText(['Received', 'Not approved this time']);
-  await expect(page.locator('#track-acts a')).toHaveText(['WhatsApp us']);
+  await expect(page.locator('#track-acts > a')).toHaveText(['WhatsApp us']);
   answer = { ...(answer as Record<string, unknown>), status: 'approved' };
   await page.reload();
   await expect(page.locator('#track-steps .tk-step b')).toHaveText(['Received', 'Approved']);
