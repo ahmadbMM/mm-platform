@@ -25,28 +25,33 @@ html:is([lang="ar"], [lang="ur"]) :is(.xa, .xpb) { --xa-fh: var(--cs-font-ar), v
 /* Each kind's colours and drawing (the app's .ev-<kind> block, 2026-12-10/14): the card's ground (--kb), its ink (--ko),
    the drawing (--k-art), the stripe along a card's foot (--k-motif), and the slant of a kind whose name leans. */
 .xa-k.ev-jcc { --kb: #0B1B3F; --ko: #FFFFFF; --k-art: var(--art2-jcc); --k-motif: var(--motif2-jcc); }
-.xa-k.ev-saturday { --kb: #077A4B; --ko: #FFFFFF; --k-art: var(--art2-sat); --k-motif: var(--motif2-sat); }
-.xa-k.ev-wed { --kb: #0B1F3F; --ko: #FFFFFF; --k-art: var(--art2-wed); --k-motif: var(--motif2-wed); }
-.xa-k.ev-fri { --kb: #C2410C; --ko: #FFFFFF; --k-art: var(--art2-fri); --k-motif: var(--motif2-fri); --k-lean: -9deg; }
+.xa-k.ev-saturday { --kb: #E6F7EF; --ko: #0B3D2C; --k-art: var(--art2-sat); --k-motif: var(--motif2-sat); }
+.xa-k.ev-wed { --kb: #2F4D68; --ko: #FFFFFF; --k-art: var(--art2-wed); --k-motif: var(--motif2-wed); }
+.xa-k.ev-fri { --kb: #9A3412; --ko: #FFFFFF; --k-art: var(--art2-fri); --k-motif: var(--motif2-fri); }
 .xa-k.ev-swim { --kb: #0D7D8F; --ko: #FFFFFF; --k-art: var(--art2-pool); --k-motif: var(--motif2-pool); }
-.xa-k.ev-workshop { --kb: #134E4A; --ko: #FFFFFF; --k-art: var(--art2-prep); --k-motif: var(--motif2-prep); }
-.xa-k.ev-yoga { --kb: #F5ECF7; --ko: #40204F; --k-art: var(--art2-yoga); --k-motif: var(--motif2-yoga); }
+.xa-k.ev-workshop { --kb: #0F3F3C; --ko: #FFFFFF; --k-art: var(--art2-prep); --k-motif: var(--motif2-prep); }
+.xa-k.ev-yoga { --kb: #F3E9F6; --ko: #40204F; --k-art: var(--art2-yoga); --k-motif: var(--motif2-yoga); }
 .xa-k.ev-farm { --kb: #1C1410; --ko: #FFFFFF; --k-art: var(--art2-farm); --k-motif: var(--motif2-farm); }
 .xa-k.ev-paint { --kb: #FFFFFF; --ko: #1F1F1F; --k-art: var(--art2-paint); --k-motif: var(--motif2-paint); }
 .xa-k.ev-alula { --kb: #E9C79C; --ko: #3A2416; --k-art: var(--art2-alu); --k-motif: var(--motif2-alu); }
-.xa-k.ev-blood { --kb: #FFFFFF; --ko: #4C0519; --k-art: var(--art2-blood); --k-motif: var(--motif2-blood); }
-.xa-k.ev-ktbus { --kb: #EEF5FC; --ko: #0B2F57; --k-art: var(--art2-bus); --k-motif: var(--motif2-bus); }
+.xa-k.ev-blood { --kb: #FFF5F6; --ko: #4C0519; --k-art: var(--art2-blood); --k-motif: var(--motif2-blood); }
+.xa-k.ev-ktbus { --kb: #0F4C8A; --ko: #FFFFFF; --k-art: var(--art2-bus); --k-motif: var(--motif2-bus); }
 .xa-k.ev-petromin { --kb: #111111; --ko: #FFFFFF; --k-art: var(--art2-pm); --k-motif: var(--motif2-pm); }
 .xa-k.ev-snd96 { --kb: #03301C; --ko: #FFFFFF; --k-art: var(--art2-snd); --k-motif: var(--motif2-snd); }
 .xa-k.ev-runher { --kb: #C2416E; --ko: #FFFFFF; --k-art: var(--art2-run); --k-motif: var(--motif2-run); }
 .xa-k.ev-vlap { --kb: #0D0D0D; --ko: #FFFFFF; --k-art: var(--art2-vl); --k-motif: var(--motif2-vl); --k-lean: -9deg; }
-.xa-k.ev-rm10k { --kb: #B3200F; --ko: #FFFFFF; --k-art: var(--art2-rmb), var(--bu-heat); --k-motif: var(--motif2-rmb); }
-.xa-k.ev-defe5k { --kb: #FBEAF2; --ko: #4A1230; --k-art: var(--art2-defe); --k-motif: var(--motif2-defe); }
-.xa-k.ev-ktri { --kb: #F8FAFC; --ko: #0B2F57; --k-art: var(--art2-ktri); --k-motif: var(--motif2-ktri); }
+.xa-k.ev-rm10k { --kb: #B3200F; --ko: #FFFFFF; --k-art: var(--art2-rmb); --k-motif: var(--motif2-rmb); }
+.xa-k.ev-defe5k { --kb: #FDF0F6; --ko: #4A1230; --k-art: var(--art2-defe); --k-motif: var(--motif2-defe); }
+.xa-k.ev-ktri { --kb: #E8F4FF; --ko: #0B2F57; --k-art: var(--art2-ktri); --k-motif: var(--motif2-ktri); }
 .xa-k.ev-t100r { --kb: #02162D; --ko: #FFFFFF; --k-art: var(--art2-race); --k-motif: var(--motif2-race); }
-.xa-k.ev-tyouth { --kb: #006C35; --ko: #FFFFFF; }
+.xa-k.ev-event { --kb: #F8F3FF; --ko: #2E1065; --k-art: var(--art2-evt); --k-motif: var(--motif2-evt); }
+.xa-k.ev-testride { --kb: #3F3F46; --ko: #FFFFFF; --k-art: var(--art2-trd); --k-motif: var(--motif2-trd); }
+.xa-k.ev-arena { --kb: #24090B; --ko: #FFFFFF; --k-art: var(--art2-are); --k-motif: var(--motif2-are); }
+.xa-k.ev-tyouth { --kb: #005A2C; --ko: #FFFFFF; --k-art: var(--art2-tyouth); --k-motif: var(--motif2-tyouth); }
 [dir="rtl"] :is(.xa, .xpb) .k-art { transform: scaleX(-1); }
-[dir="rtl"] :is(.xa, .xpb-strip).ev-workshop .k-art { transform: none; } /* its drawing holds the T100 name */
+/* the race's own page keeps its real course over the heat, never turned round */
+.xa-k.ev-rm10k .xa-hero-art { --k-art: var(--bu-heat); }
+html[dir="rtl"] .xa-k.ev-rm10k .xa-hero-art { transform: none; }
 
 /* ── The event page (E-B): one centred column at every width, as the app's own on a computer ── */
 .xpk.xa, .xpk.xa:not(.pane) { display: block; max-width: 680px; margin-inline: auto; color: var(--xa-ink); }
@@ -173,18 +178,12 @@ html:is([lang="ar"], [lang="ur"]) .xa-card-time { letter-spacing: 0; }
   .xa-band::after { background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 80%, transparent) 42%, transparent 72%); }
 }
 .xa-band-t { position: absolute; z-index: 1; inset: 0 0 auto 0; height: 84px; display: flex; align-items: flex-end; padding: 10px 16px; padding-inline-end: 46px; box-sizing: border-box;
-  color: var(--ko, #fff); font-family: var(--xa-fh); font-size: var(--mm-fs-20); font-weight: 800; line-height: 1.1; overflow: hidden; transform: skewX(var(--k-lean, 0deg)); transform-origin: 0 100%; }
+  color: var(--ko, #fff); font-family: var(--xa-fh); font-size: var(--mm-fs-20); font-weight: 800; line-height: 1.1; overflow: hidden; max-width: calc(66% + 46px); text-wrap: balance; transform: skewX(var(--k-lean, 0deg)); transform-origin: 0 100%; }
 html:is([lang="ar"], [lang="ur"]) .xa-band-t { font-size: var(--mm-fs-17); transform: none; line-height: 1.35; }
 .xa-wrap:has(.xa-band) .xa-i { bottom: auto; top: 92px; }
 /* its tick stands on the band, as in the booking app: in the time's row it lay under the (i), a ring in a ring (2026-12-30) */
 .xa-card.has-band .xa-tick { position: absolute; z-index: 1; top: 12px; inset-inline-end: 14px; background: var(--mm-white); }
 .xa-card.has-band.on .xa-tick { background: var(--xa-go); box-shadow: 0 0 0 2px var(--mm-white); }
-/* the Build Up Race's band is taller: its whole course over the heat, its name under it on the band's red (kind-art.css --rt-rmb) */
-.xa-card.has-band.ev-rm10k { padding-top: 134px; }
-.xa-card.ev-rm10k > :is(.xa-band, .xa-band-t) { height: 120px; }
-.xa-card.ev-rm10k > .xa-band::after { background: var(--rt-rmb) var(--bu-side) 16px top 10px / min(226px, 100% - 60px) auto no-repeat, linear-gradient(0deg, rgba(179, 32, 15, .96) 0, rgba(179, 32, 15, .86) 32%, rgba(179, 32, 15, 0) 58%); }
-.xa-card.ev-rm10k > .xa-band-t { padding-inline-end: 16px; font-size: var(--mm-fs-17); }
-.xa-wrap:has(.ev-rm10k > .xa-band) .xa-i { top: 128px; }
 /* and on its page's card: north up beside a phone's words, along the card where there is room */
 .xa-k.ev-rm10k .xa-hero-art::after { background: var(--rt-rmb-n) var(--bu-side) 16px center / auto calc(100% - 24px) no-repeat, linear-gradient(var(--bu-turn), rgba(179, 32, 15, .95) 0, rgba(179, 32, 15, .88) 56%, rgba(179, 32, 15, .35) 100%); }
 .xa-k.ev-rm10k .xa-hero { padding-inline-end: 76px; }

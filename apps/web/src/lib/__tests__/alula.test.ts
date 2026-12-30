@@ -77,7 +77,7 @@ describe("the kind", () => {
     expect(rideKind({ ...MEN, ride_kind: "alula2" })).toBe("saturday");
     expect(rideKind({ ...MEN, event_kind: "regular" })).toBe("jcc");
   });
-  it("is a date inside MicroMobility Experiences, with a drawing, its place in the lists, and a flag for its mark", () => {
+  it("is a date inside MicroMobility Experiences, with a drawing, its place in the lists, and its rocks for its mark", () => {
     expect(EVENT_OF.alula).toBe("community");
     expect(KIND_ORDER).toContain("alula");
     expect(KIND_ORDER.indexOf("alula")).toBe(KIND_ORDER.indexOf("paint") + 1);
@@ -93,7 +93,7 @@ describe("the kind", () => {
     expect(css("xp/xp-home.css")).toMatch(/\.xh \.ev-alula \{[^}]*--k-art: var\(--art2-alu\)/);
     expect(css("booking/booking.css")).toContain("--k-alu: #8A4A22; --k-alu-tint: #F7E9D8; --k-alu-ink: #8A4A22;");
     expect(css("booking/booking.css")).toMatch(/\.tk-card\.tk-card\.tk-card\.ev-alula \{/);
-    for (const f of ["experiences/KindArt.tsx", "experiences/BookIcons.tsx"]) expect(css(f), f).toMatch(/alula: "flag"/);
+    expect(css("experiences/KindArt.tsx")).toMatch(/alula: "hill"/); // one symbol a kind on every screen (2026-12-30)
   });
   it("is named by Experiences' own field, in Arabic by its Arabic name, and shortly on its chip", () => {
     expect(NAMES.alula).toBe("AlUla Trail Race Trip");

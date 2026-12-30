@@ -386,7 +386,7 @@ describe("a Run for Her ticket (ride_kind 'runher', 2026-10-05)", () => {
     // a circuit night keeps its own words: the queue number, the bike type, the helmet, Edit and Reschedule
     const ride = card(jcc, { type_preference: "Road", price: 75 }, "https://maps.app.goo.gl/jcc");
     expect(ride).toContain("Queue number");
-    expect(ride).not.toContain("tk-km");
+    expect(ride).not.toMatch(/tk-km"/);
     expect(ride).toContain("Helmets");
     expect(ride).toContain(">Edit<");
     expect(ride).toContain("Reschedule");

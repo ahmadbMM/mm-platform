@@ -284,7 +284,7 @@ describe("the Wednesday Community Ride on Events, to a member", () => {
   it("is listed in the Saturday ride's green with its gathering and start, booked on the community card", async () => {
     const html = await eventsPage([WC, JCC]);
     expect(html).toContain("Wednesday Community Ride");
-    expect(html).toContain("--kind:#1f5fa8");
+    expect(html).toContain("--kind:#35566f");
     expect(html).toMatch(/Gathering <bdi>6:30 PM<\/bdi> · Start <bdi>7 PM<\/bdi>/);
     expect(html).toContain("ev=community&amp;session=2099-11-25-wc");
   });

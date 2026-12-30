@@ -78,8 +78,8 @@ const ABOUT_KEY: Record<ListedKind, XpAboutKey | null> = {
   ktbus: "dates.aboutKtbus", snd96: "events.sndAbout", event: "events.evAbout", farm: null, blood: null, fri: null, t100r: null, tyouth: null, alula: "dates.aboutAl",
 };
 const COLOR: Record<ListedKind, string> = {
-  jcc: "#2f63ad", saturday: "#077a4b", wed: "#1f5fa8", swim: "#0d7d8f", yoga: "#7e3f98", paint: "#3d34a5", farm: "#8a3f27", ktri: "#1565b4", defe5k: "#a22b63", rm10k: "#c54800",
-  petromin: "#a33b2e", runher: "#c2416e", vlap: "#0d0d0d", arena: "#c81e27", blood: "#0b1f16", workshop: "#0f766e", snd96: "#00894a", event: "#6d28d9", ktbus: "#1565b4", fri: "#c2410c", t100r: "#02162d", tyouth: "#006c35", alula: "#8a4a22",
+  jcc: "#2f63ad", saturday: "#077a4b", wed: "#35566f", swim: "#0d7d8f", yoga: "#7e3f98", paint: "#c7362b", farm: "#8a3f27", ktri: "#1565b4", defe5k: "#a22b63", rm10k: "#c54800",
+  petromin: "#a33b2e", runher: "#c2416e", vlap: "#0d0d0d", arena: "#c81e27", blood: "#be123c", workshop: "#0f766e", snd96: "#00894a", event: "#7c3aed", ktbus: "#1565b4", fri: "#c2410c", t100r: "#02162d", tyouth: "#006c35", alula: "#8a4a22",
 };
 /** The kinds whose price is the session's own, per place (lib/rides.ts toSession keeps `price` for these alone). */
 const PER_PERSON: ReadonlySet<RideKind> = new Set(["event", "vlap", "arena", "paint", "alula"]); // and the AlUla Trail Race Trip's place in a villa (2026-12-28)

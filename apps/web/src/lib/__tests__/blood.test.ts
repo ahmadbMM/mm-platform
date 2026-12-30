@@ -354,7 +354,7 @@ describe("on Experiences, once a session exists", () => {
 describe("on Events, once a session exists", () => {
   it("is listed in its crimson with its line and venue, booked on its own event, never a price or the free word", async () => {
     const { html } = await eventsPage([BD]);
-    for (const w of ["MicroMobility Blood Donation", "--kind:#0b1f16", "Give blood. Ride free.", "Jeddah Corniche Circuit", "Open to everyone", "ev=blood&amp;session=2099-11-05-bd", "5 PM – 11 PM"]) expect(html, w).toContain(w);
+    for (const w of ["MicroMobility Blood Donation", "--kind:#be123c", "Give blood. Ride free.", "Jeddah Corniche Circuit", "Open to everyone", "ev=blood&amp;session=2099-11-05-bd", "5 PM – 11 PM"]) expect(html, w).toContain(w);
     for (const no of ["Complimentary", "Community event", "SAR"]) expect(html, no).not.toContain(no);
     expect(html).not.toContain("ld+json"); // a list carries no Event data: search engines take one event a page (lib/xp/kind-meta.ts)
   });

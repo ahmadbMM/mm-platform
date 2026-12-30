@@ -1,3 +1,5 @@
+import { KindIcon } from "./KindArt";
+
 // The booking app's rider marks (_CU): one monoline stroke, 1.75 on a 24 grid with round ends,
 // so nothing the wizard shows is a text glyph or an emoji standing in for an icon.
 const CU = {
@@ -30,16 +32,5 @@ export function Ic({ name, size = 16, flip = false, className = "" }: { name: Ic
   );
 }
 
-/** Each ride kind wears a drawn glyph beside its name (KIND_IC). A kind without a bike never wears the bike: the dates
- *  handed to the booking app (a run, a race, the donor, yoga, the farm, the KAUST Triathlon, the Tee Painting Workshop) have theirs too (bug hunt 2026-11-18). */
-const KIND_IC: Record<string, IconName> = {
-  saturday: "people", petromin: "people", event: "ticket", workshop: "clock", swim: "wave", snd96: "flag", jcc: "bike",
-  runher: "people", defe5k: "people", rm10k: "people", vlap: "flag", arena: "flag", blood: "ticket", yoga: "people", farm: "people", ktri: "wave", paint: "shirt", alula: "flag",
-  wed: "people", // the Wednesday Community Ride (2026-11-25): the Saturday ride's
-  ktbus: "bus", // KAUST Triathlon Transport (2026-12-02)
-  fri: "bike", // the Friday Ride (2026-12-06): the bike, as the booking app marks it
-  t100r: "flag", // the Saudi Arabia T100 race (2026-12-09): the flag, as the booking app marks it
-  tyouth: "bike", // the Triathlon Youth Session (2026-12-14): a bike ride
-  testride: "bike", // a test ride of a shop bike (2026-12-25)
-};
-export const KindIc = ({ kind }: { kind: string }) => <Ic name={KIND_IC[kind] ?? "bike"} size={14} />;
+/** Each ride kind wears its one symbol beside its name (KindArt.tsx KIND_GLYPH). */
+export const KindIc = ({ kind }: { kind: string }) => <KindIcon kind={kind} size={14} className="bk-ic" />;

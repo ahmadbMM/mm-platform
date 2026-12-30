@@ -1,3 +1,4 @@
+@import "../experiences/kind-art.css";
 /* The booking app's own cards, on the website: the ticket (My Account) and the session card
    (Experiences, picking a date). Values are the booking app's customer system (styles.css, the
    CUSTOMER SYSTEM block of 2026-09-30): paper, ink #1a1919, one action green #077a4b, neon
@@ -659,33 +660,38 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
    2026-11-13; its styles.css --k-*), one set a kind wherever it shows on Experiences: the accent (4.5:1 or more on
    white), its tint, and the ink that reads 4.5:1 or more on that tint (the pool's accent is 4.2:1 on its tint, so its
    ink is a shade deeper). experiences.css draws the tile, the marks, the switch, the motif and the drawings with them. */
-:root { --k-fri: #C2410C; --k-fri-tint: #FCEBE3; --k-fri-ink: #BA3E0B; --k-wed: #1F5FA8; --k-wed-tint: #E6EEF8; --k-wed-ink: #1F5FA8; --k-prep: #0F766E; --k-prep-tint: #E1F3F1; --k-prep-ink: #0F766E; --k-yoga: #7E3F98; --k-yoga-tint: #F5ECF7; --k-yoga-ink: #7E3F98; --k-farm: #8A3F27; --k-farm-tint: #F6E9E4; --k-farm-ink: #8A3F27; --k-paint: #C7362B; --k-paint-tint: #FBE9E7; --k-paint-ink: #BF3329; --k-blood: #BE123C; --k-blood-tint: #FDE8EC; --k-blood-ink: #BE123C; --k-bus: #1565B4; --k-bus-tint: #E6F0FB; --k-bus-ink: #1565B4; --k-snd: #008347; --k-snd-tint: #E3F4EB; --k-snd-ink: #007841; --k-run: #C2416E; --k-run-tint: #FBE9F0; --k-run-ink: #B23B64; --k-vl: #0D0D0D; --k-vl-tint: #EEEEEE; --k-vl-ink: #0D0D0D; --k-defe: #A22B63; --k-defe-tint: #FBEAF2; --k-defe-ink: #A22B63; --k-ktri: #1565B4; --k-ktri-tint: #E6F0FB; --k-ktri-ink: #1565B4; --k-jcc: #1E3A8A; --k-jcc-tint: #E8ECF7; --k-jcc-ink: #1E3A8A; --k-race: #02162D; --k-race-tint: #E6FFFA; --k-race-ink: #02162D; --k-rmb: #C54800; --k-rmb-tint: #FFF1D6; --k-rmb-ink: #BD4500;
+:root { --k-fri: #C2410C; --k-fri-tint: #FCEBE3; --k-fri-ink: #BA3E0B; --k-wed: #35566F; --k-wed-tint: #EBEEF1; --k-wed-ink: #35566F; --k-prep: #0F766E; --k-prep-tint: #E1F3F1; --k-prep-ink: #0F766E; --k-yoga: #7E3F98; --k-yoga-tint: #F5ECF7; --k-yoga-ink: #7E3F98; --k-farm: #8A3F27; --k-farm-tint: #F6E9E4; --k-farm-ink: #8A3F27; --k-paint: #C7362B; --k-paint-tint: #FBE9E7; --k-paint-ink: #BF3329; --k-blood: #BE123C; --k-blood-tint: #FDE8EC; --k-blood-ink: #BE123C; --k-bus: #1565B4; --k-bus-tint: #E6F0FB; --k-bus-ink: #1565B4; --k-snd: #008347; --k-snd-tint: #E3F4EB; --k-snd-ink: #007841; --k-run: #C2416E; --k-run-tint: #FBE9F0; --k-run-ink: #B23B64; --k-vl: #0D0D0D; --k-vl-tint: #EEEEEE; --k-vl-ink: #0D0D0D; --k-defe: #A22B63; --k-defe-tint: #FBEAF2; --k-defe-ink: #A22B63; --k-ktri: #1565B4; --k-ktri-tint: #E6F0FB; --k-ktri-ink: #1565B4; --k-jcc: #1E3A8A; --k-jcc-tint: #E8ECF7; --k-jcc-ink: #1E3A8A; --k-race: #02162D; --k-race-tint: #E6FFFA; --k-race-ink: #02162D; --k-rmb: #C54800; --k-rmb-tint: #FFF1D6; --k-rmb-ink: #BD4500;
+  --k-evt: #7C3AED; --k-evt-tint: #F2EBFD; --k-evt-ink: #7C3AED; --k-trd: #4B5563; --k-trd-tint: #EDEEF0; --k-trd-ink: #4B5563; --k-tyouth: #006C35; --k-tyouth-tint: #E3F2EA; --k-tyouth-ink: #006C35; --k-are: #C81E27; --k-are-tint: #FAE8E9; --k-are-ink: #C81E27;
   --k-alu: #8A4A22; --k-alu-tint: #F7E9D8; --k-alu-ink: #8A4A22;
   --k-sat: #077A4B; --k-sat-tint: #E6F2EC; --k-sat-ink: #077A4B; --k-pool: #0D7D8F; --k-pool-tint: #E3F2F4; --k-pool-ink: #0A6573; --k-pm: #A33B2E; --k-pm-tint: #F8E8E5; --k-pm-ink: #A33B2E; }
 /* Each kind's colour, on its card, on the card's wrapper (for its Details link beside the card), on
    the Details dialog, on a featured date's card above the event cards and on its dot in the date step's calendar
    (experiences.css). */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-saturday { --ev: var(--k-sat); }
-:is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-wed { --ev: #1f5fa8; } :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-fri { --ev: #c2410c; } /* their own colours (the owner's picks on the session themes page, 2026-12-10): the night blue, and the Friday tag's coral; before: /* the Wednesday Community Ride (2026-11-25) and the Friday Ride (2026-12-06): the Saturday ride's green */
+:is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-wed { --ev: var(--k-wed); } :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-fri { --ev: #c2410c; } /* their own colours (the owner's picks on the session themes page, 2026-12-10): the night blue, and the Friday tag's coral; before: /* the Wednesday Community Ride (2026-11-25) and the Friday Ride (2026-12-06): the Saturday ride's green */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-jcc { --ev: #2f63ad; }
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-swim { --ev: var(--k-pool); }
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-workshop { --ev: #0f766e; } /* teal since 2026-12-10: coral is the Friday Ride's */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-snd96 { --ev: #00894a; }
-:is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-event { --ev: #6d28d9; }
+:is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-event { --ev: var(--k-evt); }
+:is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-testride { --ev: var(--k-trd); }
+:is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-tyouth { --ev: var(--k-tyouth); }
+:is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-t100r { --ev: var(--k-race); }
+:is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-ktbus { --ev: var(--k-bus); }
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-runher { --ev: #c2416e; } /* Run for Her: the booking app's pink (--rf-pink-dk) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-petromin { --ev: var(--k-pm); } /* a Petromin night: its kind's red, as in the booking app (2026-11-13; Petromin's #d6202a before) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-vlap { --ev: #0d0d0d; } /* Victory Lap: the race's black (2026-10-17) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-defe5k { --ev: #a22b63; } /* the DEFE 5KM Run: Defe's berry (2026-10-18) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-rm10k { --ev: #c54800; } /* the Riyadh Marathon Build Up Race: the race's own orange (2026-12-24) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-arena { --ev: #c81e27; } /* Arena Heros: its red, as the booking app's .ev-arena (2026-10-28) */
-:is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-blood { --ev: #0b1f16; } /* the donation event: its crimson (2026-11-03) */
+:is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-blood { --ev: var(--k-blood); } /* the donation event: its crimson */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-yoga { --ev: #7e3f98; } /* yoga: its clay (2026-11-12) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-farm { --ev: #8a3f27; } /* the Farm House Night: the venue's rust (2026-11-13) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-ktri { --ev: #1565b4; } /* the KAUST Triathlon: the poster's blue (2026-11-22) */
-:is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-paint { --ev: #3d34a5; } /* the Tee Painting Workshop: its indigo ink (2026-11-23) */
+:is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-paint { --ev: var(--k-paint); } /* the Tee Painting Workshop: its red, as the booking app */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-alula { --ev: #8a4a22; } /* the AlUla Trail Race Trip: AlUla's rock (2026-12-28) */
-.sc-card.ev-blood:hover { border-color: rgba(11, 31, 22, .4); box-shadow: 0 0 14px rgba(11, 31, 22, .12); }
-.sc-card.ev-blood .sc-dw, .sc-card.ev-blood .sc-spots:not(.full):not(.low):not(.closed):not(.held) { color: #0b1f16; }
+.sc-card.ev-blood:hover { border-color: rgba(190, 18, 60, .4); box-shadow: 0 0 14px rgba(190, 18, 60, .12); }
+.sc-card.ev-blood .sc-dw, .sc-card.ev-blood .sc-spots:not(.full):not(.low):not(.closed):not(.held) { color: var(--k-blood); }
 /* The DEFE 5KM Run's date card (the booking app's _defeSessCard, 2026-10-18): white with Defe's blush washed in
    from the far corner (mirrored right to left), the logo (the ribbon woven into دفء, rose), the race's name in
    berry, when / how far / where, and the cause with its ribbon along the foot. */
@@ -1232,17 +1238,61 @@ html[dir="rtl"] .tk-card.tk-card.tk-card.ev-rm10k { background-image: radial-gra
 .tk-card.ev-rm10k .tk-rr-done button { color: #33312F; border-color: rgba(197, 72, 0, .4); }
 /* t100r (the booking app's th-t100r) */
 .tk-card.tk-card.tk-card.ev-t100r { --night: #02162d; --night-2: #05274f; --night-ink: #fff; --night-ink-2: rgba(255,255,255,.76); --night-line: rgba(0,255,202,.3); --neon: #00ffca; --night-amber: #ffc107; --night-red: #ff8f8f; --night-red-line: rgba(255,143,143,.45); background-color: rgba(0, 0, 0, 0); background-image: linear-gradient(160deg, rgb(2, 22, 45) 0px, rgb(5, 39, 79) 100%); background-position: 0% 0%; background-size: auto; background-repeat: repeat; border-top: 3px solid rgb(0, 255, 202); border-right: 1px solid rgb(2, 22, 45); border-bottom: 1px solid rgb(2, 22, 45); border-left: 1px solid rgb(2, 22, 45); padding-bottom: 30px; color: rgb(255, 255, 255); }
-.tk-card.tk-card.tk-card.ev-saturday { --tk-band: #077A4B; }
-.tk-card.tk-card.tk-card.ev-wed { --tk-band: #1F5FA8; }
-.tk-card.tk-card.tk-card.ev-fri { --tk-band: #C2410C; }
-.tk-card.tk-card.tk-card.ev-tyouth { --tk-band: #006C35; }
-.tk-card.tk-card.tk-card.ev-event { --tk-band: #8C3B6E; }
-.tk-card.tk-card.tk-card.ev-workshop { --tk-band: #0F766E; }
-.tk-card.tk-card.tk-card.ev-testride { --tk-band: #C2410C; }
-.tk-card.tk-card.tk-card.ev-defe5k { --tk-band: #A22B63; }
-.tk-card.tk-card.tk-card.ev-rm10k { --tk-band: #C54800; }
-.tk-card.tk-card.tk-card.ev-saturday, .tk-card.tk-card.tk-card.ev-wed, .tk-card.tk-card.tk-card.ev-fri, .tk-card.tk-card.tk-card.ev-tyouth, .tk-card.tk-card.tk-card.ev-event, .tk-card.tk-card.tk-card.ev-workshop, .tk-card.tk-card.tk-card.ev-testride, .tk-card.tk-card.tk-card.ev-defe5k, .tk-card.tk-card.tk-card.ev-rm10k { border-top: 6px solid var(--tk-band); }
-.tk-card.tk-card.tk-card.ev-blood { border-top: 4px solid rgb(3, 254, 138); }
+.tk-card.tk-card.tk-card.ev-fri { --tk-band: var(--k-fri); }
+.tk-card.tk-card.tk-card.ev-tyouth { --tk-band: var(--k-tyouth); }
+.tk-card.tk-card.tk-card.ev-saturday { --tk-band: var(--k-sat); }
+.tk-card.tk-card.tk-card.ev-wed { --tk-band: var(--k-wed); }
+.tk-card.tk-card.tk-card.ev-swim { --tk-band: var(--k-pool); }
+.tk-card.tk-card.tk-card.ev-workshop { --tk-band: var(--k-prep); }
+.tk-card.tk-card.tk-card.ev-yoga { --tk-band: var(--k-yoga); }
+.tk-card.tk-card.tk-card.ev-farm { --tk-band: var(--k-farm); }
+.tk-card.tk-card.tk-card.ev-paint { --tk-band: var(--k-paint); }
+.tk-card.tk-card.tk-card.ev-blood { --tk-band: var(--k-blood); }
+.tk-card.tk-card.tk-card.ev-ktbus { --tk-band: var(--k-bus); }
+.tk-card.tk-card.tk-card.ev-petromin { --tk-band: var(--k-pm); }
+.tk-card.tk-card.tk-card.ev-snd96 { --tk-band: var(--k-snd); }
+.tk-card.tk-card.tk-card.ev-runher { --tk-band: var(--k-run); }
+.tk-card.tk-card.tk-card.ev-vlap { --tk-band: var(--k-vl); }
+.tk-card.tk-card.tk-card.ev-defe5k { --tk-band: var(--k-defe); }
+.tk-card.tk-card.tk-card.ev-ktri { --tk-band: var(--k-ktri); }
+.tk-card.tk-card.tk-card.ev-jcc { --tk-band: var(--k-jcc); }
+.tk-card.tk-card.tk-card.ev-t100r { --tk-band: var(--k-race); }
+.tk-card.tk-card.tk-card.ev-rm10k { --tk-band: var(--k-rmb); }
+.tk-card.tk-card.tk-card.ev-alula { --tk-band: var(--k-alu); }
+.tk-card.tk-card.tk-card.ev-event { --tk-band: var(--k-evt); }
+.tk-card.tk-card.tk-card.ev-testride { --tk-band: var(--k-trd); }
+.tk-card.tk-card.tk-card.ev-arena { --tk-band: var(--k-are); }
+/* the session's drawing across the ticket's top, as the booking app's .tk-art (the owner's pick, 2026-12-30: "the drawing on
+   top"); a place still asked for keeps its plain outline. The number wears the session's colour. */
+.tk-art { display: block; height: 64px; background: var(--tk-draw); pointer-events: none; }
+[dir="rtl"] .tk-art { transform: scaleX(-1); }
+.ev-vlap > .tk-art { margin-inline-end: -20px; position: relative; } /* over the side strip, edge to edge */
+.ev-fri > .tk-art { --tk-draw: var(--art2-fri); }
+.ev-tyouth > .tk-art { --tk-draw: var(--art2-tyouth); }
+.ev-saturday > .tk-art { --tk-draw: var(--art2-sat); }
+.ev-wed > .tk-art { --tk-draw: var(--art2-wed); }
+.ev-swim > .tk-art { --tk-draw: var(--art2-pool); }
+.ev-workshop > .tk-art { --tk-draw: var(--art2-prep); }
+.ev-yoga > .tk-art { --tk-draw: var(--art2-yoga); }
+.ev-farm > .tk-art { --tk-draw: var(--art2-farm); }
+.ev-paint > .tk-art { --tk-draw: var(--art2-paint); }
+.ev-blood > .tk-art { --tk-draw: var(--art2-blood); }
+.ev-ktbus > .tk-art { --tk-draw: var(--art2-bus); }
+.ev-petromin > .tk-art { --tk-draw: var(--art2-pm); }
+.ev-snd96 > .tk-art { --tk-draw: var(--art2-snd); }
+.ev-runher > .tk-art { --tk-draw: var(--art2-run); }
+.ev-vlap > .tk-art { --tk-draw: var(--art2-vl); }
+.ev-defe5k > .tk-art { --tk-draw: var(--art2-defe); }
+.ev-ktri > .tk-art { --tk-draw: var(--art2-ktri); }
+.ev-jcc > .tk-art { --tk-draw: var(--art2-jcc); }
+.ev-t100r > .tk-art { --tk-draw: var(--art2-race); }
+.ev-rm10k > .tk-art { --tk-draw: var(--art2-rmb); }
+.ev-alula > .tk-art { --tk-draw: var(--art2-alu); }
+.ev-event > .tk-art { --tk-draw: var(--art2-evt); }
+.ev-testride > .tk-art { --tk-draw: var(--art2-trd); }
+.ev-arena > .tk-art { --tk-draw: var(--art2-are); }
+.tk-card.tk-card.tk-card.tk-card.ev-wed, .tk-card.tk-card.tk-card.tk-card.ev-fri, .tk-card.tk-card.tk-card.tk-card.ev-workshop, .tk-card.tk-card.tk-card.tk-card.ev-testride, .tk-card.tk-card.tk-card.tk-card.ev-tyouth, .tk-card.tk-card.tk-card.tk-card.ev-event { --night-2: #F7F7F5; --neon: var(--tk-band); background-image: none; background-color: var(--mm-white); }
+.tk-card.tk-card.tk-card:has(> .tk-art) { border-top-width: 1px; }
 
 .tk-card.tk-card.tk-card.tk-card.tk-wl { border: 1.5px dashed #B98A1A; }
 /* the number's column: the event's mark, the kind's drawn mark beside the white tickets' logo, the label, the number */
@@ -1261,6 +1311,7 @@ html[dir="rtl"] .tk-card.tk-card .tk-logo img { object-position: right center; }
 .tk-card.tk-card .tk-logo-d { display: none; }
 .tk-kmark { display: inline-grid; place-items: center; width: 32px; height: 32px; margin: 0 0 10px; margin-inline-start: 10px; border-radius: 50%;
   background: var(--tk-band, #077A4B); color: var(--mm-offwhite); }
+.tk-card:is(.ev-jcc, .ev-t100r, .ev-arena):not(.tk-wl) .tk-kmark { background: var(--mm-white); color: var(--tk-band); } /* a dark ticket */
 .tk-card.tk-card .tk-label { font-size: var(--mm-fs-13); font-weight: 600; color: var(--night-ink-2); }
 .tk-card.tk-card .tk-num.tk-num { margin-top: 8px; font-family: inherit; font-weight: 800; line-height: 1; letter-spacing: 0; color: var(--neon); }
 html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card:is(.ev-farm, .ev-paint) .tk-num.tk-num { font-family: var(--cs-font-fh), var(--cs-font-ar), sans-serif; }
