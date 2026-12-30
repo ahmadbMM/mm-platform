@@ -65,6 +65,25 @@ describe("the return desk's address (proxy.ts)", () => {
   });
 });
 
+describe("a fleet bike's own tag (proxy.ts, the owner's pick 58)", () => {
+  const go = async (path: string, cookie = "") => {
+    const { default: run } = await import("../../proxy");
+    const { NextRequest } = await import("next/server");
+    const res = await run(new NextRequest("https://micromobility.sa" + path, { headers: cookie ? { cookie } : {} }));
+    return [res.headers.get("location"), res.headers.get("cache-control")];
+  };
+  const APP = "https://experiences.micromobility.sa/my-bookings?bikeproblem=42";
+  it("opens Problem with the bike in the app on a phone signed in there, once, with the bike and the language", async () => {
+    expect(await go("/bikes/42", "mm_in=b")).toEqual([APP, "private, no-store"]);
+    expect((await go("/bikes/042/?lang=ar", "mm_in=bw"))[0]).toBe(APP + "&lang=ar");
+  });
+  it("leaves the bike's page to everyone else, and to a phone the app sent back", async () => {
+    for (const c of ["", "mm_in=w", "mm_in=b; __Host-mm_off=1"]) expect(String((await go("/bikes/42", c))[0]), c).not.toContain("bikeproblem");
+    expect(String((await go("/bikes/42?from=app", "mm_in=b"))[0])).not.toContain("bikeproblem");
+    expect(String((await go("/bikes", "mm_in=b"))[0])).not.toContain("bikeproblem");
+  });
+});
+
 const HEADERS = { "content-type": "application/json", origin: "https://micromobility.sa", cookie: "mm_acct=c-1~a1b2c3d4e5f6a7b8c9d0" };
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
 const db = (answers: Record<string, unknown>) => vi.fn(async (url: string) => {
