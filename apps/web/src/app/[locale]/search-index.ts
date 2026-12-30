@@ -8,7 +8,7 @@ import { HELP_TOPICS, helpSchema } from "@/content/pages/help";
 import { siteSchema } from "@/content/pages/site";
 import { termsSchema } from "@/content/pages/terms";
 import { asLocale, resolvePage } from "@/lib/content";
-import { fill, fmtNum } from "@/lib/fill";
+import { fill } from "@/lib/fill";
 import { pageState } from "@/lib/page-state";
 import { boardWords } from "@/components/leaderboard/Leaderboard.words";
 import { rsecWords } from "@/components/results/ResultsSection.words";
@@ -115,9 +115,7 @@ export async function searchIndex(locale: string): Promise<SearchItem[]> {
     qa(list(resolvePage(aboutSchema, content, L).faq.items), "/about", { hours });
   }
   if (on("club")) {
-    const club = resolvePage(clubSchema, content, L), r = club.rules as Sec;
-    // the numbers its answers name, as the Club's page fills them (app/[locale]/club/page.tsx)
-    qa(list(club.faq.items), "/club", Object.fromEntries(["perTen", "groupRidePts", "reviewPts", "proAt", "legendAt"].map((k) => [k, fmtNum(typeof r[k] === "number" ? r[k] : 0, L)])));
+    qa(list(resolvePage(clubSchema, content, L).faq.items), "/club");
     // the leaderboards (2026-11-27; Results > Leaderboards since 2026-12-08), found by their boards' names in the visitor's
     // language
     const w = boardWords(L), rw = rsecWords(L);

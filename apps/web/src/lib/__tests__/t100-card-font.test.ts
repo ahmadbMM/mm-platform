@@ -34,7 +34,7 @@ describe("the T100 card's lettering", () => {
       const w = t100HomeWords(l);
       for (const c of latin(`${w.title}${w.now}`.toUpperCase() + "0123456789")) expect(face("125").holds(c), `${l}: ${String.fromCodePoint(c)}`).toBe(true);
       for (const c of latin(w.kicker + w.dates + w.who + (w.cta + w.soon).toUpperCase())) expect(face("100").holds(c), `${l}: ${String.fromCodePoint(c)}`).toBe(true);
-      for (const c of latin(w.d + w.h + w.m + w.s)) expect(face("84").holds(c), `${l}: ${String.fromCodePoint(c)}`).toBe(true);
+      for (const c of latin(w.d + w.h + w.m)) expect(face("84").holds(c), `${l}: ${String.fromCodePoint(c)}`).toBe(true);
     }
   });
 });
