@@ -1,7 +1,7 @@
 "use client";
 
-import "@/components/account/signup.css";
-import "./xp-kinds.css";
+import "@/components/account/form-styles";
+import "@/components/xp/book-styles";
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { useL, useLocalize } from "@/i18n/TxProvider";
@@ -12,13 +12,14 @@ import type { FlowWords } from "@/components/experiences/flow-words";
 import { Unfetched, Waiting } from "@/components/experiences/Unfetched";
 import { T as TICKET } from "@/components/booking/tickets.text";
 import { T as BOOK } from "@/components/experiences/Booking.text";
-import { nameTyped } from "@/lib/account-profile";
+import { dobError, nameTyped } from "@/lib/account-profile";
 import type { BookSession } from "@/lib/booking";
 import { RUN_KMS, RUN_MIN_AGE, isDefe, kindStep, runAgeOn, runNameParts, runShows, runnerCheck, type RunKm, type RunnerAccount, type RunnerField, type RunnerForm } from "@/lib/booking-kinds";
 import { EM_EMPTY, EM_RELS, emRead, emSplit, type EmError, type EmFields, type EmRel } from "@/lib/emergency";
 import { isRtl } from "@/i18n/locales";
 import { radioKey } from "@/lib/radio-keys";
-import { DobPick, KindFacts, KindPop, type XpKindApi } from "./XpKindParts";
+import DobBoxes from "@/components/DobBoxes";
+import { KindFacts, KindPop, type XpKindApi } from "./XpKindParts";
 import { glide } from "@/lib/motion";
 
 // A run's own step of the booking (the owner's pick XB02-A, 2026-12-01), as the booking app asks it (_runPanelHtml,
@@ -36,15 +37,30 @@ const EmergencyFields = dynamic<Parameters<typeof Fields>[0]>(() => import("@/co
 /** The account's contact as the boxes take it: its number under its own dial code (as the account's page splits it). */
 const emFill = (em: { name: string; phone: string; rel: string }): EmFields => ({ name: em.name, ...emSplit(em.phone), rel: (EM_RELS as readonly string[]).includes(em.rel) ? (em.rel as EmRel) : "" });
 
+/** Another race's athlete step on the same details (Victory Lap, XpVlap.tsx): its own questions before them, which it checks
+ *  and words itself, what they save on the account, its age, and what its hosts are given. */
+export type RaceLead = {
+  minAge: number; cls: string;
+  top: (a: RunnerAccount, busy: boolean) => React.ReactNode;
+  ready: (a: RunnerAccount) => boolean;
+  /** Says the first thing missing; true when there was one. */
+  stop: (a: RunnerAccount) => boolean;
+  changes: (a: RunnerAccount) => { gender?: string };
+  age: { title: string; msg: string }; details: string;
+  share: { sub: string; items: string[]; note: string; agree: string };
+};
+
 type Load = { state: "loading" } | { state: "error" } | { state: "ready"; acct: RunnerAccount };
 
-export function useRunner({ on, sel, locale, today, sess, onName, words: { kinds: w, run } }: {
+export function useRunner({ on, sel, locale, today, sess, onName, race, words: { kinds: w, run } }: {
   /** The steps stand on this date, signed in: the account is read. */
   on: boolean; sel: BookSession | null; locale: string; today: string;
   /** How the page says the date: its name, day, time and place (the agreement's pop-up says which run it is for). */
   sess: { name: string; day: string; time: string; place: string };
   /** The account's name changed here: the review's "Booked by" follows. */
   onName: (name: string) => void;
+  /** Another race's step in place of the run's; null: that race's, on a date that is not its own. */
+  race?: RaceLead | null;
   /** The step's words, and on a run's date the sign-up's and the emergency contact's (components/experiences/flow-words.ts). */
   words: Pick<FlowWords, "kinds" | "run">;
 }): XpKindApi | null {
@@ -52,7 +68,7 @@ export function useRunner({ on, sel, locale, today, sess, onName, words: { kinds
   const tk = useLocalize(TICKET);
   const tx = useL();
   const rtl = isRtl(locale);
-  const mine = !!sel && kindStep(sel) === "runner";
+  const mine = !!sel && (race === undefined ? kindStep(sel) === "runner" : !!race), minAge = race?.minAge ?? RUN_MIN_AGE;
   const defe = !!sel && isDefe(sel);
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [tries, setTries] = useState(0);
@@ -78,7 +94,7 @@ export function useRunner({ on, sel, locale, today, sess, onName, words: { kinds
         setLoad({ state: "ready", acct: a });
         // Run for Her: an account whose birth date says under 18 on the day is told at once, as the booking app tells it
         // at the date's card (_runUnder18)
-        if (sel && !isDefe(sel)) { const age = runAgeOn(a.birth, sel.date); if (age != null && age < RUN_MIN_AGE) setPop({ kind: "age" }); }
+        if (sel && !isDefe(sel)) { const age = runAgeOn(a.birth, sel.date); if (age != null && age < minAge) setPop({ kind: "age" }); }
         // the boxes start from the account (the DEFE run shows it all; Run for Her only what is missing, so its email
         // and birth date start empty); what the runner already typed stays
         setForm((f) => ({ ...f, first: f.first || nm.first, last: f.last || nm.last, email: f.email || (sel && isDefe(sel) ? a.email : ""), dob: f.dob || (sel && isDefe(sel) ? a.birth : ""), em: a.em ? f.em : f.em ?? { ...BLANK } }));
@@ -96,7 +112,7 @@ export function useRunner({ on, sel, locale, today, sess, onName, words: { kinds
   const checked = acct ? runnerCheck(sel, acct, form, today) : null;
   const emOk = !form.em || !("error" in emRead(form.em, acct?.phone ?? "", ""));
   // every answer in: the 18-and-over rule is said by its own pop-up at Continue, so it does not hold the bar back
-  const ready = !!checked && (!("problem" in checked) || checked.problem.error === "run_age") && emOk;
+  const ready = !!checked && (!("problem" in checked) || checked.problem.error === "run_age") && emOk && (!race || !acct || race.ready(acct));
 
   const say = (field: RunnerField | "em" | "all", msg: string) => {
     setErr({ field, msg });
@@ -108,12 +124,14 @@ export function useRunner({ on, sel, locale, today, sess, onName, words: { kinds
   };
   const nameMsg = (e: string) => (e === "name_chars" ? su.errNameChars : e === "name_short" ? su.errNameShort : su.errEnterName);
 
+  const dobMsg = (e: string) => (e === "birth_missing" ? t.pgErrBirth : e === "birth_young" ? t.pgErrDobYoung : t.pgErrDob);
+
   const next = (go: () => void) => {
-    if (busy || !acct || !checked) return;
+    if (busy || !acct || !checked || race?.stop(acct)) return;
     if ("problem" in checked) {
       const p = checked.problem;
       if (p.error === "run_age") { setPop({ kind: "age" }); return; }
-      say(p.field, p.field === "km" ? w.errRunKm : p.field === "email" ? su.errEmail : p.field === "dob" ? t.pgErrBirth : nameMsg(p.error));
+      say(p.field, p.field === "km" ? w.errRunKm : p.field === "email" ? su.errEmail : p.field === "dob" ? dobMsg(p.error) : nameMsg(p.error));
       return;
     }
     let emNew: EmFields | null = null;
@@ -125,7 +143,7 @@ export function useRunner({ on, sel, locale, today, sess, onName, words: { kinds
       const same = !!was && form.em.name === was.name && form.em.cc === was.cc && form.em.phone === was.phone && form.em.rel === was.rel;
       if (!same && (!acct.em || r.contact.name !== acct.em.name || r.contact.phone !== acct.em.phone || r.contact.rel !== acct.em.rel)) emNew = form.em;
     }
-    const changes = checked.changes;
+    const changes = { ...checked.changes, ...race?.changes(acct) };
     const after = () => {
       // Run for Her: the runner agrees that their details go to the race's hosts, once for this run (_shareAsk)
       if (!defe && agreed !== sel.id) { setPop({ kind: "share", go, ok: false }); return; }
@@ -144,7 +162,7 @@ export function useRunner({ on, sel, locale, today, sess, onName, words: { kinds
             if (e === "email_taken") say("email", su.errEmailTaken);
             else if (e === "email") say("email", su.errEmail);
             else if (e === "name_chars" || e === "name_short" || e === "name_missing") say("first", nameMsg(e));
-            else if (e.startsWith("birth")) say("dob", t.pgErrBirth);
+            else if (e.startsWith("birth")) say("dob", dobMsg(e));
             else say("all", e === "rate" || e === "busy" ? su.errTooMany : su.errConnection);
             return;
           }
@@ -164,6 +182,7 @@ export function useRunner({ on, sel, locale, today, sess, onName, words: { kinds
         const r2 = emNew ? emRead(emNew, "", "") : null;
         setLoad({ state: "ready", acct: {
           ...acct, ...(changes.name ? { name: changes.name } : {}), ...(changes.email ? { email: changes.email } : {}), ...(changes.birth_date ? { birth: changes.birth_date } : {}),
+          ...(changes.gender === "male" || changes.gender === "female" ? { gender: changes.gender } : {}),
           ...(r2 && "contact" in r2 ? { em: r2.contact } : {}),
         } });
         if (r2 && "contact" in r2) setForm((f) => ({ ...f, em: null }));
@@ -176,7 +195,7 @@ export function useRunner({ on, sel, locale, today, sess, onName, words: { kinds
   const kmWord = (n: number) => tk.rtKm(String(n));
   const facts = defe
     ? [{ key: "km", label: w.distance, value: <bdi>{kmWord(5)}</bdi> }, { key: "kit", label: tk.defeKitLabel, value: tk.defeKitTxt }, { key: "race", label: tk.defeRaceLabel, value: tk.defeRaceTxt }]
-    : [{ key: "age", label: w.ageK, value: w.ageV }];
+    : race ? [] : [{ key: "age", label: w.ageK, value: w.ageV }];
   let panel: React.ReactNode;
   if (load.state === "loading") panel = <p className="bk-wait" role="status"><span className="mm-ring" aria-hidden="true" /></p>;
   else if (!acct || !show) {
@@ -188,7 +207,8 @@ export function useRunner({ on, sel, locale, today, sess, onName, words: { kinds
     panel = (
       <div className="xpb-k" data-kind-step="runner">
         <KindFacts rows={facts} />
-        {!defe && (
+        {race?.top(acct, busy)}
+        {!defe && !race && (
           <div className="bk-field" id="xpb-run-km">
             <span className="bk-label" id="xpb-run-km-l">{w.distance}</span>
             <div className="bk-types xpb-k-two" role="radiogroup" aria-labelledby="xpb-run-km-l"
@@ -231,7 +251,8 @@ export function useRunner({ on, sel, locale, today, sess, onName, words: { kinds
         {show.dob && (
           <div className="bk-field" id="xpb-run-dob">
             <span className="bk-label" id="xpb-run-dob-l">{t.birth}</span>
-            <DobPick value={form.dob} onChange={(v) => set({ dob: v })} locale={locale} words={{ day: t.day, month: t.month, year: t.year }} disabled={busy} invalid={err?.field === "dob"} labelId="xpb-run-dob-l" />
+            <DobBoxes className="bk-dob" idBase="xpb-run-dob-in" labelId="xpb-run-dob-l" value={form.dob} words={{ day: t.day, month: t.month, year: t.year }} disabled={busy} invalid={err?.field === "dob"}
+              onChange={(v) => set({ dob: v })} onLeave={(v) => { const e = v && dobError(v, today); if (e) setErr({ field: "dob", msg: dobMsg(e) }); }} />
             {fe("dob")}
           </div>
         )}
@@ -256,20 +277,20 @@ export function useRunner({ on, sel, locale, today, sess, onName, words: { kinds
 
   const shareItems = [tx("Full name", "الاسم الكامل"), tx("Email address", "البريد الإلكتروني"), tx("Birth date", "تاريخ الميلاد"), tx("Distance chosen", "المسافة المختارة"), tx("Emergency contact", "جهة اتصال للطوارئ")];
   const popNode = !pop ? null : pop.kind === "age" ? (
-    <KindPop title={w.runAgeTitle} close={() => setPop(null)} closeLabel={t.close}>
-      <p className="bk-pop-kind ev-runher">{sess.name}</p>
-      <p className="bk-pop-msg">{w.runAgeMsg}</p>
+    <KindPop title={race?.age.title ?? w.runAgeTitle} close={() => setPop(null)} closeLabel={t.close}>
+      <p className={`bk-pop-kind ${race?.cls ?? "ev-runher"}`}>{sess.name}</p>
+      <p className="bk-pop-msg">{race?.age.msg ?? w.runAgeMsg}</p>
       <div className="bk-pop-foot"><button type="button" className="bk-btn" onClick={() => setPop(null)}>{t.rejOk}</button></div>
     </KindPop>
   ) : (
     <KindPop title={tx("Sharing your details for the race", "مشاركة بياناتك للسباق")} close={() => setPop(null)} closeLabel={t.close}>
-      <p className="bk-pop-kind ev-runher">{sess.name}</p>
-      <p className="bk-pop-msg">{tx("To take part in the race, we will share these details about you with Sela and Jeddah Yacht Club (JYC):", "للمشاركة في السباق، سنشارك بياناتك التالية مع صلة ونادي جدة لليخوت (JYC):")}</p>
-      <ul className="xpb-k-list">{shareItems.map((x, i) => <li key={i}>{x}{i === 3 && km && <> · <bdi>{kmWord(km)}</bdi></>}</li>)}</ul>
-      <p className="bk-pop-msg">{tx("Nothing else about you is shared, and only for this race.", "لا نشارك أي شيء آخر عنك، وللسباق فقط.")}</p>
+      <p className={`bk-pop-kind ${race?.cls ?? "ev-runher"}`}>{sess.name}</p>
+      <p className="bk-pop-msg">{race ? race.share.sub : tx("To take part in the race, we will share these details about you with Sela and Jeddah Yacht Club (JYC):", "للمشاركة في السباق، سنشارك بياناتك التالية مع صلة ونادي جدة لليخوت (JYC):")}</p>
+      <ul className="xpb-k-list">{race ? race.share.items.map((x, i) => <li key={i}>{x}</li>) : shareItems.map((x, i) => <li key={i}>{x}{i === 3 && km && <> · <bdi>{kmWord(km)}</bdi></>}</li>)}</ul>
+      <p className="bk-pop-msg">{race ? race.share.note : tx("Nothing else about you is shared, and only for this race.", "لا نشارك أي شيء آخر عنك، وللسباق فقط.")}</p>
       <label className={`bk-agree xpb-k-agree${pop.ok ? " on" : ""}`}>
         <input type="checkbox" checked={pop.ok} onChange={(e) => setPop({ ...pop, ok: e.target.checked })} />
-        <span>{tx("I agree to MicroMobility sharing these details with Sela and Jeddah Yacht Club (JYC) so I can take part in the race.", "أوافق على أن تشارك مايكروموبيليتي هذه البيانات مع صلة ونادي جدة لليخوت (JYC) لأتمكن من المشاركة في السباق.")}</span>
+        <span>{race ? race.share.agree : tx("I agree to MicroMobility sharing these details with Sela and Jeddah Yacht Club (JYC) so I can take part in the race.", "أوافق على أن تشارك مايكروموبيليتي هذه البيانات مع صلة ونادي جدة لليخوت (JYC) لأتمكن من المشاركة في السباق.")}</span>
       </label>
       <div className="bk-pop-foot">
         <button type="button" className="bk-btn2" onClick={() => setPop(null)}>{t.back}</button>
@@ -289,10 +310,10 @@ export function useRunner({ on, sel, locale, today, sess, onName, words: { kinds
     pop: popNode,
     shut: () => setPop(null),
     refused: (e, back) => {
-      if (e === "run_age") { setPop({ kind: "age" }); return true; }
-      if (e === "run_km" || e === "run_details") {
+      if (e === "run_age" || e === "vl_age") { setPop({ kind: "age" }); return true; }
+      if (e === "run_km" || e === "run_details" || e === "vl_details") {
         back(); setLoad({ state: "loading" }); setTries((n) => n + 1);
-        setErr({ field: e === "run_km" ? "km" : "all", msg: e === "run_km" ? w.errRunKm : w.errRunDetails });
+        setErr({ field: e === "run_km" ? "km" : "all", msg: e === "run_km" ? w.errRunKm : race?.details ?? w.errRunDetails });
         return true;
       }
       // the agreement did not reach the booking: asked again, and the booking is the runner's to send once more

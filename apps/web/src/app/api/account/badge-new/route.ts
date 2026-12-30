@@ -44,7 +44,8 @@ export async function GET(req: Request) {
   const locale = asLocale(new URL(req.url).searchParams.get("locale") || "en");
   const me = { p_id: acct.id, p_token: acct.token };
   const [booked, badges, referral, pulse, prof] = await Promise.all([
-    readBookings(acct), loadBadgeData({ ...acct, name: "", email: "", phone: "" }),
+    // a goal reached (lib/goal.ts) gives its badge as customer_goal is read, so it is read before the badges
+    readBookings(acct), rpcServer<unknown>("customer_goal", me).then(() => loadBadgeData({ ...acct, name: "", email: "", phone: "" })),
     rpcServer<unknown>("customer_referral", { ...me, p_make: false }), rpcServer<unknown>("hub_pulse", me),
     rpcServer<Record<string, unknown>[]>("customer_profile", me),
   ]);

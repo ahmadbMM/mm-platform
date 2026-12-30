@@ -25,5 +25,5 @@ export default async function ClaimPage({ locale, token }: { locale: string; tok
   try { const u = new URL(navFrom(site).booking); u.searchParams.set("tab", "bookings"); mine = bookingLink(u.toString(), locale); } catch { /* the plain link */ }
   const page = <><ClaimCard token={token} locale={locale} mine={mine} words={claimWords(locale)} /><NoticeDialog id={NOTICE} locale={locale} /></>;
   if (learnFrame(content, previewing) === "alone") return <LearnAlone locale={locale} company={site.legal.company} notice={NOTICE}>{page}</LearnAlone>;
-  return <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>{page}</PageShell>;
+  return <PageShell locale={locale} site={site} preview={previewing} hidden={hidden} plain>{page}</PageShell>;
 }

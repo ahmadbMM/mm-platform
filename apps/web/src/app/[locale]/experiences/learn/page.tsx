@@ -70,5 +70,5 @@ export default async function LearnPage({ params, searchParams }: { params: Prom
     </>
   );
   if (learnFrame(content, previewing) === "alone") return <LearnAlone locale={locale} company={site.legal.company} notice={NOTICE}>{page}</LearnAlone>;
-  return <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>{page}</PageShell>;
+  return <PageShell locale={locale} site={site} preview={previewing} hidden={hidden} plain>{page}</PageShell>;
 }

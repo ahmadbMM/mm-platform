@@ -3,7 +3,7 @@ import { createElement, type ReactElement } from "react";
 // @ts-expect-error -- react-dom/server ships without type declarations here
 import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import { clubLine, hubDay, hubFeedOf, inviteCodeOf, inviteText, lastAndAhead, pickShown, recapLeads, tipOf, volunteerHref, yearFrom } from "../hub-feed";
-import { readFirstFive, readHubFeed, readInviteCode } from "../member-hub-server";
+import { readHubFeed, readInviteCode, readRides } from "../member-hub-server";
 import { firstFiveTab } from "../first-five";
 import { memberArea } from "../members";
 import { POST as LEVEL } from "../../app/api/account/hub-level/route";
@@ -123,10 +123,12 @@ describe("the first five rides", () => {
   it("count only once every finished booking's session came back", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co"); vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
     vi.stubGlobal("fetch", vi.fn(async () => json([{ id: "a", ride_kind: "saturday", event_kind: "community" }])));
-    expect(await readFirstFive({ id: "c1", token: TOKEN }, [row(1, "a"), row(2, "b")])).toBeNull();
+    expect((await readRides({ id: "c1", token: TOKEN }, [row(1, "a"), row(2, "b")])).p5).toBeNull();
     vi.stubGlobal("fetch", vi.fn(async () => json([{ id: "a", ride_kind: "saturday", event_kind: "community" }, { id: "b", ride_kind: "saturday", event_kind: "community" }])));
-    expect(await readFirstFive({ id: "c1", token: TOKEN }, [row(1, "a"), row(2, "b")])).toEqual({ n: 2, tg: 5 });
-    expect(await readFirstFive({ id: "c1", token: TOKEN }, null)).toBeNull();
+    expect(await readRides({ id: "c1", token: TOKEN }, [row(1, "a"), row(2, "b")])).toEqual({ count: { rides: 2, group: 2 }, p5: { n: 2, tg: 5 } });
+    expect(await readRides({ id: "c1", token: TOKEN }, null)).toEqual({ count: null, p5: null });
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("no answer"); }));
+    expect((await readRides({ id: "c1", token: TOKEN }, [row(1, "a")])).count).toBeNull(); // no session came back: the card says no number
     vi.unstubAllEnvs(); vi.unstubAllGlobals();
   });
 });
@@ -220,7 +222,7 @@ describe("the cards", () => {
     const { default: MembersArea } = await import("@/components/club/MembersArea");
     const a = memberArea({ status: 200, data: { ok: true, member: true, first_name: "Sara", credits: 0, tier: 0, next: 100, rides: 6, group_rides: 4, last: [], upcoming: [], announcements: [] }, message: "" });
     if (!a.ok || !a.member) throw new Error("not a member");
-    const props = { locale: "en", L: "en" as const, area: a, tierNames: ["Rider", "Pro", "Legend"] as [string, string, string], nameOf: () => "", bookAt: () => "", today: "2026-11-19", empty: "None" };
+    const props = { locale: "en", L: "en" as const, area: a, count: null, nameOf: () => "", bookAt: () => "", today: "2026-11-19", empty: "None" };
     const html = renderToStaticMarkup(createElement(MembersArea, { ...props, hub: f, invite: "INV7Q2", mentor: { ask: null, mentor: null, profiles: [], offers: [] } }));
     const at = (s: string) => { const i = html.indexOf(s); expect(i, s).toBeGreaterThan(-1); return i; };
     // the three parts (2026-11-20): Sessions, Challenges, Club, each card in its own and in the app's order there

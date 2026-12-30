@@ -33,9 +33,9 @@ export default function OpenNow({ openHour, closeHour, fridayClosed }: { openHou
   const status = open ? (tx("Open now", "مفتوح الآن")) : (tx("Closed", "مغلق"));
   // After closing on a Thursday, "tomorrow" would be the closed Friday: say Saturday.
   const nextIsFriday = ksa.getDay() === 4 && fridayClosed;
-  const later = nextIsFriday ? (tx("opens Saturday", "يفتح السبت")) : (tx("opens tomorrow", "يفتح غداً"));
+  const later = nextIsFriday ? (tx("opens Saturday", "يفتح السبت")) : (tx("opens tomorrow", "يفتح غدًا"));
   const detail = open ? fill(tx("closes {time}", "يغلق {time}"), { time: hh(closeHour) })
-    : closedToday ? (tx("opens tomorrow", "يفتح غداً"))
+    : closedToday ? (tx("opens tomorrow", "يفتح غدًا"))
     : h < openHour ? fill(tx("opens {time}", "يفتح {time}"), { time: hh(openHour) }) : later;
   const col = open ? "#077a4b" : "#b3261e";
   return (

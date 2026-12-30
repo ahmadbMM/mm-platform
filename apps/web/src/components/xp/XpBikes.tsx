@@ -23,7 +23,7 @@ function BikePic({ type }: { type: string }) {
   );
 }
 
-export type BikeOption = { type: BikeType; name: string; /** Its price, Waitlist or Full; none on a free ride. */ price?: ReactNode; shut?: boolean };
+export type BikeOption = { type: BikeType; name: string; /** Its price, Waitlist or Full; none on a free ride. */ price?: ReactNode; shut?: boolean; /** Shown in the comparison with nothing to choose. */ look?: true };
 
 export function BikeTiles({ options, value, labelledBy, describedBy, invalid, rtl, onPick }: {
   options: readonly BikeOption[]; value: string; labelledBy: string; describedBy?: string; invalid?: boolean; rtl: boolean; onPick: (t: BikeType) => void;
@@ -51,7 +51,8 @@ export function BikeTiles({ options, value, labelledBy, describedBy, invalid, rt
   );
 }
 
-/** Every bike the rider is offered, side by side, inside the steps' own pop-up; one that is closed has no Choose. */
+/** Every bike the rider is offered, side by side, inside the steps' own pop-up; one that is closed has no Choose, nor the Kids bike
+ *  beside a rider past its height. */
 export function BikeCompare({ options, info, bestFor, choose, onPick }: {
   options: readonly BikeOption[]; info: Readonly<Record<string, { level: string; good: string } | undefined>>; bestFor: string; choose: string; onPick: (t: BikeType) => void;
 }) {
@@ -66,7 +67,7 @@ export function BikeCompare({ options, info, bestFor, choose, onPick }: {
             {b && <span className={`bk-level${BIKE_IMG[o.type].easy ? " easy" : ""}`}>{b.level}</span>}
             {b && <p><b>{bestFor}</b> {b.good}</p>}
             {o.price && <span className="xpb-cmp-p">{o.price}</span>}
-            {!o.shut && <button type="button" className="bk-btn2" aria-label={`${choose} · ${o.name}`} onClick={() => onPick(o.type)}>{choose}</button>}
+            {!o.shut && !o.look && <button type="button" className="bk-btn2" aria-label={`${choose} · ${o.name}`} onClick={() => onPick(o.type)}>{choose}</button>}
           </li>
         );
       })}

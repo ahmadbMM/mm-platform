@@ -7,6 +7,11 @@ for (const lang of ["en", "ar"] as const) {
   test(`create account: the dial-code picker searches by name, English name or digits (${lang})`, async ({ page }) => {
     await page.route(/supabase\.co|cloudflareinsights\.com|challenges\.cloudflare\.com/, (r) => r.abort());
     await page.goto(`/signup?lang=${lang}`, { waitUntil: "networkidle" });
+    // the mobile is on the second screen (2026-12-30), after the names and the gender
+    await page.fill("[data-su=first]", "Sara");
+    await page.fill("[data-su=last]", "Harbi");
+    await page.locator("[data-su=gender]").click();
+    await page.locator("form.su-form .su-go").click();
     const cc = page.locator("form.su-form select").filter({ has: page.locator('option[value="+20"]') }).first();
     await expect(cc).toHaveValue("+966");
     const pop = page.locator(".cpk");

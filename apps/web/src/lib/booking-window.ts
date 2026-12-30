@@ -2,7 +2,7 @@ import { intlOf } from "@/i18n/locales";
 import type { L } from "@/i18n/tx";
 import { fill } from "./fill";
 import type { SiteContent } from "./site";
-import { fmtClock } from "./tickets";
+import { dayText, fmtClock } from "./clock";
 import { durText, opensIn, riyadhMs } from "./opens-in";
 
 // The booking window (site_content 'booking.window' = {"days": N, "at": "HH:MM"}, Riyadh time; set
@@ -64,7 +64,7 @@ export const opensAt = (sessionDate: string, w: BookingWindow): number => {
 /** The countdown's words in the page's language ("Booking opens in {0}", {0} "2 h 10 min"), for the browser. */
 export const opensInWords = (tx: L) => ({
   opensIn: tx("Booking opens in {0}", "يبدأ الحجز بعد {0}"),
-  hm: tx("{h} h {m} min", "{h} س {m} د"), h: tx("{h} h", "{h} س"), m: tx("{m} min", "{m} د"),
+  hm: tx("{h} h {m} min", "{h} و{m}"), h: tx("{h} h", "ساعة واحدة|ساعتين|{h} ساعات|{h} ساعة"), m: tx("{m} min", "دقيقة واحدة|دقيقتين|{m} دقائق|{m} دقيقة"),
 });
 
 /** "Booking opens Sun 5 Oct" / "Booking opens Sun 5 Oct at 9 AM", in the page's language; with `nowMs`, an opening
@@ -76,7 +76,7 @@ export function opensText(sessionDate: string, w: BookingWindow, locale: string,
     const ws = opensInWords(tx);
     return fill(ws.opensIn.replace("{0}", "{left}"), { left: durText(left, ws) });
   }
-  const date = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${o.day}T00:00:00Z`));
+  const date = dayText(new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${o.day}T00:00:00Z`)), locale);
   return o.at
     ? fill(tx("Booking opens {date} at {time}", "يبدأ الحجز {date} في {time}"), { date, time: fmtClock(o.at, locale) })
     : fill(tx("Booking opens {date}", "يبدأ الحجز {date}"), { date });

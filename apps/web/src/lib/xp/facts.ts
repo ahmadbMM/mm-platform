@@ -18,7 +18,8 @@ import { XP_KINDS } from "./kinds";
 // text the booking app reads; the Farm House Night's from the server's words, the Blood Donation event's none), with its
 // {gather} {start} {end} {collect} left in for the page to fill from the date (lib/xp/session.ts xpFill).
 
-export type XpFaq = { q: string; a: string };
+/** `link`: the way on from an answer (the lessons' sign-up). */
+export type XpFaq = { q: string; a: string; link?: { href: string; label: string } };
 export type XpPhoto = { src: string; alt: string };
 export type XpKindFacts = {
   /** One line about the kind. */
@@ -46,6 +47,9 @@ export type XpKindFacts = {
   bring: string[];
   /** What you'll do, in order (XF19). */
   steps: string[];
+  /** The AlUla trip alone: what each day holds, `n` its number (content/pages/xp.ts TRIP_DAYS). In place of `steps`; absent
+   *  while staff wrote none. */
+  days?: { n: number; text: string }[];
   faq: XpFaq[];
   /** Staff's photos, 4:3; empty until they upload one (the kind's drawn art shows meanwhile). */
   photos: XpPhoto[];
@@ -84,6 +88,7 @@ export function xpPin(v: unknown): string {
 export const EMPTY_KIND_FACTS: XpKindFacts = { pitch: "", about: "", aboutOne: "", minutes: 0, placeName: "", city: "", street: "", pin: "", route: "", host: "", included: [], bring: [], steps: [], faq: [], photos: [] };
 
 function kindFacts(sec: Sec, about: string): XpKindFacts {
+  const days = [sec.day1, sec.day2, sec.day3].map((v, i) => ({ n: i + 1, text: S(v) })).filter((d) => d.text);
   const texts = (v: unknown) => rows(v).map((r) => S(r.text)).filter(Boolean);
   return {
     pitch: S(sec.pitch),
@@ -99,6 +104,7 @@ function kindFacts(sec: Sec, about: string): XpKindFacts {
     included: texts(sec.included),
     bring: texts(sec.bring),
     steps: texts(sec.steps),
+    ...(days.length ? { days } : {}),
     faq: rows(sec.faq).map((r) => ({ q: S(r.q), a: S(r.a) })).filter((x) => x.q && x.a),
     photos: rows(sec.photos).map((r) => ({ src: S(r.image), alt: S(r.alt) })).filter((x) => x.src),
   };

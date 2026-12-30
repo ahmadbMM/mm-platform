@@ -62,7 +62,7 @@ export default function WorkshopTrack({ locale, whenFmt, payOpen = false }: { lo
     setBusy(false);
   }
   const idx = res?.status ? STAGES.indexOf(res.status as (typeof STAGES)[number]) : -1;
-  const when = !res?.scheduled_for ? "" : locale === "en" ? dayClock(res.scheduled_for, locale, { weekday: "short", day: "numeric", month: "short" }) : fmtPattern(whenFmt, res.scheduled_for);
+  const when = !res?.scheduled_for ? "" : locale === "en" || locale === "ar" ? dayClock(res.scheduled_for, locale, { weekday: "short", day: "numeric", month: "short" }) : fmtPattern(whenFmt, res.scheduled_for);
   return (
     <div className="ws-track">
       <strong className="ws-track-title">{t.title}</strong>

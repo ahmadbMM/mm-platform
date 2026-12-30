@@ -4,7 +4,7 @@ import PageShell from "@/components/site/PageShell";
 import ForgotPanel from "@/components/account/ForgotPanel";
 import { signupWords } from "@/components/account/Signup.words";
 import "@/components/account/account.css";
-import "@/components/account/signup.css";
+import "@/components/account/form-styles";
 import { siteSchema } from "@/content/pages/site";
 import { asLocale, resolvePage } from "@/lib/content";
 import { pageState } from "@/lib/page-state";
@@ -28,11 +28,10 @@ export default async function ForgotPasswordPage({ params, searchParams }: { par
   const { content, previewing, hidden } = await pageState();
   const site = resolvePage(siteSchema, content, asLocale(locale));
   return (
-    <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
-      <div className="ac">
+    <PageShell locale={locale} site={site} preview={previewing} hidden={hidden} plain>
+      <div className="ac ac-plain">
         <section className="ac-card">
-          <img src="/site/logo-dark.png" alt="MicroMobility" className="ac-logo" />
-          <ForgotPanel heading="h1" backHref={next || SIGNIN_PATH} />
+          <ForgotPanel heading="h1" backHref={next || SIGNIN_PATH} hours={site.contact.supportHours} now={new Date().getTime()} />
         </section>
       </div>
     </PageShell>

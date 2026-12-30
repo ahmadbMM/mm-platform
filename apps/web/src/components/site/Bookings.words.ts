@@ -22,3 +22,7 @@ export const BOOKINGS_WORD: Record<Locale, string> = {
 };
 
 export const bookingsWord = (locale: string): string => BOOKINGS_WORD[locale as Locale] ?? BOOKINGS_WORD.en;
+
+/** The header's Book button, in the site's own word (`word`) but in Russian, where the verb is as wide as three of the
+ *  buttons beside it and a phone's header has no room for it: there the noun riders use for a booking. */
+export const bookWord = (locale: string, word: string): string => (locale === "ru" ? "Бронь" : word);

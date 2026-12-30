@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import "@/components/experiences/experiences.css";
-import "@/components/experiences/booking-flow.css";
+import "@/components/xp/book-styles";
 import "@/components/booking/booking.css";
 // The sign-in pop-up inside the booking steps is the account page's own form (SignIn), so its styles come along.
 import "@/components/account/account.css";
@@ -74,6 +74,7 @@ import { bookingAddonItems, typesLeft } from "@/lib/booking-server";
 import { EVENT_OF, bookingAt } from "@/lib/event-info";
 import { XP_HERE } from "@/lib/sx-B5";
 import { fmtDayDate } from "@/lib/tickets";
+import { clockSpan, dayText } from "@/lib/clock";
 import { loadXp } from "@/lib/xp/load";
 import { newRouteWords } from "@/components/experiences/NewRoute.words";
 import { newRouteFor } from "@/lib/new-route-server";
@@ -364,22 +365,22 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   // The Saturday ride's breakfast spot (and Run for Her's, 2026-10-14), told at a time staff choose (the owner,
   // 2026-10-06; lib/tickets.ts spotHeld): until then its card and Details say when; its meeting point shows (never
   // the circuit, meetHeld; Run for Her the Jeddah Yacht Club).
-  const nearWords = { today: tx("Today", "اليوم"), tomorrow: tx("Tomorrow", "غداً") };
+  const nearWords = { today: tx("Today", "اليوم"), tomorrow: tx("Tomorrow", "غدًا") };
   const heldWhen = (s: RideSession) => (spotHeld(s) ? revealWhen(s.revealAt, locale, now.slice(0, 10), nearWords) : null);
   // The DEFE 5KM Run (2026-10-18), in the booking app's words (defeCause, defeKitLabel, defeKitTxt,
   // defeRegLabel, defeRegLinkShort, defeLogoAlt): its date card's cause line, and its Details' kit
   // collection and the way to register for the race itself (Defe's registration page).
   const defeWords = {
     cause: tx("Breast cancer awareness run", "جري للتوعية بسرطان الثدي"),
-    kitLabel: tx("Kit collection", "استلام عُدّة السباق"), kit: tx("Jeddah Park · Wed 21 Oct · 4–10 PM", "جدة بارك · الأربعاء 21 أكتوبر · 4–10 م"),
+    kitLabel: tx("Kit collection", "استلام عُدّة السباق"), kit: tx("Jeddah Park · Wed 21 Oct · 4–10 PM", "جدة بارك · الأربعاء 21 أكتوبر · 4\u00a0م - 10\u00a0م"),
     regLabel: tx("Race registration", "التسجيل في السباق"), regLink: tx("Defe registration", "تسجيل دفء"),
   };
   // The Riyadh Marathon Build Up Race (2026-12-24; lib/rm10k.ts), in the booking app's words (buKitLabel, buKitTxt, buRaceTxt,
   // defeRaceLabel, buRegLinkShort): its Details' bib and kit collection, race and the way to the race's official page
   const buWords = {
     kitLabel: tx("Bib and kit collection", "استلام رقم السباق والعُدّة"),
-    kit: tx("Race Village, Jeddah Promenade · Fri 25 Dec · 2–10 PM", "قرية السباق، بروميناد جدة · الجمعة 25 ديسمبر · 2–10 م"),
-    raceLabel: tx("Race", "السباق"), race: tx("Jeddah Promenade · Sat 26 Dec · waves from 6:00 to 6:40 AM", "بروميناد جدة · السبت 26 ديسمبر · الانطلاق على دفعات من 6:00 إلى 6:40 ص"),
+    kit: tx("Race Village, Jeddah Promenade · Fri 25 Dec · 2–10 PM", "قرية السباق، بروميناد جدة · الجمعة 25 ديسمبر · 2\u00a0م - 10\u00a0م"),
+    raceLabel: tx("Race", "السباق"), race: tx("Jeddah Promenade · Sat 26 Dec · waves from 6:00 to 6:40 AM", "بروميناد جدة · السبت 26 ديسمبر · الانطلاق على دفعات، 6\u00a0ص - 6:40\u00a0ص"),
     regLink: tx("Official registration page", "صفحة التسجيل الرسمية"),
   };
   // Yoga (2026-11-12), in the booking app's words (ygWith, ygMin, ygLeadK, ygLeadV, ygDurK, ygLevelK, ygLevelV, ygBringK,
@@ -398,7 +399,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
     cardMem: tx("Book your place in our group", "حجز مكان في مجموعتنا"), cardReg: tx("Register on the race website", "التسجيل عبر موقع السباق"),
     outMsg: tx("Registration for the race is on the KAUST Triathlon website. Booking a place in the MicroMobility group is for our community members.", "التسجيل في السباق يكون عبر موقع ترايثلون كاوست، أما حجز مكان في مجموعة مايكروموبيليتي فهو لأعضاء مجتمعنا."), outBtn: tx("Go to registration", "الذهاب إلى التسجيل"), step: tx("Which race are you doing? Pick one. You enter and pay for the race itself on the KAUST Triathlon website, as the last step.", "في أي سباق المشاركة؟ يُختار سباق واحد. التسجيل في السباق نفسه ودفع رسومه يكون عبر موقع ترايثلون كاوست، وهي الخطوة الأخيرة."),
     racesK: tx("Races", "السباقات"), racesV: tx("Olympic {0} · Sprint {1} · Future Champs {2}", "الأولمبي {0} · السريع {1} · أبطال المستقبل {2}"), feesK: tx("Race entry", "رسوم السباق"), feesV: tx("Individual {0} · Relay team {1} · Future Champs {2}", "فردي {0} · فريق تتابع {1} · أبطال المستقبل {2}"),
-    closesK: tx("Registration closes", "يغلق التسجيل"), closesV: tx("Wed 2 Dec · 11:50 PM", "الأربعاء 2 ديسمبر · 11:50 م"), gateK: tx("Gate pass", "تصريح الدخول"), gateV: tx("Not living at KAUST? After you register, apply for your gate pass with the link the organisers send you. Without it you cannot enter KAUST.", "للقادمين من خارج كاوست: بعد التسجيل، يُطلب تصريح الدخول عبر الرابط الذي يرسله المنظمون. لا يمكن دخول كاوست دونه."),
+    closesK: tx("Registration closes", "يغلق التسجيل"), closesV: tx("Wed 2 Dec · 11:50 PM", "الأربعاء 2 ديسمبر · 11:50\u00a0م"), gateK: tx("Gate pass", "تصريح الدخول"), gateV: tx("Not living at KAUST? After you register, apply for your gate pass with the link the organisers send you. Without it you cannot enter KAUST.", "للقادمين من خارج كاوست: بعد التسجيل، يُطلب تصريح الدخول عبر الرابط الذي يرسله المنظمون. لا يمكن دخول كاوست دونه."),
     regLink: tx("Registration website", "موقع التسجيل"),
     // where the bikes are collected, and when (the booking app's ktBikeK, ktBikeV; the user, 2026-11-22: "mention that bikes
     // are gonna be collected from sharafeyah branch on thursday working hours")
@@ -460,7 +461,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       // its day as stored (YYYY-MM-DD), which the date step's calendar puts it on (lib/reserve-calendar.ts)
       date: s.date,
       // today or tomorrow said in words, as the booking app's session card does (_dayWord)
-      near: ((w) => (w === "today" ? tx("Today", "اليوم") : w === "tomorrow" ? tx("Tomorrow", "غداً") : null))(dayWord(s.date, now.slice(0, 10))),
+      near: ((w) => (w === "today" ? tx("Today", "اليوم") : w === "tomorrow" ? tx("Tomorrow", "غدًا") : null))(dayWord(s.date, now.slice(0, 10))),
       name: sessionName(s, kindName, enName, L !== "en", L === "ar"),
       // a session with a start time alone (the DEFE 5KM Run) says it once: b is ""
       // (the AlUla Trail Race Trip says its stay in place of a time of day: "Check-in 21 Jan · Check-out 23 Jan", 2026-12-28)
@@ -477,7 +478,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       // where, and the cause along the foot
       ...(s.kind === "defe5k" ? { defe: { meta: [s.times ? clock(s.times[0]) : "", fillAt(kmWord, 5), place.name].filter(Boolean), cause: defeWords.cause } } : {}),
       // yoga's own card (the booking app's _ygSessCard, 2026-11-12): its start and end, how long, where, and who leads it
-      ...(s.kind === "yoga" ? { yoga: { meta: [s.times ? (oneTime(s.times) ? clock(s.times[0]) : `${clock(s.times[0])} – ${clock(s.times[1])}`) : "", yogaLength(s.times, ygWords.min), place.name].filter(Boolean), with: ygWords.with } } : {}),
+      ...(s.kind === "yoga" ? { yoga: { meta: [s.times ? (oneTime(s.times) ? clock(s.times[0]) : clockSpan(clock(s.times[0]), clock(s.times[1]))) : "", yogaLength(s.times, ygWords.min), place.name].filter(Boolean), with: ygWords.with } } : {}),
       // the Farm House Night's own card (the booking app's _fhSessCard, 2026-11-13): arrival and dinner, where, and who it is
       // for along the foot; and the words its two times are said with wherever its time shows
       ...(s.kind === "farm" ? { farm: { meta: [timesText(s.times, true, clock, { gather: fw.arrive, start: fw.dinner }), place.name].filter(Boolean), line: fw.line, arrive: fw.arrive, dinner: fw.dinner } } : {}),
@@ -487,7 +488,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       ...(s.kind === "ktri" ? { ktri: { title: ktriTitle(sessionName(s, kindName, enName, L !== "en", L === "ar")), sbr: ktWords.sbr, meta: [ktReport, place.name].filter(Boolean), bike: { k: ktWords.bikeK, v: ktWords.bikeV }, foot: ktriOut(s, member) ? ktWords.cardReg : ktWords.cardMem, step: ktWords.step,
         out: ktriOut(s, member) ? { url: KTRI_REG_URL, msg: ktWords.outMsg, btn: ktWords.outBtn } : null } } : {}),
       // the Tee Painting Workshop's own card (2026-11-23): its start and end and where, and its price along the foot
-      ...(s.kind === "paint" ? { paint: { meta: [s.times ? (oneTime(s.times) ? clock(s.times[0]) : `${clock(s.times[0])} – ${clock(s.times[1])}`) : "", place.name].filter(Boolean), price: athletePrice(s) } } : {}),
+      ...(s.kind === "paint" ? { paint: { meta: [s.times ? (oneTime(s.times) ? clock(s.times[0]) : clockSpan(clock(s.times[0]), clock(s.times[1]))) : "", place.name].filter(Boolean), price: athletePrice(s) } } : {}),
       // a featured date (the booking app's _featCardHtml, 2026-11-13): its day as its Featured card's tile, and how long
       // yoga runs, which that card says after its time
       ...(s.featured ? { feat: { ...fmtDayTile(s.date, locale), len: s.kind === "yoga" ? yogaLength(s.times, ygWords.min) || null : null } } : {}),
@@ -592,7 +593,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
     if (!s) return [];
     const [day] = vlLine(s);
     const place = infoPlace(s, venueWords, directions).name;
-    return [day, s.times ? (oneTime(s.times) ? clock(s.times[0]) : `${clock(s.times[0])} – ${clock(s.times[1])}`) : "", place].filter(Boolean);
+    return [day, s.times ? (oneTime(s.times) ? clock(s.times[0]) : clockSpan(clock(s.times[0]), clock(s.times[1]))) : "", place].filter(Boolean);
   };
   // The Blood Donation event's card (2026-11-03, the booking app's _bldCardWrap, _bldWhenTxt): the hosts' plate, its name, its
   // day, hours and venue, its tagline and the four short rules, and what its About opens, the hospital's poster in Arabic
@@ -600,10 +601,10 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   const bloodCard = (s: RideSession | undefined): Partial<StepEvent> => {
     const b = bloodWords(tx);
     let day = s?.date ?? "";
-    try { day = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${s?.date}T12:00:00Z`)); } catch { /* the date as stored */ }
+    try { day = dayText(new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${s?.date}T12:00:00Z`)), locale); } catch { /* the date as stored */ }
     return {
       title: b.name,
-      line: s ? [day, s.times ? (oneTime(s.times) ? clock(s.times[0]) : `${clock(s.times[0])} – ${clock(s.times[1])}`) : "", infoPlace(s, venueWords, directions).name].filter(Boolean) : [],
+      line: s ? [day, s.times ? (oneTime(s.times) ? clock(s.times[0]) : clockSpan(clock(s.times[0]), clock(s.times[1]))) : "", infoPlace(s, venueWords, directions).name].filter(Boolean) : [],
       blood: {
         plate: { src: bloodPlate(locale), alt: b.plateAlt, ...BLOOD_PLATE_SIZE }, picture: BLOOD_CARD, types: b.types, line: b.typesLine, cause: b.cause, rules: b.rules,
         info: { title: b.infoTitle, language: b.language, pdf: { label: b.infoPdf, url: `${new URL(BOOKING_URL).origin}/assets/blood-donation-poster.pdf` }, poster: bloodPoster },

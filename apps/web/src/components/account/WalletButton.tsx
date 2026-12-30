@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
+import { isApple } from "@/lib/apple";
 import { T } from "./WalletButton.text";
 
 // A live booking's pass for the phone's wallet, as the booking app offers it (2026-12-20: the owner, "make sure even booking
@@ -25,16 +26,11 @@ const WalletGlyph = () => (
   </svg>
 );
 
-// Every browser on an iPhone or iPad is Apple's, whatever it names itself (CriOS, FxiOS, EdgiOS, OPiOS); an iPad in desktop
-// mode says Macintosh, and a "Mac" with a touch screen is one (bug hunt 2026-12-09: Edge on iPad was offered Google Wallet).
-export const isApple = (ua: string, touch = 0) =>
-  /iPhone|iPad|iPod|CriOS|FxiOS|EdgiOS|OPiOS/.test(ua) ||
-  (/(Macintosh|Mac OS X)/.test(ua) && (touch > 1 || (/Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR/.test(ua))));
-
-// Decided in the browser: the server does not know the device, so it renders nothing and the browser fills the button in (an
-// external-store read keeps the two renders consistent). "" until the browser has said.
+// Decided in the browser: a server that does not know the device renders nothing and the browser fills the button in (an
+// external-store read keeps the two renders consistent). "" until the browser has said. A page that read the request's own
+// device says so (`apple`): the button is then in the page from the start, and nothing under it moves (2026-12-30).
 const never = () => () => {};
-const useDevice = () => useSyncExternalStore(never, () => (isApple(navigator.userAgent || "", navigator.maxTouchPoints || 0) ? "apple" : "other"), () => "");
+const useDevice = (apple: boolean) => useSyncExternalStore(never, () => (isApple(navigator.userAgent || "", navigator.maxTouchPoints || 0) ? "apple" : "other"), () => (apple ? "apple" : ""));
 
 // One question per page; a request that fails is asked again by the next button - a lost connection, and an answer that
 // is no answer (429 from the meter, 502 from the relay): only yes and "no pass of this kind" (501) are kept.
@@ -43,9 +39,9 @@ export const askReady = () => (ready ??= fetch("/api/google-wallet?ready", { cac
 
 const lang = () => document.documentElement.lang.slice(0, 2);
 
-export default function WalletButton({ bookingId, groupIds }: { bookingId: string; groupIds: string[] }) {
+export default function WalletButton({ bookingId, groupIds, apple: onApple = false }: { bookingId: string; groupIds: string[]; /** The request came from an Apple device (lib/apple.ts). */ apple?: boolean }) {
   const t = useLocalize(T);
-  const device = useDevice();
+  const device = useDevice(onApple);
   const [hidden, setHidden] = useState(false); // the booking app makes no pass of this kind (501)
   const [ok, setOk] = useState(false); // Google: the booking app can make a pass (GET ?ready said yes)
   const [busy, setBusy] = useState(false);

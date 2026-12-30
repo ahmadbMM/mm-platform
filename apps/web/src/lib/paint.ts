@@ -4,8 +4,9 @@
 // as made; for community members alone, and shown to them alone (lib/farm.ts farmForMembers, as the Farm House Night: no
 // date, Featured card, Details or Events entry for anyone else, as the booking app hides it), one place per account, first come first served to its 20 places and then the waitlist, nobody
 // approves it. No bike anywhere, so session and participant words; a start and an end, like yoga; the activity waiver.
-// Paid: 130 SAR per person (sessions.price, paid_ride), said as the price alone. How to pay is announced later, so no
-// page says how (no bank transfer, no receipt, no online payment), and nothing asks a T-shirt size.
+// Paid: 130 SAR per person (sessions.price, paid_ride), said as the price alone. How to pay was announced
+// later at first (the owner, 2026-11-23); since 2026-12-30 its ticket asks for a bank transfer to MicroMobility's own account and
+// the receipt, as a race's does (TicketCard, VlTicket). Never online, and nothing asks a T-shirt size.
 // Its look is "Paint Splash": a white canvas with drops of the palette's colours, a T-shirt with brush strokes and
 // paint drops for its mark (public/site/paint-mark.svg, drawn for the site after the booking app's assets/paint-mark.svg),
 // the name in the palette's deep ink. Plain logic, so it can be tested.

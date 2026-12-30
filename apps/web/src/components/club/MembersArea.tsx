@@ -1,10 +1,13 @@
 import { serverLocalize } from "@/i18n/dicts";
 import { intlOf } from "@/i18n/locales";
 import type { Locale } from "@/lib/content";
+import { clockSpan, dayText, fmtClock } from "@/lib/clock";
 import { fmtNum } from "@/lib/fill";
 import { localHref } from "@/lib/links";
 import { announcementsOf, isBirthday, type MemberArea, type MemberTitle, type MemberUpcoming } from "@/lib/members";
 import type { GenderChip } from "@/lib/session-gender";
+import { riderTitle, type RideCount } from "@/lib/rider-titles";
+import { riderTitleWords, say } from "./RiderTitles.words";
 import { T } from "./MembersArea.text";
 import { T as ASK_T } from "@/components/ask/Ask.text";
 import { askText, askWhen, type AskCard } from "@/lib/ask";
@@ -44,7 +47,8 @@ import { BOARD_PATH } from "@/lib/distance-board";
 import { rsecWords } from "@/components/results/ResultsSection.words";
 
 // The members' area on /club, for a signed-in community member (member_area, lib/members.ts):
-// their card - name, since when, credits, tier and what is left to the next - their attendance
+// their card - name, since when, rides completed, the title they hold and what is left to the next (the booking app's
+// five titles, lib/rider-titles.ts, in place of the ride credits and tiers since 2026-12-30) - their attendance
 // and last five rides, the upcoming members' rides (each booked in the booking app on that ride,
 // the ones already booked marked), a birthday greeting on the day, and the site's announcements.
 // Nothing here names another member.
@@ -71,7 +75,7 @@ import { rsecWords } from "@/components/results/ResultsSection.words";
 // Since 2026-11-20 the area is in three parts behind a switch, as the app's tab (ClubParts.tsx): Sessions (the Ramadan card,
 // the recap, the Build-up plan, My interests, the upcoming sessions, the member's rides, the staff card), Challenges (the
 // year, My month, the challenge, Plan my Saturdays, the season challenges, the club goal) and Club (the title, Ask,
-// Mentorship, Volunteers needed, Suggest a ride, the invitation); the card, its tier bar and the birthday stay above them.
+// Mentorship, Volunteers needed, Suggest a ride, the invitation); the card, its title bar and the birthday stay above them.
 // From 2026-11-27 to 2026-12-08 a fourth part, Leaderboard; since the Results section (2026-12-08) it is a card at the end of
 // Challenges that opens Results > Leaderboards (/results?part=leaderboards), and the area is back to three parts.
 // The Community chat is a round button at the bottom corner of the area (ChatButton), as the booking app's is since
@@ -80,7 +84,9 @@ type Props = {
   locale: string;
   L: Locale;
   area: Extract<MemberArea, { member: true }>;
-  tierNames: [string, string, string];
+  /** The rides completed (lib/rider-titles.ts rideCount), for the card's number and title; null when the bookings could not
+   *  be read: the card then says neither. */
+  count: RideCount | null;
   /** What to call a ride: its title, else its kind's name in the page's language. */
   nameOf: (kind: string | null, title: string) => string;
   /** The booking app opened on a members' ride. */
@@ -139,23 +145,23 @@ type Props = {
   invite?: string | null;
 };
 
-export default function MembersArea({ locale, L, area: a, tierNames, nameOf, bookAt, today, empty, emptyNext = null, opens, opensAt, opensWords, sgOf, refusalOf, title, communityHref, chatHref, accountHref, asks, plan, month, kindName, bup, interests, suggestions, me, season, hub, recap, yearKinds, p5, mentor, invite }: Props) {
+export default function MembersArea({ locale, L, area: a, count, nameOf, bookAt, today, empty, emptyNext = null, opens, opensAt, opensWords, sgOf, refusalOf, title, communityHref, chatHref, accountHref, asks, plan, month, kindName, bup, interests, suggestions, me, season, hub, recap, yearKinds, p5, mentor, invite }: Props) {
   const t = serverLocalize(T, locale);
   const ask = serverLocalize(ASK_T, locale);
   const N = (n: number) => fmtNum(n, locale);
   const arrow = <ArrowIcon size={15} />;
-  const day = (d: string, o: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long" }) => new Intl.DateTimeFormat(intlOf(locale), { ...o, timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
+  const day = (d: string, o: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long" }) => dayText(new Intl.DateTimeFormat(intlOf(locale), { ...o, timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`)), locale);
   const since = a.since ? new Intl.DateTimeFormat(intlOf(locale), { month: "long", year: "numeric", timeZone: "Asia/Riyadh" }).format(new Date(a.since)) : "";
-  const pct = a.tier >= 2 || !a.next ? 100 : Math.min(100, Math.round((a.credits / a.next) * 100));
+  const tw = riderTitleWords(locale), held = count ? riderTitle(count.rides) : null, look = held?.key === "legend" ? 2 : held && held.key !== "newcomer" ? 1 : 0;
   const anns = announcementsOf(a.announcements, L);
   const cw = communityWords(locale), rf = ratingFinWords(locale), first = firstNameOf(a.firstName);
   const report = hub?.post ? <ReportCard p={hub.post} locale={locale} w={cw} /> : null;
   const when = (time: string | null) => {
     const m = /^(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})$/.exec(time || "");
-    return m ? <bdi dir="ltr">{m[1]} – {m[2]}</bdi> : time ? <bdi dir="ltr">{time}</bdi> : null;
+    return m ? <bdi>{clockSpan(fmtClock(m[1], locale), fmtClock(m[2], locale))}</bdi> : time ? <bdi>{fmtClock(time, locale)}</bdi> : null;
   };
   // The three parts (2026-11-20, as the app's tab): Sessions, Challenges and Club, behind a switch (ClubParts.tsx). The card,
-  // its tier bar and the birthday greeting stay above them (/account's "Open my card" lands on the card). A part with
+  // its title bar and the birthday greeting stay above them (/account's "Open my card" lands on the card). A part with
   // nothing in it is not passed, so it has no button.
   const sess = (
     <>
@@ -189,7 +195,7 @@ export default function MembersArea({ locale, L, area: a, tierNames, nameOf, boo
 
       <section className="club-att" aria-labelledby="club-att-h">
         <h3 id="club-att-h">{t.attendance}</h3>
-        <div className="club-att-nums"><span>{t.rides(N(a.rides))}</span><span>{t.groupRides(N(a.groupRides))}</span></div>
+        <div className="club-att-nums"><span>{t.rides(N(count?.rides ?? a.rides))}</span><span>{t.groupRides(N(count?.group ?? a.groupRides))}</span></div>
         <p className="club-att-sub">{t.last}</p>
         {a.last.length ? (
           <ul className="club-last">
@@ -276,19 +282,21 @@ export default function MembersArea({ locale, L, area: a, tierNames, nameOf, boo
       {isBirthday(a.birthDate, today) && (
         <p className="club-bday" role="status"><strong>{t.birthday(a.firstName)}</strong><span>{t.birthdayText}</span></p>
       )}
-      <div className={`club-cardviz tier-${a.tier}`}>
+      <div className={`club-cardviz tier-${look}`}>
         <div className="club-cardviz-top">
-          <span className="club-cardviz-brand"><img src={a.tier === 2 ? "/site/logo-mark-dark.png" : "/site/logo-mark.png"} alt="MicroMobility" /><span>{t.label}</span></span>
-          <span className="club-pill">{tierNames[a.tier]}</span>
+          <span className="club-cardviz-brand"><img src={look === 2 ? "/site/logo-mark-dark.webp" : "/site/logo-mark.webp"} alt="MicroMobility" /><span>{t.label}</span></span>
+          {held && <span className="club-pill">{tw.names[held.key]}</span>}
         </div>
         <div className="club-cardviz-bottom">
-          <span className="club-cardviz-label">{t.credits}</span>
-          <strong className="club-cardviz-num">{N(a.credits)}</strong>
+          {count && <span className="club-cardviz-label">{say(tw.rides, count.rides, locale)}</span>}
+          {count && <strong className="club-cardviz-num">{N(count.rides)}</strong>}
           <div className="club-cardviz-foot"><strong>{a.firstName}</strong>{since && <span>{t.since} {since}</span>}</div>
         </div>
       </div>
-      <span className="club-bar"><span style={{ width: `${pct}%` }} /></span>
-      <p className="club-mine-next">{a.tier >= 2 || !a.next ? t.top : t.toNext(N(Math.max(0, a.next - a.credits)), tierNames[a.tier + 1])}</p>
+      {held?.next && <>
+        <span className="club-bar"><span style={{ width: `${held.next.pct}%` }} /></span>
+        <p className="club-mine-next"><strong>{tw.names[held.key]}</strong> · {say(tw.toNext, held.next.need, locale, N(held.next.need), tw.names[held.next.key])}</p>
+      </>}
 
       <ClubParts parts={{ sess, goals, ...(club ? { club } : {}) }} labels={{ sess: cw.secSess, goals: cw.secGoals, club: cw.secClub }} label={t.title} />
       {chatHref && <ChatButton href={chatHref} label={memberHubWords(locale).chtTitle} />}

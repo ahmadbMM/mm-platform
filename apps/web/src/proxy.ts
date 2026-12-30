@@ -4,6 +4,8 @@ import { LANG_COOKIE, routing } from "./i18n/routing";
 import { hiddenPageTarget, isComingSoon, loadSiteContent, siteCanOpen } from "./lib/site";
 import { comingSoonTarget } from "./lib/coming-soon-route";
 import { PREVIEW_COOKIE, isStaffToken } from "./lib/preview";
+import { ACCOUNT_COOKIE, IN_COOKIE, OFF_COOKIE } from "./lib/account-core";
+import { DESK_RATE } from "./lib/desk-rating";
 import { askedLang } from "./lib/lang-url";
 import { BOOKING_URL, STORE_URL } from "./lib/links";
 import { storeOpen } from "./lib/store-core";
@@ -87,10 +89,36 @@ export function rideTarget(pathname: string, params: URLSearchParams): string | 
   return to.toString();
 }
 
+// The return desk's code (2026-12-30; PRINTED: micromobility.sa/feedback never changes). A phone signed in to the booking
+// app alone (lib/account-core.ts IN_COOKIE says "b", and no account of this site comes with the request) goes there: the
+// app opens tonight's booking on its rating, or sends the phone back as /feedback?from=app when it has none, and it is
+// never sent twice. Signed in here, the page itself looks for tonight's ride (app/[locale]/feedback); signed out on both,
+// it is the form at once.
+const FEEDBACK_PAGE = /^\/feedback\/?$/;
+export function deskTarget(pathname: string, params: URLSearchParams, cookie: (name: string) => string | undefined): string | null {
+  if (!FEEDBACK_PAGE.test(pathname) || params.get("from") === "app") return null;
+  if (cookie(ACCOUNT_COOKIE) || cookie(OFF_COOKIE) || !(cookie(IN_COOKIE) ?? "").includes("b")) return null;
+  const to = new URL("my-bookings", BOOKING_URL), lang = askedLang(params);
+  to.searchParams.set("rate", DESK_RATE);
+  if (lang) to.searchParams.set("lang", lang);
+  return to.toString();
+}
+
 // The staff preview page; the staff page still opens it as /en/preview or /ar/preview.
 const PREVIEW_PAGE = /^(?:\/(?:en|ar))?\/preview\/?$/;
 // A fleet bike's NFC tag page: /bikes/<its number> (components/bikes/FleetBike.tsx).
 const FLEET_PAGE = /^\/bikes\/\d{1,6}\/?$/;
+// A bike's own tag on a phone signed in to the booking app (2026-12-30): "Problem with the bike" there, with this bike
+// named, when its rider is on a bike today; with nobody on one the app sends the phone back as /bikes/42?from=app, and it
+// is never sent twice. A staff phone has gone to the staff app before this (staffTapTarget); everyone else gets the page.
+export function tagTarget(pathname: string, params: URLSearchParams, cookie: (name: string) => string | undefined): string | null {
+  if (!FLEET_PAGE.test(pathname) || params.get("from") === "app") return null;
+  if (cookie(OFF_COOKIE) || !(cookie(IN_COOKIE) ?? "").includes("b")) return null;
+  const to = new URL("my-bookings", BOOKING_URL), lang = askedLang(params);
+  to.searchParams.set("bikeproblem", String(Number(pathname.split("/")[2])));
+  if (lang) to.searchParams.set("lang", lang);
+  return to.toString();
+}
 // The Learn to ride sign-up (owner, 2026-09-28: usable now, "linked to the main website the same
 // way the forms are"): open whatever Coming Soon and the Experiences switch say. Only its own
 // switch (Experiences > Learn to ride) closes it, which the page itself reads; while the site is
@@ -225,6 +253,13 @@ async function answer(req: NextRequest) {
     res.headers.set("Cache-Control", "private, no-store");
     return res;
   }
+  // Which phone it is decides, so the answer is never kept.
+  const desk = deskTarget(pathname, searchParams, (name) => req.cookies.get(name)?.value);
+  if (desk) {
+    const res = NextResponse.redirect(desk, 307);
+    res.headers.set("Cache-Control", "private, no-store");
+    return res;
+  }
   const ask = askLower(pathname);
   if (ask) return NextResponse.redirect(new URL(ask + req.nextUrl.search, req.url), 307);
   const form = formAddress(pathname);
@@ -234,6 +269,12 @@ async function answer(req: NextRequest) {
   const staffTap = staffTapTarget(pathname, searchParams, req.cookies.get(STAFF_TAP_COOKIE)?.value);
   if (staffTap) {
     const res = NextResponse.redirect(staffTap, 307);
+    res.headers.set("Cache-Control", "private, no-store");
+    return res;
+  }
+  const tag = tagTarget(pathname, searchParams, (name) => req.cookies.get(name)?.value);
+  if (tag) {
+    const res = NextResponse.redirect(tag, 307);
     res.headers.set("Cache-Control", "private, no-store");
     return res;
   }
@@ -290,7 +331,7 @@ async function answer(req: NextRequest) {
   // back to it. /store forwards to the shop before this runs (above), and the old /b/42 tag
   // address is redirected to /bikes/42 before this runs (next.config redirects).
   // Until Home exists the site is closed whatever staff have set, so nothing is read here yet.
-  // Once it is open, a page staff have not switched on (Website > Pages) goes to Home the same way.
+  // Once it is open, a page staff have not switched on (Website > Pages) goes to its stand-in, else to Home (lib/site.ts STAND_IN).
   // The state is the last good copy read (lib/memo.ts: this instance's, else the edge's), so a
   // database blip keeps the site as staff left it. Only with no copy anywhere is it read as Coming
   // Soon - and then the page is marked so the edge never keeps it for everyone (lib/page-cache.ts).

@@ -10,14 +10,20 @@ import { withStyles } from "./early-links";
 //   - in a language the request names (?lang=, or the NEXT_LOCALE cookie a first visit sets), so
 //     a visitor's language is never guessed - a first visit with neither is rendered as before;
 //   - not signed in and not a staff preview (their cookies bring their own pages: the Club card,
-//     the preview bar), and never the account page, the API, media, the NFC bike pages (a bike's
-//     status is live: /bikes/42, and its old address /b/42), the forms or the Ask pages (/ask: which
+//     the preview bar), and never the account page, the feedback page (the return desk's code: proxy.ts sends a phone signed
+//     in to the booking app on to it, so every request for it is the site's to answer), the API, media, the NFC bike pages (a bike's
+//     status is live: /bikes/42, and its old address /b/42) or the Ask pages (/ask: which
 //     pages are open, a page's questions and its results change by the second, and by who is asking) and the page
 //     where a rider writes a testimonial (/testimonials/write: the sign-in, or the rider's own); the published
 //     testimonials (/testimonials) are one page for everyone and are kept like any other; of the Marketplace, the
 //     browse page, a shop's page and the rules are kept, and never a listing's own page (/marketplace/123: once it is
 //     sold, removed or deleted it must stop being shown at once, not after a copy's hours), the selling form, My
 //     listings, the inbox, My shop or a shop's application (each the sign-in, or the account's own);
+//   - a registration form (FORM_PAGES; since 2026-12-30, the join form took 1.2 to 1.9 s to its first byte where Home took 0.3)
+//     is the same page for everyone: its first screen is kept, and what is a visitor's own - the draft on their phone, the
+//     account they are signed in to, the invitation or the one-time code in the address - is read by the form's script in their
+//     browser, from the address they came with. So no question in a form's address is part of its key, and none but ?lang
+//     goes to the site with the request the kept page is drawn from: a code or a link of one person's own stays theirs;
 //   - for this deploy only: a new deploy's pages name new build files, so the key carries its id.
 // Staff edits already show within a minute (lib/site.ts reads them once a minute), so a minute's
 // copy changes nothing staff see. PAGE_CACHE = "off" turns it off at once: a variable of the FRONT Worker
@@ -26,7 +32,8 @@ import { withStyles } from "./early-links";
 // (wrangler.edge.jsonc keep_vars) until it is removed by hand.
 //
 // After the minute (the user, 2026-11-09: the first visit after a quiet spell took up to 2.5 s): the copy still answers,
-// at once, while a fresh one is drawn behind it for the next visitor - for up to six hours, and never past midnight in
+// at once, while a fresh one is drawn behind it for the next visitor - for up to six hours (Home, whose
+// Coming up offers Book, for ten minutes: HOME_STALE), and never past midnight in
 // Jeddah, so a page that says "tonight" or names the coming ride is never a day old. A quiet spell used to mean the copy
 // was gone and the Worker cold, so that visitor waited for the whole page to be drawn (the database in Frankfurt, the
 // server's code readied on first use). A staff edit shows from the second visit after it, or within the minute on a
@@ -68,6 +75,9 @@ import { withStyles } from "./early-links";
 
 export const PAGE_TTL = 60;
 export const PAGE_STALE = 6 * 60 * 60;
+/** Home's own: Coming up offers Book on the next dates, and a copy hours old still offered one that had filled or been
+ *  called off since. Ten minutes, not a live page (LIVE): Home stays quick between two visits near each other. */
+export const HOME_STALE = 10 * 60;
 const STORED = "x-mm-stored";
 const JEDDAH = 3 * 60 * 60 * 1000; // UTC+3 all year
 const jeddahDay = (ms: number) => Math.floor((ms + JEDDAH) / 86_400_000);
@@ -75,7 +85,7 @@ const HTML_LANG = new Map<string, string>(LOCALES.map((l) => [l.html.toLowerCase
 const LANGS = new Set<string>(LOCALE_CODES);
 // Payment pages (/pay/<id>) and the store's cart, checkout, order and tracking pages change with every payment: never kept (2026-11-10).
 // Nor a quote's link (/store/q/<token>, 2026-11-18): it says it was used the moment its order is paid.
-const SKIP = /^\/(?:\.well-known|api|_next|media|mkt|b|petromin|community|account|bookings|ask|preview|login|en|ar|bikes\/\d{1,6}|pay|store\/(?:cart|checkout|order|track|q)|testimonials\/write|saved|marketplace\/(?:\d+|sell|mine|inbox|my-shop|shops\/apply))(?:\/|$)/;
+const SKIP = /^\/(?:\.well-known|api|_next|media|mkt|b|account|bookings|feedback|ask|preview|login|en|ar|bikes\/\d{1,6}|pay|store\/(?:cart|checkout|order|track|q)|testimonials\/write|saved|marketplace\/(?:\d+|sell|mine|inbox|my-shop|shops\/apply))(?:\/|$)/;
 // mm_acct_next: a pending account hand-off (lib/handoff.ts HANDOFF_COOKIE), whose signed-out view names the account.
 // The front gives the site's own names here (lib/cookie-names.ts siteCookies); the browser's are private all the same.
 const PRIVATE = ["mm_acct", "mm_preview", "mm_acct_next", "__Host-mm_acct", "__Host-mm_acct_next"];
@@ -105,7 +115,13 @@ const ACCOUNT = "mm_acct";
  *  read it and stay off this list. */
 export const ACCOUNT_FREE_PAGES = ["about", "help", "terms", "privacy", "journal", "gallery", "business", "routes", "bikes", "ambassadors"] as const;
 const ACCOUNT_FREE = new RegExp(`^/(?:${ACCOUNT_FREE_PAGES.join("|")})(?:/|$)`);
-const privateCookies = (pathname: string) => (ACCOUNT_FREE.test(pathname) ? PRIVATE.filter((n) => n !== ACCOUNT) : PRIVATE);
+/** The registration forms (proxy.ts SITE_FORMS): pages whose server side reads neither the account nor the address's questions
+ *  (the same test walks them), so everyone, signed in or not, is given the same copy. These addresses exactly: one with a
+ *  slash at its end is redirected to them by the site (proxy.ts formAddress), with the questions it came with. */
+export const FORM_PAGES = ["/community/registration", "/petromin", "/saturday", "/lockers", "/farmhouse"] as const;
+const isForm = (pathname: string) => (FORM_PAGES as readonly string[]).includes(pathname);
+const accountFree = (pathname: string) => ACCOUNT_FREE.test(pathname) || isForm(pathname);
+const privateCookies = (pathname: string) => (accountFree(pathname) ? PRIVATE.filter((n) => n !== ACCOUNT) : PRIVATE);
 /** A request with the same cookie named twice in a way that matters: the key would read one, the site the other. */
 const twice = (header: string | null, name: string) => (header || "").split(";").filter((p) => p.split("=")[0].trim() === name).length > 1;
 // Next's own headers on a move inside the site: the answer differs with each, so each is part of the key (they are the
@@ -136,6 +152,10 @@ async function brief(key: string | null): Promise<string | null> {
   } catch { return null; } // no copy: the site draws it
 }
 
+/** A question in the address that changes nothing on the page drawn: tracking, and on a form's page any but the language's. A
+ *  move inside the site keeps a form's: Next tells the browser which questions the data was drawn for. */
+const idle = (k: string, form: boolean) => TRACKING.test(k) || (form && k !== "lang");
+
 type Cache = { match(k: string): Promise<Response | undefined>; put(k: string, r: Response): Promise<void>; delete(k: string): Promise<boolean> };
 type Ctx = { waitUntil(p: Promise<unknown>): void };
 /** The shared store (a Workers KV namespace), the calls this file makes of it. */
@@ -162,8 +182,8 @@ export function pageCacheKey(req: Request, version: string): string | null {
   if (req.method !== "GET") return null;
   const url = new URL(req.url);
   if (SKIP.test(url.pathname) || /\.[a-z0-9]+$/i.test(url.pathname)) return null;
-  const rsc = isRsc(req);
-  for (const k of url.searchParams.keys()) if (k !== "lang" && !TRACKING.test(k) && !(rsc && k === "_rsc")) return null;
+  const rsc = isRsc(req), form = !rsc && isForm(url.pathname);
+  for (const k of url.searchParams.keys()) if (k !== "lang" && !idle(k, form) && !(rsc && k === "_rsc")) return null;
   const cookie = req.headers.get("cookie");
   if (privateCookies(url.pathname).some((n) => cookieOf(cookie, n) !== null)) return null;
   const asked = url.searchParams.get("lang");
@@ -185,7 +205,8 @@ export function firstVisitKey(req: Request, version: string): string | null {
   if (req.method !== "GET") return null;
   const url = new URL(req.url);
   if (SKIP.test(url.pathname) || /\.[a-z0-9]+$/i.test(url.pathname)) return null;
-  for (const k of url.searchParams.keys()) if (!TRACKING.test(k) && !(k === "_rsc" && isRsc(req))) return null;
+  const rsc = isRsc(req), form = !rsc && isForm(url.pathname);
+  for (const k of url.searchParams.keys()) if (!idle(k, form) && !(k === "_rsc" && rsc)) return null;
   const cookie = req.headers.get("cookie");
   if (privateCookies(url.pathname).some((n) => cookieOf(cookie, n) !== null) || cookieOf(cookie, LANG_COOKIE) !== null) return null;
   const al = (req.headers.get("accept-language") || "").trim().toLowerCase();
@@ -280,14 +301,15 @@ const REFRESH_LOST_MS = 35_000;
 
 const withLang = (req: Request, lang: string) => new Request(req.url + (req.url.includes("?") ? "&" : "?") + "lang=" + lang, { headers: req.headers });
 
-/** The request a page that may be kept is drawn from: no tracking parameter (the page is then everyone's, and a
- *  visitor's click id is theirs alone), and no account cookie on a page that never reads it. */
+/** The request a page that may be kept is drawn from: no tracking parameter nor a form's own questions (the page is then
+ *  everyone's, and a visitor's click id or one-time code is theirs alone), and no account cookie on a page that never reads it. */
 function toDraw(req: Request): Request {
   const url = new URL(req.url);
+  const form = !isRsc(req) && isForm(url.pathname);
   let changed = false;
-  for (const k of [...new Set(url.searchParams.keys())]) if (TRACKING.test(k)) { url.searchParams.delete(k); changed = true; }
+  for (const k of [...new Set(url.searchParams.keys())]) if (idle(k, form)) { url.searchParams.delete(k); changed = true; }
   const cookie = req.headers.get("cookie");
-  const signedIn = ACCOUNT_FREE.test(url.pathname) && cookieOf(cookie, ACCOUNT) !== null;
+  const signedIn = accountFree(url.pathname) && cookieOf(cookie, ACCOUNT) !== null;
   if (!changed && !signedIn) return req;
   const out = new Request(url.toString(), req);
   if (signedIn) out.headers.set("cookie", (cookie || "").split(";").filter((p) => p.split("=")[0].trim() !== ACCOUNT).join(";"));
@@ -391,18 +413,18 @@ export async function servePage(req: Request, env: Env, ctx: Ctx, handler: Handl
   const first = key ? null : firstVisitKey(req, version);
   if (!key && !first) {
     if (!wantsPage(req)) return handler.fetch(req, env as never, ctx as never);
-    // a page that is the visitor's own (signed in, a preview, a form): nothing kept to fall back on, but never Cloudflare's error page
+    // a page that is the visitor's own (signed in, a preview): nothing kept to fall back on, but never Cloudflare's error page
     return orDown(req, env, ctx, handler);
   }
   const rsc = isRsc(req);
   const draw = toDraw(req);
   // a move's data answers for its minute alone, sooner than the shared store has it elsewhere: whole pages only
   const kv = rsc ? null : env.PAGES_KV ?? null;
-  const live = LIVE.test(new URL(req.url).pathname);
+  const { pathname } = new URL(req.url), live = LIVE.test(pathname), staleFor = pathname === "/" ? HOME_STALE : PAGE_STALE;
   /** How a copy kept at `stored` may answer now: "hit" within its minute; "stale" for six hours of the same day in
-   *  Jeddah, never on a live page; null when it may not. */
+   *  Jeddah (Home for ten minutes), never on a live page; null when it may not. */
   const may = (stored: number): "hit" | "stale" | null =>
-    now - stored <= PAGE_TTL * 1000 ? "hit" : now - stored <= PAGE_STALE * 1000 && jeddahDay(stored) === jeddahDay(now) && !live && !rsc ? "stale" : null;
+    now - stored <= PAGE_TTL * 1000 ? "hit" : now - stored <= staleFor * 1000 && jeddahDay(stored) === jeddahDay(now) && !live && !rsc ? "stale" : null;
   /** Keeps a page for everyone it may answer: in this data centre, and in the shared store for the others. */
   const keep = async (k: string, res: Response, at: number, text: string) => {
     const copy = toStore(res, at, text);

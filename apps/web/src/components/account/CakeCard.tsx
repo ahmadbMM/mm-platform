@@ -1,6 +1,6 @@
 "use client";
 
-import "./emergency.css";
+import "@/components/account/form-styles";
 import "./sport.css";
 import "./cake.css";
 import { useState } from "react";

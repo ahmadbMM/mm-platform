@@ -1,6 +1,7 @@
 import { SIGNIN_PATH, safeNext } from "./next-path";
 import { ACCOUNT_HEIGHT, GENDERS, emailAsk, emailOk, passwordOldRuleMiss, passwordProblem, phoneOk, wholeNumber, type Gender } from "./learn";
 import { toAsciiDigits } from "./rpc-client";
+import { signupFresh } from "./signup-keep";
 import { EM_EMPTY, EM_FIELD, EM_RELS, emBlank, emPhone, emProblems, emReadBoth, type EmContact, type EmError, type EmFields, type EmRel } from "./emergency";
 
 // Create account on micromobility.sa (the user, 2026-11-19: "make sure all customers can do everything they want in the
@@ -13,7 +14,8 @@ import { EM_EMPTY, EM_FIELD, EM_RELS, emBlank, emPhone, emProblems, emReadBoth, 
 //   - male or female;
 //   - an email, and a mobile under its dial code (8 digits or more, 15 at most with the code; a Saudi one a mobile);
 //   - a password of 8 characters or more that is not too easy to guess;
-//   - the first emergency contact (lib/emergency.ts), and the second when any of its boxes is filled;
+//   - the first emergency contact (lib/emergency.ts), and the second when any of its boxes is filled (the form asks for the
+//     first alone since 2026-12-30: a second is added in My Account);
 //   - the Privacy Notice box ticked (ride news may be left empty);
 //   - a height of 80 to 250 cm.
 // Then the server asks customer_exists twice, so the message says WHICH of the email and the mobile is taken, makes the
@@ -168,14 +170,14 @@ export function signupProblems(f: SignupFields): SignupProblem[] {
     else if (nameOddity(name)) put("name_alphabet", "last"); // each box in one alphabet, the two in different ones
   }
   if (!(GENDERS as readonly string[]).includes(f.gender)) put("gender", "gender");
-  const email = cleanIdent(f.email).toLowerCase();
-  if (!email) put("email_required", "email");
-  else if (!/^[^\s@<>"'()]+@[^\s@<>"'()]+\.[^\s@<>"'()]+$/.test(email) || !emailOk(email) || email.endsWith("@privaterelay.appleid.com")) put("email_invalid", "email");
-  else if (emailAsk(email, f.emailKept)) put("email_meant", "email");
   const typed = DIGITS(cleanIdent(f.phone)).replace(/\D/g, "");
   const phone = typed ? signupPhone(f.cc, f.phone) : "";
   if (!typed) put("phone_required", "phone");
   else if (typed.length < 8 || phone.replace(/\D/g, "").length > 15 || !phoneOk(phone)) put("phone_invalid", "phone");
+  const email = cleanIdent(f.email).toLowerCase();
+  if (!email) put("email_required", "email");
+  else if (!/^[^\s@<>"'()]+@[^\s@<>"'()]+\.[^\s@<>"'()]+$/.test(email) || !emailOk(email) || email.endsWith("@privaterelay.appleid.com")) put("email_invalid", "email");
+  else if (emailAsk(email, f.emailKept)) put("email_meant", "email");
   const pp = passwordProblem(f.password);
   if (pp) put(pp === "short" ? "password_short" : "password_common", "password");
   const height = wholeNumber(f.height);
@@ -188,6 +190,22 @@ export function signupProblems(f: SignupFields): SignupProblem[] {
   }
   if (!f.privacy) put("privacy", "privacy");
   return out;
+}
+
+// Create account on three screens (the owner's pick, 2026-12-30): You (the names, the gender), Sign-in details (mobile, email
+// and password, on one screen so the phone still offers to save the password) and Safety (height, the emergency contact,
+// the two boxes to tick). Every box and every rule is the one page's; each screen is checked on Continue.
+export type SignupScreen = 1 | 2 | 3;
+export const SIGNUP_SCREENS = 3;
+const SCREEN: Record<SignupField, SignupScreen> = { first: 1, last: 1, gender: 1, phone: 2, email: 2, password: 2, height: 3, privacy: 3 };
+/** The screen a problem's box stands on; one with no box is said on the last, beside the button that sends. */
+export const signupScreenOf = (p: SignupProblem): SignupScreen => ("which" in p || !p.field ? 3 : SCREEN[p.field]);
+/** The screen the form opens on again: the one it was left on, or an earlier one that still wants something (the
+ *  password is never kept, so a form left on Safety opens on Sign-in details). */
+export function signupOpensOn(f: SignupFields, left: SignupScreen): SignupScreen {
+  const p = signupProblems(f)[0]; // in the order of the screens
+  const at = p ? signupScreenOf(p) : 3;
+  return at < left ? at : left;
 }
 
 /**
@@ -238,21 +256,26 @@ export function signupFieldsOf(body: unknown): SignupFields {
   };
 }
 
-/** The boxes /signup keeps in the tab while they are typed (components/account/SignupForm.tsx), never the password nor
- *  the two ticks. */
-export type SignupDraft = Pick<SignupFields, "first" | "last" | "gender" | "email" | "cc" | "phone" | "height" | "em1"> & { em2: EmFields };
-/** Kept half an hour from the last edit: a reload, or a phone that put the page away, finds them; the next person on a
- *  shared tablet does not (a sign-in and a sign-out drop them sooner, components/account/quiet.ts). */
-const DRAFT_KEEP_MS = 30 * 60_000;
-/** The kept boxes read back; null for none, another shape, one with no time on it or one kept too long ago. */
+/** What this device keeps of a sign-up while it is typed (components/account/SignupForm.tsx), never the password nor the
+ *  two ticks: the boxes, the screen it was left on and where it was to go on to (the ride a link named; "" for none). */
+export type SignupDraft = Pick<SignupFields, "first" | "last" | "gender" | "email" | "cc" | "phone" | "height" | "em1"> & { screen: SignupScreen; next: string };
+/** Whether anything was typed at all: an untouched form is not kept. */
+export const signupTyped = (d: Omit<SignupDraft, "screen" | "next">): boolean =>
+  [d.first, d.last, d.gender, d.email, d.phone, d.height].some((v) => v.trim() !== "") || !emBlank(d.em1);
+/** The kept boxes read back; null for none, another shape, one with no time on it or one kept too long ago (twelve hours
+ *  from the last edit, lib/signup-keep.ts; an account made or signed in to and a sign-out drop them sooner,
+ *  components/account/quiet.ts). */
 export function signupDraft(text: string | null, now: number = Date.now()): SignupDraft | null {
   let d: unknown = null;
   try { d = JSON.parse(text || "null"); } catch { return null; }
-  const at = d && typeof d === "object" ? (d as { at?: unknown }).at : null;
-  if (typeof at !== "number" || now - at > DRAFT_KEEP_MS) return null;
-  const { first, last, gender, email, cc, phone, height, em1, em2 } = signupFieldsOf(d);
+  if (!d || typeof d !== "object" || !signupFresh((d as { at?: unknown }).at, now)) return null;
+  const { first, last, gender, email, cc, phone, height, em1 } = signupFieldsOf(d);
+  const { screen, next } = d as { screen?: unknown; next?: unknown };
   const dial = (v: string) => (/^\+\d{1,4}$/.test(v) ? v : EM_EMPTY.cc);
-  return { first, last, gender, email, cc: dial(cc), phone, height, em1: { ...em1, cc: dial(em1.cc) }, em2: em2 ? { ...em2, cc: dial(em2.cc) } : EM_EMPTY };
+  return {
+    first, last, gender, email, cc: dial(cc), phone, height, em1: { ...em1, cc: dial(em1.cc) },
+    screen: screen === 2 || screen === 3 ? screen : 1, next: safeNext(next) || "",
+  };
 }
 
 type Answer = { status: number; message?: string; code?: string; details?: string };

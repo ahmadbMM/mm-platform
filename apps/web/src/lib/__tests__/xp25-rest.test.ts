@@ -5,6 +5,7 @@ import { xpAnswers } from "@/content/xp-answers";
 import { LOCALE_CODES } from "@/i18n/locales";
 import { GET as helpGET, POST as helpPOST } from "../../app/api/account/help/route";
 import { POST as bikePOST } from "../../app/api/account/t100-bike/route";
+import { GET as circuitGET } from "../../app/api/circuit-open/route";
 import { applicationHref } from "../application";
 import { helpAsk, helpShown, readHelp } from "../arrive-help";
 import { badgeStrip } from "../badge-strip";
@@ -158,6 +159,11 @@ describe("the application, the message, the strip and the circuit button", () =>
     expect(circuitOpenIn(night({}), null, now)).toBe(true);
     for (const o of [{ full: true }, { fbk: true }, { gender: "female" }, { kind: "yoga" }, { left: 0 }]) expect(circuitOpenIn(night(o), null, now)).toBe(false);
     expect(circuitOpenIn(null, null, now)).toBe(false);
+  });
+  it("is asked by the community form as it opens, not said by a page kept for hours; a database out of reach says no", async () => {
+    db({});
+    const r = await circuitGET();
+    expect([r.status, r.headers.get("cache-control"), await r.json()]).toEqual([200, "public, max-age=30", { open: false }]);
   });
 });
 

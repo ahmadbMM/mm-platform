@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST } from "../../app/api/wallet-pass/route";
-import { isApple } from "../../components/account/WalletButton";
+import { isApple } from "../apple";
 
 // The Apple Wallet pass on the website (2026-12-20): /api/wallet-pass relays the booking app's own pass (its
 // /api/wallet-pass), adding the account's id and token from the cookie. No network here: fetch is mocked.
@@ -107,7 +107,8 @@ describe("whether a Google Wallet pass can be made", () => {
   it("is the same question on every ticket and on a store order, and an iPad in desktop mode is asked as an Apple device", () => {
     for (const p of ["../../components/experiences/WalletBadges.tsx", "../../components/store/after/Wallet.tsx"]) {
       const src = readFileSync(new URL(p, import.meta.url), "utf8");
-      expect(src, p).toMatch(/import \{ askReady, isApple \} from "@\/components\/account\/WalletButton";/);
+      expect(src, p).toMatch(/import \{ askReady \} from "@\/components\/account\/WalletButton";/);
+      expect(src, p).toContain('import { isApple } from "@/lib/apple";');
       expect(src, p).toContain("askReady().then(");
       expect(src, p).not.toContain('fetch("/api/google-wallet?ready"'); // no copy of its own beside it
       expect(src, p).toContain('isApple(navigator.userAgent || "", navigator.maxTouchPoints || 0)');

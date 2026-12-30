@@ -142,17 +142,17 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
 }
 .bk-root .bk-lang-menu button {
   padding: 10px 12px; border: 0; border-radius: 9px; background: none;
-  font: inherit; font-size: 15px; letter-spacing: 0; color: inherit; text-align: start; cursor: pointer;
+  font: inherit; font-size: var(--mm-fs-15); letter-spacing: 0; color: inherit; text-align: start; cursor: pointer;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
 }
 .bk-root .bk-lang-menu button:hover { background: rgba(0, 0, 0, .05); }
-.bk-root .bk-lang-menu button[aria-checked="true"] { color: #077a4b; font-weight: 700; }
+.bk-root .bk-lang-menu button[aria-checked="true"] { color: #077a4b; font-weight: var(--mm-fw-strong); }
 /* a drawn tick (the icon set's, as the site's language menu), never a text glyph */
 .bk-root .bk-lang-menu button[aria-checked="true"]::after { content: ""; flex: none; width: 15px; height: 15px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; }
 
 .bk-root .bk-code {
   flex: none;
-  font-size: 15px; font-weight: 500; letter-spacing: 1.5px;
+  font-size: var(--mm-fs-15); font-weight: var(--mm-fw-body); letter-spacing: 1.5px;
   padding: 5px 10px; border-radius: 6px;
   background: rgba(26, 25, 25, .55);
   border: 1px solid rgba(251, 249, 244, .25);
@@ -166,7 +166,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
 .bk-root .bk-title h1 {
   margin: 0;
   font-size: clamp(26px, 7.2vw, 32px);
-  line-height: 1.02; letter-spacing: -1px; font-weight: 700;
+  line-height: 1.02; letter-spacing: -1px; font-weight: var(--mm-fw-title);
   overflow-wrap: anywhere;
 }
 .bk-root .bk-cat { margin: 0; font-size: 16px; font-weight: inherit; color: rgba(251, 249, 244, .78); }
@@ -175,7 +175,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
   align-self: flex-start;
   display: inline-flex; align-items: center; gap: 8px;
   height: 34px; padding: 0 14px; border-radius: 999px;
-  font-size: 14px; font-weight: 700;
+  font-size: var(--mm-fs-14); font-weight: var(--mm-fw-strong);
   color: var(--mm-offwhite);
   background: rgba(251, 249, 244, .12);
   border: 1px solid rgba(251, 249, 244, .28);
@@ -202,21 +202,21 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
 .bk-root .bk-price {
   margin: 2px 0 0;
   display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
-  font-size: 22px; font-weight: 700; letter-spacing: -.4px;
+  font-size: 22px; font-weight: var(--mm-fw-title); letter-spacing: -.4px;
   color: var(--mm-green-neon);
   justify-content: flex-start; padding: 0; border-radius: 0; background: none;
 }
 .bk-root .bk-price-label {
-  font-size: 13px; font-weight: 500; text-transform: uppercase;
-  letter-spacing: 1px; color: rgba(251, 249, 244, .72);
+  font-size: var(--mm-fs-13); font-weight: var(--mm-fw-body); 
+   color: rgba(251, 249, 244, .72);
 }
 
 /* ── specs ────────────────────────────────────────────────────────────────── */
 .bk-root .bk-groups { padding: 22px 20px 0; display: flex; flex-direction: column; gap: 22px; }
 .bk-root .bk-group h2 {
   margin: 0 0 12px;
-  font-size: 13px; font-weight: 700; text-transform: uppercase;
-  letter-spacing: 1.8px; color: var(--mm-green-neon);
+  font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); 
+   color: var(--mm-green-neon);
 }
 .bk-root .bk-grid {
   display: grid;
@@ -227,10 +227,10 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
 .bk-root .bk-spec { border-top: 1px solid rgba(251, 249, 244, .14); padding-top: 10px; }
 .bk-root .bk-label {
   margin: 0 0 2px;
-  font-size: 13px; font-weight: 500; text-transform: uppercase;
-  letter-spacing: 1px; color: rgba(251, 249, 244, .72);
+  font-size: var(--mm-fs-13); font-weight: var(--mm-fw-body); 
+   color: rgba(251, 249, 244, .72);
 }
-.bk-root .bk-value { margin: 0; font-size: 18px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+.bk-root .bk-value { margin: 0; font-size: 18px; font-weight: var(--mm-fw-label); line-height: 1.3; overflow-wrap: anywhere; }
 
 /* ── footer ───────────────────────────────────────────────────────────────── */
 .bk-root .bk-foot {
@@ -244,7 +244,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
   display: flex; align-items: center; justify-content: center;
   min-height: 54px; border-radius: 999px;
   background: var(--mm-green-neon); color: var(--mm-black);
-  font-size: 17px; font-weight: 700;
+  font-size: 17px; font-weight: var(--mm-fw-title);
 }
 .bk-root .bk-cta:hover { color: var(--mm-black); }
 .bk-root .bk-cta2 {
@@ -252,7 +252,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
   min-height: 50px; border-radius: 999px;
   background: transparent; color: var(--mm-offwhite);
   border: 1px solid rgba(251, 249, 244, .32);
-  font-size: 16px; font-weight: 600;
+  font-size: 16px; font-weight: var(--mm-fw-strong);
 }
 .bk-root .bk-cta2:hover { color: var(--mm-offwhite); }
 
@@ -260,7 +260,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
   padding: 14px 16px; border-radius: 12px;
   background: rgba(251, 249, 244, .08);
   border: 1px solid rgba(251, 249, 244, .16);
-  font-size: 15px; line-height: 1.45;
+  font-size: var(--mm-fs-15); line-height: 1.45;
 }
 
 /* ── unknown tag, and a fleet we could not reach ──────────────────────────── */

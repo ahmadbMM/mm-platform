@@ -6,6 +6,7 @@ import { routesSchema } from "@/content/pages/routes";
 import { siteSchema } from "@/content/pages/site";
 import { asLocale, resolvePage } from "@/lib/content";
 import { fmtNum, fill } from "@/lib/fill";
+import { spanText } from "@/lib/span-text";
 import { elevationProfile, loadGpx, profilePaths, type GpxTrack } from "@/lib/gpx";
 import { localHref } from "@/lib/links";
 import { pageState } from "@/lib/page-state";
@@ -37,11 +38,8 @@ export default async function RoutesPage({ params }: { params: Promise<{ locale:
   // The GPX files, read together; one that cannot be read leaves its route as it was.
   const tracks: (GpxTrack | null)[] = await Promise.all(routes.map((r) => (r.gpxHref ? loadGpx(r.gpxHref) : Promise.resolve(null))));
   const n = (v: number) => fmtNum(v, locale);
-  const time = (m: number) => {
-    const h = Math.floor(m / 60), rest = m % 60;
-    if (m < 60) return fill(tx("{m} min", "{m} د"), { m: n(m) });
-    return rest ? fill(tx("{h} h {m} min", "{h} س {m} د"), { h: n(h), m: n(rest) }) : fill(tx("{h} h", "{h} س"), { h: n(h) });
-  };
+  const time = (m: number) => spanText(Math.floor(m / 60), m % 60, {
+    h: tx("{h} h", "ساعة واحدة|ساعتان|{h} ساعات|{h} ساعة"), hm: tx("{h} h {m} min", "{h} و{m}"), m: tx("{m} min", "دقيقة واحدة|دقيقتان|{m} دقائق|{m} دقيقة") });
   const arrow = <ArrowIcon size={15} />;
   const ctaHref = c.cta.href;
   return (

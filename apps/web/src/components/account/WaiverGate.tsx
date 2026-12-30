@@ -1,7 +1,6 @@
 "use client";
 
-import "./rating.css";
-import "./waiver.css";
+import "@/components/account/pop-styles";
 import { useEffect, useRef, useState } from "react";
 import { useL } from "@/i18n/TxProvider";
 import type { WaiverCopy, WaiverKind } from "@/content/waivers";

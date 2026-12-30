@@ -21,9 +21,9 @@
 .tk-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; padding: 24px 24px 12px; } /* its dashed rule is under the date (.tk-when) */
 .tk-num-block { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .tk-card p { margin: 0; }
-.tk-label { font-size: var(--mm-fs-13); font-weight: 700; color: var(--mm-green-ink); }
+.tk-label { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); color: var(--mm-green-ink); }
 .tk-label.wl { font-size: var(--mm-fs-15); color: var(--mm-amber); }
-.tk-num { font-weight: 700; color: var(--mm-black); line-height: 1; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.tk-num { font-weight: var(--mm-fw-title); color: var(--mm-black); line-height: 1; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .tk-num.big { font-size: 72px; letter-spacing: -3px; }
 .tk-num.mid { font-size: 40px; letter-spacing: -1px; }
 .tk-num.small { font-size: 24px; letter-spacing: -1px; line-height: 1.1; }
@@ -44,10 +44,10 @@
   .tk-card:not(.tk-wl) .tk-num.nw.nw { white-space: nowrap; font-size: max(22px, min(var(--tk-cap), calc((100cqw - var(--tk-qr)) / var(--nw)))); }
   .nw3 { --nw: 2.1; } .nw4 { --nw: 2.8; } .nw5 { --nw: 3.45; } .nw6 { --nw: 4.1; } .nw7 { --nw: 4.75; } .nw8 { --nw: 5.4; } .nw9 { --nw: 6.1; } .nw10 { --nw: 6.75; }
 }
-.tk-wl-note { max-width: 40ch; font-size: var(--mm-fs-13); font-weight: 500; line-height: 1.45; color: var(--mm-amber); }
+.tk-wl-note { max-width: 40ch; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-body); line-height: 1.45; color: var(--mm-amber); }
 /* A circuit night's waitlist says so in a solid band, its own collection time under it (the booking app, 2026-11-03). */
-.tk-label.wl.solid { width: fit-content; padding: 7px 12px; border-radius: var(--mm-r-pill); background: #f2c66d; color: var(--mm-black); font-weight: 800; }
-.tk-wl-collect { font-size: var(--mm-fs-15); font-weight: 700; line-height: 1.35; color: var(--mm-amber); }
+.tk-label.wl.solid { width: fit-content; padding: 7px 12px; border-radius: var(--mm-r-pill); background: #f2c66d; color: var(--mm-black); font-weight: var(--mm-fw-strong); }
+.tk-wl-collect { font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong); line-height: 1.35; color: var(--mm-amber); }
 .tk-card .tk-wl-collect.row { margin-top: 4px; font-size: var(--mm-fs-13); }
 .tk-right { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex: none; }
 .tk-qr { position: relative; display: inline-block; line-height: 0; border: 1px solid rgba(26, 25, 25, .14); border-radius: 3px; overflow: hidden; } /* the white tile is the code's own: the canvas's pixels, the svg's fill before (Qr.tsx) */
@@ -59,7 +59,7 @@
 .tk-qr.cv > svg:not(.tk-qr-live) { visibility: hidden; }
 .tk-qr-hold { width: 132px; height: 132px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 12px; text-align: center;
   border: 1px dashed rgba(26, 25, 25, .16); border-radius: var(--mm-r-tile); }
-.tk-qr-hold span { font-size: 10px; font-weight: 700; line-height: 1.5; color: #4f565c; }
+.tk-qr-hold span { font-size: 10px; font-weight: var(--mm-fw-strong); line-height: 1.5; color: #4f565c; }
 /* The live line round the ticket's code (Qr.tsx, the owner 2026-10-04): a screenshot shows itself by
    standing still. It keeps moving where the rider asked for less motion (site.css stops every
    animation on the site then): it is how the desk checks a ticket, and it is one thin line. */
@@ -70,10 +70,10 @@
 /* The date on one start-aligned line under the number ([Today ·] weekday date · time) and the place on one more (venue ·
    collect time · chip), the booking app's .tk-when-d / .tk-when-p (2026-11-10): they were six right-aligned 10px lines
    beside the code. A segment never breaks inside itself, only at its dot. */
-.tk-when { display: flex; flex-direction: column; gap: 3px; padding: 0 24px 14px; font-size: var(--mm-fs-15); font-weight: 500; line-height: 1.4; color: #4f565c;
+.tk-when { display: flex; flex-direction: column; gap: 3px; padding: 0 24px 14px; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-body); line-height: 1.4; color: #4f565c;
   text-align: start; font-variant-numeric: tabular-nums; border-bottom: 1px dashed rgba(26, 25, 25, .16); }
 .tk-when :is(.tk-when-d, .tk-when-p) { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 7px; row-gap: 1px; }
-.tk-when .tk-when-d { font-weight: 600; color: var(--mm-black); }
+.tk-when .tk-when-d { font-weight: var(--mm-fw-label); color: var(--mm-black); }
 .tk-when .tk-when-p { align-items: center; font-size: var(--mm-fs-13); }
 .tk-when .tk-seg { white-space: nowrap; }
 .tk-when .tk-sep { opacity: .55; }
@@ -85,40 +85,43 @@
 .tk-when .tk-cw .tk-sep { flex: none; width: 13px; }
 .tk-when .tk-cw .tk-seg { min-width: 0; white-space: normal; }
 .tk-when .go, .tk-dw { color: var(--mm-green-ink); }
-.tk-when .tk-venue { color: var(--mm-black); font-weight: 600; }
+.tk-when .tk-venue { color: var(--mm-black); font-weight: var(--mm-fw-label); }
 .tk-when .tk-route { color: var(--mm-black); }
+/* the place's name is the way there (TicketVenue): underlined in its own colour, 44px to the finger without moving a line */
+.tk-when .tk-venue-a { margin: -16px -6px -10px; padding: 16px 6px 10px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.tk-when .tk-venue-a:has(+ .tk-cw) { margin-inline-end: 7px; } /* its 6px and these keep the 13px the dot stands in */
 /* today's code: 224px with its white tile, centred under the number */
 .tk-qr-big { display: flex; justify-content: center; padding: 0 24px 16px; }
 .tk-body { padding: 2px 18px 0; }
-.tk-card .tk-note { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 9px 12px; font-size: var(--mm-fs-12); font-weight: 800; color: var(--mm-black);
+.tk-card .tk-note { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 9px 12px; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); color: var(--mm-black);
   background: var(--mm-offwhite); border: 1px solid rgba(26, 25, 25, .1); border-radius: var(--mm-r-tile); }
 .tk-card .tk-note .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
 .tk-card .tk-note.go { color: var(--mm-green-ink); }
 .tk-card .tk-note.warn { color: var(--mm-amber); }
 .tk-ok { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 12px; border-radius: var(--mm-r-tile);
   background: var(--mm-green-wash); border: 1px solid rgba(7, 122, 75, .25); color: var(--mm-green-ink); }
-.tk-ok-tick { width: 20px; height: 20px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--mm-green-ink); color: var(--mm-white); font-size: var(--mm-fs-12); font-weight: 900; }
-.tk-ok strong { display: block; font-size: var(--mm-fs-13); font-weight: 800; }
-.tk-riders-h { padding-top: 10px; font-size: var(--mm-fs-12); font-weight: 700; color: #4f565c; }
+.tk-ok-tick { width: 20px; height: 20px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--mm-green-ink); color: var(--mm-white); font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); }
+.tk-ok strong { display: block; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); }
+.tk-riders-h { padding-top: 10px; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); color: #4f565c; }
 .tk-rider { padding: 11px 0; border-bottom: 1px solid rgba(26, 25, 25, .14); }
 .tk-rider-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .tk-q { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 22px; padding: 0 8px; border-radius: var(--mm-r-pill);
-  background: var(--mm-white); border: 1px solid rgba(26, 25, 25, .3); font-size: var(--mm-fs-12); font-weight: 800; font-variant-numeric: tabular-nums; }
-.tk-w { display: inline-flex; align-items: center; gap: 6px; font-size: var(--mm-fs-12); font-weight: 800; color: var(--mm-amber); white-space: nowrap; }
+  background: var(--mm-white); border: 1px solid rgba(26, 25, 25, .3); font-size: var(--mm-fs-12); font-weight: var(--mm-fw-title); font-variant-numeric: tabular-nums; }
+.tk-w { display: inline-flex; align-items: center; gap: 6px; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); color: var(--mm-amber); white-space: nowrap; }
 .tk-w .dot, .tk-pay .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
-.tk-name { flex: 1; min-width: 0; font-size: var(--mm-fs-13); font-weight: 800; overflow-wrap: anywhere; }
+.tk-name { flex: 1; min-width: 0; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); overflow-wrap: anywhere; }
 .tk-type { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: var(--mm-r-pill); white-space: nowrap;
-  font-size: var(--mm-fs-12); font-weight: 700;
+  font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong);
   background: rgba(26, 25, 25, .07); color: var(--mm-black); border: 1px solid rgba(26, 25, 25, .14); }
 /* The code a row was booked with (2026-11-08, the booking app's _codeRowHtml): its mark in its kind's colour, the kind and
    the code; on the live ticket's night, lighter (--ck-n). Victory Lap, the DEFE 5KM Run and the donation event stay
    white when held: they keep the paper colours, or the kind and the edge vanished on white. */
 .tk-code { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
 .tk-code-tag { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border: 1px solid rgba(26, 25, 25, .14);
-  border-radius: 4px; font-size: var(--mm-fs-12); font-weight: 600; white-space: nowrap; }
+  border-radius: 4px; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-label); white-space: nowrap; }
 .tk-code-ic { flex: none; color: var(--ck); }
 .tk-code-kn { color: #6f6d63; }
-.tk-code-c { font-weight: 700; }
+.tk-code-c { font-weight: var(--mm-fw-strong); }
 /* a ride code's tag picture (2026-12-07) */
 .tk-code-logo { height: 14px; width: auto; max-width: 90px; object-fit: contain; flex: none; }
 .ck-rw { --ck: #0a7a4b; --ck-n: #6ee7b7; } .ck-rf { --ck: #0f766e; --ck-n: #5eead4; } .ck-rb { --ck: #a16207; --ck-n: #fcd34d; }
@@ -126,27 +129,27 @@
 /* The booking app's colour for each bike type (.type-road, .type-hybrid ...). */
 .tk-type.t-hybrid, .tk-type.t-kids { background: rgba(7, 122, 75, .1); color: var(--mm-green-ink); border-color: rgba(7, 122, 75, .22); }
 .tk-type.t-gravel { background: var(--mm-green-wash); color: var(--mm-green-ink); border-color: rgba(7, 122, 75, .2); }
-.tk-type.t-roadcarbon { background: rgba(7, 122, 75, .14); color: var(--mm-green-ink); border-color: rgba(7, 122, 75, .45); font-weight: 800; }
+.tk-type.t-roadcarbon { background: rgba(7, 122, 75, .14); color: var(--mm-green-ink); border-color: rgba(7, 122, 75, .45); font-weight: var(--mm-fw-strong); }
 .tk-type.t-any { background: rgba(26, 25, 25, .05); color: #6f6d63; border-color: rgba(26, 25, 25, .09); }
 /* A runner's distance on a Run for Her ticket (the booking app's .run-km-chip), in the run's pink:
    the darker rim #a3325b for the words, so 12px stays readable on the pink wash. */
 .tk-type.tk-km { background: rgba(242, 120, 159, .16); color: #a3325b; border-color: rgba(194, 65, 110, .3); }
 .tk-rider-pay { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
-.tk-rider-pay > .tk-amt { font-size: var(--mm-fs-13); font-weight: 800; color: #6f6d63; font-variant-numeric: tabular-nums; }
+.tk-rider-pay > .tk-amt { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-title); color: #6f6d63; font-variant-numeric: tabular-nums; }
 .tk-rider-pay > .tk-amt.paid { color: var(--mm-green-ink); }
-.tk-pay { display: inline-flex; align-items: center; gap: 6px; font-size: var(--mm-fs-12); font-weight: 800; white-space: nowrap; }
+.tk-pay { display: inline-flex; align-items: center; gap: 6px; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); white-space: nowrap; }
 .tk-pay.due { color: var(--mm-amber); }
 .tk-pay.paid { color: var(--mm-green-press); }
 /* What was bought with the booking (the booking app's .cu-tk-addons), each rider's under the riders. */
 .tk-addons { padding: 10px 0; border-bottom: 1px solid rgba(26, 25, 25, .14); }
-.tk-addons-h { margin: 0 0 4px; font-size: 11px; font-weight: 700; color: #4f565c; }
+.tk-addons-h { margin: 0 0 4px; font-size: 11px; font-weight: var(--mm-fw-strong); color: #4f565c; }
 .tk-ad { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 3px 0; }
-.tk-ad-n { min-width: 0; font-size: var(--mm-fs-13); font-weight: 600; overflow-wrap: anywhere; }
-.tk-ad-q { color: #6f6d63; font-weight: 700; }
-.tk-ad > .tk-amt { flex: none; font-size: var(--mm-fs-13); font-weight: 800; font-variant-numeric: tabular-nums; }
+.tk-ad-n { min-width: 0; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); overflow-wrap: anywhere; }
+.tk-ad-q { color: #6f6d63; font-weight: var(--mm-fw-strong); }
+.tk-ad > .tk-amt { flex: none; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-title); font-variant-numeric: tabular-nums; }
 .tk-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; }
-.tk-total > span { font-size: var(--mm-fs-13); font-weight: 700; color: #4f565c; }
-.tk-total strong { font-size: var(--mm-fs-17); font-weight: 900; color: var(--mm-green-ink); font-variant-numeric: tabular-nums; }
+.tk-total > span { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); color: #4f565c; }
+.tk-total strong { font-size: var(--mm-fs-17); font-weight: var(--mm-fw-title); color: var(--mm-green-ink); font-variant-numeric: tabular-nums; }
 /* The pay and helmet lines under the total (the booking app's .price-note). */
 .tk-line { margin-top: 8px !important; font-size: var(--mm-fs-13); line-height: 1.5; color: var(--mm-ink-3); }
 .tk-line:last-child { margin-bottom: 14px !important; }
@@ -154,11 +157,11 @@
 .tk-wallet { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .tk-wallet .tk-btn { width: 100%; }
 .tk-wallet .tk-btn:disabled { opacity: .6; cursor: default; }
-.tk-wallet-msg { margin: 0; font-size: var(--mm-fs-12); font-weight: 600; line-height: 1.45; color: var(--mm-amber); }
+.tk-wallet-msg { margin: 0; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-label); line-height: 1.45; color: var(--mm-amber); }
 .tk-manage { display: flex; gap: 8px; flex-wrap: wrap; padding: 14px 18px 16px; }
 .tk-btn { flex: 1; min-width: 88px; height: 44px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   border-radius: var(--mm-r-tile); background: var(--mm-white); color: var(--mm-black) !important; border: 1px solid var(--mm-line-2);
-  font-size: var(--mm-fs-12); font-weight: 700; text-decoration: none; white-space: nowrap; transition: background var(--mm-t-base), border-color var(--mm-t-base); }
+  font-family: inherit; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-title); text-decoration: none; white-space: nowrap; transition: background var(--mm-t-base), border-color var(--mm-t-base); } /* a button takes the page's face as a link does: Arabic fell back to the system's */
 .tk-btn svg { flex: none; } /* a long label must not squeeze the icon to nothing */
 .tk-btn:hover { background: rgba(26, 25, 25, .04); }
 .tk-btn.solid { border-radius: var(--mm-r-pill); background: var(--mm-green-ink); border-color: var(--mm-green-ink); color: var(--mm-white) !important; }
@@ -176,7 +179,7 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-past .tk-num.big { font-size: 40px; letter-spacing: -1px; }
 
 /* The ride night (91816da): the countdown, where the rider is, and the route. */
-.tk-cd { display: flex; align-items: center; gap: 7px; margin-top: 12px !important; font-size: var(--mm-fs-15); font-weight: 600; color: var(--mm-green-ink); font-variant-numeric: tabular-nums; }
+.tk-cd { display: flex; align-items: center; gap: 7px; margin-top: 12px !important; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-label); color: var(--mm-green-ink); font-variant-numeric: tabular-nums; }
 .tk-stages { display: flex; list-style: none; margin: 12px 0 4px; padding: 0; }
 .tk-stages li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; position: relative; padding-top: 14px; font-size: var(--mm-fs-12); color: #a7a399; }
 .tk-stages li::before { content: ""; position: absolute; top: 4px; inset-inline: 0; height: 2px; background: var(--mm-line); }
@@ -186,21 +189,21 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-stages li.on .tk-st-dot { background: var(--mm-green-ink); border-color: var(--mm-green-ink); }
 .tk-stages li.cur .tk-st-dot { box-shadow: 0 0 0 3px var(--mm-green-wash); }
 .tk-stages li.on { color: var(--mm-ink-2); }
-.tk-stages li.cur .tk-st-l { color: var(--mm-black); font-weight: 700; }
+.tk-stages li.cur .tk-st-l { color: var(--mm-black); font-weight: var(--mm-fw-strong); }
 .tk-st-l { line-height: 1.25; padding-inline-end: 6px; }
 .tk-st-s { font-size: var(--mm-fs-12); color: var(--mm-ink-3); font-variant-numeric: tabular-nums; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline-end: 6px; }
 .tk-rt { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 12px 0; padding: 12px 14px; border: 1px solid var(--mm-line); border-radius: var(--mm-r-tile); }
 .tk-rt-txt { min-width: 0; display: grid; gap: 2px; }
 .tk-rt-k { font-size: var(--mm-fs-12); color: var(--mm-ink-3); }
-.tk-rt-n { font-size: var(--mm-fs-15); font-weight: 700; color: var(--mm-black); }
+.tk-rt-n { font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong); color: var(--mm-black); }
 /* the rider's note for the desk (2026-11-19; the booking app's .tk-dnt): its label as the route's, then the note as written,
    in the ticket's own ink, wrapping anywhere */
 .tk-dnt { display: flex; flex-direction: column; gap: 2px; margin: 12px 0; overflow-wrap: anywhere; }
 .tk-dnt > p { margin: 0; }
-.tk-dnt-n { font-size: var(--mm-fs-14); font-weight: 500; line-height: 1.45; }
+.tk-dnt-n { font-size: var(--mm-fs-14); font-weight: var(--mm-fw-body); line-height: 1.45; }
 .tk-rt-m { font-size: var(--mm-fs-13); color: var(--mm-ink-2); font-variant-numeric: tabular-nums; }
-.tk-rt-done { display: flex; align-items: center; gap: 5px; font-size: var(--mm-fs-13); font-weight: 600; color: var(--mm-green-ink); }
-.tk-rt-a { font-size: var(--mm-fs-13); font-weight: 600; color: var(--mm-green-ink); }
+.tk-rt-done { display: flex; align-items: center; gap: 5px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: var(--mm-green-ink); }
+.tk-rt-a { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: var(--mm-green-ink); }
 /* Route details (TicketRoutePage): a button dressed as the map link beside it, so each event's colour for .tk-rt-a holds */
 /* both at least 24px tall (WCAG 2.2 target size): one stands right under the other, and a finger on one must not take the other */
 .tk-rt-a, .tk-rt-open { display: inline-flex; align-items: center; min-height: 24px; }
@@ -212,18 +215,18 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-rt-map path { fill: none; stroke: var(--mm-green-ink); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
 .tk-rt-map circle { fill: var(--mm-white); stroke: var(--mm-black); stroke-width: 1.6; }
 /* The Saturday ride's meeting point and breakfast spot, told at staff's time: when, in their place. */
-.tk-reveal { display: flex; align-items: flex-start; justify-content: center; gap: 6px; margin: 12px 0; font-size: var(--mm-fs-13); line-height: 1.45; font-weight: 600; color: var(--mm-ink-2); text-align: center; }
+.tk-reveal { display: flex; align-items: flex-start; justify-content: center; gap: 6px; margin: 12px 0; font-size: var(--mm-fs-13); line-height: 1.45; font-weight: var(--mm-fw-label); color: var(--mm-ink-2); text-align: center; }
 .tk-reveal svg { flex: none; margin-top: 2px; }
 /* The Saturday ride's breakfast pass (2026-12-11; the booking app's .bfp): the stop framed in green and headed with the
    rider's name, for the restaurant's door */
 .tk-rt.tk-bfp { display: block; border: 2px solid var(--mm-green-ink); border-radius: var(--mm-r-tile); }
-.tk-bfp-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 0 0 8px; font-size: var(--mm-fs-14); font-weight: 700; color: var(--mm-green-ink); text-align: center; }
+.tk-bfp-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 0 0 8px; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-title); color: var(--mm-green-ink); text-align: center; }
 .tk-bfp-h svg { flex: none; }
-.tk-bfp-nm { font-weight: 600; color: var(--mm-black); }
+.tk-bfp-nm { font-weight: var(--mm-fw-label); color: var(--mm-black); }
 /* The venue's Instagram under the ticket's place (the booking app's .tk-ig-row, .tk-ig; bike_slots._ig, 2026-11-13): its
    mark and the handle in the ticket's accent, a 32px target, underlined on hover */
 .tk-when .tk-ig-row { margin: 4px 0 0; min-width: 0; }
-.tk-ig { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-size: var(--mm-fs-13); font-weight: 700; color: var(--mm-green-ink); text-decoration: none; overflow-wrap: anywhere; }
+.tk-ig { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); color: var(--mm-green-ink); text-decoration: none; overflow-wrap: anywhere; }
 .tk-ig svg { flex: none; }
 .tk-ig:hover { text-decoration: underline; text-underline-offset: 2px; }
 /* "Still coming?" (TicketComing): I'm coming and Can't come side by side, then one quiet chip; "Report a bike problem"
@@ -237,9 +240,9 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 :is(.tk-stc, .tk-brp, .tk-rh) > .tk-btn { min-width: 0; height: auto; min-height: 48px; padding: 6px 10px; white-space: normal; line-height: 1.2; text-align: center; font-size: var(--mm-fs-13); }
 .tk-stc > .tk-btn:disabled { opacity: .6; cursor: default; }
 :is(.tk-stc-ok, .tk-brp-ok) { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: var(--mm-r-pill);
-  border: 1px solid rgba(26, 25, 25, .2); font-size: var(--mm-fs-13); font-weight: 600; }
+  border: 1px solid rgba(26, 25, 25, .2); font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); }
 @supports (color: color-mix(in srgb, red 10%, white)) { :is(.tk-stc-ok, .tk-brp-ok) { border-color: color-mix(in srgb, currentColor 28%, transparent); } }
-.tk-stc-err { grid-column: 1 / -1; margin: 0; font-size: var(--mm-fs-13); font-weight: 600; color: var(--mm-error); }
+.tk-stc-err { grid-column: 1 / -1; margin: 0; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: var(--mm-error); }
 .tk-card:is(.ev-vlap, .ev-defe5k, .ev-rm10k, .ev-yoga, .ev-farm, .ev-ktri, .ev-paint, .ev-alula, .ev-blood) .tk-stc-err { color: #b42318; } /* the events' white tickets */
 /* Running late (TicketComing, the booking app's .stc-3, .rl-one, .rl-chip and .rl-acts, 2026-11-19): a third button between
    I'm coming and Can't come, one alone after the start, or one amber chip that says the answer and opens it again; the
@@ -248,7 +251,7 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-stc.rl-one { grid-template-columns: minmax(0, 1fr); }
 .tk-stc.rl-ok > .tk-stc-ok { grid-column: auto; align-self: center; }
 .tk-rl-chip { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 14px; border-radius: var(--mm-r-pill);
-  border: 1px solid rgba(138, 92, 20, .45); background: rgba(138, 92, 20, .08); color: var(--mm-amber); font: inherit; font-size: var(--mm-fs-13); font-weight: 600;
+  border: 1px solid rgba(138, 92, 20, .45); background: rgba(138, 92, 20, .08); color: var(--mm-amber); font: inherit; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label);
   text-align: start; cursor: pointer; }
 .tk-rl-chip svg { flex: none; }
 .tk-rl-chip:hover { background: rgba(138, 92, 20, .14); }
@@ -256,23 +259,23 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 /* The Saturday ride, round three (2026-12-13; the booking app's .tk-rs, .sr3w-tk-rt and .sr3m-*): the ride called off (red)
    or moved (amber) on an outlined chip beside its place; the route line (flag, distance · note, Route map); Check in, a
    whole-width button, and its centred pop-up with the camera square, what it says and Done or Close */
-.tk-rs { display: inline-block; margin-inline-start: 6px; padding: 1px 8px; border: 1px solid currentColor; border-radius: var(--mm-r-pill); font-size: var(--mm-fs-12); font-weight: 700;
+.tk-rs { display: inline-block; margin-inline-start: 6px; padding: 1px 8px; border: 1px solid currentColor; border-radius: var(--mm-r-pill); font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong);
   line-height: 1.5; color: var(--mm-amber); vertical-align: middle; }
 .tk-rs.tk-rs-cx { color: var(--mm-red); }
 .tk-srt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0 0; font-size: var(--mm-fs-13); line-height: 1.4; }
 .tk-srt svg { flex: none; }
-.tk-srt-a { display: inline-flex; align-items: center; min-height: 32px; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.tk-srt-a { display: inline-flex; align-items: center; min-height: 32px; color: inherit; font-weight: var(--mm-fw-label); text-decoration: underline; text-underline-offset: 2px; }
 .tk-sci { display: grid; margin: 12px 0 4px; }
 .tk-sci > .tk-btn { min-width: 0; height: auto; min-height: 48px; padding: 6px 10px; white-space: normal; line-height: 1.2; text-align: center; font-size: var(--mm-fs-14); }
 .tk-sci-dlg { width: min(420px, calc(100vw - 24px)); }
 .tk-sci-cam { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: var(--mm-r-tile); background: #000; }
 .tk-sci-cam[hidden] { display: none; }
 .tk-sci-cam video { display: block; width: 100%; height: 100%; object-fit: cover; }
-.tk-sci-msg { min-height: 20px; margin: 0; font-size: var(--mm-fs-14); font-weight: 500; line-height: 1.45; color: var(--mm-black); }
-.tk-sci-msg.ok { color: var(--mm-green-ink); font-weight: 600; }
-.tk-sci-msg.bad { color: var(--mm-error); font-weight: 600; }
+.tk-sci-msg { min-height: 20px; margin: 0; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-body); line-height: 1.45; color: var(--mm-black); }
+.tk-sci-msg.ok { color: var(--mm-green-ink); font-weight: var(--mm-fw-label); }
+.tk-sci-msg.bad { color: var(--mm-error); font-weight: var(--mm-fw-label); }
 .tk-sci-end { align-self: flex-end; min-height: 48px; padding: 0 22px; border-radius: var(--mm-r-tile); border: 1px solid var(--mm-green-ink); background: var(--mm-green-ink); color: var(--mm-white); font: inherit;
-  font-size: var(--mm-fs-15); font-weight: 600; cursor: pointer; }
+  font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong); cursor: pointer; }
 .tk-sci-end:hover { background: var(--mm-green-press); }
 .tk-sci-ways { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .tk-sci-ways > .tk-sci-end { padding: 0 16px; }
@@ -280,13 +283,13 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-sci-ways > .tk-sci-alt:hover { background: #eef7f2; }
 .tk-rl-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .tk-rl-acts button { min-width: 0; min-height: 48px; padding: 0 6px; border-radius: var(--mm-r-tile); border: 1px solid var(--mm-line-2); background: var(--mm-white); color: var(--mm-black);
-  font: inherit; font-size: var(--mm-fs-15); font-weight: 600; white-space: nowrap; cursor: pointer; }
+  font: inherit; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong); white-space: nowrap; cursor: pointer; }
 .tk-rl-acts button:hover { background: var(--mm-sand); }
 .tk-rl-acts button[aria-pressed="true"] { background: var(--mm-black); border-color: var(--mm-black); color: var(--mm-offwhite); }
 .tk-rl-acts button:disabled { opacity: .6; cursor: default; }
 .tk-rl-acts .tk-rl-ontime { grid-column: 1 / -1; background: var(--mm-green-ink); border-color: var(--mm-green-ink); color: var(--mm-white); white-space: normal; }
 .tk-rl-acts .tk-rl-ontime:hover { background: var(--mm-green-press); }
-.tk-rl-said { margin: 0; font-size: var(--mm-fs-15); font-weight: 600; line-height: 1.45; color: var(--mm-amber); }
+.tk-rl-said { margin: 0; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-label); line-height: 1.45; color: var(--mm-amber); }
 
 /* A waitlist place is not a ticket yet: paper, a dashed edge, the number quiet. */
 .tk-card.tk-wl { border: 1.5px dashed #b98a1a; }
@@ -314,27 +317,27 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 /* when the kits go out and when the race starts */
 .tk-defe-when { display: grid; gap: 6px; margin: 12px 0; padding: 10px 12px; background: #fdf1f6; border: 1px solid rgba(162, 43, 99, .22); color: #3b1328; }
 .tk-defe-when p { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: var(--mm-fs-13); line-height: 1.4; min-width: 0; }
-.tk-defe-k { font-weight: 800; color: #a22b63; min-width: 110px; }
+.tk-defe-k { font-weight: var(--mm-fw-strong); color: #a22b63; min-width: 110px; }
 .tk-defe-v { min-width: 0; overflow-wrap: anywhere; }
 /* "Have you registered for the race?" (the booking app's _defeRegHtml): Yes / No; No shows the members' code and the way to Defe's registration page */
-.tk-rr-code { padding: 8px 10px; background: #fdf1f6; border: 1px dashed rgba(162, 43, 99, .5); font-size: var(--mm-fs-14); font-weight: 600; line-height: 1.45; color: #3b1328; }
-.tk-rr-code strong { font-size: var(--mm-fs-15); font-weight: 800; letter-spacing: 1px; color: #a22b63; unicode-bidi: isolate; }
+.tk-rr-code { padding: 8px 10px; background: #fdf1f6; border: 1px dashed rgba(162, 43, 99, .5); font-size: var(--mm-fs-14); font-weight: var(--mm-fw-strong); line-height: 1.45; color: #3b1328; }
+.tk-rr-code strong { font-size: var(--mm-fs-15); font-weight: var(--mm-fw-title); letter-spacing: 1px; color: #a22b63; unicode-bidi: isolate; }
 .tk-rr { display: grid; gap: 8px; margin: 12px 0; padding: 14px 16px; background: var(--mm-white); border: 1.5px solid #a22b63; color: #3b1328; }
-.tk-rr-q { font-size: 16px; font-weight: 800; color: #a22b63; }
+.tk-rr-q { font-size: 16px; font-weight: var(--mm-fw-title); color: #a22b63; }
 .tk-rr-sub { font-size: var(--mm-fs-13); line-height: 1.45; color: #5b3a4a; }
 .tk-rr-yn { display: flex; gap: 8px; }
-.tk-rr-yn button { flex: 1 1 0; min-height: 44px; border-radius: var(--mm-r-ctl); font: inherit; font-size: var(--mm-fs-14); font-weight: 700; cursor: pointer; background: var(--mm-white); color: #3b1328; border: 1.5px solid rgba(162, 43, 99, .4); }
+.tk-rr-yn button { flex: 1 1 0; min-height: 44px; border-radius: var(--mm-r-ctl); font: inherit; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-title); cursor: pointer; background: var(--mm-white); color: #3b1328; border: 1.5px solid rgba(162, 43, 99, .4); }
 .tk-rr-yn button:hover { border-color: #a22b63; }
 .tk-rr-yn button[aria-pressed="true"] { background: #a22b63; border-color: #a22b63; color: var(--mm-white); }
 .tk-rr-yn button:disabled { opacity: .6; cursor: default; }
 .tk-rr-no { display: grid; gap: 8px; }
-.tk-rr .tk-rr-link { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: var(--mm-r-pill); text-decoration: none; background: #a22b63; border: 1.5px solid #a22b63; color: var(--mm-white); font-size: var(--mm-fs-14); font-weight: 700; text-align: center; }
+.tk-rr .tk-rr-link { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: var(--mm-r-pill); text-decoration: none; background: #a22b63; border: 1.5px solid #a22b63; color: var(--mm-white); font-size: var(--mm-fs-14); font-weight: var(--mm-fw-title); text-align: center; }
 .tk-rr .tk-rr-link:hover { background: #861f50; border-color: #861f50; }
-.tk-rr.tk-rr-done { display: flex; align-items: center; gap: 10px; border-width: 1px; border-color: rgba(162, 43, 99, .3); background: #fdf1f6; font-size: var(--mm-fs-14); font-weight: 600; }
+.tk-rr.tk-rr-done { display: flex; align-items: center; gap: 10px; border-width: 1px; border-color: rgba(162, 43, 99, .3); background: #fdf1f6; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-label); }
 .tk-rr-done > svg { color: #a22b63; flex: none; }
 .tk-rr-done > span { flex: 1 1 auto; min-width: 0; }
-.tk-rr-done button { flex: none; min-height: 36px; padding: 0 14px; border-radius: var(--mm-r-pill); font: inherit; font-size: var(--mm-fs-13); font-weight: 700; cursor: pointer; background: var(--mm-white); color: #3b1328; border: 1px solid rgba(162, 43, 99, .4); }
-.tk-rr-err { font-size: var(--mm-fs-13); font-weight: 600; color: var(--mm-error); }
+.tk-rr-done button { flex: none; min-height: 36px; padding: 0 14px; border-radius: var(--mm-r-pill); font: inherit; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-title); cursor: pointer; background: var(--mm-white); color: #3b1328; border: 1px solid rgba(162, 43, 99, .4); }
+.tk-rr-err { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: var(--mm-error); }
 @media (max-width: 400px) { .tk-defe-k { min-width: 0; width: 100%; } }
 /* Yoga, "Sunset Hatha" (the booking app's YOGA block, 2026-11-12): hatha joins ha, the sun, and tha, the moon, and the
    session ends just before the sun sets over Jeddah. Warm sand, clay for the sun, the name and every action, sage for the
@@ -351,7 +354,7 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 /* who leads it, the level, what to bring (the booking app's .yg-know): sand, a sage edge at the start */
 .tk-yg-know { display: grid; gap: 6px; margin: 12px 0; padding: 10px 12px; background: var(--yg-sand); border: 1px solid rgba(126, 63, 152, .2); border-inline-start: 3px solid var(--yg-sage); color: var(--yg-ink); }
 .tk-yg-know p { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: var(--mm-fs-13); line-height: 1.4; min-width: 0; }
-.tk-yg-k { font-weight: 800; color: var(--yg-clay-dk); min-width: 76px; }
+.tk-yg-k { font-weight: var(--mm-fw-strong); color: var(--yg-clay-dk); min-width: 76px; }
 .tk-yg-v { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 400px) { .tk-yg-k { min-width: 0; width: 100%; } }
 /* The KAUST Triathlon, "Red Sea Dawn" (the booking app's KAUST TRIATHLON block, 2026-11-22), from the race's own poster: a
@@ -368,38 +371,38 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 /* when to report, the race, the gate pass (the booking app's .kt-know): the sky, the sea's edge at the start */
 .tk-kt-know { display: grid; gap: 6px; margin: 12px 0; padding: 10px 12px; background: var(--kt-sky); border: 1px solid rgba(21, 101, 180, .2); border-inline-start: 3px solid var(--kt-sea); color: var(--kt-navy); }
 .tk-kt-know p { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: var(--mm-fs-13); line-height: 1.4; min-width: 0; }
-.tk-kt-k { font-weight: 800; color: var(--kt-blue-dk); min-width: 76px; }
+.tk-kt-k { font-weight: var(--mm-fw-strong); color: var(--kt-blue-dk); min-width: 76px; }
 .tk-kt-v { min-width: 0; overflow-wrap: anywhere; }
 /* KAUST Triathlon Transport (2026-12-02; lib/ktbus.ts): its ticket wears the KAUST Triathlon's look (.ev-ktri beside .ev-ktbus),
    the option in the triathlon's box with Change, and a pick of the three when the option did not save. "Need a ride to
    KAUST?" is a card in the triathlon's sky, inside its booked screen and its ticket: never a pop-up or a bar. */
 .tk-ktb-know p { align-items: center; }
 .tk-ktb-pick { display: grid; gap: 8px; }
-.tk-ktb-q { font-size: var(--mm-fs-14); font-weight: 800; color: var(--kt-navy); }
+.tk-ktb-q { font-size: var(--mm-fs-14); font-weight: var(--mm-fw-strong); color: var(--kt-navy); }
 .tk-ktb-opt { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; min-height: 44px; padding: 10px 12px; text-align: start; font: inherit; color: var(--kt-navy); background: var(--mm-white); border: 1.5px solid rgba(21, 101, 180, .25); border-radius: var(--mm-r-tile); cursor: pointer; }
 .tk-ktb-opt.on { border-color: var(--kt-blue); box-shadow: 0 0 0 2px rgba(21, 101, 180, .16); }
-.tk-ktb-n { font-weight: 800; font-size: var(--mm-fs-14); }
+.tk-ktb-n { font-weight: var(--mm-fw-strong); font-size: var(--mm-fs-14); }
 .tk-ktb-d { grid-column: 1; font-size: var(--mm-fs-12); color: var(--kt-ink-2); }
-.tk-ktb-opt .tk-amt { grid-column: 2; grid-row: 1 / span 2; font-weight: 800; }
+.tk-ktb-opt .tk-amt { grid-column: 2; grid-row: 1 / span 2; font-weight: var(--mm-fw-title); }
 .tk-ktb-save { justify-self: start; }
 .tk-ktb-err { color: var(--mm-error); font-size: var(--mm-fs-13); }
 .tk-ktb-opt.full { opacity: .6; cursor: not-allowed; }
-.tk-ktb-gate-a { color: var(--kt-blue-dk); font-weight: 800; text-decoration: underline; }
-.tk-ktb-full { grid-column: 2; grid-row: 1 / span 2; font-size: var(--mm-fs-12); font-weight: 800; color: #8a5300; }
+.tk-ktb-gate-a { color: var(--kt-blue-dk); font-weight: var(--mm-fw-strong); text-decoration: underline; }
+.tk-ktb-full { grid-column: 2; grid-row: 1 / span 2; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); color: #8a5300; }
 .ktb-offer { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0; padding: 14px 16px; background: var(--kt-sky); color: var(--kt-navy); border: 1px solid rgba(21, 101, 180, .25); border-inline-start: 3px solid var(--kt-blue); border-radius: var(--mm-r-tile); }
 .ktb-offer-ic { flex: none; color: var(--kt-blue); margin-top: 2px; }
 .ktb-offer-b { display: grid; gap: 6px; min-width: 0; flex: 1; }
-.ktb-offer-t { font-size: 16px; font-weight: 800; color: var(--kt-navy); margin: 0; }
+.ktb-offer-t { font-size: 16px; font-weight: var(--mm-fw-title); color: var(--kt-navy); margin: 0; }
 .ktb-offer-s { font-size: var(--mm-fs-13); line-height: 1.45; color: var(--kt-ink-2); margin: 0; }
 .ktb-offer-l { list-style: none; margin: 2px 0 4px; padding: 0; display: grid; gap: 4px; }
 .ktb-offer-l li { display: flex; justify-content: space-between; gap: 10px; font-size: var(--mm-fs-13); }
-.ktb-offer-l .tk-amt { font-weight: 800; color: var(--kt-blue-dk); }
-.ktb-offer-go { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: var(--mm-r-pill); background: var(--kt-blue); color: var(--mm-white) !important; font-weight: 800; font-size: var(--mm-fs-14); text-decoration: none; }
+.ktb-offer-l .tk-amt { font-weight: var(--mm-fw-title); color: var(--kt-blue-dk); }
+.ktb-offer-go { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: var(--mm-r-pill); background: var(--kt-blue); color: var(--mm-white) !important; font-weight: var(--mm-fw-title); font-size: var(--mm-fs-14); text-decoration: none; }
 .ktb-offer-go:hover { background: var(--kt-blue-dk); }
 @media (max-width: 400px) { .tk-kt-k { min-width: 0; width: 100%; } }
 /* the race: its start and distances, Change, and the five to pick from (the booking app's .kt-know-race, .kt-race) */
 .tk-kt-race .tk-kt-d { display: block; font-size: var(--mm-fs-13); color: var(--kt-ink-2); }
-.tk-kt-chg { margin-inline-start: auto; min-height: 32px; padding: 0 12px; border-radius: var(--mm-r-tile); font: inherit; font-size: var(--mm-fs-13); font-weight: 700; cursor: pointer; background: var(--mm-white); color: var(--kt-blue-dk); border: 1px solid rgba(21, 101, 180, .4); }
+.tk-kt-chg { margin-inline-start: auto; min-height: 32px; padding: 0 12px; border-radius: var(--mm-r-tile); font: inherit; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-title); cursor: pointer; background: var(--mm-white); color: var(--kt-blue-dk); border: 1px solid rgba(21, 101, 180, .4); }
 .tk-kt-chg:hover { border-color: var(--kt-blue); }
 .tk-kt-pick, .tk-kt-races { display: grid; gap: 6px; }
 .tk-kt-opt { display: flex; align-items: flex-start; gap: 10px; width: 100%; min-height: 44px; padding: 9px 12px; text-align: start; font: inherit; cursor: pointer; background: var(--mm-white); color: var(--kt-navy); border: 1px solid rgba(15, 37, 64, .16); border-radius: var(--mm-r-tile); }
@@ -409,32 +412,32 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-kt-dot { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(15, 37, 64, .35); }
 .tk-kt-opt.on .tk-kt-dot { box-shadow: inset 0 0 0 5px var(--kt-blue); }
 .tk-kt-copy { display: grid; gap: 2px; min-width: 0; }
-.tk-kt-name { font-weight: 800; font-size: var(--mm-fs-15); }
+.tk-kt-name { font-weight: var(--mm-fw-strong); font-size: var(--mm-fs-15); }
 .tk-kt-opt .tk-kt-d { font-size: var(--mm-fs-13); color: var(--kt-ink-2); }
-.tk-kt-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-family: "MM Riyal", var(--cs-font-en), var(--cs-font-ar), sans-serif; font-size: var(--mm-fs-13); font-weight: 700; color: var(--kt-blue-dk); }
+.tk-kt-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-family: "MM Riyal", var(--cs-font-en), var(--cs-font-ar), sans-serif; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); color: var(--kt-blue-dk); }
 .tk-kt-bike { font-family: "MM Riyal", var(--cs-font-en), var(--cs-font-ar), sans-serif; } /* a rental's price: the riyal sign */
-.tk-kt-must { font-size: var(--mm-fs-13); font-weight: 700; line-height: 1.45; color: var(--kt-navy); }
-.tk-kt-ok { font-size: var(--mm-fs-13); font-weight: 700; color: var(--kt-blue-dk); }
+.tk-kt-must { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); line-height: 1.45; color: var(--kt-navy); }
+.tk-kt-ok { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); color: var(--kt-blue-dk); }
 /* the relay team (2026-12-01; the booking app's kt-team): the code to share, who does which leg, what is still needed */
 .tk-kt-team { display: grid; gap: 8px; margin: 0 0 12px; padding: 10px 12px; background: var(--mm-white); border: 1px solid rgba(21, 101, 180, .25); border-radius: var(--mm-r-tile); color: var(--kt-navy); font-size: var(--mm-fs-13); line-height: 1.4; }
 .tk-kt-team p { min-width: 0; }
 .tk-kt-team-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-.tk-kt-code { font-size: 16px; font-weight: 800; letter-spacing: 1px; color: var(--kt-blue); unicode-bidi: isolate; }
+.tk-kt-code { font-size: 16px; font-weight: var(--mm-fw-title); letter-spacing: 1px; color: var(--kt-blue); unicode-bidi: isolate; }
 .tk-kt-note { font-size: var(--mm-fs-13); color: var(--kt-ink-2); }
 .tk-kt-mates { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .tk-kt-mates li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; background: var(--kt-sky-2); border-radius: var(--mm-r-chip); min-width: 0; }
-.tk-kt-mates li span:first-child { font-weight: 700; overflow-wrap: anywhere; }
-.tk-kt-need { font-weight: 700; color: #9a5b00; }
+.tk-kt-mates li span:first-child { font-weight: var(--mm-fw-strong); overflow-wrap: anywhere; }
+.tk-kt-need { font-weight: var(--mm-fw-strong); color: #9a5b00; }
 .tk-kt-need.ok { color: var(--kt-sea); }
 .tk-kt-acts, .tk-kt-legs { display: flex; flex-wrap: wrap; gap: 8px; }
-.tk-kt-btn, .tk-kt-leg { min-height: 40px; padding: 0 14px; border-radius: var(--mm-r-tile); font: inherit; font-size: var(--mm-fs-13); font-weight: 700; cursor: pointer; background: var(--mm-white); color: var(--kt-blue-dk); border: 1px solid rgba(21, 101, 180, .4); }
+.tk-kt-btn, .tk-kt-leg { min-height: 40px; padding: 0 14px; border-radius: var(--mm-r-tile); font: inherit; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-title); cursor: pointer; background: var(--mm-white); color: var(--kt-blue-dk); border: 1px solid rgba(21, 101, 180, .4); }
 .tk-kt-btn:hover, .tk-kt-leg:hover { border-color: var(--kt-blue); }
 .tk-kt-btn:disabled, .tk-kt-leg:disabled { opacity: .6; cursor: default; }
 .tk-kt-btn.tk-kt-main, .tk-kt-leg.on { background: var(--kt-blue); border-color: var(--kt-blue); color: var(--mm-white); }
 .tk-kt-leg { flex: 1 1 0; min-width: 72px; }
 .tk-kt-code-g { display: grid; gap: 4px; }
-.tk-kt-code-g label { font-weight: 800; color: var(--kt-blue-dk); }
-.tk-kt-code-g input { min-height: 44px; padding: 0 12px; border-radius: var(--mm-r-tile); border: 1px solid rgba(15, 37, 64, .25); font: inherit; font-size: var(--mm-fs-field); letter-spacing: 1px; text-transform: uppercase; color: var(--kt-navy); background: var(--mm-white); }
+.tk-kt-code-g label { font-weight: var(--mm-fw-strong); color: var(--kt-blue-dk); }
+.tk-kt-code-g input { min-height: 44px; padding: 0 12px; border-radius: var(--mm-r-tile); border: 1px solid rgba(15, 37, 64, .25); font: inherit; font-weight: var(--mm-fw-body); font-size: var(--mm-fs-field); letter-spacing: 1px; text-transform: uppercase; color: var(--kt-navy); background: var(--mm-white); }
 /* the race question on its ticket, in its blue (the booking app's .th-ktri .defe-reg) */
 .tk-card.ev-ktri .tk-rr { border-color: var(--kt-blue); color: var(--kt-navy); }
 .tk-card.ev-ktri .tk-rr-q { color: var(--kt-blue-dk); }
@@ -464,7 +467,7 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 /* what it is: the wash, a coral edge at the start */
 .tk-tp-know { display: grid; gap: 6px; margin: 12px 0; padding: 10px 12px; background: var(--tp-wash); border: 1px solid rgba(61, 52, 165, .18); border-inline-start: 3px solid var(--tp-coral); color: var(--tp-ink); }
 .tk-tp-know p { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: var(--mm-fs-13); line-height: 1.4; min-width: 0; }
-.tk-tp-k { font-weight: 800; color: var(--tp-indigo-dk); min-width: 76px; }
+.tk-tp-k { font-weight: var(--mm-fw-strong); color: var(--tp-indigo-dk); min-width: 76px; }
 .tk-tp-v { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 400px) { .tk-tp-k { min-width: 0; width: 100%; } }
 /* The Farm House Night, "Harvest Supper" (the booking app's FARM HOUSE NIGHT block, 2026-11-13), from the venue's own
@@ -483,9 +486,9 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-type.tk-vl { background: #0d0d0d; color: var(--mm-white); border-color: #0d0d0d; white-space: normal; }
 .tk-card.ev-vlap.tk-live .tk-type.tk-vl { background: #0d0d0d; color: var(--mm-white); border-color: #0d0d0d; }
 .tk-vl-team { margin-top: 12px; padding: 12px 14px; border: 1px solid rgba(13, 13, 13, .18); background: #f6f6f3; }
-.tk-vl-code { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: var(--mm-fs-12); font-weight: 700; color: #4f565c; }
+.tk-vl-code { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); color: #4f565c; }
 .tk-vl-code strong { font-size: 22px; letter-spacing: 1.5px; color: #0d0d0d; }
-.tk-vl-p { margin-top: 4px !important; font-size: var(--mm-fs-14); font-weight: 600; color: #0d0d0d; }
+.tk-vl-p { margin-top: 4px !important; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-label); color: #0d0d0d; }
 .tk-vl-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px !important; font-size: var(--mm-fs-13); color: #4f565c; }
 .tk-vl-pay { margin-top: 10px !important; padding: 10px 12px; font-size: var(--mm-fs-13); line-height: 1.45; background: #f5f0fe; border: 1px solid rgba(91, 63, 214, .24); color: #2e1c80; }
 .tk-vl-pay strong { margin-inline-end: 4px; }
@@ -511,7 +514,7 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-ah-heat { margin-top: 10px !important; font-size: var(--mm-fs-13); line-height: 1.45; color: #4f565c; }
 .tk-card.ev-arena .vt-tk { background: #1c1c1c; border-color: rgba(227, 38, 47, .55); color: var(--mm-white); }
 .tk-card.ev-arena .vt-tk-q { color: var(--mm-white); }
-.tk-ah-pay { margin-top: 10px !important; padding: 10px 12px; font-size: var(--mm-fs-13); font-weight: 600; line-height: 1.45; background: rgba(227, 38, 47, .07); border-inline-start: 3px solid #e3262f; color: var(--mm-black); }
+.tk-ah-pay { margin-top: 10px !important; padding: 10px 12px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); line-height: 1.45; background: rgba(227, 38, 47, .07); border-inline-start: 3px solid #e3262f; color: var(--mm-black); }
 .tk-card.tk-card.ev-arena .tk-ah-heat { color: var(--night-ink-2); }
 .tk-card.tk-card.ev-arena .tk-ah-pay { background: #1c1c1c; color: var(--mm-offwhite); }
 /* its red in every state: the code's live line, the total and the solid button on the paper card too */
@@ -520,24 +523,24 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
    they show, nothing decorative under it: that is what the hosts' guide asks. */
 .bld-plate { display: block; box-sizing: border-box; padding: 8px 12px; background: var(--mm-white); }
 .bld-plate img { display: block; width: 100%; height: auto; }
-.bld-sum { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: var(--mm-fs-13); font-weight: 500; line-height: 1.35; }
+.bld-sum { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-body); line-height: 1.35; }
 .bld-sum > * { display: flex; align-items: flex-start; gap: 7px; min-width: 0; }
 .bld-sum svg { flex: none; margin-top: 2px; color: #0b1f16; }
 .tk-card.ev-blood.tk-wl { border: 1.5px dashed #b98a1a; }
 .tk-bld-plate { border-bottom: 1px solid rgba(11, 31, 22, .12); }
 /* under the donor: the short rules, what confirmed donors get, and the free ride's code */
 .tk-bld { margin: 12px 0 16px; padding-top: 12px; }
-.tk-bld-vis { padding: 10px 20px; background: #0b1f16; color: var(--mm-white); font-size: 30px; font-weight: 700; line-height: 1; text-align: center; }
+.tk-bld-vis { padding: 10px 20px; background: #0b1f16; color: var(--mm-white); font-size: 30px; font-weight: var(--mm-fw-title); line-height: 1; text-align: center; }
 .tk-bld-club { margin: 0 0 10px !important; font-size: var(--mm-fs-13); line-height: 1.4; }
 .tk-bld-note { margin-top: 10px !important; font-size: var(--mm-fs-13); line-height: 1.45; color: rgba(11, 31, 22, .68); }
 .tk-bld-rw { margin-top: 12px; padding: 12px; border: 1px solid #0b1f16; border-radius: 3px; font-size: var(--mm-fs-13); line-height: 1.4; }
-.tk-bld-rw-t { font-weight: 800; color: #0b1f16; }
-.tk-bld-rw-c { margin: 4px 0 !important; font-size: var(--mm-fs-20); font-weight: 800; letter-spacing: .04em; text-align: start; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+.tk-bld-rw-t { font-weight: var(--mm-fw-strong); color: #0b1f16; }
+.tk-bld-rw-c { margin: 4px 0 !important; font-size: var(--mm-fs-20); font-weight: var(--mm-fw-title); letter-spacing: .04em; text-align: start; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
 /* ── My Bookings after the research round (the booking app, 2026-11-10) ─────────────────────────────────────────────
    The route and the add-ons behind one Details row (TicketMore), closed until opened; the total stays in view. */
 .tk-more { margin-top: 8px; }
 .tk-more-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; margin: 0; padding: 0;
-  border: 0; border-top: 1px solid rgba(26, 25, 25, .14); background: transparent; font: inherit; font-size: var(--mm-fs-15); font-weight: 600; color: inherit; cursor: pointer; text-align: start; }
+  border: 0; border-top: 1px solid rgba(26, 25, 25, .14); background: transparent; font: inherit; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong); color: inherit; cursor: pointer; text-align: start; }
 .tk-more-btn:focus-visible { border-radius: 6px; }
 .tk-more-ic { flex: none; transition: transform .22s var(--mm-ease-out); }
 .tk-more.on .tk-more-ic { transform: rotate(180deg); }
@@ -558,27 +561,27 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
   background: var(--mm-white); color: var(--mm-black); box-shadow: var(--mm-sh-pop); font-size: var(--mm-fs-14); text-align: start; }
 .tk-dlg::backdrop { background: rgba(10, 13, 9, .55); }
 .tk-dlg-in { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 20px; }
-.tk-dlg .tk-dlg-t { margin: 0; padding-inline-end: 40px; font-size: var(--mm-fs-17); font-weight: 700; line-height: 1.3; color: var(--mm-black); }
+.tk-dlg .tk-dlg-t { margin: 0; padding-inline-end: 40px; font-size: var(--mm-fs-17); font-weight: var(--mm-fw-title); line-height: 1.3; color: var(--mm-black); }
 .tk-dlg-x { position: absolute; top: 10px; inset-inline-end: 10px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--mm-n600); cursor: pointer; }
 .tk-dlg-acts { display: grid; gap: 10px; }
 .tk-dlg-a { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: var(--mm-r-tile); border: 1px solid var(--mm-line-2); background: var(--mm-white);
-  color: var(--mm-black) !important; font-size: var(--mm-fs-15); font-weight: 600; text-decoration: none; }
+  color: var(--mm-black) !important; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong); text-decoration: none; }
 /* the bike report's pop-up (TicketBikeReport): the bikes and the faults as pills two by two (real radios), the note, the
    line when something is missing, Send report and Close */
 .tk-brp-dlg { width: min(380px, calc(100vw - 32px)); }
 .tk-brp-dlg .tk-dlg-t { padding-inline-end: 0; }
 .tk-brp-sec { display: grid; gap: 6px; }
-.tk-brp-lbl { margin: 0; font-size: var(--mm-fs-13); font-weight: 600; color: #4f565c; }
+.tk-brp-lbl { margin: 0; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: #4f565c; }
 .tk-brp-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tk-brp-opt { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--mm-line-2);
   border-radius: var(--mm-r-tile); background: var(--mm-white); font-size: var(--mm-fs-14); text-align: center; overflow-wrap: anywhere; cursor: pointer; }
 .tk-brp-opt:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .tk-brp-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.tk-brp-opt:has(input:checked) { border-color: var(--mm-green-ink); background: var(--mm-green-wash); font-weight: 600; }
+.tk-brp-opt:has(input:checked) { border-color: var(--mm-green-ink); background: var(--mm-green-wash); font-weight: var(--mm-fw-label); }
 .tk-brp-ta { display: block; width: 100%; min-height: 64px; padding: 10px 14px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-tile); background: var(--mm-white); color: var(--mm-black);
-  font: inherit; resize: vertical; box-sizing: border-box; }
-.tk-brp-err { margin: 0; font-size: var(--mm-fs-13); font-weight: 600; color: var(--mm-error); }
-:is(.tk-brp-send, .tk-brp-close) { min-height: 48px; border-radius: var(--mm-r-tile); font: inherit; font-size: var(--mm-fs-15); font-weight: 600; cursor: pointer; }
+  font: inherit; font-weight: var(--mm-fw-body); resize: vertical; box-sizing: border-box; }
+.tk-brp-err { margin: 0; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: var(--mm-error); }
+:is(.tk-brp-send, .tk-brp-close) { min-height: 48px; border-radius: var(--mm-r-tile); font: inherit; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong); cursor: pointer; }
 .tk-brp-send { background: var(--mm-green-ink); border: 1px solid var(--mm-green-ink); color: var(--mm-white); }
 .tk-brp-send:hover { background: var(--mm-green-press); }
 .tk-brp-send:disabled { opacity: .6; cursor: default; }
@@ -588,7 +591,7 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-rh-dlg { width: min(380px, calc(100vw - 32px)); }
 .tk-rh-dlg .tk-dlg-t { padding-inline-end: 0; }
 .tk-rh-dlg .tk-dlg-acts > :is(a, button) { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 6px 12px;
-  border-radius: var(--mm-r-tile); border: 1px solid var(--mm-line-2); background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-15); font-weight: 600;
+  border-radius: var(--mm-r-tile); border: 1px solid var(--mm-line-2); background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong);
   text-align: center; text-decoration: none; cursor: pointer; }
 .tk-rh-dlg .tk-dlg-acts svg { flex: none; }
 .tk-rh-dlg .tk-dlg-acts > .tk-rh-wa { background: var(--mm-green-ink); border-color: var(--mm-green-ink); color: var(--mm-white); }
@@ -601,24 +604,24 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
    the facts, the numbered turn points, then Save GPX file, Open the map and Close */
 .tk-rtp-dlg { width: min(420px, calc(100vw - 32px)); }
 .tk-rtp-dlg .tk-dlg-t { padding-inline-end: 0; }
-.tk-rtp-dlg .tk-rtp-k { margin: 0 0 -10px; font-size: var(--mm-fs-12); font-weight: 600; color: var(--mm-ink-3); }
+.tk-rtp-dlg .tk-rtp-k { margin: 0 0 -10px; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-label); color: var(--mm-ink-3); }
 .tk-rtp-map { display: block; width: 100%; height: auto; max-height: 300px; border: 1px solid var(--mm-line); border-radius: var(--mm-r-tile); background: var(--mm-offwhite); }
 .tk-rtp-map path { fill: none; stroke: var(--mm-green-ink); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 .tk-rtp-map .tk-rtp-st { fill: var(--mm-green-ink); stroke: var(--mm-white); stroke-width: 2; }
 .tk-rtp-map .tk-rtp-tn { fill: var(--mm-white); stroke: var(--mm-black); stroke-width: 1.6; }
-.tk-rtp-map text { fill: var(--mm-black); font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tk-rtp-map text { fill: var(--mm-black); font-size: 10px; font-weight: var(--mm-fw-strong); font-variant-numeric: tabular-nums; }
 .tk-rtp-facts { display: grid; gap: 7px; margin: 0; padding-top: 12px; border-top: 1px solid var(--mm-line); }
 .tk-rtp-facts > div { display: grid; grid-template-columns: minmax(76px, auto) minmax(0, 1fr); gap: 10px; font-size: var(--mm-fs-14); line-height: 1.45; }
-.tk-rtp-facts dt { font-weight: 700; color: var(--mm-ink-3); }
+.tk-rtp-facts dt { font-weight: var(--mm-fw-strong); color: var(--mm-ink-3); }
 .tk-rtp-facts dd { margin: 0; overflow-wrap: anywhere; }
 .tk-rtp-sec { display: grid; gap: 8px; }
-.tk-rtp-h { margin: 0; font-size: var(--mm-fs-15); font-weight: 700; color: var(--mm-black); }
+.tk-rtp-h { margin: 0; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-title); color: var(--mm-black); }
 .tk-rtp-turns { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .tk-rtp-turns li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: var(--mm-fs-15); color: var(--mm-black); }
-.tk-rtp-n { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-pill); font-size: var(--mm-fs-12); font-weight: 700; font-variant-numeric: tabular-nums; }
+.tk-rtp-n { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-pill); font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); font-variant-numeric: tabular-nums; }
 .tk-rtp-tname { min-width: 0; overflow-wrap: anywhere; }
 .tk-rtp-km { font-size: var(--mm-fs-13); color: var(--mm-ink-2); font-variant-numeric: tabular-nums; }
-:is(.tk-rtp-gpx, .tk-rtp-close) { min-height: 48px; border-radius: var(--mm-r-tile); font: inherit; font-size: var(--mm-fs-15); font-weight: 600; cursor: pointer; }
+:is(.tk-rtp-gpx, .tk-rtp-close) { min-height: 48px; border-radius: var(--mm-r-tile); font: inherit; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong); cursor: pointer; }
 .tk-rtp-gpx { background: var(--mm-green-ink); border: 1px solid var(--mm-green-ink); color: var(--mm-white); }
 .tk-rtp-gpx:hover { background: var(--mm-green-press); }
 .tk-rtp-close { background: var(--mm-white); border: 1px solid var(--mm-line-2); color: var(--mm-black); }
@@ -628,8 +631,8 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-cx { max-width: 560px; padding: 14px 18px; border-radius: var(--mm-r-ctl); background: var(--mm-offwhite); border: 1.5px dashed rgba(26, 25, 25, .22); color: #4f565c; }
 .tk-cx p { margin: 0; }
 .tk-cx-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.tk-cx-n { min-width: 0; font-size: var(--mm-fs-15); font-weight: 600; color: var(--mm-ink-2); overflow-wrap: anywhere; }
-.tk-cx-chip { flex: none; padding: 3px 10px; border-radius: var(--mm-r-pill); background: var(--mm-white); border: 1px solid rgba(163, 59, 46, .4); color: var(--mm-red); font-size: var(--mm-fs-12); font-weight: 600; white-space: nowrap; }
+.tk-cx-n { min-width: 0; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-label); color: var(--mm-ink-2); overflow-wrap: anywhere; }
+.tk-cx-chip { flex: none; padding: 3px 10px; border-radius: var(--mm-r-pill); background: var(--mm-white); border: 1px solid rgba(163, 59, 46, .4); color: var(--mm-red); font-size: var(--mm-fs-12); font-weight: var(--mm-fw-label); white-space: nowrap; }
 .tk-cx-w { margin-top: 3px !important; font-size: var(--mm-fs-13); font-variant-numeric: tabular-nums; }
 .tk-cx-at { margin-top: 2px !important; font-size: var(--mm-fs-12); color: #6b7177; font-variant-numeric: tabular-nums; }
 @media (max-width: 560px) {
@@ -663,7 +666,7 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 :root { --k-fri: #C2410C; --k-fri-tint: #FCEBE3; --k-fri-ink: #BA3E0B; --k-wed: #35566F; --k-wed-tint: #EBEEF1; --k-wed-ink: #35566F; --k-prep: #0F766E; --k-prep-tint: #E1F3F1; --k-prep-ink: #0F766E; --k-yoga: #7E3F98; --k-yoga-tint: #F5ECF7; --k-yoga-ink: #7E3F98; --k-farm: #8A3F27; --k-farm-tint: #F6E9E4; --k-farm-ink: #8A3F27; --k-paint: #C7362B; --k-paint-tint: #FBE9E7; --k-paint-ink: #BF3329; --k-blood: #BE123C; --k-blood-tint: #FDE8EC; --k-blood-ink: #BE123C; --k-bus: #1565B4; --k-bus-tint: #E6F0FB; --k-bus-ink: #1565B4; --k-snd: #008347; --k-snd-tint: #E3F4EB; --k-snd-ink: #007841; --k-run: #C2416E; --k-run-tint: #FBE9F0; --k-run-ink: #B23B64; --k-vl: #0D0D0D; --k-vl-tint: #EEEEEE; --k-vl-ink: #0D0D0D; --k-defe: #A22B63; --k-defe-tint: #FBEAF2; --k-defe-ink: #A22B63; --k-ktri: #1565B4; --k-ktri-tint: #E6F0FB; --k-ktri-ink: #1565B4; --k-jcc: #1E3A8A; --k-jcc-tint: #E8ECF7; --k-jcc-ink: #1E3A8A; --k-race: #02162D; --k-race-tint: #E6FFFA; --k-race-ink: #02162D; --k-rmb: #C54800; --k-rmb-tint: #FFF1D6; --k-rmb-ink: #BD4500;
   --k-evt: #7C3AED; --k-evt-tint: #F2EBFD; --k-evt-ink: #7C3AED; --k-trd: #4B5563; --k-trd-tint: #EDEEF0; --k-trd-ink: #4B5563; --k-tyouth: #006C35; --k-tyouth-tint: #E3F2EA; --k-tyouth-ink: #006C35; --k-are: #C81E27; --k-are-tint: #FAE8E9; --k-are-ink: #C81E27;
   --k-alu: #8A4A22; --k-alu-tint: #F7E9D8; --k-alu-ink: #8A4A22;
-  --k-sat: #077A4B; --k-sat-tint: #E6F2EC; --k-sat-ink: #077A4B; --k-pool: #0D7D8F; --k-pool-tint: #E3F2F4; --k-pool-ink: #0A6573; --k-pm: #A33B2E; --k-pm-tint: #F8E8E5; --k-pm-ink: #A33B2E; }
+  --k-sat: #0F5A40; --k-sat-tint: #E6F2EC; --k-sat-ink: #0F5A40; --k-pool: #0D7D8F; --k-pool-tint: #E3F2F4; --k-pool-ink: #0A6573; --k-pm: #A33B2E; --k-pm-tint: #F8E8E5; --k-pm-ink: #A33B2E; }
 /* Each kind's colour, on its card, on the card's wrapper (for its Details link beside the card), on
    the Details dialog, on a featured date's card above the event cards and on its dot in the date step's calendar
    (experiences.css). */
@@ -702,15 +705,15 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .sc-card.sc-defe:hover { background-color: #fff7fa; border-color: rgba(162, 43, 99, .6); box-shadow: 0 0 14px rgba(162, 43, 99, .12); }
 .sc-defe-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .sc-defe-logo { height: 38px; width: auto; max-width: 100%; object-fit: contain; display: block; }
-.sc-defe-title { font-size: var(--mm-fs-20); font-weight: 800; letter-spacing: .6px; text-transform: uppercase; line-height: 1.15; color: #a22b63; overflow-wrap: anywhere; }
+.sc-defe-title { font-size: var(--mm-fs-20); font-weight: var(--mm-fw-title); letter-spacing: .6px; text-transform: uppercase; line-height: 1.15; color: #a22b63; overflow-wrap: anywhere; }
 html:is([lang="ar"], [lang="ur"]) .sc-defe-title { letter-spacing: 0; text-transform: none; }
 .sc-card.sc-defe .sc-date { flex: none; font-size: var(--mm-fs-14); }
 .sc-card.sc-defe .sc-dw { color: #a22b63; }
-.sc-defe-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; font-size: var(--mm-fs-13); font-weight: 600; color: #5b3a4a; min-width: 0; }
+.sc-defe-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: #5b3a4a; min-width: 0; }
 .sc-defe-meta > span { display: inline-flex; align-items: center; gap: 9px; }
 .sc-defe-meta i { width: 1px; height: 12px; background: rgba(162, 43, 99, .35); display: inline-block; flex: none; }
 .sc-defe-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-width: 0; }
-.sc-defe-cause { display: inline-flex; align-items: center; gap: 5px; font-size: var(--mm-fs-12); font-weight: 700; color: #a22b63; min-width: 0; }
+.sc-defe-cause { display: inline-flex; align-items: center; gap: 5px; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); color: #a22b63; min-width: 0; }
 .xs-rb { color: #d782a0; flex: none; }
 .sc-card.sc-defe .sc-spots:not(.full):not(.low):not(.closed):not(.held) { color: #a22b63; }
 @media (max-width: 400px) { .sc-defe-title { font-size: var(--mm-fs-17); } .sc-defe-logo { height: 32px; } }
@@ -731,14 +734,14 @@ html:is([lang="ar"], [lang="ur"]) .sc-defe-title { letter-spacing: 0; text-trans
 .sc-yg-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .sc-yg-mark { height: 30px; width: auto; display: block; flex: none; }
 .sc-yg-title { font-family: var(--cs-font-yg), var(--cs-font-en), "Noto Sans Devanagari", "Noto Sans Bengali", Georgia, serif; font-size: var(--mm-fs-20); font-weight: 400; letter-spacing: .3px; line-height: 1.2; color: var(--yg-clay); overflow-wrap: anywhere; }
-html:is([lang="ar"], [lang="ur"]) .sc-yg-title { font-family: var(--cs-font-ar), var(--cs-font-en), sans-serif; font-weight: 600; letter-spacing: 0; }
+html:is([lang="ar"], [lang="ur"]) .sc-yg-title { font-family: var(--cs-font-ar), var(--cs-font-en), sans-serif; font-weight: var(--mm-fw-strong); letter-spacing: 0; }
 .sc-card.sc-yoga .sc-date { flex: none; font-size: var(--mm-fs-14); }
 .sc-card.sc-yoga .sc-dw { color: var(--yg-clay-dk); }
-.sc-yg-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; font-size: var(--mm-fs-13); font-weight: 600; color: var(--yg-ink-2); min-width: 0; }
+.sc-yg-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: var(--yg-ink-2); min-width: 0; }
 .sc-yg-meta > span { display: inline-flex; align-items: center; gap: 9px; }
 .sc-yg-meta i { width: 1px; height: 12px; background: rgba(126, 63, 152, .35); display: inline-block; flex: none; }
 .sc-yg-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-width: 0; }
-.sc-yg-with { font-size: var(--mm-fs-13); font-weight: 700; color: var(--yg-sage-ink); min-width: 0; overflow-wrap: anywhere; }
+.sc-yg-with { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); color: var(--yg-sage-ink); min-width: 0; overflow-wrap: anywhere; }
 .sc-card.sc-yoga .sc-spots:not(.full):not(.low):not(.closed):not(.held) { color: var(--yg-clay-dk); }
 @media (max-width: 400px) { .sc-yg-mark { height: 26px; } .sc-yg-scene { width: 140px; height: 70px; } }
 /* The KAUST Triathlon's date card (the booking app's _ktSessCard and .kt-card, 2026-11-22): the sky going pale to white, two
@@ -762,11 +765,11 @@ html:is([lang="ar"], [lang="ur"]) .sc-yg-title { font-family: var(--cs-font-ar),
 html:is([lang="ar"], [lang="ur"]) .sc-kt-sbr { letter-spacing: 0; font-size: var(--mm-fs-12); }
 .sc-card.sc-ktri .sc-date { flex: none; font-size: var(--mm-fs-14); }
 .sc-card.sc-ktri .sc-dw { color: var(--kt-blue-dk); }
-.sc-kt-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; font-size: var(--mm-fs-13); font-weight: 600; color: var(--kt-ink-2); min-width: 0; }
+.sc-kt-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: var(--kt-ink-2); min-width: 0; }
 .sc-kt-meta > span { display: inline-flex; align-items: center; gap: 9px; }
 .sc-kt-meta i { width: 1px; height: 12px; background: rgba(21, 101, 180, .35); display: inline-block; flex: none; }
 .sc-kt-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-width: 0; }
-.sc-kt-with { display: inline-flex; align-items: center; gap: 5px; font-size: var(--mm-fs-13); font-weight: 700; color: var(--kt-blue-dk); min-width: 0; overflow-wrap: anywhere; }
+.sc-kt-with { display: inline-flex; align-items: center; gap: 5px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); color: var(--kt-blue-dk); min-width: 0; overflow-wrap: anywhere; }
 .sc-kt-with svg { flex: none; }
 .sc-card.sc-ktri .sc-spots:not(.full):not(.low):not(.closed):not(.held) { color: var(--kt-blue-dk); }
 @media (max-width: 400px) { .sc-kt-title { font-size: var(--mm-fs-20); } .sc-kt-mark { height: 26px; } }
@@ -791,11 +794,11 @@ html:is([lang="ar"], [lang="ur"]) .sc-kt-sbr { letter-spacing: 0; font-size: var
 .sc-tp-title { font-family: var(--cs-font-fh), var(--cs-font-ar), var(--cs-font-en), "Noto Sans Devanagari", "Noto Sans Bengali", sans-serif; font-size: var(--mm-fs-20); font-weight: 800; letter-spacing: -.2px; line-height: 1.15; color: var(--tp-indigo); overflow-wrap: anywhere; }
 .sc-card.sc-paint .sc-date { flex: none; font-size: var(--mm-fs-14); }
 .sc-card.sc-paint .sc-dw { color: var(--tp-indigo-dk); }
-.sc-tp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; font-size: var(--mm-fs-13); font-weight: 600; color: var(--tp-ink-2); min-width: 0; }
+.sc-tp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: var(--tp-ink-2); min-width: 0; }
 .sc-tp-meta > span { display: inline-flex; align-items: center; gap: 9px; }
 .sc-tp-meta i { width: 1px; height: 12px; background: rgba(61, 52, 165, .35); display: inline-block; flex: none; }
 .sc-tp-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-width: 0; }
-.sc-tp-price { font-family: "MM Riyal", var(--cs-font-en), var(--cs-font-ar), sans-serif; font-size: var(--mm-fs-13); font-weight: 800; color: var(--tp-indigo-dk); min-width: 0; overflow-wrap: anywhere; }
+.sc-tp-price { font-family: "MM Riyal", var(--cs-font-en), var(--cs-font-ar), sans-serif; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-title); color: var(--tp-indigo-dk); min-width: 0; overflow-wrap: anywhere; }
 .sc-card.sc-paint .sc-spots:not(.full):not(.low):not(.closed):not(.held) { color: var(--tp-indigo-dk); }
 @media (max-width: 400px) { .sc-tp-mark { height: 26px; } .sc-tp-scene { width: 140px; height: 70px; } }
 /* The Farm House Night's date card (the booking app's _fhSessCard and .fh-card, 2026-11-13): the venue's rust tile deepening
@@ -823,26 +826,26 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .sc-card.sc-farm .sc-dw { color: var(--fh-peach); }
 /* arrival and dinner, then where: a rule before each part, the row reaching 19px past its box at the start, where the box
    cuts the rule each line's first part carries, so no line starts on a rule when the place wraps under the times */
-.sc-fh-meta { display: block; min-width: 0; overflow: hidden; font-size: var(--mm-fs-13); font-weight: 600; line-height: 1.4; color: var(--fh-milk); }
+.sc-fh-meta { display: block; min-width: 0; overflow: hidden; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); line-height: 1.4; color: var(--fh-milk); }
 .sc-fh-mi { display: flex; flex-wrap: wrap; align-items: center; row-gap: 3px; margin-inline-start: -19px; }
 .sc-fh-mi > span { display: inline-flex; align-items: center; gap: 9px; min-width: 0; padding-inline-start: 9px; overflow-wrap: anywhere; }
 .sc-fh-mi i { width: 1px; height: 12px; background: rgba(243, 199, 169, .5); display: inline-block; flex: none; }
 .sc-fh-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-width: 0; }
-.sc-fh-line { font-size: var(--mm-fs-13); font-weight: 700; color: var(--fh-peach-lt); min-width: 0; overflow-wrap: anywhere; }
+.sc-fh-line { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); color: var(--fh-peach-lt); min-width: 0; overflow-wrap: anywhere; }
 /* its state (asked, on the waitlist, fully booked, when it opens) on a cream pill in deep rust, as the booking app's */
 .sc-card.sc-farm .sc-spots, .xs-feat-card.xs-feat-fh .sc-spots { padding: 2px 8px; border-radius: var(--mm-r-pill); background: var(--fh-milk); color: var(--fh-rust-dk); }
 @media (max-width: 400px) { .sc-fh-mark { height: 40px; width: 40px; } .sc-fh-scene { width: 148px; height: 74px; } }
 /* A ticketed event's card says what it is and what a seat costs. */
 .sc-desc { font-size: var(--mm-fs-13); color: #4f565c; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.sc-facts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--mm-fs-12); font-weight: 700; color: var(--mm-green-press); }
+.sc-facts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); color: var(--mm-green-press); }
 .sc-kicker { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
-.sc-chip { display: inline-flex; align-items: center; gap: 6px; font-size: var(--mm-fs-12); font-weight: 700; color: var(--ev); }
+.sc-chip { display: inline-flex; align-items: center; gap: 6px; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); color: var(--ev); }
 .sc-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.sc-tag { padding: 2px 8px; border-radius: var(--mm-r-pill); font-size: 10.5px; font-weight: 700; background: rgba(26, 25, 25, .06); color: #4f565c; }
+.sc-tag { padding: 2px 8px; border-radius: var(--mm-r-pill); font-size: 10.5px; font-weight: var(--mm-fw-strong); background: rgba(26, 25, 25, .06); color: #4f565c; }
 .sc-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .sc-dot { width: 9px; height: 9px; flex: none; margin-inline-start: -19px; border-radius: 50%; border: 1.5px solid var(--ev); }
-.sc-date { flex: 1; min-width: 0; font-size: var(--mm-fs-15); font-weight: 700; letter-spacing: -.2px; }
-.sc-spots { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: var(--mm-fs-12); font-weight: 700; color: var(--mm-green-press); white-space: nowrap; }
+.sc-date { flex: 1; min-width: 0; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong); letter-spacing: -.2px; }
+.sc-spots { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); color: var(--mm-green-press); white-space: nowrap; }
 .sc-spots::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .sc-spots.full { color: var(--mm-red); }
 .sc-spots.low { color: #7a5a10; }
@@ -857,7 +860,7 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .sc-spots.held svg { flex: none; }
 .sc-card.sc-yoga .sc-spots.held.low, .xs-feat-card.xs-feat-yg .sc-spots.held.low { color: #6b4e0c; } /* yoga's date card and its Featured card */
 .sc-time { font-size: var(--mm-fs-12); color: #6f6d63; }
-.sc-dw { color: var(--mm-green-ink); font-weight: 700; }
+.sc-dw { color: var(--mm-green-ink); font-weight: var(--mm-fw-strong); }
 .sc-meta { font-size: var(--mm-fs-12); color: #6f6d63; }
 /* the line every card of a list would say ("Collect bikes from X · from <price>"), said once above them (2026-11-30) */
 .sc-common { margin: 0 0 10px; font-size: var(--mm-fs-13); color: #6f6d63; }
@@ -884,7 +887,7 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .tk-wallet-sw input:checked + .tk-wallet-box::after { inset-inline-start: 21px; }
 .tk-wallet-sw input:disabled + .tk-wallet-box { opacity: .5; }
 .tk-wallet-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.tk-wallet-txt b { font-size: var(--mm-fs-15); font-weight: 700; }
+.tk-wallet-txt b { font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong); }
 .tk-wallet-txt small { font-size: var(--mm-fs-13); opacity: .8; }
 
 /* ── Changing a booking on the ticket (TicketManage.tsx and its dialogs, 2026-11-19): the booking app's own actions,
@@ -899,15 +902,16 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 :is(.mg-ed-dlg, .mg-ad-dlg, .mg-rs-dlg, .tk-lk-dlg, .mg-cr-dlg) { width: min(440px, calc(100vw - 32px)); }
 .mg-sub { margin: -6px 0 0; font-size: var(--mm-fs-14); line-height: 1.45; color: #4f565c; }
 .mg-btn { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 14px; border-radius: var(--mm-r-tile); border: 1px solid var(--mm-line-2);
-  background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-15); font-weight: 600; text-align: center; cursor: pointer; }
+  background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong); text-align: center; cursor: pointer; }
 .mg-btn:disabled { opacity: .55; cursor: default; }
 .mg-btn.mg-go { background: var(--mm-green-ink); border-color: var(--mm-green-ink); color: var(--mm-white); }
 .mg-btn.mg-go:not(:disabled):hover { background: var(--mm-green-press); }
 .mg-btn.mg-red { background: var(--mm-red); border-color: var(--mm-red); color: var(--mm-white); }
 .mg-btn.mg-red:not(:disabled):hover { background: #8a3025; }
-.mg-sm { min-height: 36px; padding: 4px 12px; border-radius: var(--mm-r-pill); border: 1px solid var(--mm-line-2); background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-13); font-weight: 600; cursor: pointer; }
+.mg-btn.mg-red-l { border-color: var(--mm-red); color: var(--mm-red); }
+.mg-sm { min-height: 36px; padding: 4px 12px; border-radius: var(--mm-r-pill); border: 1px solid var(--mm-line-2); background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); cursor: pointer; }
 .mg-sm.mg-red { border-color: var(--mm-red); background: var(--mm-red); color: var(--mm-white); }
-.mg-dlg a { color: var(--mm-green-ink); font-weight: 600; }
+.mg-dlg a { color: var(--mm-green-ink); font-weight: var(--mm-fw-label); }
 /* Cancel's reasons: one list of real radios, rows of 48px with a line between them */
 .mg-cr-opts { display: flex; flex-direction: column; border-top: 1px solid rgba(26, 25, 25, .1); }
 .mg-cr-opt { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 2px; border-bottom: 1px solid rgba(26, 25, 25, .1); font-size: var(--mm-fs-15); line-height: 1.35; cursor: pointer; }
@@ -917,22 +921,22 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .mg-cr-txt { min-width: 0; overflow-wrap: anywhere; }
 /* Edit: the stepper, then each rider */
 .mg-qty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(26, 25, 25, .1); }
-.mg-qty-l { font-size: var(--mm-fs-15); font-weight: 600; }
+.mg-qty-l { font-size: var(--mm-fs-15); font-weight: var(--mm-fw-label); }
 .mg-step { display: inline-flex; align-items: center; gap: 10px; }
 .mg-step > button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid var(--mm-line-2); background: var(--mm-white); color: var(--mm-black); cursor: pointer; }
 .mg-step > button:disabled { opacity: .4; cursor: default; }
-.mg-step > span { min-width: 24px; text-align: center; font-size: var(--mm-fs-17); font-weight: 700; font-variant-numeric: tabular-nums; }
+.mg-step > span { min-width: 24px; text-align: center; font-size: var(--mm-fs-17); font-weight: var(--mm-fw-title); font-variant-numeric: tabular-nums; }
 .mg-step.sm { gap: 6px; }
 .mg-step.sm > button { width: 40px; height: 40px; }
 .mg-note { flex: 1 0 100%; margin: 0; font-size: var(--mm-fs-13); color: var(--mm-amber); }
 .mg-riders { display: flex; flex-direction: column; gap: 4px; }
 .mg-rider { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: 0; padding: 10px 0 12px; border: 0; border-bottom: 1px solid rgba(26, 25, 25, .1); }
 .mg-rider:last-child { border-bottom: 0; }
-.mg-rider-h { display: flex; align-items: center; gap: 8px; padding: 0; margin-bottom: 2px; font-size: var(--mm-fs-14); font-weight: 700; }
+.mg-rider-h { display: flex; align-items: center; gap: 8px; padding: 0; margin-bottom: 2px; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-title); }
 .mg-rider-n { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--mm-black); color: var(--mm-white); font-size: var(--mm-fs-12); }
 .mg-f { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.mg-f > :is(label, .mg-f-l) { font-size: var(--mm-fs-13); font-weight: 600; color: #4f565c; }
-.mg-f input[type="text"] { width: 100%; min-height: 46px; padding: 10px 14px; border: 1px solid #7d857f; border-radius: var(--mm-r-tile); background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-field); box-sizing: border-box; }
+.mg-f > :is(label, .mg-f-l) { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: #4f565c; }
+.mg-f input[type="text"] { width: 100%; min-height: 46px; padding: 10px 14px; border: 1px solid #7d857f; border-radius: var(--mm-r-tile); background: var(--mm-white); color: var(--mm-black); font: inherit; font-weight: var(--mm-fw-body); font-size: var(--mm-fs-field); box-sizing: border-box; }
 .mg-f input.locked { background: #f4f2ed; color: #4f565c; }
 .mg-f input[aria-invalid] { border-color: var(--mm-red); }
 .mg-unit { position: relative; display: flex; align-items: center; }
@@ -940,26 +944,26 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .mg-tys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .mg-ty { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 52px; padding: 8px 12px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-tile); background: var(--mm-white); cursor: pointer; }
 .mg-ty input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.mg-ty-n { font-size: var(--mm-fs-14); font-weight: 600; }
+.mg-ty-n { font-size: var(--mm-fs-14); font-weight: var(--mm-fw-label); }
 .mg-ty-p { font-size: var(--mm-fs-13); color: #4f565c; }
 .mg-ty:has(input:checked) { border-color: var(--mm-green-ink); background: var(--mm-green-wash); }
 .mg-ty:has(input:checked) .mg-ty-n { color: var(--mm-green-press); }
 .mg-ty.shut { opacity: .55; cursor: default; }
 .mg-ty.shut input { cursor: default; }
 .mg-wv { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--mm-r-tile); background: #f7f5f0; }
-.mg-wv-t { margin: 0; font-size: var(--mm-fs-14); font-weight: 700; }
+.mg-wv-t { margin: 0; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-strong); }
 .mg-wv-b { max-height: 140px; overflow-y: auto; font-size: var(--mm-fs-13); line-height: 1.5; color: var(--mm-ink-2); white-space: pre-line; }
-.mg-wv-ok { display: flex; align-items: flex-start; gap: 10px; font-size: var(--mm-fs-14); font-weight: 600; cursor: pointer; }
+.mg-wv-ok { display: flex; align-items: flex-start; gap: 10px; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-label); cursor: pointer; }
 .mg-wv-ok input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--mm-green-ink); }
 /* the Farm House Night's family */
 .mg-fh { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-top: 1px solid rgba(26, 25, 25, .1); }
 .mg-fh-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 6px 0; border-bottom: 1px solid rgba(26, 25, 25, .1); }
-.mg-fh-n { min-width: 0; font-size: var(--mm-fs-15); font-weight: 600; overflow-wrap: anywhere; }
-.mg-fh-you { flex: none; padding: 3px 10px; border-radius: var(--mm-r-pill); background: #f4f2ed; font-size: var(--mm-fs-12); font-weight: 700; color: #4f565c; }
+.mg-fh-n { min-width: 0; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-label); overflow-wrap: anywhere; }
+.mg-fh-you { flex: none; padding: 3px 10px; border-radius: var(--mm-r-pill); background: #f4f2ed; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); color: #4f565c; }
 .mg-fh-ask { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 /* add-ons: whose, then each item with its stepper */
 .mg-who { display: flex; flex-wrap: wrap; gap: 6px; }
-.mg-who-o { position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 4px 12px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-pill); font-size: var(--mm-fs-13); font-weight: 600; cursor: pointer; }
+.mg-who-o { position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 4px 12px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-pill); font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); cursor: pointer; }
 .mg-who-o input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .mg-who-o:has(input:checked) { border-color: var(--mm-green-ink); background: var(--mm-green-wash); color: var(--mm-green-press); }
 .mg-ad-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-top: 1px solid rgba(26, 25, 25, .1); }
@@ -968,29 +972,29 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .mg-ad-img { display: block; width: 44px; height: 44px; border-radius: var(--mm-r-chip); object-fit: cover; background: #f4f2ed; }
 .mg-ad-t { min-width: 0; }
 .mg-ad-t p { margin: 0; }
-.mg-ad-n { font-size: var(--mm-fs-14); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.mg-ad-b { font-weight: 400; color: var(--mm-ink-3); }
+.mg-ad-n { font-size: var(--mm-fs-14); font-weight: var(--mm-fw-label); line-height: 1.3; overflow-wrap: anywhere; }
+.mg-ad-b { font-weight: var(--mm-fw-body); color: var(--mm-ink-3); }
 .mg-ad-s { font-size: var(--mm-fs-12); color: var(--mm-amber); }
 .mg-ad-s.out { color: var(--mm-red); }
-.mg-ad-p { font-size: var(--mm-fs-13); font-weight: 700; color: var(--mm-black); font-variant-numeric: tabular-nums; }
-.mg-tot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 4px; font-size: var(--mm-fs-14); font-weight: 700; color: #4f565c; }
-.mg-tot-n { font-size: var(--mm-fs-17); font-weight: 800; color: var(--mm-green-ink); font-variant-numeric: tabular-nums; }
+.mg-ad-p { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-title); color: var(--mm-black); font-variant-numeric: tabular-nums; }
+.mg-tot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 4px; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-title); color: #4f565c; }
+.mg-tot-n { font-size: var(--mm-fs-17); font-weight: var(--mm-fw-title); color: var(--mm-green-ink); font-variant-numeric: tabular-nums; }
 /* Reschedule: one whole-width row per date, its status at the end */
 .mg-rs { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .mg-rs-o { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 52px; padding: 8px 14px; border: 1px solid var(--mm-line-2);
   border-radius: var(--mm-r-tile); background: var(--mm-white); color: var(--mm-black); font: inherit; text-align: start; cursor: pointer; }
 .mg-rs-o:not(:disabled):hover { border-color: var(--mm-green-ink); }
-.mg-rs-d { min-width: 0; font-size: var(--mm-fs-14); font-weight: 600; overflow-wrap: anywhere; }
-.mg-rs-st { flex: none; font-size: var(--mm-fs-12); font-weight: 700; color: var(--mm-green-ink); }
+.mg-rs-d { min-width: 0; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-label); overflow-wrap: anywhere; }
+.mg-rs-st { flex: none; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); color: var(--mm-green-ink); }
 .mg-rs-o.wl .mg-rs-st { color: var(--mm-red); } /* a night with no place for these riders: it can be picked, and the rider is asked first */
 /* a change said first (ChangeAsk, 2026-12-30): what the move or the edit would do, a line each, the wait itself in the strong ink */
 .mg-ask { display: grid; gap: 14px; }
 .mg-ask-b { display: grid; gap: 8px; }
 .mg-ask-b p { margin: 0; font-size: var(--mm-fs-14); line-height: 1.45; color: var(--mm-ink-2); }
-.mg-ask-b strong { font-weight: 600; color: var(--mm-black); }
+.mg-ask-b strong { font-weight: var(--mm-fw-label); color: var(--mm-black); }
 /* Lockers: the times, then the cabinet (LockerPick.tsx) */
 .tk-lk-pick { display: flex; flex-direction: column; gap: 10px; }
-.tk-lk-h { margin: 0; font-size: 16px; font-weight: 700; }
+.tk-lk-h { margin: 0; font-size: 16px; font-weight: var(--mm-fw-title); }
 .tk-lk-ps { display: flex; flex-direction: column; border-top: 1px solid rgba(26, 25, 25, .1); }
 .tk-lk-p { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 8px 2px; border: 0; border-bottom: 1px solid rgba(26, 25, 25, .1); background: none; color: var(--mm-black);
   font: inherit; text-align: start; cursor: pointer; }
@@ -998,10 +1002,10 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .tk-lk-p.full { opacity: .55; cursor: default; }
 .tk-lk-chk { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 6px; border: 2px solid rgba(26, 25, 25, .35); background: var(--mm-white); }
 .tk-lk-p.on .tk-lk-chk { border-color: var(--mm-green-ink); background: var(--mm-green-ink); color: var(--mm-white); }
-.tk-lk-pt { flex: 1; min-width: 0; font-size: var(--mm-fs-15); font-weight: 600; }
-.tk-lk-full { font-size: var(--mm-fs-12); font-weight: 700; color: var(--mm-error); }
-.tk-lk-fee { flex: none; font-size: var(--mm-fs-14); font-weight: 700; font-variant-numeric: tabular-nums; }
-.tk-lk-h2 { margin: 4px 0 0; font-size: var(--mm-fs-14); font-weight: 700; }
+.tk-lk-pt { flex: 1; min-width: 0; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-label); }
+.tk-lk-full { font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); color: var(--mm-error); }
+.tk-lk-fee { flex: none; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-title); font-variant-numeric: tabular-nums; }
+.tk-lk-h2 { margin: 4px 0 0; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-title); }
 .tk-lk-cab { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px; border-radius: var(--mm-r-tile); background: #2b2a28; }
 .tk-lk-d { display: grid; place-items: center; min-height: 52px; padding: 0; border: 2px solid #5f5d58; border-radius: var(--mm-r-chip); background: #3b3a37; color: var(--mm-offwhite); font: inherit; font-size: var(--mm-fs-17); cursor: pointer;
   font-variant-numeric: tabular-nums; }
@@ -1011,17 +1015,17 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .tk-lk-d:disabled:not(.no) { opacity: .5; cursor: default; }
 .tk-lk-d.gap { visibility: hidden; }
 .tk-lk-terms { margin: 0; font-size: var(--mm-fs-13); color: #4f565c; }
-.tk-lk-terms-a { padding: 0; border: 0; background: none; color: var(--mm-green-ink); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.tk-lk-terms-a { padding: 0; border: 0; background: none; color: var(--mm-green-ink); font: inherit; font-weight: var(--mm-fw-label); text-decoration: underline; cursor: pointer; }
 .tk-lk-terms-ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding-inline-start: 18px; font-size: var(--mm-fs-14); line-height: 1.5; }
 /* Change and Remove on the ticket's locker line */
 .tk-lk-line .tk-ad { flex-wrap: wrap; align-items: center; }
 .tk-lk-line .tk-ad-n { flex: 1 1 auto; }
 .tk-lk-acts { display: inline-flex; gap: 6px; }
-.tk-lk-x { min-height: 40px; padding: 2px 12px; border-radius: var(--mm-r-pill); border: 1px solid var(--mm-line-2); background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-12); font-weight: 700; cursor: pointer; }
+.tk-lk-x { min-height: 40px; padding: 2px 12px; border-radius: var(--mm-r-pill); border: 1px solid var(--mm-line-2); background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-title); cursor: pointer; }
 
 /* A Petromin night's invitation on its ticket (the booking app's pminv-tk): its name and the way to open it. */
 .tk-pminv { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.tk-pminv-t { font-size: var(--mm-fs-13); font-weight: 700; }
+.tk-pminv-t { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); }
 /* KAUST Triathlon Transport's gate pass box: the driver's and the bus's documents, and their centred viewer (2026-12-02 night) */
 .tk-ktb-docs-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
 .tk-ktb-doc { display: grid; gap: 4px; padding: 4px; min-height: 44px; background: var(--mm-white); border: 1px solid rgba(21, 101, 180, .25); border-radius: var(--mm-r-tile); font: inherit; font-size: var(--mm-fs-12); color: var(--kt-navy); cursor: zoom-in; text-align: center; }
@@ -1031,12 +1035,12 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .ktb-viewer::backdrop { background: rgba(0, 0, 0, .7); }
 .ktb-viewer-in { display: grid; gap: 8px; padding: 10px; }
 .ktb-viewer-in img { display: block; max-width: 100%; max-height: 80vh; margin: 0 auto; object-fit: contain; touch-action: pinch-zoom; }
-.ktb-viewer-x { justify-self: end; min-height: 44px; padding: 0 16px; border-radius: var(--mm-r-pill); border: 1px solid rgba(15, 37, 64, .25); background: var(--mm-white); font: inherit; font-weight: 700; cursor: pointer; }
+.ktb-viewer-x { justify-self: end; min-height: 44px; padding: 0 16px; border-radius: var(--mm-r-pill); border: 1px solid rgba(15, 37, 64, .25); background: var(--mm-white); font: inherit; font-weight: var(--mm-fw-title); cursor: pointer; }
 /* Care (2026-12-03): what the team promised after a low rating, and a code it gave, on the rider's next ticket */
 .tk-care { display: flex; flex-wrap: wrap; gap: 4px 8px; }
-.tk-care-k { font-weight: 700; }
+.tk-care-k { font-weight: var(--mm-fw-strong); }
 .tk-care-v + .tk-care-v::before { content: "· "; }
-.tk-care-code { font-weight: 700; letter-spacing: .5px; }
+.tk-care-code { font-weight: var(--mm-fw-strong); letter-spacing: .5px; }
 
 /* staging: its own pieces (online payment, gifts, packs, wallet badges and the rest), kept beside main's rebuilt
    Experiences in the hand merge of 2026-12-06 */
@@ -1059,16 +1063,16 @@ html:is([lang="ar"], [lang="ur"]) .sc-partner { font-style: normal; }
 /* ── After the booking app's Bookings research (bk9, 2026-12-09; TicketCard.tsx, TicketManage.tsx). No new looks: each
    event keeps the site's own colours. ── */
 /* one numeral style on every look: the number keeps its size and its event's colour, never a display face of its own */
-.tk-card.tk-card .tk-num.tk-num { font-family: var(--cs-font-en), var(--cs-font-ar), "Noto Sans Devanagari", "Noto Sans Bengali", sans-serif; font-weight: 800; font-style: normal; }
+.tk-card.tk-card .tk-num.tk-num { font-family: var(--cs-font-en), var(--cs-font-ar), "Noto Sans Devanagari", "Noto Sans Bengali", sans-serif; font-weight: var(--mm-fw-title); font-style: normal; }
 .tk-card .tk-num.tk-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
-.tk-full-title { margin: 0 0 10px; font-size: var(--mm-fs-15); font-weight: 700; overflow-wrap: anywhere; }
+.tk-full-title { margin: 0 0 10px; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-title); overflow-wrap: anywhere; }
 /* a waitlist leads with its state, no number */
 .tk-label.tk-wl-lead { font-size: var(--mm-fs-17); line-height: 1.3; }
 /* the reference under the code, for the booth to type when the camera fails */
-.tk-ref { margin: 6px 0 0; font-size: 11px; font-weight: 600; letter-spacing: .02em; text-align: center; color: #4f565c; font-variant-numeric: tabular-nums; }
+.tk-ref { margin: 6px 0 0; font-size: 11px; font-weight: var(--mm-fw-label); letter-spacing: .02em; text-align: center; color: #4f565c; font-variant-numeric: tabular-nums; }
 .tk-qr-big { flex-direction: column; align-items: center; }
 /* the ride day's live clock under the large code */
-.tk-clock { display: inline-flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: var(--mm-fs-17); font-weight: 700; font-variant-numeric: tabular-nums; }
+.tk-clock { display: inline-flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: var(--mm-fs-17); font-weight: var(--mm-fw-title); font-variant-numeric: tabular-nums; }
 .tk-clock-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: tk-clock-blink 1s steps(2, start) infinite; }
 @keyframes tk-clock-blink { to { visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .tk-clock-dot { animation: none; } }
@@ -1085,7 +1089,8 @@ html:is([lang="ar"], [lang="ur"]) .sc-partner { font-style: normal; }
 .tk-acts-btn { gap: 8px; }
 .tk-acts-list { display: grid; gap: 8px; }
 .tk-act { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 14px; border-radius: var(--mm-r-tile); border: 1px solid rgba(26, 25, 25, .18);
-  background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-15); font-weight: 600; text-align: start; text-decoration: none; cursor: pointer; }
+  background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong); text-align: start; text-decoration: none; cursor: pointer; }
+.tk-acts-list a.tk-act.tk-act { color: var(--mm-black); } /* Calendar and Help are links: in the other rows' ink */
 .tk-act:hover { background: rgba(26, 25, 25, .04); }
 .tk-act svg { flex: none; }
 /* (a row at work is not faded: its ring says it) */
@@ -1097,15 +1102,15 @@ html:is([lang="ar"], [lang="ur"]) .sc-partner { font-style: normal; }
 .mg-rs-o[aria-busy="true"] > .mg-rs-st { margin-inline-start: auto; }
 .mg-rs-o[aria-busy="true"]::after { margin-inline: 8px 0; }
 .tk-act.tk-act-red { color: var(--mm-red); border-color: rgba(163, 59, 46, .4); }
-.mg-cr-bk { margin: 0 0 10px; font-size: var(--mm-fs-14); font-weight: 600; line-height: 1.45; }
-.mg-cr-who { font-weight: 500; color: #4f565c; }
+.mg-cr-bk { margin: 0 0 10px; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-label); line-height: 1.45; }
+.mg-cr-who { font-weight: var(--mm-fw-body); color: #4f565c; }
 /* a cancelled booking's chip is quiet: grey when the rider cancelled, amber when we did; never the alarm red */
 .tk-cx-chip.you { border-color: rgba(26, 25, 25, .2); color: #4f565c; }
 .tk-cx-chip.us { border-color: rgba(138, 92, 20, .45); background: #fdf6e7; color: var(--mm-amber); }
 /* 44px targets on the ticket's small links */
 .tk-card :is(.tk-ig, .ktb-map) { min-height: 44px; display: inline-flex; align-items: center; }
 /* the Bookings page's day headings over the bookings ahead (bk9 item 16) */
-.tk-grid > .bk-day { grid-column: 1 / -1; margin: 8px 0 -8px; font-size: var(--mm-fs-13); font-weight: 700; letter-spacing: 0; color: #4f565c; }
+.tk-grid > .bk-day { grid-column: 1 / -1; margin: 8px 0 -8px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); letter-spacing: 0; color: #4f565c; }
 .tk-grid > .bk-day:first-child { margin-top: 0; }
 
 /* The Saudi Arabia T100 race (the booking app's SAUDI ARABIA T100 block, 2026-12-09; lib/t100.ts): T100's own colours -
@@ -1149,14 +1154,14 @@ html:not([lang="ar"], [lang="ur"]) .tk-card .tk-t1-know .tk-t1-go, html:not([lan
 .t1b-o { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; cursor: pointer; }
 .t1b-o + .t1b-o { border-top: 1px solid var(--mm-line); }
 .t1b-o input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--mm-green-ink); }
-.t1b-n { flex: 1 1 auto; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.t1b-n { flex: 1 1 auto; min-width: 0; font-weight: var(--mm-fw-strong); overflow-wrap: anywhere; }
 .t1b-note { margin: 0; font-size: var(--mm-fs-13); line-height: 1.45; color: var(--mm-ink-2); }
-.t1b-h { display: grid; gap: 6px; font-weight: 700; }
-.t1b-hi { display: flex; align-items: center; gap: 8px; font-weight: 400; }
-.t1b-hi input { width: 96px; min-height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-tile); font: inherit; font-size: var(--mm-fs-field); }
-.t1b-err { margin: 0; color: var(--mm-error); font-size: var(--mm-fs-14); font-weight: 600; }
+.t1b-h { display: grid; gap: 6px; font-weight: var(--mm-fw-title); }
+.t1b-hi { display: flex; align-items: center; gap: 8px; font-weight: var(--mm-fw-body); }
+.t1b-hi input { width: 96px; min-height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-tile); font: inherit; font-weight: var(--mm-fw-body); font-size: var(--mm-fs-field); }
+.t1b-err { margin: 0; color: var(--mm-error); font-size: var(--mm-fs-14); font-weight: var(--mm-fw-label); }
 .t1b-err:empty { display: none; }
-.t1b-save { min-height: 48px; border: 0; border-radius: var(--mm-r-pill); background: var(--mm-green-ink); color: var(--mm-white); font: inherit; font-weight: 700; cursor: pointer; }
+.t1b-save { min-height: 48px; border: 0; border-radius: var(--mm-r-pill); background: var(--mm-green-ink); color: var(--mm-white); font: inherit; font-weight: var(--mm-fw-title); cursor: pointer; }
 .t1b-save:disabled { opacity: .55; cursor: default; }
 /* the race question on its ticket, in its colours */
 .tk-card.ev-t100r .tk-rr { border-color: var(--t1-navy); color: var(--mm-black); background: var(--mm-white); }
@@ -1217,9 +1222,9 @@ html[dir="rtl"] .tk-card.tk-card.tk-card.ev-farm { background-image: radial-grad
 html[dir="rtl"] .tk-card.tk-card.tk-card.ev-alula { background-image: radial-gradient(120% 60% at 0 100%, rgba(185, 113, 63, .22) 0, rgba(233, 199, 156, .16) 38%, rgba(251, 245, 236, 0) 66%); }
 .tk-al-know { display: grid; gap: 6px; margin: 10px 0; padding: 10px 12px; background: var(--al-wash); border: 1px solid rgba(138, 74, 34, .2); border-inline-start: 3px solid var(--al-clay); color: var(--al-ink); font-size: var(--mm-fs-13); text-align: start; }
 .tk-al-know p { display: flex; gap: 10px; align-items: baseline; min-width: 0; margin: 0; }
-.tk-al-k { flex: none; min-width: 84px; font-weight: 800; color: var(--al-rock-dk); }
-.tk-al-v { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
-.tk-al-pay { display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 10px 0; padding: 0 14px; background: var(--al-rock); border: 1px solid var(--al-rock); color: var(--al-paper); font-weight: 700; text-align: center; text-decoration: none; }
+.tk-al-k { flex: none; min-width: 84px; font-weight: var(--mm-fw-strong); color: var(--al-rock-dk); }
+.tk-al-v { min-width: 0; overflow-wrap: anywhere; font-weight: var(--mm-fw-label); }
+.tk-al-pay { display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 10px 0; padding: 0 14px; background: var(--al-rock); border: 1px solid var(--al-rock); color: var(--al-paper); font-weight: var(--mm-fw-title); text-align: center; text-decoration: none; }
 .tk-al-pay:hover { background: var(--al-rock-dk); border-color: var(--al-rock-dk); color: var(--al-paper); }
 /* paint (the booking app's th-paint) */
 .tk-card.tk-card.tk-card.ev-paint { --night: #FFFDF7; --night-2: #FFF4E8; --night-ink: #1F2A44; --night-ink-2: rgba(31,42,68,.7); --night-line: rgba(31,42,68,.16); --neon: #C7362B; --night-amber: #8A5300; --night-red: #B42318; --night-red-line: rgba(180,35,24,.35); background-color: rgb(255, 253, 247); background-image: radial-gradient(70% 40% at 100% 100%, rgba(245, 183, 0, 0.2) 0px, rgba(245, 183, 0, 0) 70%), radial-gradient(50% 30% at 80% 100%, rgba(14, 140, 132, 0.12) 0px, rgba(14, 140, 132, 0) 70%); background-position: 0% 0%, 0% 0%; background-size: auto, auto; background-repeat: repeat, repeat; border-top: 1px solid rgba(199, 54, 43, 0.28); border-right: 1px solid rgba(199, 54, 43, 0.28); border-bottom: 1px solid rgba(199, 54, 43, 0.28); border-left: 1px solid rgba(199, 54, 43, 0.28); padding-bottom: 0px; color: rgb(31, 42, 68); }
@@ -1241,7 +1246,7 @@ html[dir="rtl"] .tk-card.tk-card.tk-card.ev-rm10k { background-image: radial-gra
 /* its race pack box, its distance chip and its race question, in the race's orange (the booking app's .bu-when, .bu-km, .bu-reg) */
 .tk-card.ev-rm10k .tk-defe-when { background: #FFF6EC; border-color: rgba(197, 72, 0, .25); color: #33312F; }
 .tk-card.ev-rm10k :is(.tk-defe-k, .tk-defe-when a) { color: #BD4500; }
-.tk-card.ev-rm10k .tk-defe-when a { font-weight: 700; }
+.tk-card.ev-rm10k .tk-defe-when a { font-weight: var(--mm-fw-strong); }
 .tk-card.ev-rm10k :is(.tk-type.tk-km) { background: rgba(197, 72, 0, .1); color: #BD4500; border-color: rgba(197, 72, 0, .35); }
 .tk-card.ev-rm10k .tk-rr { border-color: #C54800; color: #33312F; }
 .tk-card.ev-rm10k .tk-rr-q { color: #BD4500; }
@@ -1258,7 +1263,7 @@ html[dir="rtl"] .tk-card.tk-card.tk-card.ev-rm10k { background-image: radial-gra
 .tk-card.tk-card.tk-card.ev-t100r { --night: #02162d; --night-2: #05274f; --night-ink: #fff; --night-ink-2: rgba(255,255,255,.76); --night-line: rgba(0,255,202,.3); --neon: #00ffca; --night-amber: #ffc107; --night-red: #ff8f8f; --night-red-line: rgba(255,143,143,.45); background-color: rgba(0, 0, 0, 0); background-image: linear-gradient(160deg, rgb(2, 22, 45) 0px, rgb(5, 39, 79) 100%); background-position: 0% 0%; background-size: auto; background-repeat: repeat; border-top: 3px solid rgb(0, 255, 202); border-right: 1px solid rgb(2, 22, 45); border-bottom: 1px solid rgb(2, 22, 45); border-left: 1px solid rgb(2, 22, 45); padding-bottom: 30px; color: rgb(255, 255, 255); }
 .tk-card.tk-card.tk-card.ev-fri { --tk-band: var(--k-fri); }
 .tk-card.tk-card.tk-card.ev-tyouth { --tk-band: var(--k-tyouth); }
-.tk-card.tk-card.tk-card.ev-saturday { --tk-band: var(--k-sat); }
+.tk-card.tk-card.tk-card.ev-saturday { --tk-band: var(--k-sat); --neon: var(--k-sat); border-color: rgba(15,90,64,.3); }
 .tk-card.tk-card.tk-card.ev-wed { --tk-band: var(--k-wed); }
 .tk-card.tk-card.tk-card.ev-swim { --tk-band: var(--k-pool); }
 .tk-card.tk-card.tk-card.ev-workshop { --tk-band: var(--k-prep); }
@@ -1330,14 +1335,14 @@ html[dir="rtl"] .tk-card.tk-card .tk-logo img { object-position: right center; }
 .tk-kmark { display: inline-grid; place-items: center; width: 32px; height: 32px; margin: 0 0 10px; margin-inline-start: 10px; border-radius: 50%;
   background: var(--tk-band, #077A4B); color: var(--mm-offwhite); }
 .tk-card:is(.ev-jcc, .ev-t100r, .ev-arena):not(.tk-wl) .tk-kmark { background: var(--mm-white); color: var(--tk-band); } /* a dark ticket */
-.tk-card.tk-card .tk-label { font-size: var(--mm-fs-13); font-weight: 600; color: var(--night-ink-2); }
-.tk-card.tk-card .tk-num.tk-num { margin-top: 8px; font-family: inherit; font-weight: 800; line-height: 1; letter-spacing: 0; color: var(--neon); }
-html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card:is(.ev-farm, .ev-paint) .tk-num.tk-num { font-family: var(--cs-font-fh), var(--cs-font-ar), sans-serif; }
+.tk-card.tk-card .tk-label { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: var(--night-ink-2); }
+.tk-card.tk-card .tk-num.tk-num { margin-top: 8px; font-family: inherit; font-weight: var(--mm-fw-title); line-height: 1; letter-spacing: 0; color: var(--neon); }
+html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card:is(.ev-farm, .ev-paint) .tk-num.tk-num { font-family: var(--cs-font-fh), var(--cs-font-ar), sans-serif; font-weight: 800; }
 .tk-card.tk-card .tk-num.tk-title { font-size: var(--mm-fs-26); line-height: 1.15; }
 .tk-card.tk-card:is(.tk-wl, .tk-past) .tk-num { color: var(--night-ink-2); }
-.tk-card.tk-card .tk-label.wl { font-size: var(--mm-fs-17); font-weight: 800; color: var(--night-amber); }
+.tk-card.tk-card .tk-label.wl { font-size: var(--mm-fs-17); font-weight: var(--mm-fw-title); color: var(--night-amber); }
 .tk-card.tk-card .tk-label.wl.solid { padding: 7px 12px; border-radius: var(--mm-r-pill); background: var(--night-amber); color: var(--night); }
-.tk-card.tk-card .tk-wl-collect { margin-top: 8px; font-size: var(--mm-fs-15); font-weight: 700; line-height: 1.35; color: var(--night-amber); }
+.tk-card.tk-card .tk-wl-collect { margin-top: 8px; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong); line-height: 1.35; color: var(--night-amber); }
 .tk-card.tk-card .tk-wl-collect.row { margin-top: 4px; font-size: var(--mm-fs-13); }
 @supports (width: 1cqw) {
   .tk-card.tk-card:not(.tk-wl) .tk-head { --tk-qr: 144px; }
@@ -1356,26 +1361,27 @@ html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card:is(.ev-farm, .ev-paint) .tk-
 .tk-card.tk-card .tk-qr :is(svg, canvas) { border-radius: var(--mm-r-ctl); }
 .tk-card.tk-card .tk-right .tk-qr > svg:not(.tk-qr-live) { width: 132px; height: 132px; }
 .tk-card.tk-card .tk-qr-big .tk-qr > svg:not(.tk-qr-live) { width: 224px; height: 224px; }
-.tk-card.tk-card .tk-ref { width: 100%; margin: -2px 0 0; font-size: var(--mm-fs-12); font-weight: 700; letter-spacing: 0; color: var(--night-ink-2); }
+.tk-card.tk-card .tk-ref { width: 100%; margin: -2px 0 0; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); letter-spacing: 0; color: var(--night-ink-2); }
 .tk-card.tk-card .tk-qr-big { gap: 8px; padding: 0 18px 16px; }
-.tk-card.tk-card .tk-clock { margin: 0; gap: 8px; font-size: var(--mm-fs-20); font-weight: 800; color: var(--night-ink); }
+.tk-card.tk-card .tk-clock { margin: 0; gap: 8px; font-size: var(--mm-fs-20); font-weight: var(--mm-fw-title); color: var(--night-ink); }
 .tk-card.tk-card .tk-clock-dot { background: var(--neon); }
 .tk-card.tk-card .tk-qr-hold { width: 132px; height: 132px; gap: 8px; padding: 12px; border: 1px dashed var(--mm-line-2); border-radius: var(--mm-r-tile); color: var(--night-ink-2); }
 .tk-card.tk-card:is(.ev-jcc, .ev-arena, .ev-t100r) .tk-qr-hold { border-color: var(--night-line); } /* the dark tickets */
-.tk-card.tk-card .tk-qr-hold span { font-size: var(--mm-fs-13); font-weight: 700; line-height: 1.3; color: var(--night-ink); }
+.tk-card.tk-card .tk-qr-hold span { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); line-height: 1.3; color: var(--night-ink); }
 .tk-card.tk-card .tk-qr-hold svg { width: 22px; height: 22px; }
 /* the date and the place */
 .tk-card.tk-card .tk-when { padding: 0 18px 14px; color: var(--night-ink-2); border-bottom: 1px dashed var(--night-line); }
 .tk-card.tk-card .tk-when .tk-when-d { color: var(--night-ink); }
 .tk-card.tk-card .tk-when .tk-venue { color: var(--night-ink); }
 .tk-card.tk-card :is(.tk-dw, .tk-when .go) { color: var(--neon); font-weight: inherit; }
-.tk-card.tk-card .tk-dw { font-weight: 700; }
+.tk-card.tk-card .tk-dw { font-weight: var(--mm-fw-strong); }
 .tk-card.tk-card .tk-ig { color: var(--neon); }
 /* the body: the countdown, the status line, the night's steps */
 .tk-card.tk-card .tk-body { padding: 2px 18px 0; }
-.tk-card.tk-card .tk-cd { margin: 0 0 10px !important; font-size: var(--mm-fs-15); font-weight: 600; color: var(--neon); }
-.tk-card.tk-card .tk-note { gap: 8px; margin-top: 12px; padding: 9px 12px; border-radius: var(--mm-r-ctl); background: var(--night-2); border: 1px solid var(--night-line); color: var(--night-ink); font-size: var(--mm-fs-15); font-weight: 400; }
-.tk-card.tk-card .tk-note > span:not(.dot) { font-size: var(--mm-fs-12); font-weight: 800; color: var(--neon); }
+.tk-card.tk-card .mm-rain-card + .tk-cd { margin-top: 12px !important; }
+.tk-card.tk-card .tk-cd { margin: 0 0 10px !important; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-label); color: var(--neon); }
+.tk-card.tk-card .tk-note { gap: 8px; margin-top: 12px; padding: 9px 12px; border-radius: var(--mm-r-ctl); background: var(--night-2); border: 1px solid var(--night-line); color: var(--night-ink); font-size: var(--mm-fs-15); font-weight: var(--mm-fw-body); }
+.tk-card.tk-card .tk-note > span:not(.dot) { font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); color: var(--neon); }
 .tk-card.tk-card .tk-note.warn > span:not(.dot) { color: #7A5A10; }
 .tk-card.tk-card:is(.ev-jcc, .ev-arena, .ev-t100r) .tk-note.warn > span:not(.dot) { color: var(--night-amber); }
 .tk-card.tk-card .tk-note .dot { background: var(--neon); }
@@ -1383,35 +1389,35 @@ html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card:is(.ev-farm, .ev-paint) .tk-
 .tk-card.tk-card .tk-ok-tick { width: 38px; height: 38px; background: var(--mm-green-neon); color: #0D3D28; font-size: var(--mm-fs-20); }
 .tk-card.tk-card .tk-ok-tick svg { width: 16px; height: 16px; }
 .tk-card.tk-card .tk-ok-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.tk-card.tk-card .tk-ok strong { font-size: var(--mm-fs-17); font-weight: 700; line-height: 1.2; letter-spacing: -.2px; }
-.tk-card.tk-card .tk-ok small { font-size: var(--mm-fs-12); font-weight: 600; line-height: 1.4; opacity: .85; }
+.tk-card.tk-card .tk-ok strong { font-size: var(--mm-fs-17); font-weight: var(--mm-fw-title); line-height: 1.2; letter-spacing: -.2px; }
+.tk-card.tk-card .tk-ok small { font-size: var(--mm-fs-12); font-weight: var(--mm-fw-label); line-height: 1.4; opacity: .85; }
 .tk-card.tk-card .tk-stages { gap: 6px; margin: 12px 0 4px; }
 .tk-card.tk-card .tk-stages li { padding-top: 12px; color: var(--night-ink-2); }
 .tk-card.tk-card .tk-stages li::before, .tk-card.tk-card .tk-stages li:last-child::before { top: 0; inset-inline: 0; width: auto; height: 4px; border-radius: var(--mm-r-pill); background: var(--night-line); }
 .tk-card.tk-card .tk-stages li.on::before { background: var(--neon); }
 .tk-card.tk-card .tk-st-dot { display: none; }
-.tk-card.tk-card .tk-stages li.cur .tk-st-l { font-weight: 700; color: var(--night-ink); }
+.tk-card.tk-card .tk-stages li.cur .tk-st-l { font-weight: var(--mm-fw-strong); color: var(--night-ink); }
 .tk-card.tk-card .tk-st-s { color: var(--night-ink-2); }
 .tk-card.tk-card :is(.tk-reveal) { color: var(--night-ink-2); }
 /* the riders */
-.tk-card.tk-card .tk-riders-h { padding-top: 10px; font-size: var(--mm-fs-13); font-weight: 600; color: var(--night-ink-2); }
+.tk-card.tk-card .tk-riders-h { padding-top: 10px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: var(--night-ink-2); }
 .tk-card.tk-card .tk-rider { border-bottom: 1px solid var(--night-line); }
 .tk-card.tk-card .tk-rider-top { gap: 8px; }
-.tk-card.tk-card .tk-q { height: 22px; min-width: 0; padding: 0 8px; border: 0; border-radius: var(--mm-r-pill); background: var(--night-2); color: var(--night-ink); font-size: var(--mm-fs-12); font-weight: 800; }
-.tk-card.tk-card .tk-name { font-size: var(--mm-fs-13); font-weight: 800; color: var(--night-ink); }
-.tk-card.tk-card .tk-fit { margin-top: 3px; font-size: var(--mm-fs-12); font-weight: 600; color: var(--night-ink-2); }
-.tk-card.tk-card .tk-type { gap: 5px; padding: 3px 10px; border-radius: var(--mm-r-pill); background: var(--night-2); color: var(--night-ink); border: 1px solid var(--night-line); font-size: var(--mm-fs-12); font-weight: 600; }
+.tk-card.tk-card .tk-q { height: 22px; min-width: 0; padding: 0 8px; border: 0; border-radius: var(--mm-r-pill); background: var(--night-2); color: var(--night-ink); font-size: var(--mm-fs-12); font-weight: var(--mm-fw-title); }
+.tk-card.tk-card .tk-name { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); color: var(--night-ink); }
+.tk-card.tk-card .tk-fit { margin-top: 3px; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-label); color: var(--night-ink-2); }
+.tk-card.tk-card .tk-type { gap: 5px; padding: 3px 10px; border-radius: var(--mm-r-pill); background: var(--night-2); color: var(--night-ink); border: 1px solid var(--night-line); font-size: var(--mm-fs-12); font-weight: var(--mm-fw-label); }
 .tk-card.tk-card .tk-w { color: var(--night-amber); }
 /* Details, the add-ons and the locker */
 .tk-card.tk-card .tk-more { margin-top: 8px; }
-.tk-card.tk-card .tk-more-btn { font-size: var(--mm-fs-15); font-weight: 600; color: var(--night-ink); border-top-color: var(--night-line); }
+.tk-card.tk-card .tk-more-btn { font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong); color: var(--night-ink); border-top-color: var(--night-line); }
 .tk-card.tk-card .tk-addons { padding: 9px 0; border-top: 1px dashed var(--night-line); border-bottom: 0; }
-.tk-card.tk-card .tk-addons-h { margin: 0; font-size: var(--mm-fs-12); font-weight: 600; color: var(--night-ink-2); }
+.tk-card.tk-card .tk-addons-h { margin: 0; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-label); color: var(--night-ink-2); }
 .tk-card.tk-card .tk-ad { flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px; margin-top: 6px; padding: 0; }
-.tk-card.tk-card .tk-ad-n { flex: 1; font-size: var(--mm-fs-13); font-weight: 700; color: var(--night-ink); }
-.tk-card.tk-card .tk-ad > .tk-amt { margin-inline-start: auto; font-size: var(--mm-fs-13); font-weight: 800; color: var(--night-ink); }
+.tk-card.tk-card .tk-ad-n { flex: 1; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); color: var(--night-ink); }
+.tk-card.tk-card .tk-ad > .tk-amt { margin-inline-start: auto; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-title); color: var(--night-ink); }
 .tk-card.tk-card .tk-lk-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 0; border-radius: var(--mm-r-pill); background: var(--night-2); color: var(--night-ink);
-  box-shadow: inset 0 0 0 1px var(--night-line); font-size: var(--mm-fs-13); font-weight: 600; }
+  box-shadow: inset 0 0 0 1px var(--night-line); font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); }
 .tk-card.tk-card :is(.tk-rt, .tk-route) { border-color: var(--night-line); border-radius: var(--mm-r-ctl); }
 .tk-card.tk-card :is(.tk-rt-k, .tk-rt-m, .tk-rt-osm) { color: var(--night-ink-2); }
 .tk-card.tk-card .tk-rt-n { color: var(--night-ink); }
@@ -1423,24 +1429,24 @@ html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card:is(.ev-farm, .ev-paint) .tk-
 .tk-card.tk-card .tk-bfp-nm { color: var(--night-ink); }
 /* the money: the Total, how it stands beside the word, the amount at the end in the accent */
 .tk-card.tk-card .tk-total { gap: 6px 10px; padding: 12px 0; }
-.tk-card.tk-card .tk-total > .tk-total-k { font-size: var(--mm-fs-13); font-weight: 600; color: var(--night-ink-2); }
-.tk-card.tk-card .tk-total > strong { order: 3; margin-inline-start: auto; font-size: var(--mm-fs-20); font-weight: 700; color: var(--neon); }
-.tk-card.tk-card .tk-pay { font-size: var(--mm-fs-12); font-weight: 800; }
+.tk-card.tk-card .tk-total > .tk-total-k { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: var(--night-ink-2); }
+.tk-card.tk-card .tk-total > strong { order: 3; margin-inline-start: auto; font-size: var(--mm-fs-20); font-weight: var(--mm-fw-title); color: var(--neon); }
+.tk-card.tk-card .tk-pay { font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); }
 .tk-card.tk-card .tk-pay.due { color: var(--night-amber); }
 .tk-card.tk-card .tk-pay.due .dot { background: var(--night-amber); }
 .tk-card.tk-card .tk-pay.paid, .tk-card.tk-card .tk-total .tk-pay.paid { color: var(--night-ink-2); }
 .tk-card.tk-card .tk-rider-pay > .tk-amt { color: var(--night-ink); }
 .tk-card.tk-card .tk-line { margin: 8px 0 14px !important; font-size: var(--mm-fs-13); line-height: 1.5; color: var(--night-ink-2); }
 .tk-card.tk-card .tk-wallet-sw { border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-ctl); background: var(--mm-white); color: var(--mm-black); }
-.tk-card.tk-card .tk-wallet-txt b { font-size: var(--mm-fs-15); font-weight: 700; }
-.tk-card.tk-card .tk-wallet-txt small { font-size: var(--mm-fs-13); font-weight: 600; line-height: 1.42; color: var(--mm-ink-2); opacity: 1; }
+.tk-card.tk-card .tk-wallet-txt b { font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong); }
+.tk-card.tk-card .tk-wallet-txt small { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); line-height: 1.42; color: var(--mm-ink-2); opacity: 1; }
 .tk-card.tk-card .tk-wallet-box { border-radius: var(--mm-r-tile); background: rgba(26,25,25,.48); }
 /* the buttons: the Live map on its own row first, then Directions and More; outlined in the ticket's line, 14px corners;
    on a phone the mark over a one-line label */
 .tk-card.tk-card .tk-actions { gap: 8px; padding: 0 18px 16px; }
 .tk-card.tk-card .tk-actions.tk-go { flex-wrap: wrap; }
 .tk-card.tk-card .tk-btn { flex: 1 1 0; min-width: 0; height: auto; min-height: 48px; padding: 0 8px; gap: 8px; border-radius: var(--mm-r-ctl); background: transparent;
-  color: var(--night-ink) !important; border: 1px solid var(--night-line); font-size: var(--mm-fs-15); font-weight: 600; line-height: 1.2; text-align: center; white-space: nowrap; }
+  color: var(--night-ink) !important; border: 1px solid var(--night-line); font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong); line-height: 1.2; text-align: center; white-space: nowrap; }
 /* the answer rows (Still coming, Bring it back, Ride home) keep their wrapping words inside a card */
 .tk-card.tk-card :is(.tk-stc, .tk-brp, .tk-rh) > .tk-btn { padding: 6px 10px; white-space: normal; font-size: var(--mm-fs-13); overflow-wrap: anywhere; }
 .tk-card.tk-card .tk-btn:hover { background: var(--night-2); border-color: var(--night-ink-2); }
@@ -1460,8 +1466,10 @@ html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card:is(.ev-farm, .ev-paint) .tk-
 /* the wallet passes (WalletButton): Apple's black pill with its glyph, Google's black with the buttons' corners, each a whole row */
 .tk-card.tk-card .tk-actions.tk-wal { padding: 0 18px 14px; }
 .tk-wal .tk-wallet { flex: 1; }
+.tk-card.tk-card .tk-actions.tk-wal-1st { padding-bottom: 8px; } /* before the ride's day: first of the buttons */
+.tk-card.tk-card .tk-actions.tk-wal:empty { display: none; } /* a phone with no pass of its kind */
 .tk-btn-wallet { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 18px; border-radius: var(--mm-r-pill);
-  background: #000; color: var(--mm-white); border: 1px solid #000; font: inherit; font-size: var(--mm-fs-15); font-weight: 400; line-height: 1.2; cursor: pointer; }
+  background: #000; color: var(--mm-white); border: 1px solid #000; font: inherit; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-body); line-height: 1.2; cursor: pointer; }
 .tk-card.tk-card .tk-btn-wallet { border-color: var(--night-line); }
 .tk-btn-wallet.gwallet { border-radius: var(--mm-r-ctl); } /* black as the Apple one (the booking app's --wallet), its corners the buttons' */
 .tk-btn-wallet .wallet-glyph { flex: none; }
@@ -1493,21 +1501,22 @@ html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card:is(.ev-farm, .ev-paint) .tk-
 .tk-card.tk-card .tk-tp-v { color: #1F2A44; }
 /* the T100 race's ticket in T100's lettering throughout, as the booking app's (Archivo; Arabic and Urdu keep the site's face) */
 html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card.ev-t100r { font-family: "Archivo", var(--cs-font-fh), var(--cs-font-ar), sans-serif; }
+html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card.ev-t100r .tk-num.tk-num { font-weight: 800; }
 .tk-card.tk-card.ev-t100r .tk-num.tk-num { letter-spacing: -1px; }
 .tk-card.tk-card .tk-logo .tk-logo-t100 { height: 18px; }
 .tk-card.tk-card .tk-logo .tk-logo-farm { border-radius: 50%; object-fit: cover; }
 .tk-card.tk-card .tk-when .tk-ig-row { margin: 10px 0 2px; }
-.tk-card.tk-card .tk-ig { font-size: var(--mm-fs-15); font-weight: 700; }
+.tk-card.tk-card .tk-ig { font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong); }
 .tk-card.tk-card .tk-ig svg { width: 20px; height: 20px; }
 .tk-wal .tk-wallet { margin-top: 0; }
 /* a waitlist's lead line: a dot before it (the booking app's .wl-loud), in its amber; the circuit's in a solid band */
-.tk-card.tk-card .tk-label.tk-wl-lead { display: inline-flex; align-items: center; gap: 8px; width: fit-content; font-size: var(--mm-fs-17); font-weight: 700; color: #7a5a10; }
+.tk-card.tk-card .tk-label.tk-wl-lead { display: inline-flex; align-items: center; gap: 8px; width: fit-content; font-size: var(--mm-fs-17); font-weight: var(--mm-fw-title); color: #7a5a10; }
 .tk-card.tk-card .tk-label.tk-wl-lead::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #b98a1a; }
-.tk-card.tk-card.ev-jcc .tk-label.tk-wl-lead { font-weight: 800; color: var(--night); background: var(--night-amber); padding: 7px 12px; border-radius: var(--mm-r-pill); }
+.tk-card.tk-card.ev-jcc .tk-label.tk-wl-lead { font-weight: var(--mm-fw-title); color: var(--night); background: var(--night-amber); padding: 7px 12px; border-radius: var(--mm-r-pill); }
 .tk-card.tk-card.ev-jcc .tk-label.tk-wl-lead::before { background: currentColor; }
 .tk-card.tk-card:is(.ev-arena, .ev-t100r) .tk-label.tk-wl-lead { color: var(--night-amber); }
 /* the status word in the code's corner: a dot and a word in the accent (the booking app's .status-badge) */
-.tk-status { display: inline-flex; align-items: center; gap: 7px; font-size: var(--mm-fs-12); font-weight: 700; white-space: nowrap; color: var(--neon); }
+.tk-status { display: inline-flex; align-items: center; gap: 7px; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); white-space: nowrap; color: var(--neon); }
 .tk-status::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 /* Arabic and Urdu: a little taller than the booking app's lines, so a label's tails and marks are whole
    and two lines never touch (2026-12-25); what runs on has 1.5 (app/arabic.css) */
@@ -1519,14 +1528,17 @@ html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card.ev-t100r { font-family: "Arc
 html[dir="rtl"] .tk-card.tk-card .tk-lk-line .tk-ad > .tk-amt[dir="ltr"] { margin-left: 0; margin-right: auto; }
 /* the Bookings page lists the bookings ahead one under another, up to 760px wide, as the booking app's My Bookings */
 .tk-grid.bk-grid { grid-template-columns: minmax(0, 760px); gap: 16px; }
+/* the rain warning is said once on Bookings (the owner's pick 55, 2026-12-30): a ticket drawn whole that carries its box stands
+   for the band at the top of the page; one folded in its row does not, so opening a row moves nothing */
+main:has(.bk-grid > .tk-card .mm-rain-card) > .mm-rain { display: none; }
 /* the booking app's squircle corners, where the browser draws them */
 @supports (corner-shape: squircle) { .tk-card.tk-card { corner-shape: squircle; } }
 /* Arabic and Urdu: the booking app's Arabic face comes in two weights, 400 and 600, and its heavier words take the 600 */
 :is(html[lang="ar"], html[lang="ur"]) .tk-card.tk-card :is(.tk-num.tk-num, .tk-name, .tk-q, .tk-label.wl, .tk-ref, .tk-clock, .tk-ok strong, .tk-note > span, .tk-total > strong,
-  .tk-pay, .tk-status, .tk-ad-n, .tk-ad > .tk-amt, .tk-wallet-txt b, .tk-wl-collect, .tk-dw, .tk-qr-hold span, .tk-ig, .tk-kt-k, .tk-yg-k, .tk-tp-k, .tk-defe-k, .tk-w, .tk-cd) { font-weight: 600; }
+  .tk-pay, .tk-status, .tk-ad-n, .tk-ad > .tk-amt, .tk-wallet-txt b, .tk-wl-collect, .tk-dw, .tk-qr-hold span, .tk-ig, .tk-kt-k, .tk-yg-k, .tk-tp-k, .tk-defe-k, .tk-w) { font-weight: var(--mm-fw-strong); }
 
 /* Who a ride suits (the booking app's .lvl-line / .lvl-meter, 2026-12-21): the line on a date's card, and the meter in Details */
-.lvl-line { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; }
+.lvl-line { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: var(--mm-fw-label); }
 .lvl-line bdi { min-width: 0; overflow-wrap: anywhere; }
 .lvl-meter { display: inline-flex; align-items: flex-end; gap: 2px; flex: none; height: 12px; margin-inline-end: 6px; vertical-align: -1px; }
 .lvl-line .lvl-meter { margin-inline-end: 0; }

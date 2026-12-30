@@ -23,6 +23,9 @@ import { fmtClock, kmText } from "@/lib/tickets";
 import { xpKindsWords } from "./XpKinds.words";
 import type { XpGeneral, XpKindFacts } from "@/lib/xp/facts";
 import { xpAnswers } from "@/content/xp-answers";
+import { learnTeaser } from "@/components/learn/LearnTeaser";
+import { asLocale } from "@/lib/content";
+import { outdoorRide, weatherAnswers } from "@/lib/xp/weather-answers";
 import { ticketPlusWords } from "@/components/booking/TicketPlus.words";
 import { loadPlaces } from "@/lib/ticket-plus-server";
 import { bizOf } from "@/lib/biz";
@@ -143,7 +146,12 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     km: satKm ? [kmW(satKm.beg), kmW(satKm.int)] : friKmV && !one ? friKmV.map(kmW) : undefined,
     one: one && friKmV?.length ? kmW(friKmV[0]) : undefined, free: !!src?.free, cap: bizOf(xp?.content ?? null).jccAccountCap,
     bikesOut: t100BikesOut(xp?.content),
+    // the lessons are said while they take sign-ups, with the button's own words (Experiences > Learn to ride)
+    learn: kind === "jcc" && xp ? learnTeaser(resolvePage(experiencesSchema, xp.content, xp.locale).learn)?.button : undefined,
   });
+  // the weather's questions, once staff have answered them (lib/xp/weather-answers.ts)
+  const today = xp?.today ?? new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10);
+  const wxFaq = outdoorRide(kind) ? weatherAnswers(xp?.content ?? null, asLocale(locale), src?.date ?? today) : [];
   const wk = at.dates.length ? undefined : xp?.weekly?.find((w) => w.kind === kind);
   // the places staff wrote up, asked only when a date here names one (2026-12-25)
   const acct = at.dates.some((s) => s.placeId) ? decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value) : null;
@@ -152,11 +160,12 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     general,
     ...(xp && !severalDates(xp.content) ? { oneByOne: true } : {}),
     said,
+    wxFaq,
     plus: { w: ticketPlusWords(locale), places, usual: bizOf(xp?.content ?? null).bringUsual },
     newcomer: fresh,
     ...(wk && xp ? { weekly: weeklyLine(wk, locale, xp.today, xp.season) } : {}),
     newRoute: src?.newRoute ? newRouteFor(raw, xp?.content ?? null, locale) : null,
-    today: xp?.today ?? new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10),
+    today,
     viewer: { member: !!xp?.viewer.member, petromin: !!xp?.viewer.petromin, signedIn: !!xp?.viewer.signedIn, ...(xp?.viewer.applied ? { applied: xp.viewer.applied } : {}) },
     handoff: (s) => bookingAt(app, at.kind.card, s.id),
     who,
@@ -188,7 +197,7 @@ function ownFacts(kind: RideKind, locale: string): { k: string; label: string; v
       { k: "bikes", label: tx("Bike collection", "استلام الدراجة"), value: tx("Sharafeyah branch · Thursday 3 Dec, during working hours", "فرع الشرفية · الخميس 3 ديسمبر، خلال ساعات العمل") },
       { k: "races", label: tx("Races", "السباقات"), value: fill(tx("Olympic {0} · Sprint {1} · Future Champs {2}", "الأولمبي {0} · السريع {1} · أبطال المستقبل {2}"), clock(KTRI_RACES[0].start), clock(KTRI_RACES[1].start), clock(KTRI_RACES[4].start)) },
       { k: "fees", label: tx("Race entry", "رسوم السباق"), value: fill(tx("Individual {0} · Relay team {1} · Future Champs {2}", "فردي {0} · فريق تتابع {1} · أبطال المستقبل {2}"), sar(KTRI_RACES[0].fee), sar(KTRI_RACES[2].fee), sar(KTRI_RACES[4].fee)) },
-      { k: "closes", label: tx("Registration closes", "يغلق التسجيل"), value: tx("Wed 2 Dec · 11:50 PM", "الأربعاء 2 ديسمبر · 11:50 م") },
+      { k: "closes", label: tx("Registration closes", "يغلق التسجيل"), value: tx("Wed 2 Dec · 11:50 PM", "الأربعاء 2 ديسمبر · 11:50\u00a0م") },
       { k: "gate", label: tx("Gate pass", "تصريح الدخول"), value: tx("Not living at KAUST? After you register, apply for your gate pass with the link the organisers send you. Without it you cannot enter KAUST.", "للقادمين من خارج كاوست: بعد التسجيل، يُطلب تصريح الدخول عبر الرابط الذي يرسله المنظمون. لا يمكن دخول كاوست دونه.") },
     ];
   }

@@ -297,7 +297,7 @@ describe("its ticket (My Account)", () => {
     const html = card();
     expect(html).toMatch(/^<article class="tk-card ev-alula/);
     expect(html).toContain('<bdi class="tk-seg">Check-in 21 Jan · Check-out 23 Jan</bdi>');
-    expect(html).toContain('<span class="tk-venue">AlUla</span>');
+    expect(html).toMatch(/class="tk-venue[^>]*>AlUla</);
     expect(html).toContain('<span class="sg-chip sg-male">Men only</span>');
     expect(html).not.toMatch(/3 PM|15:00/);
     expect(html).not.toMatch(/bike|helmet|ride\b/i);

@@ -1,9 +1,12 @@
 "use client";
 
-import "./signup.css";
-import { useEffect, useRef } from "react";
+import "@/components/account/form-styles";
+import "./signin.css";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useTxLocale } from "@/i18n/TxProvider";
 import { FORGOT_WA_SHOWN, forgotWaHref } from "@/lib/signup";
+import { SUPPORT_HOURS_META, supportSaid } from "@/lib/support-hours";
+import { signInWords } from "./SignIn.words";
 import { signupWords } from "./Signup.words";
 
 // Forgot password, as the booking app has it (its forgot mode; the owner, 2026-10-07: no self-service reset - an email
@@ -13,8 +16,22 @@ import { signupWords } from "./Signup.words";
 // message's last line. Its title, the one line, the WhatsApp button with the message filled in, the number
 // written out, and Back to sign in: in place of the sign-in form (SignIn.tsx, `onBack`) or as its own page
 // (/forgot-password, `backHref`).
-export default function ForgotPanel({ heading = "h2", who = "", onBack, backHref = "/account" }: { who?: string; heading?: "h1" | "h2"; onBack?: () => void; backHref?: string }) {
-  const w = signupWords(useTxLocale());
+//
+// Once staff have set the hours that number answers (Website > Whole site; lib/support-hours.ts) the line goes on to say
+// them and, outside them, when the next answer comes. Its own page is given them (`hours`) with the moment it was drawn
+// (`now`); in place of the form they are read from the page's frame. The moment is this device's once the page is up: a
+// page kept at the edge may be hours old.
+const never = () => () => {};
+const metaHours = () => document.querySelector<HTMLMetaElement>(`meta[name="${SUPPORT_HOURS_META}"]`)?.content ?? "";
+const onShown = (f: () => void) => { document.addEventListener("visibilitychange", f); return () => document.removeEventListener("visibilitychange", f); };
+const minuteNow = () => Math.floor(Date.now() / 60_000);
+
+export default function ForgotPanel({ heading = "h2", who = "", onBack, backHref = "/account", hours, now = 0 }: { who?: string; heading?: "h1" | "h2"; onBack?: () => void; backHref?: string; hours?: string; now?: number }) {
+  const lang = useTxLocale();
+  const w = signupWords(lang);
+  const framed = useSyncExternalStore(never, metaHours, () => "");
+  const minute = useSyncExternalStore(onShown, minuteNow, () => Math.floor(now / 60_000));
+  const said = supportSaid(hours ?? framed, minute * 60_000, lang, signInWords(lang));
   const top = useRef<HTMLHeadingElement>(null);
   const inPlace = !!onBack;
   // Opened in place of the form: the keyboard follows to its title.
@@ -29,7 +46,7 @@ export default function ForgotPanel({ heading = "h2", who = "", onBack, backHref
   return (
     <div className="su-fg">
       <H ref={top} tabIndex={-1} className={heading === "h2" ? "su-fg-title" : undefined}>{w.forgotTitle}</H>
-      <p className="su-fg-sub">{w.forgotSub}</p>
+      <p className="su-fg-sub">{w.forgotSub}{said && ` ${said}`}</p>
       <a className="ac-go su-fg-wa" href={forgotWaHref(w.forgotWaText + (who && `\n${who}`))} target="_blank" rel="noopener noreferrer">{w.forgotWaBtn}</a>
       <p className="su-fg-num" dir="ltr">{FORGOT_WA_SHOWN}</p>
       {onBack

@@ -408,9 +408,9 @@ describe("its ticket on Bookings", () => {
       for (const no of ["tk-total", "tk-rider-pay", "tk-pay", "tk-amt", "tk-addons", "tk-wallet", ">Total<", ">Free<", "On the house", "Pay at the booth", "You pay at the booth", "⃁", "SAR", "Helmets"]) expect(html, no).not.toContain(no);
     }
   });
-  it("is only ever cancelled here: no Edit, no Reschedule, Cancel stays, and the way there", () => {
+  it("is only ever cancelled here: no Edit, no move, Cancel stays, and the way there", () => {
     const html = card([entry()]);
-    for (const no of [">Edit<", "Reschedule", "Change details", "Meeting point"]) expect(html, no).not.toContain(no);
+    for (const no of [">Edit<", "Move to another date", "Change details", "Meeting point"]) expect(html, no).not.toContain(no);
     expect(html).toContain(">Cancel<");
     expect(html).toContain("Add to calendar");
     expect(html).toContain("Get directions");
@@ -425,7 +425,7 @@ describe("its ticket on Bookings", () => {
     const html = card([entry({ price: 50 })], { noSession: true });
     expect(html).toContain("tk-card ev-blood");
     expect(html).toContain("bld-plate");
-    for (const no of ["tk-total", "tk-rider-pay", ">Free<", "Riders", "Helmets", "Reschedule", ">Edit<"]) expect(html, no).not.toContain(no);
+    for (const no of ["tk-total", "tk-rider-pay", ">Free<", "Riders", "Helmets", "Move to another date", ">Edit<"]) expect(html, no).not.toContain(no);
   });
   it("shows the personal code for the free ride, or that it has been used, or nothing", () => {
     const html = card([entry({ status: "active" })], { rewards: reward() });

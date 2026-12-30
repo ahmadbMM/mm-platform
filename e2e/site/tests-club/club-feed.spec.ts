@@ -32,12 +32,32 @@ async function ordered(page: Page, sels: string[]) {
   }
 }
 
+test("the title the team gives is a Community title, apart from the card's own title by rides", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/club");
+  const c = area(page).locator(".club-comm");
+  await expect(area(page).locator(".club-cardviz .club-pill")).toHaveText("Regular");
+  await part(page, "club");
+  await expect(c).toContainText("You do not have a Community title yet.");
+  await expect(c).toContainText("Choose your Community title");
+  await signIn(page, "en", "titled");
+  await page.reload();
+  await expect(area(page).locator(".club-cardviz .club-pill")).toHaveText("Regular");
+  await part(page, "club");
+  await expect(c).toContainText("Your Community title: Early Bird");
+});
+
 test("the cards stand in the parts the app's tab has them in, each with its own words, and no head count anywhere", async ({ page }) => {
   await signIn(page);
   await page.goto("/club");
   const a = area(page);
   await expect(a.locator("#club-hub-me-h")).toHaveText("Your challenge");
-  // three parts behind a switch (the Leaderboard is a card in Challenges since 2026-12-08), Sessions showing first; the card and its tier bar above them
+  // the card: her six rides, the booking app's title for them and what is left to the next; no credits (2026-12-30)
+  await expect(a.locator(".club-cardviz .club-pill")).toHaveText("Regular");
+  await expect(a.locator(".club-cardviz-num")).toHaveText("6");
+  await expect(a.locator(".club-mine-next")).toHaveText("Regular · 4 more rides to Pro");
+  await expect(page.locator("main")).not.toContainText(/credit/i);
+  // three parts behind a switch (the Leaderboard is a card in Challenges since 2026-12-08), Sessions showing first; the card and its title bar above them
   await expect(a.locator(".club-parts button")).toHaveText(["Sessions", "Challenges", "Club"]);
   await expect(a.locator("#club-pane-sess")).toBeVisible();
   await expect(a.locator("#club-pane-goals")).toBeHidden();

@@ -3,6 +3,7 @@
 import type { LvlView } from "@/lib/level";
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { isRtl } from "@/i18n/locales";
+import { clockSpan } from "@/lib/clock";
 import { fill } from "@/lib/fill";
 import { fill as fillAt } from "@/i18n/tx";
 import { bookingAt, featuredFirst, infoShown, memberOn, membersOnlyDate, membersOnlyEvent, nextOpen } from "@/lib/event-info";
@@ -547,16 +548,16 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
   const arrow = <ArrowIcon size={15} />;
   const arrow18 = <ArrowIcon size={18} />;
   const back = <BackIcon size={15} />;
-  // The times in their own direction (a <bdi> with none forced): an Arabic clock ("9:00 م") read right
+  // The times in their own direction (a <bdi> with none forced): an Arabic clock ("9 م") read right
   // to left, a Latin one ("9:00 PM") left to right. Forcing ltr turned an Arabic range into
-  // "م – 11:00 م 9:00" (2026-10-05).
+  // "م - 11 م 9" (2026-10-05).
   // A date with a start time alone (the DEFE 5KM Run) says that time once. The Farm House Night's two times are its
   // arrival and dinner (the booking app's sessionTime), never Gathering and Start.
   const gatherWord = (s: StepSession) => s.farm?.arrive ?? t.gather;
   const startWord = (s: StepSession) => s.farm?.dinner ?? t.start;
   const when = (s: StepSession) => (s.when ? (s.when.gather
     ? <>{gatherWord(s)} <Ltr>{s.when.a}</Ltr> · {startWord(s)} <Ltr>{s.when.b}</Ltr></>
-    : <Ltr>{s.when.b ? `${s.when.a} – ${s.when.b}` : s.when.a}</Ltr>) : null);
+    : <Ltr>{s.when.b ? clockSpan(s.when.a, s.when.b) : s.when.a}</Ltr>) : null);
   // Petromin Days is Petromin's team's, who are not Club members (an account holds the Community tag or
   // the Petromin tag, never both): its dates carry no Members tag and no word about joining the Club.
   // Nor do Victory Lap's, which its tag holders book too (its rules say who, vlNote).
@@ -778,7 +779,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
                         {s.ktri && <span><bdi>{s.ktri.meta[0]}</bdi></span>}
                         {!s.ktri && s.when && (s.when.gather
                           ? <><span>{gatherWord(s)} <Ltr>{s.when.a}</Ltr></span><span>{startWord(s)} <Ltr>{s.when.b}</Ltr></span></>
-                          : <span><Ltr>{s.when.b ? `${s.when.a} – ${s.when.b}` : s.when.a}</Ltr></span>)}
+                          : <span><Ltr>{s.when.b ? clockSpan(s.when.a, s.when.b) : s.when.a}</Ltr></span>)}
                         {feat.len && <span><bdi>{feat.len}</bdi></span>}
                       </span>
                     </span>

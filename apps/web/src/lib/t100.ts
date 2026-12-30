@@ -5,8 +5,8 @@
 // MicroMobility Experiences that every visitor sees; since 2026-12-10 anyone registers with MicroMobility in the booking
 // app (the user: "allow everyone to be able to register in the t100 race in the website"; the database's gate lets anyone
 // onto a t100r date, t100_member is no longer asked), which asks the race and the bike, then enters and pays for the race
-// itself on T100's own registration website with the community's discount code, said to everyone who registers. The
-// website has no booking step for it: its date hands over to the booking app, for everyone.
+// itself on T100's own registration website with the community's discount code, said to everyone who registers. Since
+// 2026-12-30 the website books it too, with the same step (components/xp/XpT100.tsx, the rules at the foot of this file).
 //
 // HIDDEN UNTIL STAFF SWITCH IT ON. site_content 't100.on' (an admin's switch in the booking app's Sessions > T100 race;
 // false as made). While it is not an explicit true the website shows nothing of this kind to anyone: every sessions read
@@ -83,10 +83,18 @@ export function t100Home(content: Record<string, unknown> | null | undefined, no
   const at = Number.isNaN(set) ? Date.parse(T100_AT) : set;
   return now < at + 2 * 864e5 ? { at, now, open } : null;
 }
-/** Days, hours, minutes and seconds left, none below zero. */
-export function t100Parts(at: number, now: number): [number, number, number, number] {
-  const s = Math.max(0, Math.floor((at - now) / 1000));
-  return [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60];
+/** What the countdown shows: days and hours until the last day, then hours and minutes, none below zero. Never seconds (the
+ *  owner's pick 77, 2026-12-30: a box that moved all the time, unasked). */
+export function t100Parts(at: number, now: number): { u: "d" | "h" | "m"; n: number }[] {
+  const m = Math.max(0, Math.floor((at - now) / 60_000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
+  return d ? [{ u: "d", n: d }, { u: "h", n: h }] : [{ u: "h", n: h }, { u: "m", n: m % 60 }];
+}
+/** What the slim row on Home says of the time left: the days, as the countdown counts them; on the last one the day's word
+ *  (Riyadh's own days), and "now" once the moment has come. */
+export function t100Days(at: number, now: number): number | "tomorrow" | "today" | "now" {
+  if (now >= at) return "now";
+  const d = Math.floor((at - now) / 864e5), day = (ms: number) => Math.floor((ms + 3 * 3600e3) / 864e5);
+  return d || (day(at) > day(now) ? "tomorrow" : "today");
 }
 
 // ── The bike, asked later on the ticket (card 61; rentals migration 20261227230000, the booking app's _t1BikeOpen) ───────
@@ -140,3 +148,32 @@ export const t100Next = <T extends TrainDate>(dates: readonly T[], kinds: readon
     && !s.out && !s.byCode && (v.member || !s.members) && (s.gender !== "male" && s.gender !== "female" ? true : s.gender === v.gender)) ?? null;
 /** A registered rider's part of the card: their race, and the next date to train at in the page's words. */
 export type T100Mine = { train: { href: string; name: string; when: string } | null };
+
+// ── Registering here: the race step (the booking app's _t1Short: _ktPanelHtml, _ktStepErr, _ktBikeOf) ────────────────────
+/** Whether a bike of ours is needed: yes ("rent"), the rider's own, or on a relay a teammate's leg ("mate"). The type and
+ *  the height wait for the prices, on the ticket. */
+export type T100Need = "rent" | "own" | "mate";
+export type T100Form = { race: T100Race | null; bike: T100Need | null; must: boolean };
+export const T100_EMPTY: T100Form = { race: null, bike: null, must: false };
+/** The answers to the bike's question for a race: none for a run, and a teammate's leg on a relay alone. */
+export const t100Needs = (race: T100Race | null): readonly T100Need[] =>
+  !race || race === "run5k" || race === "run1k" ? [] : isT100Relay(race) ? ["rent", "own", "mate"] : ["rent", "own"];
+/** The race picked, with a bike's answer the new race does not have taken back (_ktPick). */
+export const t100Pick = (f: T100Form, race: T100Race): T100Form => ({ ...f, race, bike: f.bike && t100Needs(race).includes(f.bike) ? f.bike : null });
+/** The first thing missing, in the booking app's order, or null: the race, the bike where the race has one, and the tick
+ *  that they will register and pay on T100's own website. */
+export function t100Missing(f: T100Form): "race" | "bike" | "must" | null {
+  if (!f.race) return "race";
+  const needs = t100Needs(f.race);
+  if (needs.length && !(f.bike && needs.includes(f.bike))) return "bike";
+  return f.must ? null : "must";
+}
+/** What the booking's row carries for the bike: 'Any' is one of ours with its type still to choose (20261227230000). */
+export const t100TypeOf = (f: T100Form): "Any" | "Own" | "None" =>
+  !f.bike || f.bike === "mate" || !t100Needs(f.race).includes(f.bike) ? "None" : f.bike === "rent" ? "Any" : "Own";
+/** The request's `kind.t100`, cleaned: anything malformed reads as not answered. */
+export function readT100(v: unknown): T100Form | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  return { race: t100RaceOf(o.race), bike: o.bike === "rent" || o.bike === "own" || o.bike === "mate" ? o.bike : null, must: o.must === true };
+}

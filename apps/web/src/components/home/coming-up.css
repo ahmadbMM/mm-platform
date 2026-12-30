@@ -1,0 +1,35 @@
+/* Coming up on Home (ComingUp.tsx): the next three dates, a row each on a phone and three cards side by side on a computer. */
+.hm-up { box-sizing: border-box; max-width: 1240px; margin: 0 auto; padding: 72px 6vw 80px; }
+.hm-up h2 { margin: 0 0 22px; font-size: clamp(var(--mm-fs-26), 3vw, var(--mm-fs-34)); letter-spacing: -1.4px; line-height: 1.05; }
+html:is([lang="ar"], [lang="ur"]) .hm-up h2 { letter-spacing: 0; line-height: 1.4; }
+.hm-up ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; list-style: none; margin: 0; padding: 0; }
+.hm-up-d { position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 84px; padding: 14px 16px; border-radius: var(--mm-r-panel); background: var(--mm-white); box-shadow: var(--mm-sh-card); transition: box-shadow var(--mm-t-base); }
+.hm-up-d:hover { box-shadow: var(--mm-sh-raised); }
+.hm-up-day { flex: none; width: 46px; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.hm-up-day span { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: var(--mm-ink-2); }
+.hm-up-day b { font-size: var(--mm-fs-26); font-weight: var(--mm-fw-title); font-variant-numeric: tabular-nums; }
+.hm-up-c { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.mm-site .hm-up-t { color: var(--mm-black); font-size: var(--mm-fs-17); font-weight: var(--mm-fw-title); line-height: 1.25; text-decoration: none; overflow-wrap: anywhere; }
+.hm-up-t::after { content: ""; position: absolute; inset: 0; border-radius: var(--mm-r-panel); }
+.hm-up-t svg { margin-inline-end: 7px; vertical-align: -3px; color: var(--hm-up-k); }
+/* the parts of the line, a dot between two that stand on one line: each carries its dot before it, cut off where it starts a line.
+   The clip lifts the line over the name's link, which covers the row: a tap on it goes through to that link */
+.hm-up-s { pointer-events: none; display: flex; flex-wrap: wrap; margin-inline-start: -14px; clip-path: inset(0 0 0 14px); font-size: var(--mm-fs-14); line-height: 1.4; color: var(--mm-ink-2); font-variant-numeric: tabular-nums; }
+[dir="rtl"] .hm-up-s { clip-path: inset(0 14px 0 0); }
+.hm-up-s > span { position: relative; padding-inline-start: 14px; white-space: nowrap; }
+.hm-up-s > span::before { content: "·"; position: absolute; inset-inline-start: 5px; }
+.hm-up-p { font-size: var(--mm-fs-14); font-weight: var(--mm-fw-strong); line-height: 1.4; font-variant-numeric: tabular-nums; }
+.mm-site .hm-up-go { position: relative; z-index: 1; flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 72px; box-sizing: border-box; padding: 0 18px; border-radius: var(--mm-r-pill); background: var(--mm-green-ink); color: var(--mm-offwhite); font-size: var(--mm-fs-14); font-weight: var(--mm-fw-title); text-decoration: none; }
+.mm-site .hm-up-go:hover { background: var(--mm-green-press); }
+@media (max-width: 760px) {
+  .hm-up { padding: 40px 16px 44px; }
+  .hm-up h2 { margin-bottom: 14px; }
+  .hm-up ul { gap: 10px; }
+  .hm-up-d { gap: 12px; padding: 12px 14px; }
+}
+/* the smallest phones: Book under the words, which a long language needs the whole width for */
+@media (max-width: 374px) {
+  .hm-up-d { flex-wrap: wrap; }
+  .hm-up-c { flex-basis: calc(100% - 58px); }
+  .mm-site .hm-up-go { width: 100%; }
+}

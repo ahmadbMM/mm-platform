@@ -39,7 +39,7 @@ export default async function SurveyPage({ params }: { params: Promise<{ locale:
   const [{ content, previewing, hidden }, view] = await Promise.all([pageState(), surveyView(acct, n)]);
   const site = resolvePage(siteSchema, content, L);
   return (
-    <PageShell locale={locale} site={site} hours={<StoreHours site={site} />} preview={previewing} hidden={hidden}>
+    <PageShell locale={locale} site={site} hours={<StoreHours site={site} />} preview={previewing} hidden={hidden} plain>
       <div className="ac ac-in">
         <Survey locale={locale} view={view} who={surveyWho(acct)} dialog={DIALOG} />
       </div>

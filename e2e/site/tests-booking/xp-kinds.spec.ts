@@ -105,7 +105,7 @@ test.describe("the DEFE 5KM Run", () => {
     await expect(page.locator("#xpb-run-first-in")).toHaveValue("Sara");
     await expect(page.locator("#xpb-run-last-in")).toHaveValue("Khalid");
     await expect(page.locator("#xpb-run-email-in")).toHaveValue("sara@example.com");
-    await expect(page.locator("[data-dob] select").nth(2)).toHaveValue("1994");
+    await expect(page.locator("[data-dob] input").nth(2)).toHaveValue("1994");
     await expect(page.locator("#xpb-run-em")).toContainText("Ali Saleh");
     await expect(page.locator("#xpb-run-em")).toContainText("+966500000002");
     expect(await stepText(page)).not.toMatch(CYCLING);
@@ -302,8 +302,12 @@ test.describe("Run for Her", () => {
     await page.locator("#xpb-run-email-in").fill("sara@example.com");
     await page.getByRole("button", { name: "Review booking" }).click();
     await expect(page.locator("#xpb-run-dob [role=alert]")).toBeVisible();
-    const dob = page.locator("[data-dob] select");
-    await dob.nth(2).selectOption("1994"); await dob.nth(1).selectOption("03"); await dob.nth(0).selectOption("02");
+    // typed in three boxes: a date that is not one is said as the year is left, and Arabic digits are read
+    const dob = page.locator("[data-dob] input");
+    await dob.nth(0).fill("31"); await dob.nth(1).fill("2"); await dob.nth(2).fill("1994"); await dob.nth(2).blur();
+    await expect(page.locator("#xpb-run-dob [role=alert]")).toHaveText("Check the birth date: day, month and year.");
+    await dob.nth(1).fill("\u0663"); await dob.nth(0).fill("2");
+    await expect(page.locator("#xpb-run-dob [role=alert]")).toHaveCount(0);
     await page.getByRole("button", { name: "Review booking" }).click();
     await expect(page.getByRole("dialog")).toContainText("Sharing your details for the race");
     expect((await wrote(page, "customer_update_profile"))[0]).toMatchObject({ p_name: "Sara Khalid", p_email: "sara@example.com", p_birth_date: "1994-03-02" });

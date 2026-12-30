@@ -2,6 +2,11 @@ import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
 import { readBookings, rpcServer } from "@/lib/account";
 import { cookieValue } from "@/lib/live";
 import { cleanBf, cleanRating, withBf } from "@/lib/rating";
+import { isLowRating } from "@/lib/care";
+import { asLocale, resolvePage } from "@/lib/content";
+import { siteSchema } from "@/content/pages/site";
+import { BOOKING_URL } from "@/lib/links";
+import { safetyAfterRating, safetyHref } from "@/lib/safety-feedback";
 import { bizOf } from "@/lib/biz";
 import { loadSiteContent } from "@/lib/site";
 import { withinLimit } from "@/lib/rate-limit";
@@ -11,7 +16,8 @@ import { jsonBody } from "@/lib/capped-body";
 // as the booking app's own post-ride rating does (lib/rating.ts cleanRating), through
 // customer_booking_update with the account cookie's id and token (the function checks the token
 // and that the booking is the rider's own, and cleans rating_detail again). Only this site's pages
-// may call it.
+// may call it. After a low rating with "Bike problem" ticked the answer carries `safety`, the address of the booking app's
+// safety form for this ride (in the page's language, `locale`), while the database says it can be sent (safety_mine).
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
@@ -49,7 +55,7 @@ export async function POST(req: Request) {
   }
   if (!cleanRating(body, 0)) return json({ ok: false, error: "invalid" }, 400);
   // Care (2026-12-03): what went wrong is kept under a score at or under care_low, as the booking app keeps it
-  const biz = bizOf(await loadSiteContent());
+  const content = await loadSiteContent(), biz = bizOf(content);
   const rating = cleanRating(body, biz.rgLow, biz.careLow);
   if (!rating) return json({ ok: false, error: "invalid" }, 400);
   const r = await rpcServer<unknown>("customer_booking_update", { p_id: acct.id, p_token: acct.token, p_entry_id: rating.entryId, p_patch: rating.patch });
@@ -60,5 +66,11 @@ export async function POST(req: Request) {
   if (/PAID_MOVE/.test(r.message)) return json({ ok: false, error: "paid_move" }, 409);
   if (r.status >= 400) return json({ ok: false, error: /denied|token|FORBIDDEN/i.test(r.message) ? "signin" : "refused" }, r.status === 401 || r.status === 403 ? 401 : 400);
   if (r.data === false) return refusedOrOut(acct);
-  return json({ ok: true });
+  const d = rating.patch.rating_detail;
+  if (!d?.causes?.includes("bike_fault") || !isLowRating(d.form, d.s, biz.careLow)) return json({ ok: true });
+  // the rating is in: the form is offered or not, and never holds the thank-you longer than three seconds
+  const entry = safetyAfterRating((await rpcServer<unknown>("safety_mine", { p_id: acct.id, p_token: acct.token }, 3000)).data, rating.entryId);
+  if (!entry) return json({ ok: true });
+  const locale = asLocale(String((body as { locale?: unknown }).locale ?? ""));
+  return json({ ok: true, safety: safetyHref(entry, String(resolvePage(siteSchema, content, locale).links?.booking || BOOKING_URL), locale) });
 }

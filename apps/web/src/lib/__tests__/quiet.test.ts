@@ -54,28 +54,45 @@ describe("the quiet windows", () => {
     expect(store.has(q.PROF_SHORT)).toBe(false);
     expect(q.authGen()).not.toBe(before);
   });
-  // After the review of 2026-12-25: a name, an email, a mobile and two people to call stayed in the tab for the next person.
+  // A name, an email, a mobile and someone to call: kept on the device for twelve hours since 2026-12-30, never for the next
+  // person who signs in or out.
+  const device = () => {
+    const local = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => local.get(k) ?? null, setItem: (k: string, v: string) => void local.set(k, v), removeItem: (k: string) => void local.delete(k) });
+    return local;
+  };
   it("a sign-up being typed outlives a look at the sign-in form, and goes with a sign-in and a hand-over", async () => {
-    const q = await import("@/components/account/quiet");
-    store.set(q.SIGNUP_KEPT, "{}");
+    const q = await import("@/components/account/quiet"), local = device();
+    local.set(q.SIGNUP_KEPT, "{}");
     q.forgetQuiet(); // the sign-in form as it opens
-    expect(store.has(q.SIGNUP_KEPT)).toBe(true);
+    expect(local.has(q.SIGNUP_KEPT)).toBe(true);
     q.forgetSignup(); // signed in
-    expect(store.has(q.SIGNUP_KEPT)).toBe(false);
-    store.set(q.SIGNUP_KEPT, "{}");
+    expect(local.has(q.SIGNUP_KEPT)).toBe(false);
+    local.set(q.SIGNUP_KEPT, "{}");
+    store.set(q.SIGNUP_KEPT, "{}"); // a tab open since the form was kept in the tab
     at("?handoff=done");
     q.isQuiet(q.EM_QUIET);
-    expect(store.has(q.SIGNUP_KEPT)).toBe(false);
+    expect([local.has(q.SIGNUP_KEPT), store.has(q.SIGNUP_KEPT)]).toEqual([false, false]);
   });
-  it("a sign-out drops the sign-up, the ride suggestion and the merch order kept in the tab", async () => {
-    const q = await import("@/components/account/quiet");
+  it("one kept longer than twelve hours goes as any page opens", async () => {
+    const q = await import("@/components/account/quiet"), local = device();
+    vi.stubGlobal("window", { location: { search: "" }, addEventListener: () => {}, removeEventListener: () => {} });
+    const opened = (text: string) => { local.set(q.SIGNUP_KEPT, text); q.watchBack()(); return local.has(q.SIGNUP_KEPT); };
+    expect(opened(JSON.stringify({ at: Date.now() - 11 * 3_600_000 }))).toBe(true);
+    expect(opened(JSON.stringify({ at: Date.now() - 13 * 3_600_000 }))).toBe(false);
+    for (const bad of ["{}", "null", "{"]) expect(opened(bad), bad).toBe(false);
+  });
+  it("a sign-out drops the sign-up kept on the device, and the ride suggestion and the merch order kept in the tab", async () => {
+    const q = await import("@/components/account/quiet"), local = device();
     const reload = vi.fn();
     vi.stubGlobal("window", { location: { search: "", reload } });
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}")));
-    for (const k of [q.SIGNUP_KEPT, q.RSG_KEPT, q.MERCH_KEPT]) store.set(k, "{}");
+    local.set(q.SIGNUP_KEPT, "{}");
+    for (const k of [q.RSG_KEPT, q.MERCH_KEPT]) store.set(k, "{}");
     q.signOut();
     // the nameless counts begin a new visit, the one thing left (funnel.ts)
     expect([...store.keys()].filter((k) => k !== "mm_fnl")).toEqual([]);
+    expect(local.has(q.SIGNUP_KEPT)).toBe(false);
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
   });
   it("ask when storage is off", async () => {

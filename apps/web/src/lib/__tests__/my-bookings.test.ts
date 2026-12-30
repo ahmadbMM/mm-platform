@@ -1,3 +1,4 @@
+import { helpAbout } from "../help-about";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement, isValidElement, type ReactElement } from "react";
 // The site has no @types/react-dom; this test needs one function of it (as rating.test.ts does).
@@ -21,11 +22,11 @@ const renderToStaticMarkup = renderUntyped as (el: ReactElement) => string;
 const jccRow = { id: "j1", session_date: "2099-03-01", event_kind: null, ride_kind: null, needs_approval: null, hide_queue: null, bike_slots: '{"_time":"21:00 - 23:00","_collect":"20:15"}', meet_url: null, paid_ride: null };
 const jcc = ticketSession(jccRow)!;
 const row = (o: Partial<TicketRow>): TicketRow => ({ id: "q1abcdef", sessionId: "j1", date: "2099-03-01", day: "Sunday", queueNum: 4, status: "waiting", waitlistNum: null, approval: null, price: 75, paid: false, name: "Ann", type: "Road", checkedInAt: null, checkedOutAt: null, rideDuration: null, bikeId: null, addonLines: [], runKm: null, ...o });
-type CardOpts = { today?: string; past?: boolean; t?: typeof TICKET.en; locale?: string; links?: Record<string, string | null>; withRoute?: boolean; items?: Map<string, { name: string; price: number | null }> | null; lockers?: Map<string, { period: string; code: string | null; status: string }> | null };
+type CardOpts = { today?: string; past?: boolean; t?: typeof TICKET.en; locale?: string; links?: Record<string, string | null | { href: string; label: string }>; wallet?: { bookingId: string; groupIds: string[]; apple?: boolean }; withRoute?: boolean; items?: Map<string, { name: string; price: number | null }> | null; lockers?: Map<string, { period: string; code: string | null; status: string }> | null };
 const card = (rows: TicketRow[], o: CardOpts = {}) => renderToStaticMarkup(createElement(TicketCard, {
   locale: o.locale ?? "en", today: o.today ?? "2099-03-01", rows, session: jcc, name: "Open Sports Day", cue: null, t: o.t ?? TICKET.en, gather: "Gathering", start: "Start", typeName: (x: string) => x, past: o.past,
   links: { edit: "https://book.example.test/?ev=jcc", manage: "https://book.example.test/?tab=bookings", place: BOOTH_DIR, share: "https://book.example.test/reserve?ev=jcc&session=j1", bookings: "https://book.example.test/my-bookings", ...o.links },
-  route: o.withRoute ? ticketRoute(jcc, new Map()) : null, now: Date.parse("2099-03-01T09:00:00Z"), addonItems: o.items ?? null, lockers: o.lockers ?? null,
+  route: o.withRoute ? ticketRoute(jcc, new Map()) : null, now: Date.parse("2099-03-01T09:00:00Z"), addonItems: o.items ?? null, lockers: o.lockers ?? null, wallet: o.wallet ?? null,
 }));
 
 describe("the cancelled bookings (the booking app's _mrCancelled)", () => {
@@ -54,6 +55,11 @@ describe("the cancelled bookings (the booking app's _mrCancelled)", () => {
     expect(draw("staff")).toContain('<span class="tk-cx-chip us">');
     expect(html).toContain("<bdi>Sunday 1 Mar 2099</bdi> · <bdi>9 PM – 11 PM</bdi>");
     expect(draw("staff")).toContain(">Cancelled by us<");
+    // a ride called off keeps why and the next date to book (2026-12-30); a row without either stays as quiet as it was
+    const off = renderToStaticMarkup(createElement(TicketCancelled, { locale: "en", date: "2099-03-01", session: jcc, name: "Open Sports Day", by: "staff", t: TICKET.en, gather: "Gathering", start: "Start", why: "Strong wind", next: { href: "/x", label: "Book Wed 13 Jan" } }));
+    expect(off).toContain('<p class="tk-cx-w">Strong wind</p>');
+    expect(off).toContain('<a class="tk-btn tk-cx-again" href="/x" aria-label="Book Wed 13 Jan · Open Sports Day">Book Wed 13 Jan</a>');
+    expect(draw("staff")).not.toMatch(/<a |<button/);
     // when it was cancelled, in Riyadh time (2026-11-20); nothing when the row carries no stamp
     const at = (x: string | undefined, t = TICKET.en, locale = "en") => renderToStaticMarkup(createElement(TicketCancelled, { locale, date: "2099-03-01", session: jcc, name: "Open Sports Day", by: "customer", at: x, t, gather: "Gathering", start: "Start" }));
     expect(at("2099-02-28T11:32:00+00:00")).toContain('<p class="tk-cx-at">Cancelled: <bdi>28 Feb 2099, 2:32 PM</bdi></p>');
@@ -72,7 +78,7 @@ describe("the ticket's date and code", () => {
   it("says the date on one line and the place on one more, start-aligned under the number", () => {
     const html = card([row({})]);
     expect(html).toContain('<p class="tk-when-d"><strong class="tk-dw">Today</strong><span class="tk-sep" aria-hidden="true">·</span><bdi class="tk-seg">Sunday 1 Mar 2099</bdi><span class="tk-cw"><span class="tk-sep" aria-hidden="true">·</span><bdi dir="ltr" translate="no">9 PM - 11 PM</bdi></span></p>'); // the range as the booking app writes it on its ticket; its dot goes to the next line with it
-    expect(html).toContain('<p class="tk-when-p"><span class="tk-venue">Jeddah Corniche Circuit</span><span class="tk-cw"><span class="tk-sep" aria-hidden="true">·</span><span class="go tk-seg">Collect bikes from 8:15 PM</span></span></p>');
+    expect(html).toContain('<p class="tk-when-p"><a class="tk-venue tk-venue-a" href="https://www.google.com/maps/dir/?api=1&amp;destination=21.624565%2C39.106812" target="_blank" rel="noopener" aria-label="Get directions: Jeddah Corniche Circuit">Jeddah Corniche Circuit</a><span class="tk-cw"><span class="tk-sep" aria-hidden="true">·</span><span class="go tk-seg">Collect bikes from 8:15 PM</span></span></p>');
     expect(html).not.toContain("<br");
     expect(card([row({})], { today: "2099-02-28" })).toContain('<strong class="tk-dw">Tomorrow</strong>');
     expect(card([row({})], { today: "2099-02-20" })).not.toContain("tk-dw");
@@ -140,6 +146,39 @@ describe("the ticket's Details, buttons and words", () => {
     expect(card([row({})], { links: { share: null } })).not.toContain("tk-share");
     expect(html).not.toMatch(/\p{Extended_Pictographic}/u);
   });
+  it("makes the place's name the way there, as the Directions button is, and plain words where there is none yet (2026-12-30)", () => {
+    const meet = card([row({})], { links: { place: "https://maps.app.goo.gl/x" } });
+    expect(meet.match(/href="https:\/\/maps\.app\.goo\.gl\/x"/g)).toHaveLength(2); // the name and the button, the same address
+    expect(card([row({})], { links: { place: null } })).toContain('<span class="tk-venue">Jeddah Corniche Circuit</span>');
+    expect(card([row({ status: "done" })], { past: true })).not.toContain("tk-venue");
+    expect(card([row({})], { t: TICKET.ar, locale: "ar" })).toMatch(/aria-label="[^"]+: حلبة كورنيش جدة">حلبة كورنيش جدة<\/a>/);
+  });
+  it("leads the buttons with Apple's Wallet until the ride's day, and ends with it on the day and on any other device (2026-12-30)", () => {
+    const wallet = { bookingId: "q1abcdef", groupIds: ["q1abcdef"] };
+    const at = (o: CardOpts, w = wallet as typeof wallet & { apple?: boolean }) => { const h = card([row({})], { ...o, wallet: w }); return { html: h, first: h.indexOf("tk-actions tk-wal") < h.indexOf("tk-actions tk-go") }; };
+    const before = at({ today: "2099-02-20" }, { ...wallet, apple: true });
+    expect(before.first).toBe(true);
+    expect(before.html).toContain("Add to Apple Wallet"); // in the page itself: nothing under it moves
+    const day = at({}, { ...wallet, apple: true });
+    expect(day.first).toBe(false);
+    expect(day.html).toContain("Add to Apple Wallet");
+    const other = at({ today: "2099-02-20" });
+    expect(other.first).toBe(false);
+    expect(other.html).toContain('<div class="tk-actions tk-wal"></div>'); // the browser decides, and an empty row takes no room (booking.css)
+    expect(card([row({ status: "waitlist" })], { today: "2099-02-20", wallet: { ...wallet, apple: true } })).not.toContain("tk-wal");
+  });
+  it("holds Help in More on every ticket ahead, with the ride and its date for the message box (2026-12-30)", () => {
+    const help = { href: "/help", label: "Help" };
+    for (const r of [row({}), row({ status: "waitlist" }), row({ status: "active" })]) {
+      const html = card([r], { today: "2099-02-20", links: { help } });
+      const href = /<a class="tk-act" href="(\/help#[^"]+)"><svg[^>]*>.*?<\/svg><span>Help<\/span><\/a>/.exec(html)?.[1] ?? "";
+      expect(helpAbout(href.slice(5))).toBe("Open Sports Day · Sunday 1 Mar 2099");
+    }
+    const html = card([row({})], { links: { help } });
+    expect(html.indexOf(">Help<")).toBeLessThan(html.indexOf(">Cancel</span>")); // Cancel stays last
+    expect(card([row({})])).not.toContain("#about="); // the Help page is off
+    expect(card([row({ status: "done" })], { past: true, links: { help } })).not.toContain("#about=");
+  });
   it("says Leave waitlist on a waitlist's ticket, Cancel on a booking", () => {
     // on the website itself since 2026-11-19 (TicketManage): a button that opens the reasons, never a link to the booking app
     expect(card([row({ status: "waitlist" })])).toContain('<button type="button" class="tk-act tk-act-red"><span>Leave waitlist</span></button>');
@@ -194,7 +233,7 @@ describe("where a ticket leads", () => {
 // The page itself: a cancelled booking listed after the tickets, a done ride not yet paid kept as tonight's past card,
 // and the screen kept awake while today's code is on it.
 const jar = vi.hoisted(() => ({ account: "" }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }), headers: async () => new Headers() }));
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
 function findAll(n: unknown, type: unknown, out: ReactElement[] = []): ReactElement[] {
   if (Array.isArray(n)) { for (const x of n) findAll(x, type, out); return out; }

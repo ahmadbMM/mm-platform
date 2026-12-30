@@ -97,6 +97,21 @@ export function TicketDir({ href, apple, words, children }: { href: string; appl
   );
 }
 
+/** The place's name as the way there (the owner's pick 53, 2026-12-30): it does what the ticket's own Directions button does,
+ *  by pressing it - the place's pop-up, the iPhone's choice of maps, or the map. A ticket whose buttons are not on the
+ *  screen (booked a moment ago, cancelled) has the plain link: a pop-up inside a hidden row could not be seen or closed. */
+export function TicketVenue({ href, label, children }: { href: string; label: string; children: ReactNode }) {
+  return (
+    <a className="tk-venue tk-venue-a" href={href} target="_blank" rel="noopener" aria-label={label}
+      onClick={(e) => {
+        const dir = e.currentTarget.closest(".tk-card")?.querySelector<HTMLElement>(".tk-go .tk-dir");
+        if (!dir || !dir.getClientRects().length || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        dir.click();
+      }}>{children}</a>
+  );
+}
+
 /** The phone stays awake while the page shows today's code large (the booking app's _wakeWant): at the desk the ticket
  *  gets a few seconds, and a screen that dimmed or locked in the line cost the rider a passcode and the desk a rider.
  *  Nothing is said about it. The browser lets the lock go when the page is hidden; it is asked again when the page

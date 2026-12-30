@@ -78,7 +78,7 @@ const ABOUT_KEY: Record<ListedKind, XpAboutKey | null> = {
   ktbus: "dates.aboutKtbus", snd96: "events.sndAbout", event: "events.evAbout", farm: null, blood: null, fri: null, t100r: null, tyouth: null, alula: "dates.aboutAl",
 };
 const COLOR: Record<ListedKind, string> = {
-  jcc: "#2f63ad", saturday: "#077a4b", wed: "#35566f", swim: "#0d7d8f", yoga: "#7e3f98", paint: "#c7362b", farm: "#8a3f27", ktri: "#1565b4", defe5k: "#a22b63", rm10k: "#c54800",
+  jcc: "#2f63ad", saturday: "#0f5a40", wed: "#35566f", swim: "#0d7d8f", yoga: "#7e3f98", paint: "#c7362b", farm: "#8a3f27", ktri: "#1565b4", defe5k: "#a22b63", rm10k: "#c54800",
   petromin: "#a33b2e", runher: "#c2416e", vlap: "#0d0d0d", arena: "#c81e27", blood: "#be123c", workshop: "#0f766e", snd96: "#00894a", event: "#7c3aed", ktbus: "#1565b4", fri: "#c2410c", t100r: "#02162d", tyouth: "#006c35", alula: "#8a4a22",
 };
 /** The kinds whose price is the session's own, per place (lib/rides.ts toSession keeps `price` for these alone). */
@@ -86,9 +86,9 @@ const PER_PERSON: ReadonlySet<RideKind> = new Set(["event", "vlap", "arena", "pa
 /** The kinds with nothing to choose before the review (XL08-C). */
 const STRAIGHT: ReadonlySet<RideKind> = new Set(["swim", "yoga", "workshop", "paint"]); // the Friday Ride left it on 2026-12-20: its Ride group is chosen
 /** The kinds the website books itself: the old page's own (app/[locale]/experiences/page.tsx HERE), and each kind the
- *  owner's pick XB02-A has since brought here with its own step (lib/booking-kinds.ts): the DEFE 5KM Run, Run for Her and the KAUST Triathlon; and a Petromin night, its tag
+ *  owner's pick XB02-A has since brought here with its own step (lib/booking-kinds.ts): the DEFE 5KM Run, Run for Her, the KAUST Triathlon, the Saudi Arabia T100 and Victory Lap (a date paid on its organiser's website: the booking page); and a Petromin night, its tag
  *  holders' own, which books through the riders step as it is. */
-const HERE: ReadonlySet<RideKind> = new Set(["jcc", "saturday", "swim", "workshop", "snd96", "event", "yoga", "farm", "paint", "wed", "defe5k", "runher", "ktri", "petromin", "ktbus", "fri", "tyouth"]);
+const HERE: ReadonlySet<RideKind> = new Set(["jcc", "saturday", "swim", "workshop", "snd96", "event", "yoga", "farm", "paint", "wed", "defe5k", "runher", "ktri", "petromin", "ktbus", "fri", "tyouth", "t100r", "vlap"]);
 
 /** A kind built to book here that still hands over to the booking app until a day (YYYY-MM-DD, Riyadh), on the live
  *  site only: the KAUST Triathlon of 4 Dec 2026 keeps the booking app's flow through its last days of registration

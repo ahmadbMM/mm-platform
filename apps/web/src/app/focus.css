@@ -28,7 +28,7 @@
 
 /* ── The dark surfaces ── */
 :is(.mm-ann, .mm-nav-sheet, .mm-preview-bar, .mm-foot, .cs, .bk-root, .hm-top, .hm-story, .hm-quiz-result, .hm-lightbox, .pg-lightbox,
-  .ab-jobs-card, .amb-hero, .amb-card, .amb-tier.elite, .club-hero, .club-tier.legend, .club-rides, .club-ssn-on .club-up, .hp-cta, .pg-cta, .ln-tz, .xp-hero,
+  .ab-jobs-card, .amb-hero, .amb-card, .amb-tier.elite, .club-hero, .club-rides, .club-ssn-on .club-up, .hp-cta, .pg-cta, .ln-tz, .xp-hero,
   .mch-card, .mch-x, .t1h, .svh-feat, .rs-cmpchip, .ask-scr-strip, .xs-fh-head, .xs-about.ab-arena, .xpl-hero[data-kind="t100r"],
   .tk-card:is(.ev-jcc, .ev-arena, .ev-t100r), .tk-t1-know, .tk-lk-cab) { --mm-ring: var(--mm-green-neon, #03ff89); }
 /* the white boxes that stand on one of them */

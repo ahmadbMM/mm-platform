@@ -1,6 +1,6 @@
 "use client";
 
-import "./emergency.css";
+import "@/components/account/form-styles";
 import "./sport.css";
 import { useEffect, useRef } from "react";
 import { SPORT_GROUPS, SP_OTHER, spClean, spGroupName, spName, type SportAnswer, type SportOption } from "@/lib/sport";

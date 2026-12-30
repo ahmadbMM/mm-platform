@@ -312,6 +312,28 @@ it - never a rider's photo, which Next names there on My Account - and an Arabic
 Keep that rule if the header is ever written elsewhere. To see it work: Chrome DevTools > Network ("Disable cache" not
 ticked), open a page twice; the stylesheets' Initiator says `early-hints`.
 
+## With no connection
+
+A phone that has opened the site once shows the site's own page when a page cannot be fetched, not the browser's error
+(2026-12-30). On My Bookings it is the rider's tickets as that page last read them, each marked "Saved copy" with the time, the
+code changing every 30 seconds as on the live ticket; everywhere else it says "No connection" with Try again. My Bookings also
+falls back to a saved ticket after four seconds without an answer, and in place of a server's error. A tap on the header's
+ticket or the menu's Bookings waits four seconds for the site's own link, then opens the page as an address is (four more).
+
+- `apps/web/public/sw.js` is the browser's helper (a service worker). Every page is asked of the network first and is never
+  kept. It stores the files of its own page (`public/offline/`, the QR library, the logo, the letters) and nothing of anyone's.
+- `apps/web/src/lib/offline.ts` starts it once a page is at rest, on the live address and staging only, and keeps the tickets
+  in the browser's localStorage (`mm_tk_kept`): the name, day, place, number, code and riders of each ticket ahead, no price.
+  They go with every sign-in and sign-out, and each the morning after its day.
+- After a change in `public/offline/` run `node scripts/offline-mark.mjs` in `apps/web` (a test fails until it is): it writes
+  the files' sum into `sw.js`, which is how a phone learns there are new ones.
+- **To take it off every phone:** `ON = false` in `public/sw.js` and `OFFLINE = false` in `src/lib/offline.ts`, and deploy. Each
+  phone removes the helper, its files and the saved tickets with the next pages it opens. Do not delete `sw.js` instead: a
+  missing file leaves the old helper where it is.
+- To try it on a developer's machine: `localStorage.mm_offline_try = "1"` on localhost, then stop the server.
+- An iPhone empties a site's storage after seven days without a visit in Safari: the ticket is then saved again the next time
+  My Bookings is opened.
+
 ## Toolchain notes
 
 - The site's calls to the database are typed by function name and arguments (`apps/web/src/lib/rpc-names.ts`,

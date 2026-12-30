@@ -10,7 +10,7 @@
 // when a bell is first on screen (open_reminders_mine). Plain logic here, so it can be tested; the bell is
 // components/site/RemindBell.tsx.
 import { intlOf } from "@/i18n/locales";
-import { fmtClock } from "./tickets";
+import { dayText, fmtClock } from "./clock";
 import { SESSION_ID } from "./waiver";
 
 /** When booking opens for this visitor (epoch ms; the booking app's _ormAt): the booking window's opening while it is
@@ -42,7 +42,7 @@ export function remindWhen(at: number, locale: string): string {
   if (!Number.isFinite(at)) return "";
   const loc = locale === "en" ? "en-GB" : intlOf(locale);
   try {
-    const day = new Intl.DateTimeFormat(loc, { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Riyadh" }).format(new Date(at));
+    const day = dayText(new Intl.DateTimeFormat(loc, { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Riyadh" }).format(new Date(at)), locale);
     const hm = new Date(at + 3 * 3600e3).toISOString().slice(11, 16); // Riyadh has no daylight saving: UTC+3 all year
     return `${day} · ${fmtClock(hm, locale)}`;
   } catch { return ""; }

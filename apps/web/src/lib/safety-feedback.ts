@@ -23,6 +23,19 @@ export function safetyEntry(rows: Pick<TicketRow, "id" | "status">[], s: (Pick<T
   return r ? r.id : null;
 }
 
+/** After a low rating with "Bike problem" ticked (2026-12-30; the booking app's _rcxSfyFor): the entry the form can be sent
+ *  about, from safety_mine's answer - the rated one, else another rider's on the same session (the rated one's form is in
+ *  already) - or null, and nothing is offered. The database decides what can be sent (`entries`). */
+export function safetyAfterRating(data: unknown, entryId: string): string | null {
+  const o = data && typeof data === "object" ? (data as { ok?: unknown; entries?: unknown; items?: unknown }) : {};
+  if (o.ok !== true) return null;
+  const list = (v: unknown) => (Array.isArray(v) ? v : []).filter((x): x is { entry_id: string; session_id?: unknown } => !!x && typeof x === "object" && typeof (x as { entry_id?: unknown }).entry_id === "string");
+  const open = list(o.entries);
+  if (open.some((x) => x.entry_id === entryId)) return entryId;
+  const sid = list(o.items).find((x) => x.entry_id === entryId)?.session_id;
+  return typeof sid === "string" ? open.find((x) => x.session_id === sid)?.entry_id ?? null : null;
+}
+
 /** The booking app's page for that entry, in the visitor's language (bookingPage adds ?lang=). */
 export function safetyHref(entryId: string, booking: string, locale: string): string {
   return bookingPage(`/account/safety?b=${encodeURIComponent(entryId)}`, booking, locale);

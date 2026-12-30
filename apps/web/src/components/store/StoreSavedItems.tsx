@@ -2,7 +2,7 @@ import SavedList from "./SavedList";
 import { listProps } from "./list-data";
 import { storeState } from "./store-data";
 import "@/components/experiences/experiences.css";
-import "@/components/experiences/booking-flow.css";
+import "@/components/xp/book-styles";
 import "./store.css";
 import "./r2.css";
 

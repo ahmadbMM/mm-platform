@@ -435,7 +435,9 @@ var MMAccount = (function () {
   // database belongs to: a hand-over code or a change link made in one database means nothing in the other.
   var BOOKING_URL = SITE_FORM && /^https:\/\/[^\s"'<>\\?#]+\/$/.test(SITE_FORM.booking || "") ? SITE_FORM.booking : "https://experiences.micromobility.sa/";
   var HELP_WA = "https://wa.me/966534423513";
-  // The website says whether a circuit night can be booked now (SITE_FORM.night): "Application sent" then offers one. The
+  // The website says whether a circuit night can be booked now (SITE_FORM.night: yes, or an answer on its way, nightCame
+  // below): "Application sent" then offers one, and
+  // so does the page of an application still waiting. The
   // page built on its own does not know, and keeps "Open the booking site".
   var NIGHT = !!(SITE_FORM && SITE_FORM.night === true);
 
@@ -465,11 +467,16 @@ var MMAccount = (function () {
   function site(key) { return (SH.SITE_T[lang] && SH.SITE_T[lang][key]) || SH.SITE_T.en[key] || key; }
   function langInfo(code) { for (var i = 0; i < SH.LANGS.length; i++) if (SH.LANGS[i].code === code) return SH.LANGS[i]; return SH.LANGS[0]; }
   function locale() { return langInfo(lang).locale; }
+  // Arabic hours and days as the booking app writes them: "الخميس 7 يناير" with no comma after the weekday, "9 م" without
+  // ":00", the ص or م never alone on the next line (the website's lib/clock.ts).
+  function arTime(s) { return lang !== "ar" ? s : s.replace(/^([^\s\d،]+)،\s/, "$1 ").replace(/(\d):00(?=\s[صم])/g, "$1").replace(/(\d)\s(?=[صم](?:\s|$))/g, "$1\u00a0"); }
   function rtl() { return !!langInfo(lang).rtl; }
   function toAscii(s) { return String(s == null ? "" : s).replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); }).replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); }).replace(/[०-९]/g, function (c) { return String(c.charCodeAt(0) - 0x0966); }).replace(/[০-৯]/g, function (c) { return String(c.charCodeAt(0) - 0x09E6); }); }
   function clean(v) { return String(v == null ? "" : v).replace(/[​-‏‪-‮⁦-⁩﻿ ]/g, " ").replace(/\s+/g, " ").trim(); }
   // A list in the reader's language: Arabic and Urdu join with their own comma.
   function listJoin(a) { return a.join(lang === "ar" || lang === "ur" ? "، " : ", "); }
+  // The company's name at the end of the tab's title: an Arabic page carries the Arabic one, as the site's own titles do.
+  function brand() { return lang === "ar" ? "مايكروموبيليتي" : "MicroMobility"; }
   // A value in its own direction inside the page's text (an email, a number, a handle in an Arabic line).
   function iso(s) { return "⁦" + s + "⁩"; }
 
@@ -587,8 +594,7 @@ var MMAccount = (function () {
     $$("#signin-link2, #banner-signin, #si-temp-a").forEach(function (a) { a.href = signInUrl() + (a.id === "signin-link2" ? "&auth=forgot" : ""); }); // signin-link2 is Forgot password (no Google or Apple sign-in, 2026-11-09)
     if (TRACK_D) trackPaint(); else if (!$("#track-seen").hidden) paintSeen();
     $("#member-go").href = appUrl("");
-    $("#book-link").textContent = NIGHT ? tr("Book a circuit night") : tr("Open the booking site");
-    $("#book-link").href = appUrl(NIGHT ? "ev=jcc" : "");
+    paintBook();
     $("#ack-lbl").innerHTML = ackLabel(site("privacyAckOpt"), "pv-open");
     $("#xack-lbl").innerHTML = ackLabel(site("privacyAckOpt"), "pv-open-x");
     $("#gack-lbl").innerHTML = ackLabel(tr("I am their parent or legal guardian, I agree to this application, and I have read the {0}"), "pv-open-g");
@@ -765,11 +771,18 @@ var MMAccount = (function () {
     var p = isoDate.split("-").map(Number), t = todayKsa().split("-").map(Number);
     var a = t[0] - p[0]; if (t[1] < p[1] || (t[1] === p[1] && t[2] < p[2])) a--; return a;
   }
+  // A ride's hours as staff wrote them ("05:45 - 06:15"); in Arabic "5:45 ص - 6:15 ص".
+  function hoursText(v) {
+    if (lang !== "ar") return v;
+    return String(v).replace(/\d{1,2}:\d{2}/g, function (x) {
+      try { return arTime(new Date("2000-01-01T" + ("0" + x).slice(-5) + ":00Z").toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit", timeZone: "UTC" })); } catch (e) { return x; }
+    }).replace(/\s*[-–]\s*/, " - ");
+  }
   function dayText(v, weekday) {
     var d = /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? new Date(v + "T12:00:00Z") : new Date(v);
     if (isNaN(d)) return "";
     var o = { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Riyadh" }; if (weekday) o.weekday = "long";
-    try { return d.toLocaleDateString(locale(), o); } catch (e) { return d.toISOString().slice(0, 10); } // Gregorian, Latin digits where the site uses them
+    try { return arTime(d.toLocaleDateString(locale(), o)); } catch (e) { return d.toISOString().slice(0, 10); } // Gregorian, Latin digits where the site uses them
   }
 
   /* ── Phone: country code + number, E.164 out, Google's libphonenumber mobile patterns (the
@@ -1465,7 +1478,7 @@ var MMAccount = (function () {
     $("#acct-made").hidden = !(first2 && acct && acct.made);
     $("#acct-pending").hidden = !(first2 && acct && acct.pending);
     $("#acct-skip").hidden = !(first2 && $$("[data-skipped]").length);
-    document.title = (errsumOn ? tr("Error:") + " " : "") + titleOf(screen) + " | " + tr("Community membership") + " | MicroMobility";
+    document.title = (errsumOn ? tr("Error:") + " " : "") + titleOf(screen) + " | " + tr("Community membership") + " | " + brand();
   }
   $("#back").addEventListener("click", function () {
     if (busy) return;
@@ -2044,12 +2057,12 @@ var MMAccount = (function () {
     var who = p.email || (p.phone ? fmtPhone(p.phone) : "");
     $("#result-signin").textContent = who ? tr("You sign in with {id} and your password.", { id: iso(who) }) : "";
     $("#wa-help").href = HELP_WA;
-    document.title = tr("Application sent") + " | " + tr("Community membership") + " | MicroMobility";
+    document.title = tr("Application sent") + " | " + tr("Community membership") + " | " + brand();
     if (!repaint) { $("#success-title").focus({ preventScroll: true }); var c = $("#card"); if (c.getBoundingClientRect().top < 0) c.scrollIntoView({ block: "start" }); }
   }
   // The booking app, on Home or on the circuit's dates.
   function appUrl(to) { return BOOKING_URL + "?" + (to ? to + "&" : "") + "lang=" + lang; }
-  // The two ways to it from here open it signed in, as the Saturday and Farm House forms do: a one-time code (two minutes,
+  // The ways to it from here open it signed in, as the Saturday and Farm House forms do: a one-time code (two minutes,
   // one use; customer_handoff_create) asked for at the tap, the button busy meanwhile. With no code the app opens as the
   // link says, and goes on after its own sign-in. A tap that opens another tab keeps the plain link.
   var going = false, handedOff = false;
@@ -2068,12 +2081,22 @@ var MMAccount = (function () {
     });
   }
   toApp("#book-link", function () { return NIGHT ? "ev=jcc" : ""; });
+  function paintBook() {
+    $("#book-link").textContent = NIGHT ? tr("Book a circuit night") : tr("Open the booking site");
+    $("#book-link").href = appUrl(NIGHT ? "ev=jcc" : "");
+  }
+  // The website's page is kept for everyone, so it asks as the form opens and the answer comes a moment later (2026-12-30). One
+  // that comes once "Application sent" is on the screen changes nothing there: no button turns into another under a finger.
+  (function nightCame() {
+    var on = SITE_FORM && SITE_FORM.night;
+    if (on && typeof on.then === "function") on.then(function (yes) { if (yes === true && !sent) { NIGHT = true; paintBook(); if (TRACK_D) trackPaint(); } }, function () {});
+  })();
   toApp("#member-go", function () { return ""; });
   // Back from the booking app to this page as the browser kept it.
   window.addEventListener("pageshow", function (e) {
     if (!e.persisted) return;
     if (handedOff) { location.reload(); return; } // signed in over there: a fresh page here, not the last applicant's
-    going = false; $("#book-link").removeAttribute("aria-busy"); $("#member-go").removeAttribute("aria-busy");
+    going = false; ["#book-link", "#member-go", "#track-book"].forEach(function (id) { var a = $(id); if (a) a.removeAttribute("aria-busy"); });
   });
   function showMember() {
     hideBanner(); DRAFT.clear(); DR = null; $("#draft-note").hidden = true;
@@ -2383,7 +2406,7 @@ var MMAccount = (function () {
   function trackPaint() {
     var d = TRACK_D; if (!d) return;
     $("#track-title").textContent = d.first ? tr("{name}, your application", { name: d.first }) : tr("Your application");
-    document.title = $("#track-title").textContent + " | MicroMobility";
+    document.title = $("#track-title").textContent + " | " + brand();
     $("#track-sent").textContent = tr("Sent on {date}", { date: dayText(d.sent_at) }) + (d.updated_at ? " · " + tr("Updated on {date}", { date: dayText(d.updated_at) }) : "");
     var steps = [], acts = [];
     var add = function (state, title, body) { steps.push('<li class="tk-step tk-' + state + '"><span class="tk-dot" aria-hidden="true"></span><div><b>' + esc(title) + "</b>" + (body ? "<p>" + body + "</p>" : "") + "</div></li>"); };
@@ -2395,15 +2418,21 @@ var MMAccount = (function () {
       add("now", tr("Changes asked"), esc(tr("Our team asked you to change:")) + " " + esc(listJoin(fs)) + (d.fix.note ? '<span class="tk-note">' + esc(d.fix.note) + "</span>" : ""));
       if (/^[0-9a-f]{36}$/.test(d.fix.token || "")) acts.push('<a class="submit" href="' + esc(BOOKING_URL + "?appfix=" + d.fix.token + "&lang=" + lang) + '">' + esc(tr("Make the changes")) + "</a>");
     } else if (d.fix_done_at) add("done", tr("Changes sent"), esc(dayText(d.fix_done_at)));
-    if (d.status === "pending") add(d.fix ? "next" : "now", tr("With our team"), esc(tr("Our team reviews every application and replies on WhatsApp.")));
+    if (d.status === "pending") {
+      add(d.fix ? "next" : "now", tr("With our team"), esc(tr("Our team reviews every application and replies on WhatsApp.")));
+      // Meanwhile, the nights anyone can book, as "Application sent" offers them (the owner, 2026-12-30); after the changes asked, when there are any.
+      if (NIGHT) acts.push('<a id="track-book" class="submit' + (acts.length ? " submit-line" : "") + '" href="' + esc(appUrl("ev=jcc")) + '">' + esc(tr("Book a circuit night")) + "</a>");
+    }
     else if (d.status === "approved") { add("done", tr("Approved"), esc(dayText(d.decided_at)) + ". " + esc(tr("Welcome to the community. You can now book the community rides on the booking site."))); acts.push(openSite()); }
     else if (d.status === "invited") {
-      var rd = d.ride || {}, when = [dayText(rd.date, true), rd.time ? iso(rd.time) : "", rd.title || ""].filter(Boolean).join(" · ");
+      // the Arabic hours read right to left: iso() would put the first hour last
+      var rd = d.ride || {}, when = [dayText(rd.date, true), rd.time ? (lang === "ar" ? "\u2068" + hoursText(rd.time) + "\u2069" : iso(rd.time)) : "", rd.title || ""].filter(Boolean).join(" · ");
       add("done", tr("Invited to a ride"), (when ? esc(when) + ". " : "") + esc(rd.cancelled ? tr("That ride was cancelled. Our team will be in touch.") : tr("Your place is in {tab} on the booking site.", { tab: site("tabMyRides") })));
       acts.push(openSite());
     } else if (d.status === "rejected") add("end", tr("Not approved this time"), esc(tr("Thank you for applying. We could not approve your application this time.")));
     $("#track-steps").innerHTML = steps.join("");
     $("#track-acts").innerHTML = acts.join("") + '<a class="submit submit-line" href="' + HELP_WA + '" target="_blank" rel="noopener">' + esc(tr("WhatsApp us")) + "</a>";
+    if ($("#track-book")) toApp("#track-book", function () { return "ev=jcc"; });
   }
   function openSite() { return '<a class="submit submit-line" href="' + esc(BOOKING_URL + "?lang=" + lang) + '">' + esc(tr("Open the booking site")) + "</a>"; }
   // The changes staff asked for, and their link, are the applicant's own: community_track gives them only to the

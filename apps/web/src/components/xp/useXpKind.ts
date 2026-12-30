@@ -7,6 +7,8 @@ import type { FlowWords } from "@/components/experiences/flow-words";
 import { useRunner } from "./XpRunner";
 import { useTri } from "./XpTri";
 import { useKtbus } from "./XpKtbus";
+import { useT100 } from "./XpT100";
+import { useVlap } from "./XpVlap";
 
 // The step a kind with questions of its own adds to the booking (the owner's pick XB02-A, 2026-12-01), or null for a
 // kind that asks none (lib/booking-kinds.ts kindStep). One hook, so the booking steps wire a kind's step once: its
@@ -29,5 +31,7 @@ export function useXpKind(o: XpKindOpts): XpKindApi | null {
   const runner = useRunner(o);
   const tri = useTri(o);
   const ktbus = useKtbus(o);
-  return runner ?? tri ?? ktbus;
+  const t100 = useT100(o);
+  const vlap = useVlap(o);
+  return runner ?? tri ?? ktbus ?? t100 ?? vlap;
 }

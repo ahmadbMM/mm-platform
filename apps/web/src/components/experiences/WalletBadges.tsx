@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
-import { askReady, isApple } from "@/components/account/WalletButton";
+import { askReady } from "@/components/account/WalletButton";
+import { isApple } from "@/lib/apple";
 import { T } from "./sx-B6.text";
 import "./sx-B6.css";
 
@@ -13,7 +14,7 @@ import "./sx-B6.css";
 // app's: Apple's through /api/apple-wallet (this site adds the account's id and token from its cookie), Google's through
 // /api/google-wallet, which is asked once per page whether it can make one at all (501 hides the button).
 const never = () => () => {};
-const useDevice = () => useSyncExternalStore(never, () => (isApple(navigator.userAgent || "", navigator.maxTouchPoints || 0) ? "apple" : "google"), () => null);
+const useDevice = (apple: boolean) => useSyncExternalStore(never, () => (isApple(navigator.userAgent || "", navigator.maxTouchPoints || 0) ? "apple" : "google"), () => (apple ? "apple" : null)); // a page that read an Apple device's request draws its button at once
 /** Whether the official artwork files are in place (public/site/wallet/add-to-apple-wallet-{en,ar}.svg and
  *  save-to-google-wallet-{en,ar}.svg, downloaded from Apple's and Google's brand pages, never redrawn): true once they
  *  are, so no ticket asks for a file that is not there; until then the plain buttons stand in. */
@@ -21,9 +22,9 @@ export const WALLET_ART: Record<"apple" | "google", boolean> = { apple: false, g
 /** The official artwork's file for a language (Arabic where it exists, else English). */
 export const badgeSrc = (which: "apple" | "google", locale: string) => `/site/wallet/${which === "apple" ? "add-to-apple-wallet" : "save-to-google-wallet"}-${locale === "ar" ? "ar" : "en"}.svg`;
 
-export default function WalletBadges({ bookingId, groupIds, locale }: { bookingId: string; groupIds: string[]; locale: string }) {
+export default function WalletBadges({ bookingId, groupIds, locale, apple = false }: { bookingId: string; groupIds: string[]; locale: string; apple?: boolean }) {
   const t = useLocalize(T);
-  const device = useDevice();
+  const device = useDevice(apple);
   const [gOk, setGOk] = useState(false);
   const [gone, setGone] = useState(false);
   const [busy, setBusy] = useState(false);

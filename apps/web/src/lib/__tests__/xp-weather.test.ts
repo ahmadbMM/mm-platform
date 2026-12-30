@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resetMemo } from "../memo";
-import { riyadhMs, weatherAt, WX_AGENT, wxPoint, wxWanted, xpForecast, xpWeather } from "../xp/weather";
+import { feelsLike, riyadhMs, weatherAt, WX_AGENT, wxPoint, wxWanted, xpForecast, xpWeather } from "../xp/weather";
 
 // The weather at a session's start (lib/xp/weather.ts, the owner's pick XF16): MET Norway's free forecast, asked on the
 // server with the site's own name, kept an hour, and silent whenever anything is missing or goes wrong.
@@ -39,6 +39,24 @@ describe("the forecast's hour nearest the start", () => {
       expect(weatherAt(bad, Date.parse("2026-12-03T17:00:00Z"))).toBeNull();
     }
     expect(weatherAt(forecast, NaN)).toBeNull();
+  });
+});
+
+describe("what it feels like", () => {
+  const night = (t: number, rh?: unknown, wind?: unknown) => ({ properties: { timeseries: [{ time: "2026-07-05T18:00:00Z", data: { instant: { details: { air_temperature: t, relative_humidity: rh, wind_speed: wind } } } }] } });
+  const at = Date.parse("2026-07-05T18:00:00Z");
+  it("comes from the degrees, the humidity and the wind", () => {
+    expect(feelsLike(31, 80, 1)).toBeCloseTo(34.1 + 4, 0);
+    expect(feelsLike(31, 80, 8)!).toBeLessThan(feelsLike(31, 80, 1)!);
+    expect(feelsLike(31, 80, 1)!).toBeGreaterThan(feelsLike(31, 40, 1)!);
+  });
+  it("is said only from three degrees above the air, as both are read", () => {
+    expect(weatherAt(night(31, 80, 1), at)).toEqual({ tempC: 31, symbol: "", feelsC: 38 });
+    expect(weatherAt(night(26, 60, 4), at)).not.toHaveProperty("feelsC");
+    expect(weatherAt(night(40, 10, 5), at)).not.toHaveProperty("feelsC"); // dry air feels no warmer
+  });
+  it("is left out when the forecast lacks the humidity or the wind, or gives nonsense", () => {
+    for (const [rh, w] of [[undefined, 1], [80, undefined], ["80", 1], [180, 1], [80, -1]]) expect(weatherAt(night(31, rh, w), at)).toEqual({ tempC: 31, symbol: "" });
   });
 });
 

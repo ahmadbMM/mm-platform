@@ -312,7 +312,7 @@ describe("a KAUST Triathlon ticket (My Account)", () => {
     expect(html).toContain("You told us you registered on the KAUST Triathlon website.");
     expect(html).toMatch(/<div class="tk-total"><span class="tk-total-k">Total<\/span><strong>Free<\/strong>/);
     expect(html).not.toContain("tk-rider-pay"); // no price of 0 for the participant
-    expect(html).not.toMatch(/>Edit<|>Reschedule</);
+    expect(html).not.toMatch(/>Edit<|>Move to another date</);
   });
   it("says a rented bike with its size and price paid at the Sharafeyah branch, and where and when it is collected", () => {
     const html = card([ticketRow({ ...base, tri_race: "oly", type_preference: "Road", size: "M", race_reg: "yes" })!], false, { Road: 75 });

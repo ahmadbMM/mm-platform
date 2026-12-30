@@ -3,7 +3,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
 import { WALLET_ART } from "@/lib/sx-B4";
-import { askReady, isApple } from "@/components/account/WalletButton";
+import { askReady } from "@/components/account/WalletButton";
+import { isApple } from "@/lib/apple";
 import { T } from "../sx-B4.text";
 import { AfterIcon } from "./icons";
 

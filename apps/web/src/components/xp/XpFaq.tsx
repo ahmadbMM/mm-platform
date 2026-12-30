@@ -15,8 +15,9 @@ export default function XpFaq({ items, title }: XpFaqProps) {
       <h2 className="xpk-h">{title}</h2>
       {items.map((x, i) => (
         <details key={i}>
-          <summary><span>{x.q}</span><XpkIcon name="down" size={18} /></summary>
-          <p>{x.a}</p>
+          <summary><span dir="auto">{x.q}</span><XpkIcon name="down" size={18} /></summary>
+          <p dir="auto">{x.a}</p>
+          {x.link && <a className="xpk-faq-go" href={x.link.href}>{x.link.label}</a>}
         </details>
       ))}
     </section>

@@ -7,7 +7,7 @@ html:is([lang="ar"], [lang="ur"]) .mm-site { font-family: var(--cs-font-ar), var
    that fitted on the next line (About's "cy-cling"). */
 .mm-site :is(h1, h2, h3) { overflow-wrap: break-word; hyphens: manual; }
 .mm-site a { color: inherit; text-decoration: none; }
-.mm-site h1, .mm-site h2, .mm-site h3 { font-weight: 800; letter-spacing: -.5px; }
+.mm-site h1, .mm-site h2, .mm-site h3 { font-weight: var(--mm-fw-title); letter-spacing: -.5px; }
 /* (1.15 until 2026-12-25: a title's two lines touched, and a pop-up's was cut) */
 html:is([lang="ar"], [lang="ur"]) .mm-site :is(h1, h2, h3) { letter-spacing: 0 !important; line-height: 1.35 !important; }
 /* Urdu's taller letters need more room than Arabic's, and the forms give their titles 1.4 */
@@ -20,7 +20,7 @@ html:is([lang="ar"], [lang="ur"]) .mm-site p { line-height: 1.85; }
 /* The drawn icons (components/site/Icons.tsx): an arrow points the way the page reads. */
 .mm-ic { flex: none; display: inline-block; vertical-align: middle; }
 [dir="rtl"] .mm-ic-dir { transform: scaleX(-1); }
-.mm-skip { position: absolute; inset-inline-start: 12px; top: -48px; z-index: 100; background: #077a4b; color: #fbf9f4; padding: 10px 14px; border-radius: 8px; font-weight: 700; }
+.mm-skip { position: absolute; inset-inline-start: 12px; top: -48px; z-index: 100; background: #077a4b; color: #fbf9f4; padding: 10px 14px; border-radius: 8px; font-weight: var(--mm-fw-strong); }
 .mm-site a.mm-skip { color: #fbf9f4; } /* .mm-site a { color: inherit } outranks the one class above */
 .mm-skip:focus { top: 8px; }
 
@@ -35,25 +35,48 @@ html { scroll-padding-top: 64px; }
   border-bottom: 1px solid rgba(0, 0, 0, .08); color: #1a1919; }
 .mm-nav-logo { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
 .mm-nav-logo img { height: 26px; width: auto; display: block; }
-.mm-nav-links { display: flex; gap: 24px; font-size: 14px; font-weight: 500; position: absolute; left: 0; right: 0; width: max-content; margin-inline: auto; align-items: center; height: 100%; }
-/* on a narrow laptop the middle of the bar is under the icons: the links stand in the middle of what is free between the logo
-   and the icons instead, so the last one never touches Search (2026-12-26) */
-@media (min-width: 1181px) and (max-width: 1439px) { .mm-nav-links { position: static; margin-inline: 0; } }
+.mm-nav-links { display: flex; gap: 24px; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-body); position: absolute; left: 0; right: 0; width: max-content; margin-inline: auto; align-items: center; height: 100%; }
+/* the middle of the bar is under the icons until the screen is wide: the links stand in the middle of what is free between the
+   logo and the icons instead, so the last one never touches Search (2026-12-26). A long bar (data-long: more sections, or a
+   language of long words) keeps them there on any screen. */
+@media (min-width: 1181px) and (max-width: 1759px) { .mm-nav-links { position: static; margin-inline: 0; } }
+.mm-nav[data-long] .mm-nav-links { position: static; margin-inline: 0; }
 .mm-nav-links a { color: rgba(10, 13, 9, .68); transition: color .2s ease; }
 .mm-nav-links a:hover, .mm-nav-links a[aria-current="page"] { color: #077a4b; }
 .mm-nav-end { display: flex; align-items: center; gap: 2px; }
 /* The design's round icons (SiteNav.dc.html): search, language, account, cart. */
-.mm-nav-icon { width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: #1a1919 !important; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background .2s ease; padding: 0; }
+.mm-nav-icon { width: 40px; height: 40px; border-radius: 50%; border: 0; background: transparent; color: #1a1919 !important; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background .2s ease; padding: 0; }
+.mm-nav :is(.mm-nav-icon, .mm-nav-burger) { position: relative; }
+.mm-nav :is(.mm-nav-icon, .mm-nav-burger)::after { content: ""; position: absolute; inset: -2px 0; } /* 44px to the finger */
 .mm-nav-icon:hover { background: rgba(0, 0, 0, .07); }
 /* The site's own cart (once the store is open): how many things are in it, on the icon's corner. */
-.mm-nav-cart { position: relative; }
 .mm-cart-n { position: absolute; top: 3px; inset-inline-end: 1px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #077a4b; color: #fbf9f4;
-  font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; }
+  font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; }
 /* Added to the cart while the page is open (SM09-B): the count pulses once; never as a page opens, never under reduced motion */
 .mm-cart-n.is-new { animation: mmCartPulse .5s cubic-bezier(.22, .8, .24, 1); }
 @keyframes mmCartPulse { 0% { transform: scale(1); } 35% { transform: scale(1.45); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .mm-cart-n.is-new { animation: none; } }
 .mm-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+/* On a computer Bookings, Account and Store cart say their names beside their icons (2026-12-30), where the bar has the room:
+   up to 1210px in any language with today's five sections; a long bar (SiteNav.tsx) up to 1425; data-long="more", never. */
+.mm-nav-word { display: none; white-space: nowrap; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-body); }
+@media (min-width: 1280px) {
+  .mm-nav:not([data-long]) .mm-nav-named { width: auto; gap: 6px; padding-inline: 10px; border-radius: var(--mm-r-pill); }
+  .mm-nav:not([data-long]) .mm-nav-word { display: inline; }
+  .mm-nav:not([data-long]) .mm-nav-word + .mm-nav-dot { inset-inline: 23px auto; }
+}
+@media (min-width: 1440px) {
+  .mm-nav[data-long=""] .mm-nav-named { width: auto; gap: 6px; padding-inline: 10px; border-radius: var(--mm-r-pill); }
+  .mm-nav[data-long=""] .mm-nav-word { display: inline; }
+  .mm-nav[data-long=""] .mm-nav-word + .mm-nav-dot { inset-inline: 23px auto; }
+}
+/* Book: the site's green button, on every page but Experiences and the booking steps (SiteNav.tsx). */
+.mm-nav .mm-nav-book { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; height: 34px; padding-inline: 16px; margin-inline-start: 8px; border-radius: var(--mm-r-pill);
+  background: var(--mm-green-ink); color: var(--mm-white); font-size: var(--mm-fs-14); font-weight: var(--mm-fw-title); white-space: nowrap; transition: background var(--mm-t-base) var(--mm-ease-std); }
+.mm-nav-book::after { content: ""; position: absolute; inset: -6px 0; } /* 44px to the finger */
+.mm-nav .mm-nav-book:hover { background: var(--mm-green-press); }
+/* The store is another site: the outward arrow beside its name. */
+.mm-nav-links .mm-nav-out { display: inline-flex; align-items: center; gap: 4px; }
 /* unread updates: a small dot on the account button (SiteNav.tsx), the green of the Updates page's own dots */
 .mm-nav-unread { position: relative; }
 .mm-nav-dot { position: absolute; top: 9px; inset-inline-end: 9px; width: 9px; height: 9px; border-radius: 50%; background: #077a4b; box-shadow: 0 0 0 2px #fff; pointer-events: none; }
@@ -69,11 +92,13 @@ html { scroll-padding-top: 64px; }
 @media (prefers-reduced-motion: reduce) { .mm-site *, .mm-site *::before, .mm-site *::after { animation: none !important; transition: none !important; } }
 .mm-nav-burger { display: none; width: 44px; height: 44px; border: 0; background: none; border-radius: 10px; cursor: pointer; color: inherit; align-items: center; justify-content: center; }
 .mm-nav-burger:hover { background: rgba(0, 0, 0, .07); }
-.mm-nav-sheet { position: fixed; top: 52px; left: 0; right: 0; bottom: 0; z-index: 59; background: #0d100d; color: #fbf9f4; padding: 24px clamp(22px, 6vw, 48px) calc(26px + env(safe-area-inset-bottom, 0px));
+.mm-nav-sheet { position: fixed; top: 52px; left: 0; right: 0; bottom: 0; z-index: 59; background: #0d100d; color: #fbf9f4; padding: 14px clamp(22px, 6vw, 48px) calc(26px + env(safe-area-inset-bottom, 0px));
   display: flex; flex-direction: column; overflow-y: auto; }
-.mm-nav-sheet :is(a, .mm-sheet-lang) { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .08); background: none; color: inherit; font-family: inherit; font-size: 22px; font-weight: 700; text-align: start; cursor: pointer; }
-.mm-nav-sheet .mm-sheet-lang { display: none; }
-@media (max-width: 480px) { html:is([lang="en"], [lang="ar"]) .mm-nav-sheet .mm-sheet-lang { display: flex; } }
+.mm-nav-sheet :is(a, .mm-sheet-lang) { display: flex; align-items: center; justify-content: space-between; min-height: 45px; padding: 7px 0; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .08); background: none; color: inherit; font-family: inherit; font-size: 22px; line-height: 1.35; font-weight: var(--mm-fw-title); text-align: start; cursor: pointer; }
+.mm-nav-sheet :is(.mm-sheet-lang, .mm-sheet-cart) { display: none; }
+/* on a phone Book stands where the cart was, and the cart is a row of the menu */
+/* (the site's own cart and the Saved heart, staging, keep their places on the store's pages, which have no Book: SiteNav data-own) */
+@media (max-width: 480px) { .mm-nav:not([data-own]) .mm-nav-cart, .mm-nav[data-book] .mm-nav-cart { display: none; } .mm-nav-sheet .mm-sheet-cart { display: flex; } html:is([lang="en"], [lang="ar"]) .mm-nav-sheet .mm-sheet-lang { display: flex; } }
 .mm-nav-sheet a:hover, .mm-nav-sheet > button:hover { color: var(--mm-green-neon); }
 /* Community: a section that opens the pages its riders use (links.ts). */
 .mm-nav-drop { position: relative; height: 100%; display: flex; align-items: center; }
@@ -90,20 +115,20 @@ html { scroll-padding-top: 64px; }
    width whichever word it holds, so nothing beside it moves. In the phone's own letters: an English page fetches no Arabic
    font for one word, nor an Arabic page a Latin one. */
 .mm-lang-sw { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 78px; height: 34px; margin-inline: 4px; border: 1px solid rgba(26, 25, 25, .34); border-radius: var(--mm-r-pill);
-  font: 600 14.5px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0; transition: background var(--mm-t-base) var(--mm-ease-std); }
+  font: var(--mm-fw-label) var(--mm-fs-15)/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0; transition: background var(--mm-t-base) var(--mm-ease-std); }
 .mm-lang-sw::after { content: ""; position: absolute; inset: -6px 0; } /* 44px to the finger */
 .mm-lang-sw:hover { background: rgba(0, 0, 0, .07); }
 /* The language menu under the globe: every language in its own name. */
 .mm-lang { position: relative; }
 .mm-lang-menu { position: absolute; top: calc(100% + 6px); inset-inline-end: 0; z-index: 61; width: 210px; max-width: calc(100vw - 32px); max-height: min(70vh, 520px); overflow-y: auto; padding: 6px;
   background: #fff; border: 1px solid rgba(0, 0, 0, .08); border-radius: 14px; box-shadow: 0 18px 40px rgba(10, 13, 9, .14); display: flex; flex-direction: column; }
-.mm-lang-menu a { padding: 9px 12px; border-radius: 9px; font-size: 14px; color: #1a1919; display: flex; align-items: center; justify-content: space-between; text-align: start; }
+.mm-lang-menu a { padding: 9px 12px; border-radius: 9px; font-size: var(--mm-fs-14); color: #1a1919; display: flex; align-items: center; justify-content: space-between; text-align: start; }
 .mm-lang-menu a:hover { background: rgba(0, 0, 0, .05); }
-.mm-lang-menu a.on { color: #077a4b; font-weight: 700; }
+.mm-lang-menu a.on { color: #077a4b; font-weight: var(--mm-fw-strong); }
 /* The language being read: a drawn tick (the icon set's), never a text glyph. */
 .mm-lang-menu a.on::after { content: ""; flex: none; width: 15px; height: 15px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; }
 .mm-nav-sheet-group { display: flex; flex-direction: column; }
-.mm-nav-sheet-group > p { margin: 18px 0 2px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(251, 249, 244, .5); }
+.mm-nav-sheet-group > p { margin: 14px 0 0; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); color: rgba(251, 249, 244, .5); }
 html:is([lang="ar"], [lang="ur"]) .mm-nav-sheet-group > p { letter-spacing: 0; }
 .mm-nav-sheet-group a { font-size: 19px; padding-inline-start: 14px; }
 @media (max-width: 1180px) { /* the bar's sections, in the longest of the site's languages, need the middle of the bar */
@@ -148,7 +173,7 @@ html:is([lang="ar"], [lang="ur"]) .mm-nav-sheet-group > p { letter-spacing: 0; }
   /* with the Saved heart as well the bar holds five icons and the menu button: 348px on a 320px phone. The bar's sides
      and the icons close up (40px wide, still 44px tall): 312px in all */
   .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-nav { padding-inline: 8px; }
-  .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-nav-icon { width: 40px; }
+  .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-nav-icon { width: 36px; }
 }
 /* With the ticket icon as well, the Saved heart makes seven 44px icons: 410px of bar, so on a 360-411px phone the menu
    button ran off the screen's edge. While the heart is in the bar the same compact bar starts below 420px. */
@@ -158,8 +183,11 @@ html:is([lang="ar"], [lang="ur"]) .mm-nav-sheet-group > p { letter-spacing: 0; }
   html:not(:is([lang="en"], [lang="ar"])) .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-lang { display: none; }
 }
 
-/* the smallest phones: six buttons, the bag's among them, beside the logo */
-@media (max-width: 359px) { .mm-nav { gap: 8px; } .mm-nav-icon { width: 36px; } .mm-lang-sw { width: 62px; font-size: var(--mm-fs-13); margin-inline: 0; } }
+/* a phone narrower than most: Book beside the icons */
+@media (max-width: 400px) { .mm-nav { gap: 8px; } .mm-nav-icon { width: 36px; } .mm-lang-sw { width: 62px; font-size: var(--mm-fs-13); margin-inline: 0; }
+  .mm-nav .mm-nav-book { padding-inline: 12px; margin-inline-start: 4px; } }
+/* the smallest phones: Bookings, a row of the menu too, leaves its place in the bar to Book */
+@media (max-width: 359px) { .mm-nav[data-book] .mm-nav-tk { display: none; } .mm-nav .mm-nav-book { padding-inline: 10px; } }
 
 /* An English or Arabic page's word is wider than the globe it stands for, and here it stands beside the store's icons: the
    bar ran 20px off a 360px phone. It closes up below 400px, and up to 480px while the Saved heart is in it (icons 40px or
@@ -167,7 +195,6 @@ html:is([lang="ar"], [lang="ur"]) .mm-nav-sheet-group > p { letter-spacing: 0; }
 @media (min-width: 360px) and (max-width: 399px) {
   html:is([lang="en"], [lang="ar"]) .mm-nav { gap: 8px; }
   html:is([lang="en"], [lang="ar"]) .mm-nav-end { gap: 0; }
-  html:is([lang="en"], [lang="ar"]) .mm-nav-icon { width: 40px; }
   html:is([lang="en"], [lang="ar"]) .mm-lang-sw { width: 62px; font-size: var(--mm-fs-13); margin-inline: 0; }
   html:is([lang="en"], [lang="ar"]) .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-nav { padding-inline: 8px; }
   html:is([lang="en"], [lang="ar"]) .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-nav-icon { width: 36px; }
@@ -183,6 +210,7 @@ html:is([lang="ar"], [lang="ur"]) .mm-nav-sheet-group > p { letter-spacing: 0; }
   html:is([lang="en"], [lang="ar"]) .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-nav { gap: 8px; }
   html:is([lang="en"], [lang="ar"]) .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-nav-end { gap: 0; }
   html:is([lang="en"], [lang="ar"]) .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-lang-sw { width: 70px; margin-inline: 0; }
+  html:is([lang="en"], [lang="ar"]) .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-nav-icon { width: 36px; } /* and Book */
 }
 @media (max-width: 359px) {
   html:is([lang="en"], [lang="ar"]) .mm-nav { padding-inline: 8px; }
@@ -190,8 +218,8 @@ html:is([lang="ar"], [lang="ur"]) .mm-nav-sheet-group > p { letter-spacing: 0; }
 }
 
 /* ── Announcement bar ── */
-.mm-ann { background: #1a1919; color: #d5dbd6; font-size: 13px; display: flex; justify-content: center; gap: 26px; flex-wrap: wrap; padding: 9px 16px; text-align: center; }
-.mm-ann a { color: #03ff89 !important; font-weight: 600; flex: none; }
+.mm-ann { background: #1a1919; color: #d5dbd6; font-size: var(--mm-fs-13); display: flex; justify-content: center; gap: 26px; flex-wrap: wrap; padding: 9px 16px; text-align: center; }
+.mm-ann a { color: #03ff89 !important; font-weight: var(--mm-fw-label); flex: none; }
 /* The pause button: a quiet round icon at the end of the line, a 24px mark in a 40px target (::after), so the bar keeps its height. */
 .mm-ann-pause { position: relative; flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; margin: -3px 0; border: 0; border-radius: 50%; background: transparent; color: #d5dbd6; cursor: pointer; }
 .mm-ann-pause:hover, .mm-ann-pause[aria-pressed="true"] { color: #03ff89; }
@@ -203,13 +231,13 @@ html:is([lang="ar"], [lang="ur"]) .mm-nav-sheet-group > p { letter-spacing: 0; }
 .mm-ann-msg > .mm-ann-off { visibility: hidden; }
 /* On a phone the message wraps beside its link (it was cut to one line with an ellipsis, the owner's words lost). */
 /* on a phone the round button keeps its 24px look and is pressed over 40px; the text is 12px at the least */
-@media (max-width: 760px) { .mm-ann { font-size: 12px; gap: 12px; padding: 6px 12px; flex-wrap: nowrap; align-items: center; } .mm-ann-msg { text-align: start; line-height: 1.35; } .mm-ann-pause { position: relative; } .mm-ann-pause::before { content: ""; position: absolute; inset: -8px; } }
+@media (max-width: 760px) { .mm-ann { font-size: var(--mm-fs-12); gap: 12px; padding: 6px 12px; flex-wrap: nowrap; align-items: center; } .mm-ann-msg { text-align: start; line-height: 1.35; } .mm-ann-pause { position: relative; } .mm-ann-pause::before { content: ""; position: absolute; inset: -8px; } }
 
 /* ── Staff preview bar ── */
 .mm-preview-bar { position: fixed; bottom: 16px; left: 12px; right: 12px; width: fit-content; margin-inline: auto; z-index: 90; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px;
-  background: #1a1919; color: #fbf9f4; border: 1px solid rgba(3, 255, 137, .35); border-radius: 999px; font-size: 13px; box-shadow: 0 18px 50px rgba(0, 0, 0, .35); max-width: calc(100vw - 24px); }
+  background: #1a1919; color: #fbf9f4; border: 1px solid rgba(3, 255, 137, .35); border-radius: 999px; font-size: var(--mm-fs-13); box-shadow: 0 18px 50px rgba(0, 0, 0, .35); max-width: calc(100vw - 24px); }
 .mm-preview-bar strong { color: #03ff89; }
-.mm-preview-bar button { border: 0; border-radius: 999px; padding: 8px 14px; background: #fbf9f4; color: #1a1919; font-weight: 700; font-size: 12.5px; cursor: pointer; font-family: inherit; }
+.mm-preview-bar button { border: 0; border-radius: 999px; padding: 8px 14px; background: #fbf9f4; color: #1a1919; font-weight: var(--mm-fw-strong); font-size: var(--mm-fs-13); cursor: pointer; font-family: inherit; }
 
 /* ── Footer ── */
 .mm-foot { background: #111511; color: #d5dbd6; padding: 0 0 calc(28px + env(safe-area-inset-bottom, 0px)); }
@@ -229,20 +257,26 @@ html:is([lang="ar"], [lang="ur"]) .mm-nav-sheet-group > p { letter-spacing: 0; }
 .mm-foot-grid { display: grid; grid-template-columns: 1.5fr repeat(4, minmax(0, 1fr)); gap: 32px; margin: 0 auto 36px; max-width: 1440px; }
 .mm-foot-mark { display: block; width: 120px; height: 60px; margin: 0 0 20px; background: #0fa463; -webkit-mask: url("/site/brand-wordmark.png") left center / contain no-repeat; mask: url("/site/brand-wordmark.png") left center / contain no-repeat; }
 [dir="rtl"] .mm-foot-mark { -webkit-mask-position: right center; mask-position: right center; }
-.mm-foot-brand p { font-size: 14.5px; line-height: 1.7; margin: 0 0 6px; max-width: 320px; }
+.mm-foot-brand p { font-size: var(--mm-fs-15); line-height: 1.7; margin: 0 0 6px; max-width: 320px; }
 [dir="rtl"] .mm-foot-brand p { line-height: 1.9; }
 .mm-foot-brand p > span:first-child { color: #8a938c; }
 .mm-foot-brand p a { white-space: nowrap; } /* a phone number broke in two at the end of an Arabic line */
-.mm-foot-brand p.mm-foot-hours { margin-bottom: 20px; }
+.mm-foot-ask { margin-bottom: 20px; }
+.mm-foot-ask p { max-width: none; }
+.mm-foot-ask i { font-style: normal; }
+.mm-foot-n:not(:last-child) { margin-inline-end: 10px; }
+.mm-foot-n svg { flex: none; vertical-align: -2px; margin-inline-end: 6px; }
 .mm-foot-dirs { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 26px; }
-.mm-foot .mm-foot-dirs a { display: inline-flex; align-items: center; gap: 7px; color: #fbf9f4; font-weight: 700; font-size: 15px; border-bottom: 2px solid #03ff89; padding-bottom: 3px; }
+.mm-foot .mm-foot-dirs a { display: inline-flex; align-items: center; gap: 7px; color: #fbf9f4; font-weight: var(--mm-fw-strong); font-size: var(--mm-fs-15); border-bottom: 2px solid #03ff89; padding-bottom: 3px; }
 /* four to a row, so eight marks sit 4 + 4 and never 6 + 2 (E08, 2026-11-18) */
 .mm-foot-social { display: grid; grid-template-columns: repeat(4, max-content); gap: 10px; }
 .mm-foot .mm-foot-social a { width: 40px; height: 40px; border-radius: 50%; background: #077a4b; color: #fbf9f4; display: inline-flex; align-items: center; justify-content: center; transition: background .2s ease, color .2s ease; }
 .mm-foot .mm-foot-social a:hover { background: #fbf9f4; color: #077a4b; }
-.mm-foot-col h2 { color: #0fa463; font-size: 25px; font-weight: 700; letter-spacing: -.5px; margin: 0 0 22px; }
-.mm-foot-col > div { display: flex; flex-direction: column; gap: 15px; font-size: 15.5px; align-items: flex-start; }
-.mm-foot-row { display: flex; flex-wrap: wrap; gap: 4px 26px; max-width: 1440px; margin: 0 auto 6px; font-size: 14.5px; font-weight: 600; }
+.mm-foot-col h2 { color: #0fa463; font-size: 25px; font-weight: var(--mm-fw-title); letter-spacing: -.5px; margin: 0 0 22px; }
+.mm-foot-fold { display: none; }
+.mm-foot-col > div { display: flex; flex-direction: column; gap: 15px; font-size: var(--mm-fs-15); align-items: flex-start; }
+.mm-foot-out { display: inline-flex; align-items: center; gap: 5px; }
+.mm-foot-row { display: flex; flex-wrap: wrap; gap: 4px 26px; max-width: 1440px; margin: 0 auto 6px; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-label); }
 .mm-foot-row a { display: inline-flex; align-items: center; min-height: 40px; }
 .mm-foot-up { display: flex; justify-content: flex-end; max-width: 1440px; margin: 0 auto 14px; }
 .mm-foot-totop { width: 52px; height: 52px; border-radius: 14px; background: #fbf9f4; border: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: #0d100d; transition: background .2s ease, color .2s ease; }
@@ -250,26 +284,43 @@ html:is([lang="ar"], [lang="ur"]) .mm-nav-sheet-group > p { letter-spacing: 0; }
 .mm-foot-trust { display: flex; justify-content: center; align-items: center; gap: 14px 22px; flex-wrap: wrap; max-width: 1440px; margin: 0 auto 22px; padding-bottom: 22px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
 /* nothing to show in it (a Marketplace page while no SBC link is set): no ruled band */
 .mm-foot-trust:empty { display: none; }
-.mm-foot-trust span { display: inline-flex; align-items: center; gap: 8px; color: #c3cac4; font-size: 12px; font-weight: 600; }
+.mm-foot-trust span { display: inline-flex; align-items: center; gap: 8px; color: #c3cac4; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-label); }
 /* The Saudi Business Center's badge (X04, L02): its own artwork on a white tile, as the dark footer cannot carry it; then
    the one return sentence (X03), on a line of its own (store build, 2026-11-15). */
 .mm-foot-sbc { display: inline-flex; align-items: center; background: #fff; border-radius: 8px; padding: 6px 10px; }
 .mm-foot-sbc img { display: block; height: 32px; width: auto; }
 .mm-foot .mm-foot-sbc:hover { box-shadow: 0 0 0 2px #03ff89; }
-.mm-foot-returns { flex-basis: 100%; margin: 2px 0 0; text-align: center; font-size: 12.5px; line-height: 1.6; }
+.mm-foot-returns { flex-basis: 100%; margin: 2px 0 0; text-align: center; font-size: var(--mm-fs-13); line-height: 1.6; }
 .mm-foot .mm-foot-returns a { color: #c3cac4; text-decoration: underline; text-decoration-color: rgba(195, 202, 196, .4); text-underline-offset: 3px; }
 .mm-foot .mm-foot-returns a:hover { color: #03ff89; }
-.mm-foot-bottom { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; padding-top: 4px; max-width: 1440px; margin: 0 auto; font-size: 14px; color: #b9c0ba; }
+.mm-foot-bottom { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; padding-top: 4px; max-width: 1440px; margin: 0 auto; font-size: var(--mm-fs-14); color: #b9c0ba; }
 .mm-foot-bottom .mm-lat { color: #8a938c; }
-.mm-foot-legal { max-width: 1440px; margin: 12px auto 0; font-size: 12px; color: #8a938c; line-height: 1.6; }
+.mm-foot-legal { max-width: 1440px; margin: 12px auto 0; font-size: var(--mm-fs-12); color: #8a938c; line-height: 1.6; }
 /* below a desktop width the brand block spans the row and the four link columns share the next (Policies made four) */
 @media (max-width: 1100px) { .mm-foot-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 44px 28px; } .mm-foot-brand { grid-column: 1 / -1; } }
 @media (min-width: 1280px) { .mm-foot-social { gap: 7px; } .mm-foot .mm-foot-social a { width: 36px; height: 36px; } } /* all eight on one row: the last stood alone under the others */
 @media (max-width: 760px) {
-  .mm-foot-grid { grid-template-columns: 1fr 1fr; gap: 24px 18px; }
-  .mm-foot-brand { grid-column: 1 / -1; }
-  .mm-foot-col h2 { font-size: 20px; margin-bottom: 14px; }
-  .mm-foot-col > div { gap: 11px; font-size: 13.5px; }
+  .mm-foot-grid { grid-template-columns: minmax(0, 1fr); gap: 0; margin-bottom: 22px; }
+  /* whom to ask, two and two: the name over its number, each link a finger high */
+  .mm-foot-ask { display: grid; grid-template-columns: repeat(auto-fit, minmax(142px, 1fr)); gap: 8px 14px; margin: 14px 0 12px; }
+  .mm-foot-ask p { display: flex; flex-wrap: wrap; align-content: flex-start; margin: 0; font-size: var(--mm-fs-14); line-height: 1.4; }
+  .mm-foot-ask p > span:first-child { flex: 0 0 100%; font-size: var(--mm-fs-13); }
+  .mm-foot-ask i { display: none; }
+  .mm-foot-ask .mm-foot-n { display: inline-flex; align-items: center; min-height: 44px; }
+  .mm-foot-dirs { gap: 14px 16px; }
+  .mm-foot .mm-foot-dirs a { font-size: var(--mm-fs-14); gap: 5px; } /* both on one line */
+  /* the links' three columns, each a closed row that opens at a tap (FootCol.tsx) */
+  .mm-foot-col { border-top: 1px solid rgba(255, 255, 255, .12); }
+  .mm-foot-brand + .mm-foot-col { margin-top: 28px; }
+  .mm-foot-col:last-child { border-bottom: 1px solid rgba(255, 255, 255, .12); }
+  .mm-foot-col h2 { font-size: var(--mm-fs-17); letter-spacing: 0; margin: 0; }
+  .mm-foot-h { display: none; }
+  .mm-foot-fold { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 0; border: 0; background: none; color: var(--mm-offwhite); font: inherit; text-align: start; cursor: pointer; }
+  .mm-foot-fold svg { flex: none; opacity: .7; transition: transform .2s ease; }
+  .mm-foot-col.open .mm-foot-fold svg { transform: rotate(180deg); }
+  .mm-foot-col > div { display: none; gap: 0; font-size: var(--mm-fs-15); }
+  .mm-foot-col.open > div { display: flex; padding-bottom: 10px; }
+  .mm-foot-col > div a { display: flex; align-items: center; width: 100%; min-height: 44px; }
   .mm-foot-pay > div { flex-wrap: nowrap; justify-content: space-between; gap: 10px; overflow-x: auto; scrollbar-width: none; }
   .mm-foot-pay > div::-webkit-scrollbar { display: none; }
   .mm-foot-pay img, .mm-foot-pay svg { height: 15px; width: auto; flex: none; }
@@ -278,8 +329,9 @@ html:is([lang="ar"], [lang="ur"]) .mm-nav-sheet-group > p { letter-spacing: 0; }
   .mm-foot-pay img.pay-mada { height: 21px; }
   .mm-foot-pay img.pay-stcpay { height: 15px; }
   .mm-foot-sbc img { height: 26px; }
-  .mm-foot-bottom { flex-direction: column; align-items: flex-start; gap: 12px; font-size: 12.5px; }
+  .mm-foot-bottom { flex-direction: column; align-items: flex-start; gap: 12px; font-size: var(--mm-fs-13); }
 }
+@media (max-width: 760px) and (scripting: none) { .mm-foot-col > div { display: flex; } .mm-foot-fold svg { display: none; } }
 
 /* ── The live open / closed sign (OpenNow): Home and About ── */
 @keyframes mmPing { 0% { transform: scale(1); opacity: .55; } 70%, 100% { transform: scale(3.2); opacity: 0; } }
@@ -287,26 +339,26 @@ html:is([lang="ar"], [lang="ur"]) .mm-nav-sheet-group > p { letter-spacing: 0; }
 .hm-open .dot { position: relative; width: 9px; height: 9px; flex: none; }
 .hm-open .dot span { position: absolute; inset: 0; border-radius: 50%; }
 .hm-open .dot span + span { animation: mmPing 2.4s ease-out infinite; }
-.hm-open strong { font-size: 14px; }
-.hm-open em { font-style: normal; color: #5f6862; font-size: 14px; }
+.hm-open strong { font-size: var(--mm-fs-14); font-weight: var(--mm-fw-strong); }
+.hm-open em { font-style: normal; color: #5f6862; font-size: var(--mm-fs-14); }
 
 /* ── The header's search ── */
 .mm-search { position: fixed; inset: 0; z-index: 70; }
 .mm-search-scrim { position: absolute; inset: 0; border: 0; background: rgba(10, 13, 9, .35); cursor: default; }
 .mm-search-box { position: relative; z-index: 1; background: #fff; border-bottom: 1px solid rgba(0, 0, 0, .08); padding: 14px clamp(16px, 4vw, 40px) 18px; box-shadow: 0 20px 50px rgba(0, 0, 0, .12); }
 .mm-search-row { display: flex; align-items: center; gap: 10px; max-width: 760px; margin: 0 auto; border-bottom: 2px solid #1a1919; padding-bottom: 8px; color: #1a1919; }
-.mm-search-row input { flex: 1; min-width: 0; border: 0; font: inherit; font-size: 20px; padding: 8px 0; background: transparent; color: #1a1919; }
+.mm-search-row input { flex: 1; min-width: 0; border: 0; font: inherit; font-weight: var(--mm-fw-body); font-size: 20px; padding: 8px 0; background: transparent; color: #1a1919; }
 .mm-search-row button { width: 44px; height: 44px; flex: none; border: 0; background: none; font-size: 28px; line-height: 1; cursor: pointer; color: #57605a; }
 .mm-search-list { max-width: 760px; margin: 10px auto 0; display: flex; flex-direction: column; max-height: 60svh; overflow-y: auto; }
-.mm-search-list a { display: flex; justify-content: space-between; align-items: center; padding: 12px 4px; border-bottom: 1px solid rgba(0, 0, 0, .06); font-size: 16px; font-weight: 600; color: #1a1919; }
+.mm-search-list a { display: flex; justify-content: space-between; align-items: center; padding: 12px 4px; border-bottom: 1px solid rgba(0, 0, 0, .06); font-size: 16px; font-weight: var(--mm-fw-strong); color: #1a1919; }
 .mm-search-list a:hover { color: #077a4b; }
 .mm-search-list p { color: #57605a; margin: 12px 4px; }
 /* The search's answers and articles (components/site/SiteSearch.tsx). */
-.mm-search-list p.mm-search-h { color: #077a4b; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin: 18px 4px 4px; }
+.mm-search-list p.mm-search-h { color: #077a4b; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); margin: 18px 4px 4px; }
 html:is([lang="ar"], [lang="ur"]) .mm-search-list p.mm-search-h { letter-spacing: 0; }
 .mm-search-item { gap: 12px; }
 .mm-search-item > span:first-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.mm-search-item small { color: #57605a; font-size: 13px; font-weight: 400; line-height: 1.45; }
+.mm-search-item small { color: #57605a; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-body); line-height: 1.45; }
 /* The store's products in the search (store build, 2026-11-15, O06-B): the price as the store writes it, in the riyal
    sign's own one-glyph font (store.css), loaded only where the sign is, and the stock. */
 @font-face { font-family: "MM Riyal"; src: url(/fonts/Riyal-400.woff2) format("woff2"); font-weight: 100 600; font-display: swap; unicode-range: U+20C1; }
@@ -314,15 +366,22 @@ html:is([lang="ar"], [lang="ur"]) .mm-search-list p.mm-search-h { letter-spacing
 .mm-search .tk-amt { font-family: "MM Riyal", var(--cs-font-en), var(--cs-font-ar), sans-serif; }
 html:is([lang="ar"], [lang="ur"]) .mm-search .tk-amt { font-family: "MM Riyal", var(--cs-font-ar), var(--cs-font-en), sans-serif; }
 .mm-search-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
-.mm-search-facts .tk-amt { color: #1a1919; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.mm-search-facts small { color: #077a4b; font-weight: 600; }
+.mm-search-facts .tk-amt { color: #1a1919; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-strong); font-variant-numeric: tabular-nums; }
+.mm-search-facts small { color: #077a4b; font-weight: var(--mm-fw-label); }
 .mm-search-facts small.is-out { color: #a33b2e; }
+.mm-search-list a > svg { flex: none; }
+/* the field open on the not-found page: its answers stand under it in the page */
+.mm-search-in { max-width: 680px; }
+.mm-search-in .mm-search-row { margin: 0; cursor: text; }
+.mm-search-in .mm-search-row input { min-height: 44px; box-sizing: border-box; }
+.mm-search-in .mm-search-row input::-webkit-search-cancel-button { display: none; }
+.mm-search-in .mm-search-list { margin: 10px 0 0; max-height: none; }
 
 /* ── Men only, women only or mixed (the owner, 2026-10-27; lib/session-gender.ts) ── */
 /* The chip a session wears wherever a page shows it - Experiences' dates, their Details and the booking summary,
    Events, the Club's members' rides and My Account's tickets - as the booking app's .sg-chip draws it: square, white
    on the rule's colour. */
-.sg-chip { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; font-style: normal; line-height: 1.5; letter-spacing: 0; text-transform: none; color: #fff; background: #56616b; white-space: nowrap; vertical-align: middle; }
+.sg-chip { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); font-style: normal; line-height: 1.5; letter-spacing: 0; text-transform: none; color: #fff; background: #56616b; white-space: nowrap; vertical-align: middle; }
 .sg-chip.sg-male { background: #1f6fb8; }
 .sg-chip.sg-female { background: #c2185b; }
 /* The rain warning (RainWarning.tsx; lib/rain-warning.ts): the warning amber with black words, 9.4 to 1, so it reads in
@@ -335,8 +394,8 @@ html:is([lang="ar"], [lang="ur"]) .mm-search .tk-amt { font-family: "MM Riyal", 
 .mm-rain-sign { flex: none; margin-top: 1px; color: var(--mm-black); }
 .mm-rain-mark { stroke: var(--mm-warning); }
 .mm-rain-dot { fill: var(--mm-warning); }
-.mm-rain .mm-rain-tx { margin: 0; min-width: 0; color: var(--mm-black); font-size: var(--mm-fs-17); font-weight: 500; line-height: 1.5; letter-spacing: 0; overflow-wrap: break-word; }
-.mm-rain-tx strong { display: block; font-size: var(--mm-fs-20); font-weight: 700; line-height: 1.3; }
+.mm-rain .mm-rain-tx { margin: 0; min-width: 0; color: var(--mm-black); font-size: var(--mm-fs-17); font-weight: var(--mm-fw-label); line-height: 1.5; letter-spacing: 0; overflow-wrap: break-word; }
+.mm-rain-tx strong { display: block; font-size: var(--mm-fs-20); font-weight: var(--mm-fw-title); line-height: 1.3; }
 .mm-rain-tx span { display: block; margin-top: 2px; }
 @media (max-width: 760px) {
   .mm-rain-in { gap: 10px; padding: 12px 16px 10px; }

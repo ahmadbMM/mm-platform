@@ -263,7 +263,7 @@ describe("the look", () => {
   const css = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
   it("has one colour set per kind, and the kind's colour on its date card and dialog", () => {
     const booking = css("../../components/booking/booking.css");
-    for (const t of ["--k-sat: #077A4B", "--k-sat-tint: #E6F2EC", "--k-sat-ink: #077A4B", "--k-pool: #0D7D8F", "--k-pool-tint: #E3F2F4", "--k-pool-ink: #0A6573", "--k-pm: #A33B2E", "--k-pm-tint: #F8E8E5", "--k-pm-ink: #A33B2E"]) expect(booking, t).toContain(t);
+    for (const t of ["--k-sat: #0F5A40", "--k-sat-tint: #E6F2EC", "--k-sat-ink: #0F5A40", "--k-pool: #0D7D8F", "--k-pool-tint: #E3F2F4", "--k-pool-ink: #0A6573", "--k-pm: #A33B2E", "--k-pm-tint: #F8E8E5", "--k-pm-ink: #A33B2E"]) expect(booking, t).toContain(t);
     expect(booking).toContain(":is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-saturday { --ev: var(--k-sat); }"); // the Featured card and the calendar's dot too
     expect(booking).toContain(":is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-swim { --ev: var(--k-pool); }"); // the Featured card and the calendar's dot too
     expect(booking).toContain(":is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-petromin { --ev: var(--k-pm); }"); // the Featured card and the calendar's dot too

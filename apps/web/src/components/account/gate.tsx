@@ -17,7 +17,7 @@ export function unreadView(tx: L, again: string) {
   return (
     <div className="ac">
       <section className="ac-card">
-        <img src="/site/logo-dark.png" alt="MicroMobility" className="ac-logo" />
+        <img src="/site/logo-dark.webp" alt="MicroMobility" className="ac-logo" />
         <h1>{tx("Something went wrong", "حدث خطأ ما")}</h1>
         <p className="ac-text" role="alert">{tx("Please try again in a moment.", "يُرجى المحاولة مرة أخرى بعد قليل.")}</p>
         <a className="ac-go ac-vol-go" href={again}>{tx("Try again", "إعادة المحاولة")}</a>
@@ -27,10 +27,28 @@ export function unreadView(tx: L, again: string) {
   );
 }
 
+/** The sign-in as a page of its own, plain as the booking app's (the owner's pick of 2026-12-30): its title, the form, and
+ *  between them, on a page that is only for accounts, the one line that says what signing in `opens` (Bookings, Results,
+ *  the live map), so a visitor who tapped Results knows where they are. The logo is the header's, not again here (the
+ *  booking app, 2026-11-30). */
+export function signInPage(o: { tx: L; locale: string; title: unknown; opens?: string; expired?: boolean; passkeys?: boolean }) {
+  return (
+    <div className="ac ac-plain">
+      <section className="ac-card">
+        <h1>{S(o.title)}</h1>
+        {o.opens && <p className="ac-text">{o.opens}</p>}
+        {o.expired && <p className="ac-err" role="status">{o.tx("That sign-in link has expired. Please sign in again.", "انتهت صلاحية رابط تسجيل الدخول. يُرجى تسجيل الدخول مجدداً.")}</p>}
+        {/* Create account and Forgot password are the sign-in's own, on this site (the user, 2026-11-19): /signup and the
+            forgot panel, as the booking app has them; no second list under it */}
+        <SignIn locale={o.locale} passkeys={o.passkeys} />
+      </section>
+    </div>
+  );
+}
+
 /** Signed out: a hand-back kept aside names the account it would sign in as, and signs in only when the rider says so;
  *  otherwise the sign-in, with the booking app's sign-up and password reset (it hands the rider back signed in). */
-export async function signedOutView(o: { tx: L; locale: string; expired: boolean; signin: { eyebrow: unknown; title: unknown; text: unknown; create: unknown; forgot: unknown };
-  handoff: (auth?: string) => string; passkeys?: boolean }) {
+export async function signedOutView(o: { tx: L; locale: string; expired: boolean; signin: { title: unknown }; opens?: string; passkeys?: boolean }) {
   const { tx, locale, expired, signin: c } = o;
   const parked = decodeSession((await cookies()).get(HANDOFF_COOKIE)?.value);
   const offeredP = parked ? await sessionProfile(parked) : null;
@@ -39,7 +57,7 @@ export async function signedOutView(o: { tx: L; locale: string; expired: boolean
     return (
       <div className="ac">
         <section className="ac-card" aria-labelledby="ac-ho-h">
-          <img src="/site/logo-dark.png" alt="MicroMobility" className="ac-logo" />
+          <img src="/site/logo-dark.webp" alt="MicroMobility" className="ac-logo" />
           <h1 id="ac-ho-h">{fill(tx("Sign in as {name}?", "تسجيل الدخول باسم {name}؟"), { name: accountName(offered) })}</h1>
           <p className="ac-text">{fill(tx("This link signs this site in as {who}. Continue only if this is your account.", "يسجّل هذا الرابط الدخول إلى هذا الموقع باسم {who}. تابع فقط إن كان هذا حسابك."), { who: accountLabel(offered) })}</p>
           <form method="post" action="/api/account/handoff" className="ac-ho-btns">
@@ -50,20 +68,7 @@ export async function signedOutView(o: { tx: L; locale: string; expired: boolean
       </div>
     );
   }
-  return (
-    <div className="ac">
-      {/* the logo once, the header's, not again above Sign in (the booking app, 2026-11-30) */}
-      <section className="ac-card">
-        <p className="ac-eyebrow">{S(c.eyebrow)}</p>
-        <h1>{S(c.title)}</h1>
-        <p className="ac-text">{S(c.text)}</p>
-        {expired && <p className="ac-err" role="status">{tx("That sign-in link has expired. Please sign in again.", "انتهت صلاحية رابط تسجيل الدخول. يُرجى تسجيل الدخول مجدداً.")}</p>}
-        {/* Create account and Forgot password are the sign-in's own, on this site (the user, 2026-11-19): /signup and the
-            forgot panel, as the booking app has them; no second list under it */}
-        <SignIn locale={locale} passkeys={o.passkeys} />
-      </section>
-    </div>
-  );
+  return signInPage({ tx, locale, title: c.title, opens: o.opens, expired, passkeys: o.passkeys });
 }
 
 /** Signed in, with a session the booking app handed back while this account was signed in (lib/handoff.ts): named, with

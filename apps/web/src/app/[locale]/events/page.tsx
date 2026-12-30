@@ -70,7 +70,7 @@ type Sec = Record<string, unknown>;
 const S = (v: unknown) => (typeof v === "string" ? v : "");
 const N = (v: unknown) => (typeof v === "number" ? v : 0);
 const list = (v: unknown) => (Array.isArray(v) ? (v as Sec[]) : []);
-const KIND_COLOUR: Record<RideKind, string> = { jcc: "#2f63ad", saturday: "#077a4b", swim: "#0d7d8f", workshop: "#0f766e", snd96: "#00894a", petromin: "#a33b2e", event: "#7c3aed", runher: "#c2416e", vlap: "#0d0d0d", defe5k: "#a22b63", rm10k: "#c54800", arena: "#c81e27", blood: "#be123c", yoga: "#7e3f98", farm: "#8a3f27", ktri: "#1565b4", paint: "#c7362b", wed: "#35566f", ktbus: "#1565b4", fri: "#c2410c", t100r: "#02162d", tyouth: "#006c35", testride: "#4b5563", alula: "#8a4a22" };
+const KIND_COLOUR: Record<RideKind, string> = { jcc: "#2f63ad", saturday: "#0f5a40", swim: "#0d7d8f", workshop: "#0f766e", snd96: "#00894a", petromin: "#a33b2e", event: "#7c3aed", runher: "#c2416e", vlap: "#0d0d0d", defe5k: "#a22b63", rm10k: "#c54800", arena: "#c81e27", blood: "#be123c", yoga: "#7e3f98", farm: "#8a3f27", ktri: "#1565b4", paint: "#c7362b", wed: "#35566f", ktbus: "#1565b4", fri: "#c2410c", t100r: "#02162d", tyouth: "#006c35", testride: "#4b5563", alula: "#8a4a22" };
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
@@ -142,7 +142,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
   // (beside a clock, no countdown), which turns into Book on time. A booking window not open yet is said first.
   const mfW = membersFirstWords(locale);
   const mfMs = (s: RideSession) => (s.fbk ? 0 : mfAt(s, drawn.getTime()));
-  const mfLine = (s: RideSession) => fillAt(mfW.everyone, revealWhen(s.publicAt, locale, now.slice(0, 10), { today: tx("Today", "اليوم"), tomorrow: tx("Tomorrow", "غداً") }));
+  const mfLine = (s: RideSession) => fillAt(mfW.everyone, revealWhen(s.publicAt, locale, now.slice(0, 10), { today: tx("Today", "اليوم"), tomorrow: tx("Tomorrow", "غدًا") }));
   const bookLink = (s: RideSession) => (s.kind === "ktri" && ktriOut(s, member)
     // the KAUST Triathlon to anyone but a member: the race's own registration, in a new tab (the booking app's ktCardReg)
     ? <a href={KTRI_REG_URL} target="_blank" rel="noopener">{tx("Register on the race website", "التسجيل عبر موقع السباق")}</a>

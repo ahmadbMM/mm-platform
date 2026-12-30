@@ -118,7 +118,7 @@ describe("the trust line (X03, X04)", () => {
   });
   it("starts with neither in the schema", () => {
     const trust = (resolvePage(siteSchema, null, "en").footer.trust as { text: string }[]).map((t) => t.text);
-    expect(trust).toEqual(["VAT reg. 15%", "Secure SSL checkout"]);
+    expect(trust).toEqual(["Prices include 15% VAT", "Secure SSL checkout"]);
     expect(keptTrust(trust, trust)).toEqual(trust);
   });
 });

@@ -6,6 +6,8 @@ import { withinLimit } from "@/lib/rate-limit";
 import { ktbFull, ktbPairOf, rpcCall } from "@/lib/booking-server";
 import { cookieValue } from "@/lib/live";
 import { jsonBody } from "@/lib/capped-body";
+import { vlCodeNorm, vlCodeOk } from "@/lib/vl-step";
+import { VL_DIVS, VL_RACES } from "@/lib/vlap";
 import { crossSiteRead } from "@/lib/cross-site";
 
 // GET /api/booking/kind?for=runner: what a kind's own step of the booking reads about the signed-in account before it
@@ -23,6 +25,10 @@ import { crossSiteRead } from "@/lib/cross-site";
 // leg a teammate already does is said on the step: {ok: true, team, race, taken, full}, or {ok: false, error} with
 // "noTeam" for a code no team of the date has, "busy" when the database's meter or this site's is full, "signin" or
 // "generic". Nothing of a teammate comes back: no name, no count. Only this site's own pages may call it.
+//
+// POST /api/booking/kind {vlPeek: {sessionId, code}}: a Victory Lap Doubles team's code the same way (_vlPeek, vl_team_peek):
+// {ok: true, code, race, div, partner, need, full} - the partner's first name, which whoever holds their code is told, as the
+// booking app does, and the gender the team still needs (null when either).
 export const dynamic = "force-dynamic";
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store, private" } });
@@ -63,6 +69,8 @@ export async function POST(req: Request) {
   if (!(await withinLimit(req, "account-save", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
   try { body = await jsonBody(req); } catch { /* empty body */ }
+  const vl = body && typeof body === "object" ? (body as { vlPeek?: unknown }).vlPeek : null;
+  if (vl && typeof vl === "object") return vlPeek(req, s, vl as Record<string, unknown>);
   const peek = body && typeof body === "object" ? (body as { peek?: unknown }).peek : null;
   const p = peek && typeof peek === "object" ? (peek as Record<string, unknown>) : null;
   const sessionId = typeof p?.sessionId === "string" && ID.test(p.sessionId) ? p.sessionId : "";
@@ -78,4 +86,16 @@ export async function POST(req: Request) {
   if (!row || !team) return json({ ok: false, error: "noTeam" }, 409);
   const race = triRaceOf(row.race);
   return json({ ok: true, team, race: isTriRelay(race) ? race : null, taken: triLegsOf(row.taken), full: row.is_full === true });
+}
+
+async function vlPeek(req: Request, s: { id: string; token: string }, p: Record<string, unknown>) {
+  const sessionId = typeof p.sessionId === "string" && ID.test(p.sessionId) ? p.sessionId : "";
+  const code = typeof p.code === "string" ? vlCodeNorm(p.code) : "";
+  if (!sessionId || !vlCodeOk(code)) return json({ ok: false, error: "invalid" }, 400);
+  const r = await rpcCall<Record<string, unknown>[]>("vl_team_peek", { p_id: s.id, p_token: s.token, p_session_id: sessionId, p_code: code }, fetch, visitorHeaders(req));
+  if (r.error) return /THROTTLED/.test(r.error.message ?? "") ? json({ ok: false, error: "busy" }, 429) : json({ ok: false, error: "generic" }, 502);
+  const row = Array.isArray(r.data) ? r.data[0] : null, race = VL_RACES.find((x) => x === row?.race), div = VL_DIVS.find((x) => x === row?.div);
+  if (!row) return json({ ok: false, error: "noTeam" }, 409);
+  if (!race || !div) return json({ ok: false, error: "generic" }, 502);
+  return json({ ok: true, code, race, div, partner: typeof row.partner === "string" ? row.partner : "", need: row.need === "male" || row.need === "female" ? row.need : null, full: row.is_full === true });
 }

@@ -43,6 +43,12 @@ async function open(page: Page, qs = '', answers: Answers = {}, form: unknown = 
     const f = window.fetch;
     window.fetch = function (u: RequestInfo | URL, o?: RequestInit) { return f.call(this, u, o && o.keepalive ? { ...o, keepalive: false } : o); } as typeof fetch;
   });
+  // Whether a circuit night is open is the live calendar's word on the website's page: no here, unless the test says one is
+  await page.addInitScript(() => {
+    if (Object.getOwnPropertyDescriptor(window, 'MM_SITE_FORM')) return;
+    let site: object | undefined;
+    Object.defineProperty(window, 'MM_SITE_FORM', { configurable: true, get: () => site, set: (v: object) => { site = { ...v, night: false }; } });
+  });
   // the questions as the admins set them (site_content 'community.form'); none, the form as it always was
   await page.route('**/rest/v1/site_content*', (r) => r.fulfill(json(form ? [{ value: form }] : [])));
   const calls: Call[] = [];
@@ -1200,6 +1206,21 @@ for (const [what, code, address] of [
     expect(of('customer_handoff_create')).toHaveLength(1);
   });
 }
+// the website's page is kept for everyone, so whether a night is open comes a moment after it (2026-12-30)
+test('a circuit night the website says is open a moment later is offered all the same; a no, or no answer, changes nothing', async ({ page }) => {
+  for (const [answer, says] of [['yes', 'Book a circuit night'], ['no', 'Open the booking site'], ['fails', 'Open the booking site']]) {
+    const p = await page.context().newPage();
+    await p.addInitScript((a) => {
+      const later = new Promise((y, n) => setTimeout(() => (a === 'fails' ? n(new Error('x')) : y(a === 'yes')), 400));
+      let site: object = { night: later };
+      Object.defineProperty(window, 'MM_SITE_FORM', { get: () => site, set: (v: object) => { site = { ...v, night: later }; } });
+    }, answer);
+    await open(p, '?lang=en', {});
+    await p.waitForTimeout(900);
+    await expect(p.locator('#book-link'), answer).toHaveText(says);
+    await p.close();
+  }
+});
 test('no circuit night open: Open the booking site, signed in all the same; a member goes Home signed in', async ({ page }) => {
   await night(page, false);
   await open(page, '?lang=en', { customer_community_apply: () => json({ ok: true, updated: false, track: TRACK }), customer_handoff_create: () => json(HC) });
@@ -1817,6 +1838,41 @@ test('the thank-you card links to the status page, which says where the applicat
   expect(tr.errs).toEqual([]);
 });
 
+// A waiting applicant is shown the nights anyone can book (the owner, 2026-12-30), as "Application sent" shows them.
+test('the status page of a waiting application offers a circuit night when one is open, after the changes asked; a decided one never', async ({ page }) => {
+  await night(page);
+  const waiting = { ok: true, first: 'Karim', lang: 'en', status: 'pending', sent_at: '2026-10-20T08:00:00Z', updated_at: null, decided_at: null, fix: null, fix_done_at: null, ride: null };
+  let answer: unknown = waiting;
+  await open(page, `?track=${TRACK}&lang=en`, { community_track: () => json(answer) }, null, true);
+  await expect(page.locator('#track-acts a')).toHaveText(['Book a circuit night', 'WhatsApp us']);
+  await expect(page.locator('#track-book')).toHaveAttribute('href', 'https://experiences.micromobility.sa/?ev=jcc&lang=en');
+  answer = { ...waiting, fix: { asked_at: '2026-10-21T08:00:00Z', fields: ['instagram'], note: null, token: 'ef'.repeat(18) } };
+  await page.reload();
+  await expect(page.locator('#track-acts a')).toHaveText(['Make the changes', 'Book a circuit night', 'WhatsApp us']);
+  answer = { ...waiting, status: 'rejected', decided_at: '2026-10-23T08:00:00Z' };
+  await page.reload();
+  await expect(page.locator('#track-acts a')).toHaveText(['WhatsApp us']);
+  answer = waiting;
+  await page.reload();
+  expect(await wentTo(page, () => page.click('#track-book'))).toBe('https://experiences.micromobility.sa/?ev=jcc&lang=en');
+});
+test('the status page of a waiting application, no circuit night open: WhatsApp alone; opened signed in, the night opens signed in', async ({ page }) => {
+  const waiting = () => json({ ok: true, first: 'Karim', lang: 'en', status: 'pending', sent_at: '2026-10-20T08:00:00Z', updated_at: null, decided_at: null, fix: null, fix_done_at: null, ride: null });
+  await night(page, false);
+  await open(page, `?track=${TRACK}&lang=en`, { community_track: waiting }, null, true);
+  await expect(page.locator('#track-steps .tk-now b')).toHaveText('With our team');
+  await expect(page.locator('#track-acts a')).toHaveText(['WhatsApp us']);
+
+  const p2 = await page.context().newPage();
+  await night(p2);
+  await open(p2, '?lang=en', { customer_community_apply: () => json({ ok: true, updated: false, track: TRACK }), community_track: waiting, customer_handoff_create: () => json(HC) });
+  await accountStep(p2);
+  await apply(p2);
+  await p2.click('#track-link');
+  await expect(p2.locator('#track-book')).toHaveText('Book a circuit night');
+  expect(await wentTo(p2, () => p2.click('#track-book'))).toBe(`https://experiences.micromobility.sa/?signin=${HC}&ev=jcc&lang=en`);
+});
+
 test('the status page: invited to a ride, not approved, a link that leads nowhere, and Arabic', async ({ page }) => {
   let answer: unknown = { ok: true, first: 'Karim', lang: 'en', status: 'invited', sent_at: '2026-10-20T08:00:00Z', updated_at: '2026-10-22T08:00:00Z', decided_at: '2026-10-23T08:00:00Z',
     fix: null, fix_done_at: '2026-10-22T08:00:00Z', ride: { date: '2026-10-31', day: 'Saturday', title: null, time: '05:45 - 06:15', cancelled: false } };
@@ -1847,7 +1903,26 @@ test('the status page: invited to a ride, not approved, a link that leads nowher
   answer = { ok: true, first: 'كريم', lang: 'ar', status: 'approved', sent_at: '2026-10-20T08:00:00Z', updated_at: null, decided_at: '2026-10-23T08:00:00Z', fix: null, fix_done_at: null, ride: null };
   await page.goto(`/community/registration?track=${TRACK}&lang=ar`);
   await expect(page.locator('#track-title')).toHaveText('كريم، هذا طلبك');
+  await expect(page).toHaveTitle('كريم، هذا طلبك | مايكروموبيليتي'); // an Arabic tab ends with the Arabic name
   await expect(page.locator('#track-steps .tk-done b').last()).toHaveText('تمت الموافقة');
+  // the ride's day and hours as the booking app writes them: no comma after the weekday, "5:45 ص"
+  answer = { ...(answer as Record<string, unknown>), status: 'invited', ride: { date: '2026-10-31', day: 'Saturday', title: null, time: '05:45 - 06:15', cancelled: false } };
+  await page.reload();
+  await expect(page.locator('#track-steps .tk-step').last()).toContainText('السبت 31 أكتوبر 2026');
+  await expect(page.locator('#track-steps .tk-step').last()).toContainText('5:45 ص - 6:15 ص');
+  // and in that order on the screen, each hour with its own mark at its left (the text alone passes when they are drawn scrambled)
+  const at = await page.locator('#track-steps .tk-step p').last().evaluate((p) => {
+    const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      const s = n.textContent || '', a = s.indexOf('5:45'), b = s.indexOf('6:15');
+      if (a < 0 || b < 0) continue;
+      const left = (i: number, len: number) => { const r = document.createRange(); r.setStart(n!, i); r.setEnd(n!, i + len); return r.getBoundingClientRect().left; };
+      return [left(a, 4), left(a + 5, 1), left(b, 4), left(b + 5, 1)];
+    }
+    return [];
+  });
+  expect(at).toHaveLength(4);
+  expect([...at].sort((x, y) => y - x)).toEqual(at); // 5:45, its mark, 6:15, its mark: from right to left
 });
 
 test('a signed-in account with a waiting application is given its status page; this device names one sent before', async ({ page }) => {

@@ -70,8 +70,16 @@ describe("Arabic and Urdu type", () => {
     refuse(under.map((r) => `${r.f}: ${r.sel}`), "under the floors");
   });
 
+  it("the four small steps are one larger for the two, and no other step is", () => {
+    const css = readFileSync(join("src", FLOORS), "utf8");
+    const steps = /html:is\(:lang\(ar\), :lang\(ur\)\) \{([^}]*--mm-fs-[^}]*)\}/.exec(css)![1];
+    expect([...steps.matchAll(/--mm-fs-(\w+): (\d+)px/g)].map((m) => [Number(m[1]), Number(m[2])])).toEqual([[12, 13], [13, 14], [14, 15], [15, 16]]);
+    // the floor is the 12 step, so it rises with it
+    expect(css).toMatch(/\.xpl-cal-dow\) \{ font-size: var\(--mm-fs-12\); \}/);
+  });
+
   it("reaches both languages and no other", () => {
-    for (const r of floors) expect(r.sel).toMatch(/^html:is\(:lang\(ar\), :lang\(ur\)\) /);
+    for (const r of floors) expect(r.sel).toMatch(/^html:is\(:lang\(ar\), :lang\(ur\)\)( |$)/);
   });
 
   it("the site's titles are set at 1.35, Urdu's at 1.4", () => {

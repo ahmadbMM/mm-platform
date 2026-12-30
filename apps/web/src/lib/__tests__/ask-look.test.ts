@@ -148,8 +148,8 @@ describe("a page's look", () => {
     for (const raw of [{}, null, undefined, "dark", 7, [], { theme: "plaid", layout: "grid", screen: "all", palette: "rainbow", cover: 12, thanks_en: 4 }]) expect(pageLook(raw), JSON.stringify(raw)).toEqual(plain);
   });
   it("reads every key it knows", () => {
-    const l = pageLook({ theme: "green", palette: "ocean", reactions: true, cover: "https://cdn.example.com/a.jpg", thanks_en: "  Thank   you! ", thanks_ar: "شكراً", layout: "steps", screen: { qr: false, code: false, count: false, rotate: 20 }, later: "ignored" });
-    expect(l).toEqual({ theme: "green", palette: "ocean", reactions: true, cover: "https://cdn.example.com/a.jpg", thanks_en: "Thank you!", thanks_ar: "شكراً", layout: "steps", screen: { qr: false, count: false, rotate: 20 } });
+    const l = pageLook({ theme: "green", palette: "ocean", reactions: true, cover: "https://cdn.example.com/a.jpg", thanks_en: "  Thank   you! ", thanks_ar: "شكرًا", layout: "steps", screen: { qr: false, code: false, count: false, rotate: 20 }, later: "ignored" });
+    expect(l).toEqual({ theme: "green", palette: "ocean", reactions: true, cover: "https://cdn.example.com/a.jpg", thanks_en: "Thank you!", thanks_ar: "شكرًا", layout: "steps", screen: { qr: false, count: false, rotate: 20 } });
     // the reaction buttons are off unless staff turn them on with a real `true`
     expect(["yes", 1, "true", null, {}].map((reactions) => pageLook({ reactions }).reactions)).toEqual([false, false, false, false, false]);
   });

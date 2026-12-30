@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
-import "@/components/account/rating.css";
+import "@/components/account/pop-styles";
 import { clockText, compareRows, contestName, type CompareLine, type RaceContest, type RaceRow } from "@/lib/results";
 import { CrossIcon } from "./RaceBits";
 import { legName, type ResultsWords } from "./Results.text";

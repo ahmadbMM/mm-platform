@@ -7,14 +7,14 @@
 textarea.mf-input { min-height: 110px; resize: vertical; }
 .mf-lab { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .mf-lab .mf-input { min-width: 0; min-height: 50px; } /* a date or a list as tall as the boxes, empty too */
-.mf-lab > span { color: var(--mm-n600); font-size: var(--mm-fs-13); font-weight: 600; } /* the label of a box whose placeholder cannot say it (a date, a list) */
-.mf-err { color: var(--mm-error); font-size: var(--mm-fs-13); font-weight: 600; margin: 0; }
-.mf-send { cursor: pointer; border: 0; border-radius: var(--mm-r-pill); padding: 16px; min-height: 52px; background: var(--mm-green-ink); color: var(--mm-offwhite); font-weight: 700; font-size: var(--mm-fs-15); font-family: inherit; }
+.mf-lab > span { color: var(--mm-n600); font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); } /* the label of a box whose placeholder cannot say it (a date, a list) */
+.mf-err { color: var(--mm-error); font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); margin: 0; }
+.mf-send { cursor: pointer; border: 0; border-radius: var(--mm-r-pill); padding: 16px; min-height: 52px; background: var(--mm-green-ink); color: var(--mm-offwhite); font-weight: var(--mm-fw-title); font-size: var(--mm-fs-15); font-family: inherit; }
 .mf-send:disabled { opacity: .6; cursor: default; }
 .mf-done { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; border: 1px solid rgba(7, 122, 75, .4); border-radius: 24px; background: var(--mm-green-wash); padding: 40px 24px; }
 .mf-done strong { color: var(--mm-green-ink); font-size: 22px; }
 .mf-done span { color: var(--mm-n600); font-size: var(--mm-fs-15); line-height: 1.6; }
 .mf-done small { color: var(--mm-n600); font-size: var(--mm-fs-13); }
-.mf-again { margin-top: 8px; cursor: pointer; border: 1px solid rgba(0, 0, 0, .2); background: var(--mm-white); border-radius: var(--mm-r-pill); padding: 10px 20px; font-weight: 700; font-family: inherit; color: var(--mm-black); min-height: 44px; }
+.mf-again { margin-top: 8px; cursor: pointer; border: 1px solid rgba(0, 0, 0, .2); background: var(--mm-white); border-radius: var(--mm-r-pill); padding: 10px 20px; font-weight: var(--mm-fw-title); font-family: inherit; color: var(--mm-black); min-height: 44px; }
 @media (max-width: 760px) { .mf-fields { grid-template-columns: 1fr; } }
 @media (max-width: 760px), (pointer: coarse) { .mf-input { font-size: var(--mm-fs-field); } } /* 16px on phones, on their side too: iOS zooms the page into a smaller field */

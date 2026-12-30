@@ -6,15 +6,16 @@ import SiteSearch from "@/components/site/SiteSearch";
 import { menuFocus, menuKeys } from "@/components/site/menu-keys";
 import { useL } from "@/i18n/TxProvider";
 import { LOCALES, localeInfo } from "@/i18n/locales";
+import { markPlace, returnToPlace } from "@/lib/keep-place";
 import { raceDot } from "@/lib/race-dot";
 import { BOOKING_URL, COMMUNITY, HEADER, NAV_LINKS, STORE_CART_URL, bookingLink, type NavLink } from "@/lib/links";
-import { ArrowIcon } from "@/components/site/Icons";
+import { ArrowIcon, OutIcon } from "@/components/site/Icons";
+import { bookWord, bookingsWord } from "@/components/site/Bookings.words";
 import { useCart, useHydrated } from "@/components/store/useCart";
 import SavedLink from "@/components/store/SavedLink";
 import { cartCount } from "@/lib/cart";
 import { fill } from "@/i18n/tx";
 import "./sx-B1-nav.css";
-import { bookingsWord } from "@/components/site/Bookings.words";
 import UnreadBadge from "@/components/market/UnreadBadge";
 import { MK_SELL } from "@/lib/market/core";
 import { T as SHOP } from "@/components/site/shop.text";
@@ -33,6 +34,8 @@ type NavProps = {
   cart?: string;
   /** The site's own store is open (lib/store-core.ts storeOpen): Store and the cart are its pages, the cart with its count. */
   shop?: boolean;
+  /** The footer's click-to-chat address, for the phone menu; "" leaves the row out. */
+  whatsapp?: string;
   /** A registration form's page: no store cart (nothing is bought there). */
   noCart?: boolean;
   /** staging: the Shop menu's Trade in row, a WhatsApp chat with the store (lib/store-sections.ts waNumber), "" for none. */
@@ -41,16 +44,17 @@ type NavProps = {
 
 // The header from SiteNav.dc.html: logo, the site's sections in the middle, and the design's
 // round icons on the end - search, language (with the one word between English and Arabic), account and the cart (the Salla store's cart);
-// below 1180px the sections open as a full-height dark sheet. Community opens the pages its
-// riders use (links.ts, COMMUNITY); the globe opens every language the site speaks.
-// On every screen (the user, 2026-11-18: "do all", SM11-B, P12): each round icon is a 44px target; below 360px the globe
-// leaves the bar for the menu, so the rest keep theirs; a section is marked where its pages are (the Store on a category
-// page or a product too).
-export default function SiteNav({ locale, hidden = [], labels = {}, booking = BOOKING_URL, cart = STORE_CART_URL, shop = false, noCart = false, trade = "" }: NavProps) {
+// Book (2026-12-30) is on every page but Experiences, the booking steps under it and the booking forms; on a phone it stands in the cart's
+// place, and the cart is a row of the menu. The Salla store is another site: its links carry the outward arrow and open a tab.
+// Below 1180px the sections open as a full-height dark sheet. Community opens the pages its
+// riders use (links.ts, COMMUNITY); the globe opens every language the site speaks. The menu ends with Help and WhatsApp.
+// staging: a section is marked where its pages are (the Store on a category page or a product too); with the site's own store
+// open its pages carry the cart and the Saved heart in Book's place on a phone, and every other page has them as rows of the menu.
+export default function SiteNav({ locale, hidden = [], labels = {}, booking = BOOKING_URL, cart = STORE_CART_URL, whatsapp = "", shop = false, noCart = false, trade = "" }: NavProps) {
   const tx = useL();
   const sw = useLocalize(SHOP);
   const name = (l: { key: string; en: string; ar: string }) => labels[l.key] || tx(l.en, l.ar);
-  const arrow = <ArrowIcon size={18} />;
+  const arrow = <ArrowIcon size={18} />, out = <OutIcon size={18} />;
   const byKey = (k: string) => NAV_LINKS.find((l) => l.key === k && !hidden.includes(l.key));
   const community = COMMUNITY.pages.map(byKey).filter((l): l is NavLink => !!l);
   // The account page, once staff switch it on; until then the booking app's own account.
@@ -97,6 +101,8 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
   // edge cache, lib/page-cache.ts); a move inside the site draws a new header, and that one has it from its first paint.
   const unread = useSyncExternalStore(onUnread, unreadNow, () => 0);
   const dot = !accountHref && unread > 0;
+  // drawn in another language: back to the heading being read (keepPlace below)
+  useEffect(() => { returnToPlace(); }, [locale]);
   useEffect(() => {
     if (!open) return;
     // The sheet covers the page (full review 2026-12-24, web-a11y-1): while it is open the page behind it is inert, so
@@ -148,10 +154,19 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
   const news = useSyncExternalStore(raceDot.hear, raceDot.get, raceDot.off) && !!byKey("results");
   const isAt = (href: string) => path === href || (href !== "/" && path.startsWith(`${href}/`));
   const item = (l: NavLink, onClick?: () => void, tail?: React.ReactNode) => l.external && !(shop && l.key === "store")
-    ? <a key={l.key} href={l.href} onClick={onClick}>{name(l)}{tail}</a>
+    ? <a key={l.key} href={l.href} target="_blank" rel="noopener" className="mm-nav-out" onClick={onClick}>{name(l)}{tail ? out : <OutIcon size={13} />}</a>
     : news && l.key === "results"
       ? <Link key={l.key} href={`${l.href}?via=dot`} onClick={onClick} aria-label={tx("Results, new", "النتائج، جديد")}><span className="mm-nav-new">{name(l)}<span className="mm-nav-dot" aria-hidden="true" /></span>{tail}</Link>
       : <Link key={l.key} href={l.href} onClick={onClick} aria-current={isAt(l.href) ? "page" : undefined}>{name(l)}{tail}</Link>;
+  const inShop = path === "/store" || path.startsWith("/store/") || path === "/marketplace" || path.startsWith("/marketplace/") || path === "/custom-bike";
+  // Book opens Experiences: not on it, nor on a ride's page or the booking steps, all under its address, nor on its calendar
+  // (/events), nor on the forms that book by themselves (the Saturday ride, Petromin, the farmhouse, the lockers),
+  // nor, on staging, on the pages of the site's own shop, whose cart stands there
+  const book = /^\/(experiences|events|saturday|petromin|farmhouse|lockers)(\/|$)/i.test(path) || (shop && inShop) ? undefined : byKey("experiences");
+  const help = byKey("help");
+  const cartWord = tx("Store cart", "سلة المتجر");
+  // Another language is the same page, at the heading being read (lib/keep-place.ts); a link opened in a tab of its own leaves no note.
+  const keepPlace = (e: React.MouseEvent) => { if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) markPlace(); };
   const inCommunity = community.some((l) => isAt(l.href));
   const here = localeInfo(locale);
   // staging (B01-D, the owner's pick 2026-12-01): with the site's own store open, Store and the Marketplace are one Shop
@@ -173,7 +188,10 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
   const header = shop ? HEADER.filter((k) => k !== "marketplace").map((k) => (k === "store" ? "shop" : k)) : HEADER;
   // the sections the bar shows (a section whose link is off is not drawn)
   const sections = header.filter((k) => k === "shop" || (k === COMMUNITY.key ? community.length > 0 : !!byKey(k))).length;
-  const inShop = path === "/store" || path.startsWith("/store/") || path === "/marketplace" || path.startsWith("/marketplace/") || path === "/custom-bike";
+  // More sections than the five of today, or Tagalog's and Russian's long words, leave less room for words beside the icons;
+  // both together, or staging's eight, leave none (site.css, data-long)
+  const wordy = locale === "ru" || locale === "tl";
+  const long = sections >= 8 || (wordy && sections > 5) ? "more" : wordy || sections > 5 ? "" : undefined;
   const shopRow = (r: (typeof shopRows)[number], onClick: () => void, where: "header" | "sheet", tail?: React.ReactNode) => {
     const body = <><span className="mm-shop-ic" aria-hidden="true"><ShopIcon name={r.icon} /></span><span className="mm-shop-t">{r.label}</span>{r.badge && <UnreadBadge where={where} />}{tail}</>;
     if (r.out) return <a key={r.key} href={r.href} target="_blank" rel="noopener noreferrer" onClick={onClick}>{body}</a>;
@@ -187,9 +205,9 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
   return (
     <>
       <a href="#mm-main" className="mm-skip">{tx("Skip to content", "الانتقال إلى المحتوى")}</a>
-      <header className={`mm-nav${sections >= 8 ? " mm-nav-8" : ""}`} dir={here.dir} ref={bar}>
+      <header className={`mm-nav${sections >= 8 ? " mm-nav-8" : ""}`} data-own={shop ? "" : undefined} data-book={book ? "" : undefined} data-long={long} dir={here.dir} ref={bar}>
         <Link href="/" className="mm-nav-logo" aria-label="MicroMobility">
-          <img src="/site/logo-mark-dark.png" alt="MicroMobility" width={40} height={26} />
+          <img src="/site/logo-mark-dark.webp" alt="MicroMobility" width={40} height={26} />
         </Link>
         {/* staging: with the site's own store open, Store and the Marketplace are one Shop section; a bar of eight or more
             sections opens as the sheet up to 1319px and sits between the logo and the icons up to 1599px (site.css), with
@@ -236,7 +254,7 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
           </button>
           {other && (
             <Link href={path + (tail || "")} locale={other} hrefLang={other} lang={other} dir={localeInfo(other).dir} translate="no" className="mm-lang-sw"
-              onPointerDown={keepTail} onFocus={keepTail}>{localeInfo(other).name}</Link>
+              onPointerDown={keepTail} onFocus={keepTail} onClick={keepPlace}>{localeInfo(other).name}</Link>
           )}
           <div className={`mm-lang${menu === "lang" ? " open" : ""}`}>
             <button ref={globe} type="button" className="mm-nav-icon mm-nav-globe" aria-expanded={menu === "lang"} aria-controls="mm-lang-menu"
@@ -250,7 +268,7 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
               <div ref={langMenu} id="mm-lang-menu" className="mm-lang-menu" role="menu" aria-label={tx("Language", "اللغة")} onKeyDown={menuKeys}>
                 {LOCALES.map((l) => (
                   <Link key={l.code} href={path + tail} locale={l.code} hrefLang={l.html} role="menuitemradio"
-                    aria-checked={l.code === locale} className={l.code === locale ? "on" : undefined} onClick={() => setMenu("")}>
+                    aria-checked={l.code === locale} className={l.code === locale ? "on" : undefined} onClick={(e) => { keepPlace(e); setMenu(""); }}>
                     <bdi lang={l.html}>{l.name}</bdi>
                   </Link>
                 ))}
@@ -263,21 +281,25 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
             const ticket = <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.6 7.6A1.6 1.6 0 0 1 5.2 6h13.6a1.6 1.6 0 0 1 1.6 1.6V10a2 2 0 0 0 0 4v2.4a1.6 1.6 0 0 1-1.6 1.6H5.2a1.6 1.6 0 0 1-1.6-1.6V14a2 2 0 0 0 0-4zM14.4 6.6v1.6M14.4 11.2v1.6M14.4 15.8v1.6" /></svg>;
             const label = bookingsWord(locale);
             return bookingsHref
-              ? <a href={bookingsHref} className="mm-nav-icon mm-nav-tk" title={label} aria-label={label}>{ticket}</a>
-              : <Link href="/bookings" className="mm-nav-icon mm-nav-tk" title={label} aria-label={label} aria-current={path === "/bookings" ? "page" : undefined}>{ticket}</Link>;
+              ? <a href={bookingsHref} className="mm-nav-icon mm-nav-named mm-nav-tk" title={label} aria-label={label}>{ticket}<span className="mm-nav-word">{label}</span></a>
+              : <Link href="/bookings" className="mm-nav-icon mm-nav-named mm-nav-tk" title={label} aria-label={label} aria-current={path === "/bookings" ? "page" : undefined}>{ticket}<span className="mm-nav-word">{label}</span></Link>;
           })()}
           {(() => {
             const icon = <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6" /><path d="M5 20c1.4-3.6 4.4-5.4 7-5.4s5.6 1.8 7 5.4" /></svg>;
             const label = tx("Account", "الحساب");
             const named = dot ? tx("Account, new updates", "الحساب، تحديثات جديدة") : label;
             return accountHref
-              ? <a href={accountHref} className="mm-nav-icon" title={label} aria-label={label}>{icon}</a>
-              : <Link href="/account" className={`mm-nav-icon${dot ? " mm-nav-unread" : ""}`} title={label} aria-label={named}>{icon}{dot && <span className="mm-nav-dot" aria-hidden="true" />}</Link>;
+              ? <a href={accountHref} className="mm-nav-icon mm-nav-named" title={label} aria-label={label}>{icon}<span className="mm-nav-word">{label}</span></a>
+              : <Link href="/account" className={`mm-nav-icon mm-nav-named${dot ? " mm-nav-unread" : ""}`} title={label} aria-label={named}>{icon}<span className="mm-nav-word">{label}</span>{dot && <span className="mm-nav-dot" aria-hidden="true" />}</Link>;
           })()}
           {shop && !noCart && <SavedLink />}
           {noCart ? null : shop ? <CartLink /> : (
-            <a href={cart} className="mm-nav-icon" title={tx("Cart", "السلة")} aria-label={tx("Cart", "السلة")}>{CART_ICON}</a>
+            <a href={cart} target="_blank" rel="noopener" className="mm-nav-icon mm-nav-named mm-nav-cart" title={cartWord} aria-label={cartWord}>
+              {CART_ICON}
+              <span className="mm-nav-word">{cartWord}</span>
+            </a>
           )}
+          {book && <Link href={book.href} className="mm-nav-book">{bookWord(locale, tx("Book", "حجز"))}</Link>}
           <button ref={burger} type="button" className={`mm-nav-burger${news ? " mm-nav-unread" : ""}`} aria-expanded={open} aria-controls="mm-nav-sheet" aria-label={tx("Menu", "القائمة")} onClick={() => { keepTail(); setOpen((o) => !o); }}>
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
@@ -321,7 +343,13 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
               </Link>
             ))}
           </details>
+          {!noCart && (shop
+            ? <><Link href="/store/cart" className="mm-sheet-cart" onClick={() => setOpen(false)}>{tx("Cart", "السلة")}{arrow}</Link>
+              <Link href="/store/saved" className="mm-sheet-cart" onClick={() => setOpen(false)}>{sw.saved}{arrow}</Link></>
+            : <a href={cart} target="_blank" rel="noopener" className="mm-sheet-cart" onClick={() => setOpen(false)}>{cartWord}{out}</a>)}
           <button type="button" className="mm-sheet-lang" onClick={() => { keepTail(); setOpen(false); setMenu("lang"); }}>{tx("Language", "اللغة")}{arrow}</button>
+          {help && item(help, () => setOpen(false), arrow)}
+          {whatsapp && <a href={whatsapp} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>{tx("WhatsApp", "واتساب")}{out}</a>}
         </nav>
       )}
     </>

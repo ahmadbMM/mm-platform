@@ -1,7 +1,8 @@
 // How long until a session opens to book, said as a countdown once the opening is within a day (the
 // research's row 3, 2026-11-10: "Booking opens in 2 h 10 min"; further away the date and time stay).
 // It counts down to the real booking window (lib/booking-window.ts opensOn, the database's own rule),
-// never a timer of its own. No imports, so a page's browser code can use it without the ticket helpers.
+// never a timer of its own. Only the length's words are imported, so a page's browser code can use it without the ticket helpers.
+import { spanText } from "./span-text";
 
 /** Riyadh's offset from UTC (no daylight saving). */
 const RIYADH_MS = 3 * 3600e3;
@@ -24,8 +25,7 @@ export function opensIn(openMs: number, nowMs: number): { h: number; m: number }
 
 /** "2 h 10 min", "2 h", "45 min" in the page's words ({h} and {m} filled with Latin digits). */
 export function durText(d: { h: number; m: number }, w: { hm: string; h: string; m: string }): string {
-  const put = (s: string) => s.replace("{h}", String(d.h)).replace("{m}", String(d.m));
-  return put(d.h === 0 ? w.m : d.m === 0 ? w.h : w.hm);
+  return spanText(d.h, d.m, w);
 }
 
 /** The countdown's words in the page's language (lib/booking-window.ts opensInWords). */

@@ -45,7 +45,7 @@ test.describe("Home", () => {
     await expect(card(page).locator(".svh-s")).toHaveText("12 questions · about 6 min");
     await expect(card(page)).toHaveAttribute("href", "/survey");
     // pinned at the top of the page, directly above the collection's card
-    expect(await page.locator("#mm-main").evaluate((m) => [m.children[0]?.className, m.children[1]?.className].join(" | "))).toMatch(/svh-card.* \| mch-card/);
+    expect(await page.locator("#mm-main").evaluate((m) => [m.children[0]?.className, m.children[1]?.className].join(" | "))).toMatch(/svh-card.* \| .*mch-card/);
     const p = page.getByRole("dialog", { name: "Rider survey 2026" });
     await expect(p).toBeVisible();
     await expect(p).toContainText("We would like to hear from you.");

@@ -1,8 +1,13 @@
+/* The four small steps one larger for Arabic and Urdu (2026-12-30): 12 to 13, 13 to 14, 14 to 15, 15 to 16. Both draw smaller
+   than Latin at the same size. Whatever reads a step (--mm-fs-12 to -15) follows; titles stay. A size is written as a step,
+   never as a number, or these two miss it (scripts/check-css.mjs counts the raw ones). */
+html:is(:lang(ar), :lang(ur)) { --mm-fs-12: 13px; --mm-fs-13: 14px; --mm-fs-14: 15px; --mm-fs-15: 16px; }
+
 /* Arabic and Urdu on the website (2026-12-25): no text under 12px, and room in the line. Both scripts carry marks and tails
    well above and below the letters and read smaller than Latin at the same size (W3C alreq, Material's "tall" scripts), so
    the chips, captions and ticket labels set small and tight for Latin came out cramped, and were cut where their box hides
    what does not fit. Three floors, each for what a component sets under it:
-     12px        any text;
+     12px        any text (the 12 step, so 13px since 2026-12-30);
      1.3         a label or a name, so that two of its lines never touch;
      1.5         words that run on.
    Paragraphs have 1.85 and titles 1.35 (Urdu 1.4) already (site.css), and a component that sets a size of its own for the
@@ -11,22 +16,23 @@
    fitted to a room) are left as they are. lib/__tests__/arabic-type.test.ts finds a size under 12px that is missing here,
    and names those it leaves. */
 
-/* ── 12px at the least ── */
+/* ── 12px at the least: the 12 step ── */
 html:is(:lang(ar), :lang(ur)) :is(
   .ac-ride em, .mr-bm-n, .badge-pop-lvn, .badge-lvl-t small, .badge-lvl-n,
   .amb-demo > span:first-child, .amb-card-brand span, .amb-card-nums span, .amb-ledger-label small, .amb-st,
-  .ct-card-kicker, .tk-addons-h, .tk-ref, .tk-wallet-msg, .tk-rtp-map text, .sc-tag, .sc-spots,
+  .ct-card-kicker, .tk-addons-h, .tk-ref, .tk-wallet-msg, .sc-tag, .sc-spots,
   .club-cardviz-brand span, .club-pill, .club-cardviz-label, .club-cardviz-foot span, .club-last em, .club-up em, .club-rsg-st,
-  .xp-kind, .xp-tags em, .xs-tags em, .sr-lb, .hm-quiz-result .lbl, .lb-you, .lb-pill, .lb-gl, .lv .maplibregl-ctrl-attrib,
+  .xp-kind, .xp-tags em, .xs-tags em, .sr-lb, .hm-quiz-result .lbl, .lb-you, .lb-pill, .lb-gl,
   .pg-grid figcaption span, .pg-level, .pg-stats span, .pg-elev figcaption, .pg-event-meta em, .rs-best, .mm-foot-hub small, .sv-pt-l, .tm-about,
-  .ws-stages li, .ws-stages li span, .ws-lane span, .ws-incl span, .xpl-cal-dow) { font-size: 12px; }
+  .ws-stages li, .ws-stages li span, .ws-lane span, .ws-incl span, .xpl-cal-dow) { font-size: var(--mm-fs-12); }
+/* a map's own words: as large as its drawing has room for */
+html:is(:lang(ar), :lang(ur)) :is(.tk-rtp-map text, .lv .maplibregl-ctrl-attrib) { font-size: 12px; }
 /* the staging site's own */
-html:is(:lang(ar), :lang(ur)) :is(.ac-pill, .ac-fix-head span, .mk-w3-when, .mk-w3-badge) { font-size: 12px; }
+html:is(:lang(ar), :lang(ur)) :is(.ac-pill, .ac-fix-head span, .mk-w3-when, .mk-w3-badge) { font-size: var(--mm-fs-12); }
 /* the ones that grow with their box keep growing */
-html:is(:lang(ar), :lang(ur)) .hm-hero-meta .hm-coord { font-size: clamp(12px, 1.1vw, 15px); }
-html:is(:lang(ar), :lang(ur)) .t1h-c span { font-size: max(12px, min(14px, 2.6cqi)); }
+html:is(:lang(ar), :lang(ur)) .t1h-c span { font-size: max(12px, min(14px, 4.4cqi)); }
 html:is(:lang(ar), :lang(ur)) .ask-page .ask-pin-cell { font-size: max(12px, min(3.1cqw, 13px)); }
-html:is(:lang(ar), :lang(ur)) .ask-page :is(.ask-dist-mark, .ask-heat[data-wide] tbody td, .ask-tile-val, .ask-bub-val) { font-size: max(12px, .75em); }
+html:is(:lang(ar), :lang(ur)) .ask-page :is(.ask-dist-mark, .ask-heat[data-wide] tbody td, .ask-tile-val, .ask-bub-val) { font-size: max(var(--mm-fs-12), .75em); }
 
 /* ── A label or a name: 1.3 ── */
 html:is(:lang(ar), :lang(ur)) :is(
@@ -45,7 +51,7 @@ html:is(:lang(ar), :lang(ur)) :is(
   .xpt-row-sub, .tk-when, .tk-wl-note, .tk-rt-open, .tk-kt-team, .tk-vl-pay, .tk-ah-pay, .bld-sum, .tk-bld-rw, .tk-rtp-facts > div, .tk-card.tk-card .tk-wl-collect, .tk-label.tk-wl-lead,
   .tk-card.tk-card .tk-qr-hold span, .tk-card.tk-card .tk-ok small, .tk-card.tk-card .tk-wallet-txt small, .mg-cr-opt, .vt-tk,
   .sc-fh-meta, .sc-desc, .sc-card.has-motif:not(.ev-jcc) > .sc-kicker .sc-chip.has-ic,
-  .bk-foot-sum, .bk-err.bk-err-retry, .bk-capnote, .sx6-agree-l, .club-tier li, .club-ssn-t, .club-hub-name, .club-mt-tick,
+  .bk-foot-sum, .bk-err.bk-err-retry, .bk-capnote, .sx6-agree-l, .club-steps li, .club-ssn-t, .club-hub-name, .club-mt-tick,
   .xs-vl-title, .xs-ah-must, .xs-ah-title, .xs-event.ev-blood .xs-ev-meta, .xs-bld-cause, .xs-feat-meta, .xs-about, .xs-info-facts,
   .hp-q strong, .jr-grid strong, .ln-hint, .ln-go, .mch-s, .svh-s, .mc-pic .mc-badge, .rs-item-tx strong, .rs-row-tx strong, .mm-ann-msg, .mm-search-item small, .tm-consent, .ws-lane span,
   .xp-row-sub, .xp-row-end, .xpk-fact, .xa .xa-facts .xpk-fact, .xpk-meet-name, .xpk-faq summary, .xpl-mine-k, .xpl-mine-v, .xpl-mark, .xpl-rows a.xpl-next, .xpl-good-items strong, .xpl-private, .xpl-score,

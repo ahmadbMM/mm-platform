@@ -1,4 +1,4 @@
-import "./buildup-home.css";
+import "@/components/home/card-styles";
 import { Fragment } from "react";
 import { Ic } from "@/components/experiences/BookIcons";
 import { statusText } from "@/components/xp/StatusWord";

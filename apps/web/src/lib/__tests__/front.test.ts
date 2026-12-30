@@ -142,3 +142,31 @@ describe("a rider's session through the front", () => {
     expect(late.headers.getSetCookie()).toEqual([]);
   });
 });
+
+describe("an address with its language in front", () => {
+  const go = async (path: string, headers: Record<string, string> = {}, env = {}) => { const r = await ask(path, { headers, env }); return { status: r.status, to: r.headers.get("location"), cookie: r.headers.get("set-cookie"), robots: r.headers.get("x-robots-tag") }; };
+  it("is moved by the front itself to the page without it, in that language from then on", async () => {
+    for (const [from, to, lang] of [["/ar", "/", "ar"], ["/ar/", "/", "ar"], ["/en/club", "/club", "en"], ["/ur/experiences/saturday-ride/2026-12-26-2/book/", "/experiences/saturday-ride/2026-12-26-2/book", "ur"], ["/ar/events?kind=yoga&month=2027-01", "/events?kind=yoga&month=2027-01", "ar"], ["/ar/community/registration?inv=0123456789abcdef", "/community/registration?inv=0123456789abcdef", "ar"]]) {
+      expect(await go(from, { "sec-fetch-dest": "document" }), from).toMatchObject({ status: 307, to, cookie: `NEXT_LOCALE=${lang}; Path=/; Max-Age=31536000; SameSite=lax` });
+    }
+    expect((await go("/ar/club")).cookie).toContain("NEXT_LOCALE=ar"); // a browser that does not say what it asks for
+    expect((await go("/ar/club?lang=de")).cookie).toContain("NEXT_LOCALE=de"); // the question in the address wins, as on the page
+    expect(asked).toHaveLength(0); // never asked of the site
+  });
+  it("is moved without a cookie for a move inside the site, whose sum Next checks goes on with it", async () => {
+    expect(await go("/ar/club?_rsc=1abc", { rsc: "1", "sec-fetch-dest": "empty" })).toMatchObject({ status: 307, to: "/club?_rsc=1abc", cookie: null });
+    // opened as a page, asked for again by the offline helper: still a page the visitor opens
+    expect((await go("/ar/club", { "sec-fetch-dest": "empty", "sec-fetch-mode": "navigate" })).cookie).toContain("NEXT_LOCALE=ar;");
+    expect(asked).toHaveLength(0);
+  });
+  it("is left to the site where it is no plain move, and never leads to another site", async () => {
+    const own = ["/ar/store", "/en/claim/0123456789abcdef0123456789abcdef", "/en/community", "/ar/Club", "/ar/club/x.png", "/ar//evil.example", "/ar/%5Cevil.example", "/ar/%2F%2Fevil.example", "/xx/club", "/arx", "/club"];
+    for (const p of own) { const r = await ask(p); expect([r.status, r.headers.get("location")], p).toEqual([200, null]); }
+    expect(asked).toHaveLength(own.length);
+    await ask("/ar/club", { method: "POST" });
+    expect(asked).toHaveLength(own.length + 1);
+  });
+  it("is still marked as staging's there", async () => {
+    expect(await go("/ar/club", {}, { MM_ENV: "staging" })).toMatchObject({ status: 307, to: "/club", robots: "noindex, nofollow" });
+  });
+});

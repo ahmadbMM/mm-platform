@@ -381,15 +381,15 @@ describe("a Run for Her ticket (ride_kind 'runher', 2026-10-05)", () => {
     expect(html).not.toContain("Helmets");
     expect(html).not.toContain("Riders"); // a ticket for one has no party heading (bk9): its number is said once
     expect(html).not.toContain(">Edit<");
-    expect(html).not.toContain("Reschedule");
+    expect(html).not.toContain("Move to another date");
     expect(html).toContain(">Cancel<");
-    // a circuit night keeps its own words: the queue number, the bike type, the helmet, Edit and Reschedule
+    // a circuit night keeps its own words: the queue number, the bike type, the helmet, Edit and Move to another date
     const ride = card(jcc, { type_preference: "Road", price: 75 }, "https://maps.app.goo.gl/jcc");
     expect(ride).toContain("Queue number");
     expect(ride).not.toMatch(/tk-km"/);
     expect(ride).toContain("Helmets");
     expect(ride).toContain(">Edit<");
-    expect(ride).toContain("Reschedule");
+    expect(ride).toContain("Move to another date");
     expect(ride).toContain("Get directions");
   });
 });
@@ -430,10 +430,10 @@ describe("the Saturday ride's breakfast spot told at staff's time, the meeting p
       links: { edit: null, manage: "https://book.example.test/?tab=bookings", place: held.meetUrl }, now: NOW,
     }));
     expect(html).toContain("Breakfast spot: announced Tomorrow · 8 PM");
-    expect(html).toContain("tk-venue\">Meeting point<");
+    expect(html).toMatch(/class="tk-venue[^>]*>Meeting point</);
     expect(html).toContain('href="https://maps.app.goo.gl/x"');
     expect(html).not.toContain("Jeddah Corniche Circuit");
-    expect(TICKET.ar.revealSpotsAt("غداً · 8 م")).toBe("موقع الإفطار: يُعلَن عنه غداً · 8 م");
+    expect(TICKET.ar.revealSpotsAt("غدًا · 8 م")).toBe("موقع الإفطار: يُعلَن عنه غدًا · 8 م");
   });
 });
 
@@ -468,7 +468,7 @@ describe("the breakfast spot for members only (bike_slots._bfm; the booking app'
     expect(card(hidden)).not.toContain("Breakfast spot: announced");
     // nor the line that says it shows after the check-in: it never will for this rider
     expect(card(bfFor(told, false))).not.toContain("shown here after you check in");
-    expect(card(hidden)).toContain("tk-venue\">Meeting point<");
+    expect(card(hidden)).toMatch(/class="tk-venue[^>]*>Meeting point</);
     const ics = icsFor(hidden, "Saturday Social Ride - Wednesday", icsPlace(hidden), new Date(NOW));
     expect(ics).not.toContain("Breakfast spot: announced");
     expect(ics).toContain("LOCATION:https://maps.app.goo.gl/x");
@@ -578,7 +578,7 @@ describe("Run for Her's breakfast spot told at staff's time, at the Jeddah Yacht
       links: { edit: null, manage: "https://book.example.test/?tab=bookings", place: null }, now: NOW,
     }));
     expect(html).toContain("Breakfast spot: announced Tomorrow · 8 PM");
-    expect(html).toContain("tk-venue\">Jeddah Yacht Club<");
+    expect(html).toMatch(/class="tk-venue[^>]*>Jeddah Yacht Club</);
     expect(html).not.toContain("Jeddah Corniche Circuit");
   });
   it("shows the stop once told", () => {
@@ -654,12 +654,12 @@ describe("a Victory Lap ticket (ride_kind 'vlap', 2026-10-17)", () => {
     expect(dbl).not.toContain("Payment:");
     expect(dbl).toContain("/site/victory-lap-dark.webp");
     expect(dbl).toContain("Jeddah Corniche Circuit");
-    // never the booth, a bike, a helmet, Edit or Reschedule; its details change in the booking app
+    // never the booth, a bike, a helmet, Edit or a move; its details change in the booking app
     expect(dbl).not.toContain("Pay at the booth");
     expect(dbl).not.toContain("You pay at the booth");
     expect(dbl).not.toContain("Helmets");
     expect(dbl).not.toContain(">Edit<");
-    expect(dbl).not.toContain("Reschedule");
+    expect(dbl).not.toContain("Move to another date");
     expect(dbl).toContain(">Change details<");
     expect(dbl).toContain(">Cancel<");
     // the partner by first name once they joined (customer_vl_teams)
@@ -945,7 +945,7 @@ describe("a DEFE 5KM Run ticket (ride_kind 'defe5k', 2026-10-18)", () => {
     expect(html).toMatch(/href="https:\/\/maps\.app\.goo\.gl\/defe"[^>]*>.*?Meeting point/);
     expect(html).not.toContain("Helmets");
     expect(html).not.toContain(">Edit<");
-    expect(html).not.toContain("Reschedule");
+    expect(html).not.toContain("Move to another date");
     expect(html).toContain(">Cancel<");
     expect(html).not.toContain("tk-wallet");
   });
@@ -974,7 +974,7 @@ describe("a DEFE 5KM Run ticket (ride_kind 'defe5k', 2026-10-18)", () => {
   it("has the booking app's words in Arabic", () => {
     expect(TICKET.ar.defeRegQ).toBe("هل سجّلت في السباق؟");
     expect(TICKET.ar.defeRegYesNote).toBe("سبق أن أكّدت تسجيلك في السباق عبر موقع دفء.");
-    expect(TICKET.ar.defeKitTxt).toBe("جدة بارك · الأربعاء 21 أكتوبر · 4–10 م");
+    expect(TICKET.ar.defeKitTxt).toBe("جدة بارك · الأربعاء 21 أكتوبر · 4\u00a0م - 10\u00a0م");
     expect(DEFE_RACE_URL).toBe("https://in.njuko.com/defe5k?utm_id=97760_v0_s00_e0_tv5");
     expect(DEFE_RACE_CODE).toBe("MICRO50");
     expect(TICKET.ar.defeRegNoNote).toBe("المشاركة في السباق تتطلب التسجيل عبر دفء.");
@@ -1024,7 +1024,7 @@ describe("a yoga ticket (ride_kind 'yoga', 2026-11-12)", () => {
     expect(html).toContain('src="/site/tk/yoga-mark.svg"'); // the booking app's mark of today
     expect(html).toContain("Queue number");
     expect(html).toMatch(/<bdi dir="ltr" translate="no">4 PM - 5:30 PM<\/bdi>/);
-    expect(html).toContain('<span class="tk-venue">SILKDEER</span>');
+    expect(html).toMatch(/class="tk-venue[^>]*>SILKDEER</);
     expect(html).toContain('<p><span class="tk-yg-k">Led by</span><span class="tk-yg-v">Jassim Alsaady</span></p>');
     expect(html).toContain('<span class="tk-yg-k">Level</span><span class="tk-yg-v">All levels, no yoga experience needed</span>');
     expect(html).toContain('<span class="tk-yg-k">Bring</span><span class="tk-yg-v">Your yoga mat, and wear comfortable clothing</span>');
@@ -1306,7 +1306,7 @@ describe("the full review's ticket fixes", () => {
     expect(ics).toContain("DTSTART;VALUE=DATE:20990301\r\nDTEND;VALUE=DATE:20990302");
     expect(ics).not.toContain("VALARM");
     const timed = { ...s, times: ["18:00", "20:00"] } as unknown as TicketSession;
-    const ar = icsFor(timed, "Ride", "", new Date("2099-01-01T00:00:00Z"), {}, { icsBike: "حجز", icsMeet: "m", icsVisit: "v", icsAlarmRide: "تذكير", icsAlarmBooking: "b", revealSpotsAt: (n) => n, today: "اليوم", tomorrow: "غداً", venueCircuit: "حلبة كورنيش جدة", locale: "ar" });
+    const ar = icsFor(timed, "Ride", "", new Date("2099-01-01T00:00:00Z"), {}, { icsBike: "حجز", icsMeet: "m", icsVisit: "v", icsAlarmRide: "تذكير", icsAlarmBooking: "b", revealSpotsAt: (n) => n, today: "اليوم", tomorrow: "غدًا", venueCircuit: "حلبة كورنيش جدة", locale: "ar" });
     expect(ics.includes("bike rental") && ar.includes("DESCRIPTION:حجز") && ar.includes("LOCATION:حلبة كورنيش جدة") && ar.includes("DESCRIPTION:تذكير")).toBe(true);
     expect(ar).toContain("DTSTART:20990301T150000Z");
   });

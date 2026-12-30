@@ -21,7 +21,8 @@ export const NAV_LINKS: NavLink[] = [
   { key: "workshop", href: "/workshop", ...phrase("Workshop", "الورشة") },
   { key: "club", href: "/club", ...phrase("Club", "النادي") },
   { key: "ambassadors", href: "/ambassadors", ...phrase("Ambassadors", "السفراء") },
-  { key: "events", href: "/events", ...phrase("Events", "الفعاليات") },
+  // named for what it opens, the month of sessions (2026-12-30); staff's own name still wins (Website > Whole site > Header menu)
+  { key: "events", href: "/events", ...phrase("Calendar", "التقويم") },
   // Results (2026-12-01; the Results section since 2026-12-08): race results and the leaderboards, for signed-in accounts
   // (app/[locale]/results); a header section of its own, as the booking app's Results tab
   { key: "results", href: "/results", ...phrase("Results", "النتائج") },
@@ -37,7 +38,8 @@ export const NAV_LINKS: NavLink[] = [
 
 /** The header (owner, 2026-09-25): the sections, with Community holding the pages its riders
  *  use, and every page reachable from it. Bikes (the catalogue, 2026-09-27) sits next to the
- *  store it sells for. Help is not a header section - the footer and the search reach it. */
+ *  store it sells for. Help is not a header section - the footer, the search and the phone menu's last rows
+ *  (SiteNav.tsx, 2026-12-30) reach it. */
 export const COMMUNITY = { key: "community", ...phrase("Community", "المجتمع"), pages: ["club", "ambassadors", "events", "routes", "gallery", "journal", "testimonials"] };
 /** Results (2026-12-08: "add a new result section in the app and website") stands beside Community, as the booking app's
  *  Results button stands beside its Community tab. */

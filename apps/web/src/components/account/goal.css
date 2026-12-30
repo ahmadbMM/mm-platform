@@ -1,0 +1,28 @@
+/* My goal on Stats (GoalCard.tsx, 2026-12-30): a .myr card with its name and one button on a line, then the count as My
+   records sets its numbers (.rec-n), a thin bar and one line; its pop-up is the account's centred .acm-dlg. */
+.goal-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.goal-h { min-width: 0; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-title); overflow-wrap: anywhere; }
+.goal-btn { flex: none; max-width: 100%; min-height: 44px; padding: 8px 18px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-pill); background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-title); cursor: pointer; }
+.goal-btn:hover { background: var(--mm-sand); }
+.myr .goal-n { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-top: 6px; }
+.goal-bar { height: 8px; margin-top: 10px; border-radius: var(--mm-r-pill); background: var(--mm-track); overflow: hidden; }
+.goal-bar > span { display: block; height: 100%; border-radius: var(--mm-r-pill); background: var(--mm-green-ink); }
+.myr .goal-l { margin-top: 8px; font-size: var(--mm-fs-13); color: var(--mm-ink-3); }
+.myr .goal-ok { display: flex; align-items: center; gap: 6px; font-weight: var(--mm-fw-title); color: var(--mm-green-ink); }
+
+.goal-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 16px; }
+.goal-row > label, .goal-k { font-size: var(--mm-fs-15); font-weight: var(--mm-fw-label); }
+.goal-step { display: flex; flex: none; align-items: center; gap: 8px; }
+.goal-step > button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--mm-line-2); border-radius: 50%; background: var(--mm-white); color: var(--mm-black); cursor: pointer; }
+.goal-step > button:disabled { opacity: .4; cursor: default; }
+.goal-step > input { box-sizing: border-box; width: 60px; height: 48px; padding: 0; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-ctl); background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-17); font-weight: var(--mm-fw-body); text-align: center; font-variant-numeric: tabular-nums; }
+.goal-dlg .goal-k { margin: 18px 0 8px; }
+.goal-ends { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.goal-ends > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 48px; padding: 6px 8px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-ctl); background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-strong); cursor: pointer; }
+.goal-ends > .goal-sea { grid-column: 1 / -1; }
+.goal-ends > button > span { font-size: var(--mm-fs-13); }
+.goal-ends > button:hover { border-color: var(--mm-green-ink); }
+.goal-ends > button[aria-pressed="true"] { border-color: var(--mm-green-ink); background: rgba(7, 122, 75, .08); color: var(--mm-green-ink); box-shadow: inset 0 0 0 1px var(--mm-green-ink); }
+.goal-dlg .goal-err { margin: 12px 0 0; }
+.goal-rm { display: block; min-height: 44px; margin: 8px auto -8px; padding: 0 12px; border: 0; background: none; color: var(--mm-red); font: inherit; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-label); cursor: pointer; }
+@media (max-width: 360px) { .goal-step { gap: 4px; } .goal-step > input { width: 52px; } }

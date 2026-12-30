@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import FootCol from "@/components/site/FootCol";
 import ToTop from "@/components/site/ToTop";
 import FootShopOnly from "@/components/site/FootShopOnly";
 import { SOCIAL_ICONS } from "@/components/site/social-icons";
@@ -6,10 +7,11 @@ import { PAY_MARKS } from "@/components/pay/PayMarks";
 import { T as W1 } from "@/components/store/w1.text";
 import { siteSchema } from "@/content/pages/site";
 import { Link } from "@/i18n/navigation";
-import { BOOKING_URL, bookingLink, pageOf } from "@/lib/links";
+import { BOOKING_URL, STORE_URL, bookingLink, pageOf } from "@/lib/links";
 import { resolvePage } from "@/lib/content-core";
 import { footerColumns, keptTrust, legalParts, policyLinks } from "@/lib/policies";
 import { loadSiteContent } from "@/lib/site";
+import { storeOpen } from "@/lib/store-core";
 import { storeLegal } from "@/lib/store-settings";
 import { POLICY } from "@/lib/store-policy";
 import { w4FooterWithRules } from "@/lib/market/w4";
@@ -39,7 +41,7 @@ import { riyadhClock } from "@/lib/workshop-days";
 // w4FooterWithRules). Staff place or reword it by keeping a link to that address in any column.
 export type FooterLink = { label: string; href: string };
 export type FooterContent = {
-  contact: { address: string; mapsHref: string; jccName: string; jccAddress: string; jccHref: string; email: string; phone: string; supportPhone: string; communityPhone: string; hoursText: string };
+  contact: { address: string; mapsHref: string; jccName: string; jccAddress: string; jccHref: string; jccHoursText: string; email: string; phone: string; supportPhone: string; communityPhone: string; hoursText: string };
   social: Record<string, string>;
   legal: { company: string; vat: string; cr: string; legalName: string; unified: string; address: string };
   trust: string[];
@@ -55,10 +57,17 @@ const SOCIAL_ORDER = ["instagram", "x", "snapchat", "tiktok", "youtube", "facebo
 /** The one row of links a page without the store's columns keeps. */
 const SLIM_ROW = ["experiences", "routes", "help", "account", "privacy"];
 
-/** The site page a link opens ("/help#returns" -> "help"), or "" for anything else. */
 const Arrow = () => <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" /></svg>;
+const Handset = () => <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" /></svg>;
+/** A number that opens a WhatsApp chat, behind WhatsApp's mark. */
+const Chat = ({ n, name }: { n: string; name: string }) => (
+  <a href={`https://wa.me/${n.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="mm-foot-n">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" role="img" aria-label={name}><path d={SOCIAL_ICONS.whatsapp} /></svg>
+    <bdi className="mm-lat">{showPhone(n)}</bdi>
+  </a>
+);
 
-/** `slim`: a registration form's page and the pages rides are booked on, where nothing of the store's is bought - the mark,
+/** `slim`: every page where nothing of the store's is bought (PageShell's `plain`) - the mark,
  *  the contact lines and the legal lines, without the payment marks, the store's link columns or its "returns" and "secure
  *  checkout" line. Five of the columns' own links stay as one row (SLIM_ROW), in the words staff gave them there. */
 /** `hours`: the store hours as a page that knows its rider says them (StoreHours.tsx: Ramadan's in the month). */
@@ -67,6 +76,7 @@ export default async function SiteFooter({ locale, c, hidden = [], booking = BOO
   const t = serverLocalize(W1, locale);
   const content = await loadSiteContent();
   const legal = storeLegal(content, locale);
+  const chat = tx(SOCIAL_NAMES.whatsapp.en, SOCIAL_NAMES.whatsapp.ar);
   const year = riyadhClock(new Date()).slice(0, 4);
   const socials = SOCIAL_ORDER.map((id) => [id, c.social[id]] as const).filter(([, href]) => !!href);
   const link = (l: FooterLink) => (pageOf(l.href) === "account" && hidden.includes("account") ? { ...l, href: bookingLink(booking, locale) } : l.href.startsWith(BOOKING_URL) || l.href.startsWith(booking) ? { ...l, href: bookingLink(l.href, locale) } : l);
@@ -96,12 +106,21 @@ export default async function SiteFooter({ locale, c, hidden = [], booking = BOO
           <div className="mm-foot-brand">
             <span className="mm-foot-mark" role="img" aria-label="micromobility" />
             {c.contact.address && <p><span>{tx("Store", "المتجر")}:</span> {c.contact.address}</p>}
-            {c.contact.jccAddress && <p><span>{c.contact.jccName || tx("MicroMobility JCC Pop-up", "متجر JCC المؤقت")}:</span> {c.contact.jccAddress}</p>}
-            {c.contact.email && <p><span>{tx("Email", "البريد")}:</span> <a href={`mailto:${c.contact.email}`}>{c.contact.email}</a></p>}
-            {c.contact.phone && <p><span>{tx("Phone", "الجوال")}:</span> <a href={`tel:${c.contact.phone.replace(/\s/g, "")}`} className="mm-lat">{showPhone(c.contact.phone)}</a></p>}
-            {c.contact.supportPhone && <p><span>{tx("Tech support", "الدعم الفني")}:</span> <a href={`https://wa.me/${c.contact.supportPhone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="mm-lat">{showPhone(c.contact.supportPhone)}</a></p>}
-            {c.contact.communityPhone && <p><span>{tx("Community & Saturday Social Ride inquiries", "استفسارات المجتمع وجولة السبت الاجتماعية")}:</span> <a href={`https://wa.me/${c.contact.communityPhone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="mm-lat">{showPhone(c.contact.communityPhone)}</a></p>}
-            {c.contact.hoursText && <p className="mm-foot-hours"><span>{tx("Store Hours", "ساعات العمل")}:</span> {hours ?? c.contact.hoursText}</p>}
+            {c.contact.hoursText && <p><span>{tx("Store Hours", "ساعات العمل")}:</span> {hours ?? c.contact.hoursText}</p>}
+            {c.contact.jccAddress && <p><span>{c.contact.jccName || tx("MicroMobility JCC Pop-up", "متجر JCC المؤقت")}:</span> {[c.contact.jccAddress, c.contact.jccHoursText].filter(Boolean).join(" · ")}</p>}
+            {/* whom to ask: each number behind the mark of what it opens; on a phone two and two (site.css) */}
+            <div className="mm-foot-ask">
+              {c.contact.phone && (
+                <p>
+                  <span>{tx("Bookings and rides", "الحجوزات والجولات")}<i>:</i></span>{" "}
+                  <Chat n={c.contact.phone} name={chat} />{" "}
+                  <a href={`tel:${c.contact.phone.replace(/\s/g, "")}`} className="mm-foot-n"><Handset />{tx("Call", "اتصال")}</a>
+                </p>
+              )}
+              {c.contact.communityPhone && <p><span>{tx("Community & Saturday Social Ride inquiries", "استفسارات المجتمع وجولة السبت الاجتماعية")}<i>:</i></span> <Chat n={c.contact.communityPhone} name={chat} /></p>}
+              {c.contact.supportPhone && <p><span>{tx("Tech support", "الدعم الفني")}<i>:</i></span> <Chat n={c.contact.supportPhone} name={chat} /></p>}
+              {c.contact.email && <p><span>{tx("Email", "البريد")}<i>:</i></span> <a href={`mailto:${c.contact.email}`} className="mm-foot-n">{c.contact.email}</a></p>}
+            </div>
             <div className="mm-foot-dirs">
               {c.contact.mapsHref && <a href={c.contact.mapsHref} target="_blank" rel="noopener noreferrer">{tx("Store directions", "اتجاهات المتجر")}<Arrow /></a>}
               {c.contact.jccHref && <a href={c.contact.jccHref} target="_blank" rel="noopener noreferrer">{tx("JCC Pop-up directions", "اتجاهات JCC")}<Arrow /></a>}
@@ -116,12 +135,8 @@ export default async function SiteFooter({ locale, c, hidden = [], booking = BOO
               </div>
             )}
           </div>
-          {!slim && columns.map((col, i) => (
-            <div key={i} className="mm-foot-col">
-              <h2>{col.title}</h2>
-              <div>{col.links.map((l, j) => <a key={j} href={l.href}>{l.label}</a>)}</div>
-            </div>
-          ))}
+          {/* the Salla store is another site: its links open a tab of their own; the site's own store, once open, does not (staging) */}
+          {!slim && columns.map((col, i) => <FootCol key={i} title={col.title} links={col.links.map((l) => ({ ...l, out: (pageOf(l.href) === "store" && !storeOpen(content)) || l.href.startsWith(STORE_URL) }))} />)}
         </div>
         {row.length > 0 && <div className="mm-foot-row">{row.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}</div>}
         <div className="mm-foot-up"><ToTop label={tx("Back to top", "العودة للأعلى")} /></div>

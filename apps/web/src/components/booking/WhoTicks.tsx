@@ -5,7 +5,7 @@ import { useState } from "react";
 // "Who can't come?" (the owner's pick 20, 2026-12-25; the booking app's _crWhoHtml): the party's names as real tick boxes and
 // "Everyone" last, none ticked. Used by the ticket's Can't come (TicketCant) and by Cancel (ManageCancel).
 export type Party = { id: string; name: string };
-export type WhoWords = { who: string; pick: string; everyone: string; free: Record<"one" | "two" | "few" | "many" | "other", string>; move: string };
+export type WhoWords = { who: string; pick: string; everyone: string; free: Record<"one" | "two" | "few" | "many" | "other", string> };
 
 /** The rows ticked, and what ticking one does: Everyone ticks every name and stands ticked while all are. */
 export function useWho(rows: readonly Party[]) {

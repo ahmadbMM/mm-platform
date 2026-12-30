@@ -397,6 +397,15 @@ describe("the rain warning on a booking", () => {
     expect(ar).toContain(AR_BODY);
   });
 
+  it("stands under the code and the time, and for the page's band on Bookings when its ticket is drawn whole (2026-12-30)", () => {
+    const html = card([row()], F);
+    for (const above of ["tk-qr-big", "tk-when-d", "tk-when-p"]) expect(html.indexOf(above), above).toBeLessThan(html.indexOf("mm-rain-card"));
+    expect(html.indexOf("tk-qr-big")).toBeGreaterThan(-1);
+    // by the page's own rule, so the two come and go together by the clock; a ticket folded in its row leaves the band
+    expect(read("components/booking/booking.css")).toContain("main:has(.bk-grid > .tk-card .mm-rain-card) > .mm-rain { display: none; }");
+    expect(read("app/[locale]/bookings/page.tsx")).toContain('className="tk-grid bk-grid"');
+  });
+
   it("is not drawn before its start nor after its end", () => {
     expect(card([row()], F - 1)).not.toContain("mm-rain");
     expect(card([row()], U)).not.toContain("mm-rain");

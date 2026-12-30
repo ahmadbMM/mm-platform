@@ -1,6 +1,6 @@
 "use client";
 
-import "@/components/account/rating.css";
+import "@/components/account/pop-styles";
 import "./survey.css";
 import { useEffect, useRef, useState } from "react";
 import type { SurveyPopWords } from "./Survey.words";

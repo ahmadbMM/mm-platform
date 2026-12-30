@@ -5,4 +5,4 @@
 .ac-ho .ac-text { margin-bottom: 16px; overflow-wrap: anywhere; }
 .ac-ho-btns { display: flex; flex-wrap: wrap; gap: 10px; }
 .ac-ho-btns .ac-go { margin-top: 0; min-height: 44px; padding: 0 22px; }
-.ac-ho-done { max-width: 980px; margin: 0 0 24px; padding: 12px 16px; border-radius: 14px; background: rgba(7, 122, 75, .08); color: #2e352f; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.ac-ho-done { max-width: 980px; margin: 0 0 24px; padding: 12px 16px; border-radius: 14px; background: rgba(7, 122, 75, .08); color: #2e352f; font-size: var(--mm-fs-14); line-height: 1.5; overflow-wrap: anywhere; }

@@ -57,7 +57,7 @@ export const termsSchema = {
             ]),
             clause(["Lockers", "الخزائن"], [
               "- A locker is rented for one evening's time: 6-8 PM, 9-11 PM or both on a JCC night, 7-9 PM on a Petromin night. The key stays with MicroMobility staff, who open it for you.\n- Do not put food or open drinks, anything flammable, dangerous or illegal, or any weapon in a locker.\n- Nothing may be left overnight: collect everything the same evening.\n- Things left behind are kept for 14 days, then donated or disposed of.\n- MicroMobility is not responsible for loss of or damage to anything kept in a locker.\n- A locker reserved and not collected is held until staff free it; a wallet payment for it is then refunded.",
-              "- تُستأجر الخزانة لفترة أمسية واحدة: من 6 إلى 8 مساءً أو من 9 إلى 11 مساءً أو كلتيهما في ليلة JCC، ومن 7 إلى 9 مساءً في ليلة بترومين. يبقى المفتاح مع فريق مايكروموبيليتي، ويفتحونها لك.\n- لا تضع في الخزانة طعاماً أو مشروبات مفتوحة، ولا أي شيء قابل للاشتعال أو خطر أو مخالف للأنظمة، ولا أي سلاح.\n- لا يجوز ترك أي شيء طوال الليل: استلم كل أغراضك في الأمسية نفسها.\n- تُحفظ الأغراض المتروكة 14 يوماً، ثم يُتبرّع بها أو يُتخلّص منها.\n- لا تتحمل مايكروموبيليتي مسؤولية فقدان أو تلف أي شيء محفوظ في الخزانة.\n- تبقى الخزانة المحجوزة التي لم تُستلم محجوزة حتى يحررها الفريق، وعندها يُردّ أي مبلغ دُفع من المحفظة.",
+              "- تُستأجر الخزانة لفترة أمسية واحدة: 6\u00a0م - 8\u00a0م أو 9\u00a0م - 11\u00a0م أو كلتيهما في ليلة JCC، و7\u00a0م - 9\u00a0م في ليلة بترومين. يبقى المفتاح مع فريق مايكروموبيليتي، ويفتحونها لك.\n- لا تضع في الخزانة طعاماً أو مشروبات مفتوحة، ولا أي شيء قابل للاشتعال أو خطر أو مخالف للأنظمة، ولا أي سلاح.\n- لا يجوز ترك أي شيء طوال الليل: استلم كل أغراضك في الأمسية نفسها.\n- تُحفظ الأغراض المتروكة 14 يوماً، ثم يُتبرّع بها أو يُتخلّص منها.\n- لا تتحمل مايكروموبيليتي مسؤولية فقدان أو تلف أي شيء محفوظ في الخزانة.\n- تبقى الخزانة المحجوزة التي لم تُستلم محجوزة حتى يحررها الفريق، وعندها يُردّ أي مبلغ دُفع من المحفظة.",
             ]),
             clause(["Workshop services", "خدمات الورشة"], [
               "Workshop requests made on this site are confirmed by our team. Service prices are shown on the Workshop page, and parts are priced separately.",
@@ -68,8 +68,8 @@ export const termsSchema = {
               "- نراجع طلبات متجرنا الإلكتروني ونؤكدها قبل تجهيزها، وتُشحن مجاناً إلى جميع مناطق المملكة. ويمكنك أيضاً استلام طلبك من متجرنا في جدة.\n- يمكنك إرجاع المنتج خلال 7 أيام، أو استبداله خلال 15 يوماً، من تاريخ استلامه، بشرط أن يكون غير مستخدم وفي تغليفه الأصلي ومعه الفاتورة. ولا يمكن إرجاع المنتجات المصنوعة أو المعدّلة خصيصاً لك ما لم يكن فيها عيب.\n- بعد استلامنا المنتج المُرجَع وفحصه، يُعاد المبلغ بطريقة الدفع نفسها التي استخدمتها.\n- يشمل ضماننا العيوب المصنعية مع دعم فني كامل بعد البيع، وتوضح صفحة المساعدة ما يشمله.",
             ]),
             clause(["Club and Ambassadors", "النادي والسفراء"], [
-              "Club tiers and ride credits, and Ambassador codes and points, work as described on the Club and Ambassadors pages.",
-              "تعمل مستويات النادي وأرصدة الرحلات، وأكواد السفراء ونقاطهم، وفق ما هو موضح في صفحتَي النادي والسفراء.",
+              "Club membership and titles, and Ambassador codes and points, work as described on the Club and Ambassadors pages.",
+              "تعمل عضوية النادي وألقابه، وأكواد السفراء ونقاطهم، وفق ما هو موضح في صفحتَي النادي والسفراء.",
             ]),
             clause(["Your personal data", "بياناتك الشخصية"], [
               "How we collect, use and protect your personal data is set out in our Privacy Notice.",

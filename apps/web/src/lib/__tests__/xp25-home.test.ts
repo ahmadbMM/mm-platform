@@ -168,9 +168,9 @@ describe("a new route", () => {
 describe("a newcomer's words", () => {
   it("are three answers a kind, figures from the date, one without them left out", () => {
     expect(xpAnswers("jcc", "en", { cap: 3 })?.faq.map((x) => x.a)[2]).toBe("Yes, up to 3 riders per account each evening.");
-    expect(xpAnswers("jcc", "en", { cap: 1 })?.faq).toHaveLength(2);
+    expect(xpAnswers("jcc", "en", { cap: 1 })?.faq.map((x) => x.q)).not.toContain("Can I book for other people?");
     expect(xpAnswers("saturday", "en", { km: ["20 km", "40 km"] })?.faq[0].a).toContain("Beginners 20 km");
-    expect(xpAnswers("saturday", "en", {})?.faq).toHaveLength(2);
+    expect(xpAnswers("saturday", "en", {})?.faq).toHaveLength(3); // the bike, its size, the confirmation
     expect(xpAnswers("fri", "en", { one: "55 km" })?.faq[0].a).toBe("55 km");
     expect([xpAnswers("swim", "en", { free: true })?.faq.length, xpAnswers("swim", "en", {})?.faq.length]).toEqual([3, 2]);
     expect(xpAnswers("yoga", "en", {})).toBeNull();

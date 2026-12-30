@@ -1,4 +1,5 @@
 import { intlOf } from "../i18n/locales";
+import { dayText, fmtClock } from "./clock";
 
 // A freed waitlist place, claimed: micromobility.sa/?claim=<token> (the booking app's /?claim=, its
 // renderClaim / _wlcOpen / _wlcGo, 2026-10-09). Staff offer the place on WhatsApp with this link
@@ -70,12 +71,13 @@ export function claimWhen(session: ClaimSession | null | undefined, locale: stri
   let day = "";
   if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     try {
-      day = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+      day = dayText(new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`)), locale);
     } catch { day = date; }
   }
   const m = /^(\d{1,2}):(\d{2})$/.exec(start);
   let time = "";
-  if (m) {
+  if (m && locale === "ar") time = fmtClock(start, locale);
+  else if (m) {
     const d = new Date(Date.UTC(2000, 0, 1, Number(m[1]), Number(m[2])));
     try {
       time = new Intl.DateTimeFormat(locale === "en" ? "en-US" : intlOf(locale), { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "UTC" }).format(d);

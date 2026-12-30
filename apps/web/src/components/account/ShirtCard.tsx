@@ -1,8 +1,8 @@
 "use client";
 
-import "./emergency.css";
+import "@/components/account/form-styles";
 import "./sport.css";
-import "./shirt.css";
+import "@/components/account/pop-styles";
 import { useState } from "react";
 import { useL, useTxLocale } from "@/i18n/TxProvider";
 import type { ShirtSize } from "@/lib/shirt";

@@ -4,12 +4,12 @@
 .xp { background: var(--mm-offwhite); }
 .xp-hero { position: relative; min-height: 64svh; display: flex; flex-direction: column; justify-content: flex-end; background-size: cover; background-position: center; background-color: #123019;
   color: var(--mm-offwhite); padding: 80px clamp(22px, 6vw, 72px) 56px; }
-.xp-eyebrow { color: var(--mm-green-neon); text-transform: uppercase; letter-spacing: 2.4px; font-size: var(--mm-fs-12); font-weight: 700; margin: 0 0 12px; }
+.xp-eyebrow { color: var(--mm-green-neon); font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); margin: 0 0 12px; }
 .xp-hero h1 { font-size: clamp(36px, 5.4vw, 66px); line-height: .96; letter-spacing: -2.2px; margin: 0 0 14px; max-width: 720px; }
 .xp-hero-text { color: var(--mm-n200); font-size: clamp(var(--mm-fs-15), 1.5vw, var(--mm-fs-17)); line-height: 1.55; margin: 0 0 24px; max-width: 520px; text-wrap: pretty; }
 .xp-btns { display: flex; flex-wrap: wrap; gap: 10px; }
 .xp .xp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 52px; padding: 0 26px; border-radius: var(--mm-r-pill); background: var(--mm-green-ink); color: var(--mm-offwhite);
-  font-weight: 700; font-size: var(--mm-fs-15); border: 1.5px solid var(--mm-green-ink); transition: background var(--mm-t-base) var(--mm-ease-std); }
+  font-weight: var(--mm-fw-title); font-size: var(--mm-fs-15); border: 1.5px solid var(--mm-green-ink); transition: background var(--mm-t-base) var(--mm-ease-std); }
 .xp .xp-btn:hover { background: var(--mm-green-press); }
 .xp .xp-btn.ghost { background: transparent; border-color: rgba(251, 249, 244, .55); color: var(--mm-offwhite); }
 .xp .xp-btn.ghost:hover { background: rgba(251, 249, 244, .12); }
@@ -19,37 +19,37 @@
 .xp-wrap { max-width: 1040px; margin: 0 auto; padding: 64px clamp(22px, 6vw, 72px) 96px; }
 .xp-sec { margin-bottom: 64px; }
 .xp-sec h2 { font-size: clamp(var(--mm-fs-26), 3vw, 36px); letter-spacing: -1.2px; margin: 0 0 20px; line-height: 1.05; }
-.xp-label { font-size: var(--mm-fs-12); font-weight: 700; text-transform: uppercase; letter-spacing: 1.6px; color: var(--mm-n600); margin: 0 0 10px; }
+.xp-label { font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); color: var(--mm-n600); margin: 0 0 10px; }
 .xp-lead { color: var(--mm-n600); font-size: var(--mm-fs-15); line-height: 1.55; margin: -8px 0 20px; max-width: 600px; }
 .xp-note { color: var(--mm-n600); font-size: var(--mm-fs-14); line-height: 1.55; margin: 14px 0 0; max-width: 640px; text-wrap: pretty; }
-.xp-note a { color: var(--mm-green-ink); font-weight: 700; white-space: nowrap; }
+.xp-note a { color: var(--mm-green-ink); font-weight: var(--mm-fw-strong); white-space: nowrap; }
 
 .xp-rides { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .xp-ride { background: var(--mm-white); border: 1.5px solid var(--mm-line); border-radius: var(--mm-r-ctl); padding: 20px; display: flex; flex-direction: column; gap: 8px; }
-.xp-kind { display: inline-flex; align-items: center; gap: 7px; color: var(--kind); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.6px; }
+.xp-kind { display: inline-flex; align-items: center; gap: 7px; color: var(--kind); font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); }
 .xp-kind i { width: 7px; height: 7px; border-radius: 50%; background: var(--kind); flex: none; }
 .xp-ride strong { font-size: var(--mm-fs-17); letter-spacing: -.4px; line-height: 1.15; }
-.xp-ride-when { color: var(--mm-n600); font-size: var(--mm-fs-13); font-weight: 600; }
+.xp-ride-when { color: var(--mm-n600); font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); }
 .xp-ride p { color: var(--mm-n600); font-size: var(--mm-fs-14); line-height: 1.55; margin: 2px 0 0; text-wrap: pretty; }
-.xp-ride-price { margin-top: auto; padding-top: 6px; font-size: var(--mm-fs-13); font-weight: 700; color: var(--mm-green-ink); }
+.xp-ride-price { margin-top: auto; padding-top: 6px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-title); color: var(--mm-green-ink); }
 
 .xp-dates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .xp .xp-date { background: var(--mm-white); color: var(--mm-black); border: 1.5px solid rgba(26, 25, 25, .14); border-inline-start: 4px solid var(--kind); border-radius: var(--mm-r-tile); padding: 14px 16px;
   display: flex; flex-direction: column; gap: 4px; min-height: 64px; transition: border-color var(--mm-t-base) var(--mm-ease-std), box-shadow var(--mm-t-base) var(--mm-ease-std); }
 .xp .xp-date:hover { border-color: rgba(7, 122, 75, .55); border-inline-start-color: var(--kind); box-shadow: 0 0 0 3px rgba(7, 122, 75, .12); }
-.xp-date-day { font-size: var(--mm-fs-12); font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: var(--kind); }
+.xp-date-day { font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); color: var(--kind); }
 .xp-date strong { font-size: 16px; letter-spacing: -.3px; line-height: 1.2; }
-.xp-date-time { color: var(--mm-n600); font-size: var(--mm-fs-13); font-weight: 600; }
+.xp-date-time { color: var(--mm-n600); font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); }
 .xp-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .xp-tags:empty { display: none; }
-.xp-tags em { font-style: normal; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: var(--mm-r-pill); background: rgba(7, 122, 75, .1); color: var(--mm-green-ink); }
+.xp-tags em { font-style: normal; font-size: 11px; font-weight: var(--mm-fw-strong); padding: 3px 9px; border-radius: var(--mm-r-pill); background: rgba(7, 122, 75, .1); color: var(--mm-green-ink); }
 .xp-tags em.warn { background: rgba(122, 90, 16, .12); color: #7a5a10; }
-.xp-date-go { margin-top: auto; padding-top: 8px; font-size: var(--mm-fs-13); font-weight: 700; color: var(--mm-green-ink); }
+.xp-date-go { margin-top: auto; padding-top: 8px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); color: var(--mm-green-ink); }
 .xp-date.is-full .xp-date-go { color: #7a5a10; }
 
 .xp-prices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .xp-prices div { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--mm-white); border: 1px solid var(--mm-line); border-radius: var(--mm-r-tile); padding: 14px 18px; }
-.xp-prices span { font-size: var(--mm-fs-15); font-weight: 600; }
+.xp-prices span { font-size: var(--mm-fs-15); font-weight: var(--mm-fw-label); }
 .xp-prices strong { font-size: var(--mm-fs-17); letter-spacing: -.4px; white-space: nowrap; }
 
 .xp-good { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
@@ -76,15 +76,15 @@ html:is([lang="ar"], [lang="ur"]) .xp-eyebrow { font-size: var(--mm-fs-13); }
 .xs-bar li { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
 .xs-bar li:last-child { flex: 0 1 auto; }
 .xs-bar li:not(:last-child)::after { content: ""; flex: 1; min-width: 12px; height: 1px; background: rgba(26, 25, 25, .14); margin: 0 8px; }
-.xs-dot { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: var(--mm-fs-13); font-weight: 700; background: var(--mm-white); color: var(--mm-n600); border: 1.5px solid rgba(26, 25, 25, .25); flex: none; }
+.xs-dot { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); background: var(--mm-white); color: var(--mm-n600); border: 1.5px solid rgba(26, 25, 25, .25); flex: none; }
 .xs-bar li.cur .xs-dot, .xs-bar li.done .xs-dot { background: var(--mm-green-ink); color: var(--mm-offwhite); border-color: var(--mm-green-ink); }
 /* A long name (Russian, French, Nepali) is cut short rather than run into the next step. */
-.xs-lbl { font-size: var(--mm-fs-14); font-weight: 600; color: var(--mm-n600); min-width: 0; overflow-wrap: anywhere; } /* a long label wraps, never cut (UX round 2026-12-08) */
+.xs-lbl { font-size: var(--mm-fs-14); font-weight: var(--mm-fw-label); color: var(--mm-n600); min-width: 0; overflow-wrap: anywhere; } /* a long label wraps, never cut (UX round 2026-12-08) */
 .xs-bar li.cur .xs-lbl { color: var(--mm-black); }
 .xs-title { font-size: clamp(var(--mm-fs-26), 3vw, 36px); letter-spacing: -1.2px; margin: 0 0 20px; line-height: 1.05; }
-.xs-picked { margin: 0 0 6px; color: var(--mm-green-ink); font-size: var(--mm-fs-12); font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; }
+.xs-picked { margin: 0 0 6px; color: var(--mm-green-ink); font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); }
 html:is([lang="ar"], [lang="ur"]) .xs-picked { letter-spacing: 0; font-size: var(--mm-fs-13); }
-.xs-back { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; margin: 0 0 18px; min-height: 36px; color: var(--mm-n600); font: inherit; font-weight: 700; font-size: var(--mm-fs-14); cursor: pointer; }
+.xs-back { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; margin: 0 0 18px; min-height: 36px; color: var(--mm-n600); font: inherit; font-weight: var(--mm-fw-strong); font-size: var(--mm-fs-14); cursor: pointer; }
 .xs-back:hover { color: var(--mm-green-ink); }
 
 /* The booking app's event cards (styles.css .landing-event-card.lec2): a poster - the mark in a band across the top, the name and line under it. */
@@ -97,16 +97,16 @@ html:is([lang="ar"], [lang="ur"]) .xs-picked { letter-spacing: 0; font-size: var
 .xs-logo img { height: 100%; width: auto; max-width: 100%; object-fit: contain; display: block; }
 .xs-logo.small { height: 40px; }
 .xs-copy { display: flex; flex-direction: column; min-width: 0; }
-.xs-ev-title { font-weight: 700; text-transform: uppercase; font-size: 24px; letter-spacing: .3px; line-height: 1.1; }
+.xs-ev-title { font-weight: var(--mm-fw-title); text-transform: uppercase; font-size: 24px; letter-spacing: .3px; line-height: 1.1; }
 html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size: var(--mm-fs-20); letter-spacing: 0; }
-.xs-ev-meta { font-size: var(--mm-fs-13); font-weight: 700; color: var(--mm-n600); margin-top: 8px; }
+.xs-ev-meta { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); color: var(--mm-n600); margin-top: 8px; }
 
 .xs-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .xs-tags:empty { display: none; }
-.xs-tags em { font-style: normal; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: var(--mm-r-pill); background: rgba(7, 122, 75, .1); color: var(--mm-green-ink); }
+.xs-tags em { font-style: normal; font-size: 11px; font-weight: var(--mm-fw-strong); padding: 3px 9px; border-radius: var(--mm-r-pill); background: rgba(7, 122, 75, .1); color: var(--mm-green-ink); }
 .xs-tags em.warn { background: rgba(122, 90, 16, .12); color: #7a5a10; }
 .xs-note { color: var(--mm-n600); font-size: var(--mm-fs-14); line-height: 1.55; margin: 14px 0 0; }
-.xs .xs-note a { color: var(--mm-green-ink); font-weight: 700; white-space: nowrap; }
+.xs .xs-note a { color: var(--mm-green-ink); font-weight: var(--mm-fw-strong); white-space: nowrap; }
 
 .xs-summary { background: var(--mm-white); border: 1px solid var(--mm-line); border-radius: var(--mm-r-ctl); padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
 .xs-sum-head { display: flex; align-items: center; gap: 14px; }
@@ -114,15 +114,15 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-sum-head span { color: var(--mm-n600); font-size: var(--mm-fs-14); }
 .xs-rules { margin: 0; color: var(--mm-n700); font-size: var(--mm-fs-15); line-height: 1.6; }
 .xs-prices { border-top: 1px solid rgba(26, 25, 25, .1); padding-top: 12px; }
-.xs-prices-h { margin: 0 0 4px; font-weight: 700; font-size: var(--mm-fs-15); }
+.xs-prices-h { margin: 0 0 4px; font-weight: var(--mm-fw-title); font-size: var(--mm-fs-15); }
 .xs-prices-t { margin: 0 0 10px; color: var(--mm-n600); font-size: var(--mm-fs-14); }
 .xs-prices > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; margin-bottom: 10px; }
 .xs-prices > div > span { display: flex; justify-content: space-between; gap: 10px; font-size: var(--mm-fs-15); padding: 6px 0; border-bottom: 1px dashed var(--mm-line); }
-.xs .xs-go { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 0 30px; border-radius: var(--mm-r-pill); background: var(--mm-green-ink); color: var(--mm-offwhite); font-weight: 700; font-size: 16px; }
+.xs .xs-go { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 0 30px; border-radius: var(--mm-r-pill); background: var(--mm-green-ink); color: var(--mm-offwhite); font-weight: var(--mm-fw-title); font-size: 16px; }
 .xs .xs-go:hover { background: var(--mm-green-press); }
 .xs-handoff { color: var(--mm-n600); font-size: var(--mm-fs-13); margin: 10px 0 0; }
 /* A session for the other gender (the owner, 2026-10-27): why it cannot be booked, in place of the button. */
-.xs-refuse { margin: 0; padding: 14px 16px; border-inline-start: 4px solid #7a5a10; background: rgba(122, 90, 16, .08); color: var(--mm-black); font-weight: 700; font-size: var(--mm-fs-15); line-height: 1.5; }
+.xs-refuse { margin: 0; padding: 14px 16px; border-inline-start: 4px solid #7a5a10; background: rgba(122, 90, 16, .08); color: var(--mm-black); font-weight: var(--mm-fw-strong); font-size: var(--mm-fs-15); line-height: 1.5; }
 @media (max-width: 767px) {
   .xs-prices > div { grid-template-columns: 1fr; }
   .xs-event { padding: 20px; gap: 14px; min-height: 104px; }
@@ -140,12 +140,12 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-ev-wrap.has-about > .xs-event.ev-vlap { padding-bottom: 0; }
 .xs-ev-wrap.has-about > .xs-event.ev-vlap .xs-vl-main { padding-bottom: 58px; }
 .xs-vl-logo { height: 58px; }
-.xs-vl-title { font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--vl-ink); overflow-wrap: anywhere; }
-.xs-vl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; margin-top: 6px; font-size: var(--mm-fs-13); font-weight: 600; color: #4a4a46; max-width: 100%; }
+.xs-vl-title { font-size: 16px; font-weight: var(--mm-fw-title); line-height: 1.3; color: var(--vl-ink); overflow-wrap: anywhere; }
+.xs-vl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; margin-top: 6px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: #4a4a46; max-width: 100%; }
 .xs-vl-meta > span { display: inline-flex; align-items: center; gap: 9px; }
 .xs-vl-meta i { width: 1px; height: 12px; background: rgba(13, 13, 13, .3); display: inline-block; flex: none; }
 .xs-vl-flag { flex: 0 0 44px; background-color: var(--vl-ink); background-image: linear-gradient(45deg, var(--mm-white) 25%, transparent 25%, transparent 75%, var(--mm-white) 75%), linear-gradient(45deg, var(--mm-white) 25%, transparent 25%, transparent 75%, var(--mm-white) 75%); background-size: 16px 16px; background-position: 0 0, 8px 8px; }
-.xs-vl-price { font-weight: 700; }
+.xs-vl-price { font-weight: var(--mm-fw-title); }
 @media (max-width: 767px) {
   .xs-event.ev-vlap { padding: 0; }
   .xs-ev-wrap.has-about > .xs-event.ev-vlap .xs-vl-main { padding-bottom: 50px; }
@@ -176,12 +176,12 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 :is(:lang(ar), :lang(ur), :lang(hi), :lang(ne), :lang(bn), :lang(zh), :lang(ja), :lang(ru)) .xs-ah-name { font-family: inherit; font-size: var(--mm-fs-20); font-weight: 700; font-style: normal; text-transform: none; letter-spacing: 0; line-height: 1.3; }
 /* the date, the hours and the venue: a rule between two, none starting a line when the row wraps (the row reaches
    10px past its box at the start, where .xs-ah-meta clips the rule each line's first item carries) */
-.xs-ah-meta { display: block; margin-top: 8px; overflow: hidden; font-size: var(--mm-fs-13); font-weight: 600; color: rgba(255, 255, 255, .88); max-width: 100%; }
+.xs-ah-meta { display: block; margin-top: 8px; overflow: hidden; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: rgba(255, 255, 255, .88); max-width: 100%; }
 .xs-ah-mi { display: flex; flex-wrap: wrap; align-items: center; row-gap: 3px; margin-inline-start: -10px; }
 .xs-ah-mi > span { position: relative; padding-inline-start: 10px; margin-inline-end: 9px; }
 .xs-ah-mi > span::before { content: ""; position: absolute; inset-inline-start: 0; top: 50%; width: 1px; height: 12px; margin-top: -6px; background: currentColor; opacity: .4; }
-.xs-ah-must { display: block; margin-top: 8px; padding: 6px 8px; border: 2px solid #e3262f; background: rgba(227, 38, 47, .14); font-size: var(--mm-fs-13); font-weight: 800; line-height: 1.4; color: var(--mm-white); overflow-wrap: anywhere; }
-.xs-ah-title { display: block; margin-top: 6px; font-size: var(--mm-fs-13); font-weight: 700; line-height: 1.4; color: #ff5a61; overflow-wrap: anywhere; }
+.xs-ah-must { display: block; margin-top: 8px; padding: 6px 8px; border: 2px solid #e3262f; background: rgba(227, 38, 47, .14); font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); line-height: 1.4; color: var(--mm-white); overflow-wrap: anywhere; }
+.xs-ah-title { display: block; margin-top: 6px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); line-height: 1.4; color: #ff5a61; overflow-wrap: anywhere; }
 .xs-about.ab-arena { color: var(--mm-white); inset-inline-start: 23px; } /* Arena Heros: white on its black, under its words */
 /* Arena Heros' divisions in its Details: each with its level, then what it asks (the booking app's arGuide_*) */
 .xs-ah-div { display: block; margin-top: 8px; font-size: var(--mm-fs-13); line-height: 1.5; color: var(--mm-ink-2); }
@@ -202,7 +202,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-event.ev-blood { border-radius: 0; }
 /* "Different types": the eight blood types on the card, the owner's pick of the looks (2026-11-04; the booking app's .bld-ti); the neon is a fill, never text on white */
 .xs-bld-tiles { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; width: 100%; max-width: 420px; direction: ltr; }
-.xs-bld-ti { display: flex; align-items: center; justify-content: center; height: 36px; font-size: var(--mm-fs-13); font-weight: 700; letter-spacing: -.02em; background: #e6f2ec; color: #0b1f16; }
+.xs-bld-ti { display: flex; align-items: center; justify-content: center; height: 36px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); letter-spacing: -.02em; background: #e6f2ec; color: #0b1f16; }
 .xs-bld-ti.on { background: #03fe8a; }
 .xs-bld-pic { position: absolute; inset-inline-end: 0; bottom: 0; z-index: 0; width: 74%; max-width: 280px; height: auto; pointer-events: none; }
 [dir="rtl"] .xs-bld-pic { transform: scaleX(-1); }
@@ -213,11 +213,11 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-summary > .bld-plate { max-width: 440px; } /* no wider than the booking app's band has it */
 .xs-event.ev-blood .xs-copy { width: 100%; }
 .xs-event.ev-blood .xs-ev-title { color: #0b1f16; }
-.xs-event.ev-blood .xs-ev-meta { margin-top: 6px; font-weight: 600; line-height: 1.45; color: rgba(11, 31, 22, .72); }
+.xs-event.ev-blood .xs-ev-meta { margin-top: 6px; font-weight: var(--mm-fw-label); line-height: 1.45; color: rgba(11, 31, 22, .72); }
 .xs-event.ev-blood .bld-plate { max-width: 280px; }
 /* the cause line: on the card it keeps to the side the picture leaves empty, with room for it (the summary has no picture
    and takes the whole width). It stands before the wide-screen rules: placed after them, it overrode them at every width */
-.xs-bld-cause { margin: 0; font-size: var(--mm-fs-13); font-weight: 800; line-height: 1.3; color: #0b1f16; }
+.xs-bld-cause { margin: 0; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); line-height: 1.3; color: #0b1f16; }
 .xs-event .xs-bld-cause { max-width: 54%; min-height: 72px; }
 /* a card is a short teaser with the details one tap away; on a wide screen it takes the row, words beside the picture (the owner, 2026-11-04) */
 @media (min-width: 600px) {
@@ -239,7 +239,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
    never neon text on the page's white. Yoga's card keeps its own cream, clay and low sun (the --yg-* tokens,
    booking.css), and the Farm House Night's its rust tile, peach name and fan of feathers (the --fh-* tokens). In an event's dates the same heading leads the featured ones and "Upcoming" the rest (.xs-sec-h). */
 .xs-feat { margin: 0 0 34px; }
-.xs .xs-feat-h, .xs-sec-h { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 700; letter-spacing: 0; line-height: 1.3; color: var(--mm-black); text-align: start; }
+.xs .xs-feat-h, .xs-sec-h { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: var(--mm-fw-title); letter-spacing: 0; line-height: 1.3; color: var(--mm-black); text-align: start; }
 .xs .xs-feat-h { margin-bottom: 14px; font-size: var(--mm-fs-20); }
 .xs-sec-h { font-size: var(--mm-fs-17); }
 .xs-sec-h.xs-sec-rest { margin-top: 12px; }
@@ -253,14 +253,14 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 /* the day as a calendar leaf: the weekday in white on a band of the kind's colour (4.5:1 or more on every kind's), the
    day and the month under it on a light tile */
 .xs-feat-day { flex: none; display: grid; justify-items: center; align-content: start; gap: 5px; min-width: 56px; padding: 0 0 8px; overflow: hidden; border-radius: var(--mm-r-tile); background: #f3f1ea; line-height: 1; }
-.xs-feat-day b { font-size: 22px; font-weight: 700; color: var(--mm-black); font-variant-numeric: tabular-nums; }
-.xs-feat-day span { padding: 0 6px; font-size: var(--mm-fs-12); font-weight: 600; color: var(--mm-n600); white-space: nowrap; }
-.xs-feat-day .xs-feat-wd { justify-self: stretch; margin-bottom: 2px; padding: 5px 6px; text-align: center; font-weight: 700; color: var(--mm-white); background: var(--ev); }
+.xs-feat-day b { font-size: 22px; font-weight: var(--mm-fw-title); color: var(--mm-black); font-variant-numeric: tabular-nums; }
+.xs-feat-day span { padding: 0 6px; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-label); color: var(--mm-n600); white-space: nowrap; }
+.xs-feat-day .xs-feat-wd { justify-self: stretch; margin-bottom: 2px; padding: 5px 6px; text-align: center; font-weight: var(--mm-fw-strong); color: var(--mm-white); background: var(--ev); }
 .xs-feat-copy { flex: 1 1 auto; display: grid; gap: 4px; min-width: 0; }
-.xs-feat-name { font-size: var(--mm-fs-17); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.xs-feat-name { font-size: var(--mm-fs-17); font-weight: var(--mm-fw-title); line-height: 1.25; overflow-wrap: anywhere; }
 /* a rule between the parts of a line, drawn before each part: the row reaches 17px past its box at the start, where
    .xs-feat-meta cuts the rule each line's first part carries, so no line starts or ends on a rule */
-.xs-feat-meta { display: block; min-width: 0; overflow: hidden; font-size: var(--mm-fs-13); font-weight: 600; line-height: 1.4; color: var(--mm-n600); }
+.xs-feat-meta { display: block; min-width: 0; overflow: hidden; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); line-height: 1.4; color: var(--mm-n600); }
 .xs-feat-mi { display: flex; flex-wrap: wrap; align-items: flex-start; row-gap: 2px; margin-inline-start: -17px; }
 .xs-feat-mi > span { position: relative; min-width: 0; padding-inline-start: 17px; overflow-wrap: anywhere; }
 .xs-feat-mi > span::before { content: ""; position: absolute; inset-inline-start: 8px; top: calc(.7em - 6px); width: 1px; height: 12px; background: rgba(26, 25, 25, .25); }
@@ -284,7 +284,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-feat-yg .xs-feat-name.sc-yg-title { font-size: var(--mm-fs-20); }
 .xs-feat-yg .xs-feat-meta { color: var(--yg-ink-2); }
 .xs-feat-yg .xs-feat-mi > span::before { background: rgba(126, 63, 152, .35); }
-.xs-feat-yg .xs-feat-with { font-weight: 700; color: var(--yg-sage-ink); }
+.xs-feat-yg .xs-feat-with { font-weight: var(--mm-fw-strong); color: var(--yg-sage-ink); }
 .xs-feat-yg .xs-feat-go { color: var(--yg-clay); }
 /* the Farm House Night's card (the booking app's .feat-fh): the venue's rust tile deepening to the far corner (mirrored where
    the page reads from the right), the fan of feathers there, the day on cream under a rust band, the name in peach, the
@@ -301,7 +301,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-feat-fh .xs-feat-name.sc-fh-title { font-size: var(--mm-fs-20); }
 .xs-feat-fh .xs-feat-meta { color: var(--fh-milk); }
 .xs-feat-fh .xs-feat-mi > span::before { background: rgba(243, 199, 169, .5); }
-.xs-feat-fh .xs-feat-with { font-weight: 700; color: var(--fh-peach-lt); }
+.xs-feat-fh .xs-feat-with { font-weight: var(--mm-fw-strong); color: var(--fh-peach-lt); }
 .xs-feat-fh .xs-feat-go { color: var(--fh-peach); }
 /* the KAUST Triathlon's card (the booking app's .feat-kt): the sky going pale to white, the sea along its foot, the day on
    white under a blue band, KAUST in heavy blue, the rest in navy, what a tap does in deep blue */
@@ -315,9 +315,9 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-feat-kt .xs-feat-day .xs-feat-wd { color: var(--mm-white); background: var(--kt-blue); }
 .xs-feat-kt .sc-dw { color: var(--kt-blue-dk); }
 .xs-feat-kt .xs-feat-name.sc-kt-title { font-size: var(--mm-fs-20); }
-.xs-feat-kt .xs-feat-meta { font-weight: 600; color: var(--kt-ink-2); }
+.xs-feat-kt .xs-feat-meta { font-weight: var(--mm-fw-label); color: var(--kt-ink-2); }
 .xs-feat-kt .xs-feat-mi > span::before { background: rgba(21, 101, 180, .35); }
-.xs-feat-kt .xs-feat-with { font-weight: 700; color: var(--kt-blue-dk); }
+.xs-feat-kt .xs-feat-with { font-weight: var(--mm-fw-strong); color: var(--kt-blue-dk); }
 .xs-feat-kt .xs-feat-go { color: var(--kt-blue); }
 /* the Tee Painting Workshop's card (2026-11-23, "Paint Splash"): the white canvas, the palette splashed from the far corner,
    the day on the wash under an indigo band, the name in indigo ink, its price in deep indigo */
@@ -329,9 +329,9 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-feat-tp .xs-feat-day .xs-feat-wd { color: var(--mm-white); background: var(--tp-indigo); }
 .xs-feat-tp .sc-dw { color: var(--tp-indigo-dk); }
 .xs-feat-tp .xs-feat-name.sc-tp-title { font-size: var(--mm-fs-20); }
-.xs-feat-tp .xs-feat-meta { font-weight: 600; color: var(--tp-ink-2); }
+.xs-feat-tp .xs-feat-meta { font-weight: var(--mm-fw-label); color: var(--tp-ink-2); }
 .xs-feat-tp .xs-feat-mi > span::before { background: rgba(61, 52, 165, .35); }
-.xs-feat-tp .xs-feat-with { font-family: "MM Riyal", var(--cs-font-en), var(--cs-font-ar), sans-serif; font-weight: 800; color: var(--tp-indigo-dk); }
+.xs-feat-tp .xs-feat-with { font-family: "MM Riyal", var(--cs-font-en), var(--cs-font-ar), sans-serif; font-weight: var(--mm-fw-strong); color: var(--tp-indigo-dk); }
 .xs-feat-tp .xs-feat-go { color: var(--tp-indigo); }
 @media (max-width: 767px) {
   .xs-feat { margin-bottom: 28px; }
@@ -368,7 +368,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 /* A date's Details is the booking app's "i" (the research's row 17, 2026-11-10): a 44px round button at the card's end,
    halfway down, the card keeping that end clear for it. */
 .sc-wrap.has-about > .sc-card { padding-inline-end: 64px; }
-.xs-about { position: absolute; z-index: 1; margin: 0; border: 0; background: none; font: inherit; font-size: var(--mm-fs-13); font-weight: 700; line-height: 1.3;
+.xs-about { position: absolute; z-index: 1; margin: 0; border: 0; background: none; font: inherit; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); line-height: 1.3;
   text-align: start; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .sc-about { position: absolute; z-index: 1; top: 50%; inset-inline-end: 10px; width: 44px; height: 44px; margin: -22px 0 0; padding: 0; display: inline-flex; align-items: center; justify-content: center;
   border: 1px solid rgba(26, 25, 25, .14); border-radius: 50%; background: var(--mm-white); color: var(--ev, #077a4b); font: inherit; cursor: pointer; transition: background var(--mm-t-base), border-color var(--mm-t-base); }
@@ -384,15 +384,15 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-about.ab-runher { color: #c2416e; } /* Run for Her's pink, as on its date cards */
 /* The DEFE 5KM Run (2026-10-18): its summary wears Defe's logo and its cause, its Details' links Defe's berry */
 .xs-logo.xs-defe-logo img { height: 40px; width: auto; }
-.xs-defe-cause { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: var(--mm-fs-13); font-weight: 700; color: #a22b63; }
+.xs-defe-cause { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); color: #a22b63; }
 .xs .xs-info.ev-defe5k .xs-info-facts a { color: #a22b63; }
 .xs .xs-info.ev-rm10k .xs-info-facts a { color: #bd4500; } /* the Riyadh Marathon Build Up Race: the race's orange (2026-12-24) */
 /* Yoga (2026-11-12, the booking app's flow head .yg-flow-*): its summary wears the mark, its name in Marcellus clay and who
    leads it in sage; its button and its Details' link and button in clay */
 .xs-logo.xs-yoga-logo img { height: 36px; width: auto; }
 .xs-summary .xs-yg-name { font-family: var(--cs-font-yg), var(--cs-font-en), "Noto Sans Devanagari", "Noto Sans Bengali", Georgia, serif; font-weight: 400; letter-spacing: .3px; color: var(--yg-clay); }
-html:is([lang="ar"], [lang="ur"]) .xs-summary .xs-yg-name { font-family: var(--cs-font-ar), var(--cs-font-en), sans-serif; font-weight: 700; letter-spacing: 0; }
-.xs-yg-with { margin: 0; font-size: var(--mm-fs-13); font-weight: 700; color: var(--yg-sage-ink); }
+html:is([lang="ar"], [lang="ur"]) .xs-summary .xs-yg-name { font-family: var(--cs-font-ar), var(--cs-font-en), sans-serif; font-weight: var(--mm-fw-title); letter-spacing: 0; }
+.xs-yg-with { margin: 0; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); color: var(--yg-sage-ink); }
 .xs .xs-go.ev-yoga { background: var(--yg-clay); color: var(--mm-white); }
 .xs .xs-go.ev-yoga:hover { background: var(--yg-clay-dk); }
 .xs .xs-info.ev-yoga .xs-info-facts a { color: var(--yg-clay-dk); }
@@ -406,7 +406,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-summary .xs-yg-name { font-family: var(--c
 .xs-kt-mark { height: 40px; width: auto; flex: none; display: block; }
 .xs-kt-copy { min-width: 0; flex: 1 1 auto; display: grid; gap: 4px; }
 .xs-kt-head .xs-kt-name { font-family: var(--cs-font-fh), var(--cs-font-ar), var(--cs-font-en), "Noto Sans Devanagari", "Noto Sans Bengali", sans-serif; font-size: var(--mm-fs-20); font-weight: 800; line-height: 1.15; color: var(--kt-navy); overflow-wrap: anywhere; }
-.xs-kt-meta { margin: 0; font-size: var(--mm-fs-13); font-weight: 600; color: var(--kt-ink-2); }
+.xs-kt-meta { margin: 0; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: var(--kt-ink-2); }
 .xs-kt-out { margin: 0 0 12px; font-size: var(--mm-fs-14); line-height: 1.5; color: var(--kt-navy); }
 .xs .xs-go.ev-ktri { background: var(--kt-blue); color: var(--mm-white); }
 .xs .xs-go.ev-ktri:hover { background: var(--kt-blue-dk); }
@@ -434,9 +434,9 @@ html:is([lang="ar"], [lang="ur"]) .xs-summary .xs-yg-name { font-family: var(--c
 .xs-logo.xs-farm-logo img { height: 40px; width: 40px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1.5px rgba(243, 199, 169, 0.75); }
 .xs-summary .xs-fh-name { font-family: var(--cs-font-fh), var(--cs-font-ar), var(--cs-font-en), "Noto Sans Devanagari", "Noto Sans Bengali", sans-serif; font-size: var(--mm-fs-20); font-weight: 800; letter-spacing: 0; line-height: 1.2; color: var(--fh-peach); overflow-wrap: anywhere; }
 .xs-fh-head span { color: var(--fh-milk); }
-.xs-fh-head .xs-fh-sub { display: block; margin-top: 3px; font-size: var(--mm-fs-13); font-weight: 700; color: var(--fh-milk); }
+.xs-fh-head .xs-fh-sub { display: block; margin-top: 3px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); color: var(--fh-milk); }
 /* the venue's Instagram on the plate (the booking app's .fh-flow-ig, 2026-11-14): milk on the rust, underlined, the mark in peach */
-.xs-fh-head .xs-fh-ig { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; margin-top: 4px; font-size: var(--mm-fs-13); font-weight: 700; color: var(--fh-milk); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.xs-fh-head .xs-fh-ig { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; margin-top: 4px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); color: var(--fh-milk); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 .xs-fh-head .xs-fh-ig .xs-ig-ic { flex: none; color: var(--fh-peach); }
 .xs-fh-head .xs-fh-ig:focus-visible { border-radius: 4px; }
 .xs .xs-go.ev-farm { background: var(--fh-rust); color: var(--mm-white); }
@@ -460,7 +460,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-summary .xs-yg-name { font-family: var(--c
   box-shadow: var(--mm-sh-pop); overflow: auto; overscroll-behavior: contain; }
 .xs-info::backdrop { background: rgba(10, 13, 9, .55); }
 .xs-info-in { padding: 22px 24px 20px; }
-.xs-info-kick { margin: 0 0 6px; color: var(--ev); font-size: var(--mm-fs-12); font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; }
+.xs-info-kick { margin: 0 0 6px; color: var(--ev); font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); }
 html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: var(--mm-fs-13); }
 .xs-info .xs-info-title { margin: 0; font-size: 22px; letter-spacing: -.4px; line-height: 1.2; }
 .xs-info-text { margin: 10px 0 0; color: var(--mm-n700); font-size: var(--mm-fs-15); line-height: 1.6; text-wrap: pretty; }
@@ -469,11 +469,11 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 .xs-info-facts { display: grid; grid-template-columns: fit-content(42%) minmax(0, 1fr); gap: 8px 14px; margin: 16px 0 0; padding: 14px 0 0;
   border-top: 1px solid rgba(26, 25, 25, .1); font-size: var(--mm-fs-14); line-height: 1.45; }
 .xs-info-facts > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
-.xs-info-facts dt { font-weight: 700; color: var(--mm-n600); }
+.xs-info-facts dt { font-weight: var(--mm-fw-strong); color: var(--mm-n600); }
 .xs-info-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.xs .xs-info-facts a { color: var(--mm-green-ink); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.xs .xs-info-facts a { color: var(--mm-green-ink); font-weight: var(--mm-fw-strong); text-decoration: underline; text-underline-offset: 2px; }
 .xs-info-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-.xs-info-btns button { flex: 1 1 auto; min-height: 46px; padding: 0 20px; border-radius: var(--mm-r-pill); font: inherit; font-size: var(--mm-fs-15); font-weight: 700; cursor: pointer; }
+.xs-info-btns button { flex: 1 1 auto; min-height: 46px; padding: 0 20px; border-radius: var(--mm-r-pill); font: inherit; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-title); cursor: pointer; }
 .xs-info-close { background: var(--mm-white); color: var(--mm-black); border: 1.5px solid rgba(26, 25, 25, .25); }
 .xs-info-close:hover { background: #f3f1ea; }
 .xs-info-go { background: var(--mm-green-ink); color: var(--mm-offwhite); border: 1.5px solid var(--mm-green-ink); }
@@ -483,16 +483,16 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 .xs-info.ev-blood .xs-info-go:hover { background: #173a2a; border-color: #173a2a; }
 .xs-info .bld-plate { margin-top: 12px; }
 .xs-bld-lang { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-.xs-bld-lang button { min-height: 40px; padding: 0 12px; border-radius: var(--mm-r-pill); font: inherit; font-size: var(--mm-fs-14); font-weight: 700; cursor: pointer; background: var(--mm-white); color: #0b1f16; border: 1px solid rgba(11, 31, 22, .28); }
+.xs-bld-lang button { min-height: 40px; padding: 0 12px; border-radius: var(--mm-r-pill); font: inherit; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-strong); cursor: pointer; background: var(--mm-white); color: #0b1f16; border: 1px solid rgba(11, 31, 22, .28); }
 .xs-bld-lang button[aria-pressed="true"] { background: #0b1f16; border-color: #0b1f16; color: var(--mm-white); }
 .xs-bld-poster { margin-top: 8px; font-size: var(--mm-fs-14); line-height: 1.6; text-align: start; overflow-wrap: anywhere; }
 .xs-bld-sec { padding: 10px 0; border-top: 1px solid rgba(11, 31, 22, .12); }
 .xs-bld-sec:first-child { border-top: 0; }
-.xs-bld-sec summary { font-weight: 800; color: #0b1f16; cursor: pointer; }
+.xs-bld-sec summary { font-weight: var(--mm-fw-strong); color: #0b1f16; cursor: pointer; }
 .xs-bld-sec p { margin: 6px 0 0; }
 .xs-bld-sec ol { margin: 6px 0 0; padding-inline-start: 22px; }
 .xs-bld-src { margin: 8px 0 0; font-size: var(--mm-fs-12); opacity: .75; }
-.xs .xs-bld-pdf { display: block; margin-top: 10px; font-size: var(--mm-fs-13); font-weight: 700; color: #0b1f16; text-decoration: underline; text-underline-offset: 3px; }
+.xs .xs-bld-pdf { display: block; margin-top: 10px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); color: #0b1f16; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 767px) {
   .xs-ev-wrap.has-about > .xs-event { padding-bottom: 50px; }
   .xs-about { inset-inline-start: 20px; bottom: 14px; max-width: calc(100% - 40px); }
@@ -524,7 +524,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-swim { --k-tint: var(--k-pool-tint); --k-ink: var(--k-pool-ink); --k-art: var(--art-pool); --k-motif: var(--motif-pool); }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-petromin { --k-tint: var(--k-pm-tint); --k-ink: var(--k-pm-ink); --k-art: var(--art-pm); --k-motif: var(--motif-pm); }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-fri { --k-tint:var(--k-fri-tint); --k-ink:var(--k-fri-ink); --k-art:var(--art2-fri); --k-motif:var(--motif2-fri); --kb:#9A3412; --ko:#FFFFFF; }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-saturday { --k-tint:var(--k-sat-tint); --k-ink:var(--k-sat-ink); --k-art:var(--art2-sat); --k-motif:var(--motif2-sat); --kb:#E6F7EF; --ko:#0B3D2C; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-saturday { --k-tint:var(--k-sat-tint); --k-ink:var(--k-sat-ink); --k-art:var(--art2-sat); --k-motif:var(--motif2-sat); --kb:#0B3D2C; --ko:#FFFFFF; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-wed { --k-tint:var(--k-wed-tint); --k-ink:var(--k-wed-ink); --k-art:var(--art2-wed); --k-motif:var(--motif2-wed); --kb:#2F4D68; --ko:#FFFFFF; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-swim { --k-tint:var(--k-pool-tint); --k-ink:var(--k-pool-ink); --k-art:var(--art2-pool); --k-motif:var(--motif2-pool); --kb:#0D7D8F; --ko:#FFFFFF; --k-tr:uppercase; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-workshop { --k-tint:var(--k-prep-tint); --k-ink:var(--k-prep-ink); --k-art:var(--art2-prep); --k-motif:var(--motif2-prep); --kb:#0F3F3C; --ko:#FFFFFF; }
@@ -562,14 +562,14 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
   background-image: linear-gradient(to bottom right, var(--mm-white) 0 34%, rgba(255, 255, 255, .86) 62%, rgba(255, 255, 255, 0) 100%), url(/site/mm-pattern.svg);
   background-size: 100% 100%, 112px auto; background-position: 0 0, right -16px top -12px; background-repeat: no-repeat, repeat; }
 [dir="rtl"] .xs-band { background-image: linear-gradient(to bottom left, var(--mm-white) 0 34%, rgba(255, 255, 255, .86) 62%, rgba(255, 255, 255, 0) 100%), url(/site/mm-pattern.svg); background-position: 0 0, left -16px top -12px; }
-.xs-band-k { margin: 0 0 4px; font-size: var(--mm-fs-13); font-weight: 600; color: var(--mm-ink-2); }
+.xs-band-k { margin: 0 0 4px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: var(--mm-ink-2); }
 .xs-band .xs-title { margin: 0; }
 /* The kind switch (B5): All, then each kind with its mark; the one picked in ink. It scrolls sideways when it is wider
    than the screen, never the page. */
 .xs-kinds { display: flex; gap: 8px; margin: 0 0 14px; padding: 2px; overflow-x: auto; scrollbar-width: none; }
 .xs-kinds::-webkit-scrollbar { display: none; }
 .xs-kind { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: var(--mm-r-pill); border: 1px solid var(--mm-line-2);
-  background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-13); font-weight: 600; cursor: pointer; }
+  background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); cursor: pointer; }
 .xs-kind .k-ic { flex: none; color: var(--k-ink, #4a4843); }
 .xs-kind[aria-pressed="true"] { background: var(--mm-black); border-color: var(--mm-black); color: var(--mm-offwhite); }
 .xs-kind[aria-pressed="true"] .k-ic { color: currentColor; }
@@ -598,7 +598,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
     background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 80%, transparent) 42%, transparent 72%); }
 }
 .sc-card.has-motif:not(.ev-jcc) > .sc-kicker { position: absolute; z-index: 1; inset: 0 0 auto 0; box-sizing: border-box; height: 84px; padding: 10px 16px; align-items: flex-end; flex-wrap: nowrap; }
-.sc-card.has-motif:not(.ev-jcc) > .sc-kicker .sc-chip.has-ic { min-width: 0; color: var(--ko); font-size: var(--mm-fs-17); line-height: 1.2; font-weight: 700; text-align: start; max-width: 66%; white-space: normal; text-wrap: balance; overflow-wrap: anywhere; transform: skewX(var(--k-lean, 0deg)); transform-origin: 0 100%; }
+.sc-card.has-motif:not(.ev-jcc) > .sc-kicker .sc-chip.has-ic { min-width: 0; color: var(--ko); font-size: var(--mm-fs-17); line-height: 1.2; font-weight: var(--mm-fw-title); text-align: start; max-width: 66%; white-space: normal; text-wrap: balance; overflow-wrap: anywhere; transform: skewX(var(--k-lean, 0deg)); transform-origin: 0 100%; }
 .sc-card.has-motif:not(.ev-jcc) > .sc-kicker .sc-chip.has-ic > .k-tile { flex: none; }
 /* its Details button sits beside the card's own text, under the band */
 .sc-wrap:has(> .sc-card.has-motif:not(.ev-jcc)) > .sc-about, .sc-wrap:has(> .sc-card > .sc-band) > .sc-about { top: calc(50% + 42px); }
@@ -616,8 +616,8 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 .sr-back { fill: none; stroke: var(--k-sat); stroke-width: 1.4; stroke-dasharray: 2 5; stroke-linecap: round; opacity: .55; }
 .sr-st { fill: var(--mm-white); stroke: var(--k-sat); stroke-width: 2.4; }
 .sr-tn, .sr-pill rect { fill: var(--k-sat); }
-.sr-pill text { fill: var(--mm-white); font-size: 10px; font-weight: 600; }
-.sr-lb { fill: var(--mm-ink-2); font-size: 10px; font-weight: 500; }
+.sr-pill text { fill: var(--mm-white); font-size: 10px; font-weight: var(--mm-fw-label); }
+.sr-lb { fill: var(--mm-ink-2); font-size: 10px; font-weight: var(--mm-fw-body); }
 /* The date step's calendar (2026-11-16, the booking app's Reserve calendar): List and Calendar at the end of the kind
    switch's row, the one picked in ink; then one month, weeks from Sunday, whose days with dates are buttons carrying a
    dot per kind (booking.css gives each kind's colour); the day shown in ink, the picked date's day ringed green, today
@@ -629,21 +629,21 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 .xs-view[aria-pressed="true"] { background: var(--mm-black); color: var(--mm-offwhite); }
 .xs-cal { margin: 0 0 18px; padding: 12px 12px 14px; border: 1px solid rgba(26, 25, 25, .14); border-radius: var(--mm-r-tile); background: var(--mm-white); }
 .xs-cal-head { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
-.xs .xs-cal-t { flex: 1; min-width: 0; margin: 0; text-align: center; font-size: var(--mm-fs-17); font-weight: 700; letter-spacing: 0; line-height: 1.3; color: var(--mm-black); }
+.xs .xs-cal-t { flex: 1; min-width: 0; margin: 0; text-align: center; font-size: var(--mm-fs-17); font-weight: var(--mm-fw-title); letter-spacing: 0; line-height: 1.3; color: var(--mm-black); }
 .xs-cal-nav { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--mm-r-tile); background: var(--mm-sand); color: var(--mm-black); cursor: pointer; }
 .xs-cal-nav:disabled { background: transparent; color: var(--mm-n300); cursor: default; }
 .xs-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .xs-cal-dows { display: contents; }
-.xs-cal-dow { padding: 2px 0 6px; text-align: center; font-size: var(--mm-fs-12); font-weight: 600; line-height: 1.3; color: var(--mm-n600); }
+.xs-cal-dow { padding: 2px 0 6px; text-align: center; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-label); line-height: 1.3; color: var(--mm-n600); }
 .xs-cal-day { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 46px; padding: 4px 0;
-  border: 0; border-radius: var(--mm-r-tile); background: transparent; color: var(--mm-n600); font: inherit; font-size: var(--mm-fs-15); font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1; }
+  border: 0; border-radius: var(--mm-r-tile); background: transparent; color: var(--mm-n600); font: inherit; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-body); font-variant-numeric: tabular-nums; line-height: 1; }
 .xs-cal-day.past { color: var(--mm-n400); }
 .xs-cal-day.today { box-shadow: inset 0 0 0 1.5px rgba(26, 25, 25, .4); }
-.xs-cal-day.has { background: var(--mm-sand); color: var(--mm-black); font-weight: 700; cursor: pointer; }
+.xs-cal-day.has { background: var(--mm-sand); color: var(--mm-black); font-weight: var(--mm-fw-strong); cursor: pointer; }
 .xs-cal-day.has.sel { box-shadow: inset 0 0 0 2px var(--mm-green-ink); }
 .xs-cal-day.has.on { background: var(--mm-black); color: var(--mm-offwhite); box-shadow: none; }
 .xs-cal-day.has.on.sel { box-shadow: 0 0 0 2px var(--mm-white), 0 0 0 4px var(--mm-green-ink); }
-.xs-cal-day.fb:not(.on) { color: var(--mm-n600); font-weight: 500; }
+.xs-cal-day.fb:not(.on) { color: var(--mm-n600); font-weight: var(--mm-fw-body); }
 .xs-cal-marks { display: flex; gap: 3px; height: 6px; }
 .xs-cal-mk { width: 6px; height: 6px; border-radius: 50%; background: var(--ev, #077a4b); }
 .xs-cal-day.on .xs-cal-mk { box-shadow: 0 0 0 1.5px var(--mm-offwhite); }
@@ -658,12 +658,12 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 .sc-spots.mf:not(.closed) { color: var(--mm-green-press); }
 .sc-spots.mf::before { content: none; }
 .sc-spots.mf .mm-ic { flex: none; }
-.sc-mf-l { display: inline-flex; align-items: center; gap: 6px; color: var(--mm-amber); font-weight: 600; }
+.sc-mf-l { display: inline-flex; align-items: center; gap: 6px; color: var(--mm-amber); font-weight: var(--mm-fw-label); }
 .sc-mf-l .mm-ic { flex: none; }
 /* on a kind's own card too (yoga, paint, KAUST Triathlon, Farm House, DEFE); peach on the Farm House's rust tile */
 .sc-card.sc-farm .sc-mf-l { color: var(--fh-peach); }
 /* Care (2026-12-03, W04; components/care/RiderScore.tsx): last month's share of 9s and 10s, in the hero */
-.xp-score { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--mm-fs-14); font-weight: 600; line-height: 1.4; }
+.xp-score { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-label); line-height: 1.4; }
 .xp-score svg { flex: none; }
 .xp-score-hero { color: var(--mm-offwhite); margin: -12px 0 22px; }
 .xp-score-hero svg { color: #f2c14e; }

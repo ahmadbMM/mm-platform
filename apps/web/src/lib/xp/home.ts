@@ -21,9 +21,11 @@ export function xpCircuit(sessions: readonly XpSession[]): XpCircuit {
 
 /** The next date of a session's kind with places, after it, that the visitor holds nothing on: named by a Fully booked date
  *  in the app's words ("Book Sun 3 Jan"). `soon`: the next one whose booking has not opened yet, for its reminder. */
-export function xpNextFree(dates: readonly XpSession[], s: XpSession, viewer: { member: boolean }, soon = false): XpSession | null {
+export const xpNextFree = (dates: readonly XpSession[], s: XpSession, viewer: { member: boolean }, soon = false): XpSession | null => xpNextFrees(dates, s, viewer, soon)[0] ?? null;
+/** All of them, soonest first: the booking steps look through them for one that still has a bike type (lib/xp/next-type.ts). */
+export function xpNextFrees(dates: readonly XpSession[], s: XpSession, viewer: { member: boolean }, soon = false): XpSession[] {
   const from = dates.findIndex((x) => x.id === s.id);
-  return dates.find((x, i) => i > from && x.kind === s.kind && !x.held && !x.out && (viewer.member || s.members || !x.members) && (soon ? x.status === "notOpen" && !!x.opensAt : places(x))) ?? null;
+  return dates.filter((x, i) => i > from && x.kind === s.kind && !x.held && !x.out && (viewer.member || s.members || !x.members) && (soon ? x.status === "notOpen" && !!x.opensAt : places(x)));
 }
 
 /** The next date to offer in place of a ride that is off, full of a waitlist nobody gets a place from, or changed (the owner's
@@ -34,6 +36,10 @@ export function xpNextAfter(dates: readonly XpSession[], s: { id: string; kind: 
   return dates.find((x) => x.kind === s.kind && x.id !== s.id && !x.held && !x.out && places(x) && at(x.date, x.start) > from && (s.members || !x.members)
     && (!x.gender || x.gender === "mixed" || x.gender === s.gender)) ?? null;
 }
+
+/** A date called off and opened again, with places the visitor does not hold: its cancelled row offers that very date before any
+ *  later one (2026-12-30; the booking app's _cxOffHtml). */
+export const xpOnAgain = (dates: readonly XpSession[], id: string): XpSession | null => dates.find((x) => x.id === id && !x.held && !x.out && places(x)) ?? null;
 
 /** Whether the circuit has a card at all (never in Ramadan while no night can be booked: no Open Sports Day sessions then),
  *  and whether it stands at the top, right under the rider's own booking: on the day of a night they hold no place on, and

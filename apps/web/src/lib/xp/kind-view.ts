@@ -1,8 +1,10 @@
 import { intlOf } from "@/i18n/locales";
 import { fill as fillAt } from "@/i18n/tx";
+import { dayText } from "@/lib/clock";
 import { membersOnlyDate, rentsBikes } from "@/lib/event-info";
 import { fmtSar } from "@/lib/fill";
 import type { RideKind } from "@/lib/rides";
+import { spanText } from "@/lib/span-text";
 import { dayWord, fmtDayNoYear } from "@/lib/tickets";
 import type { XpKind } from "./kinds";
 import { xpTime, type XpSession } from "./session";
@@ -28,7 +30,7 @@ const fmt = (date: string, locale: string, o: Intl.DateTimeFormatOptions): strin
 export function xpShortDay(date: string, locale: string, today?: string): string {
   const year = !!today && date.slice(0, 4) !== today.slice(0, 4);
   const day = fmt(date, locale, { weekday: "short", day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) });
-  return locale === "en" ? day.replace(",", "") : day; // "Sat, 2 Jan 2027" reads "Sat 2 Jan 2027", as the short form does
+  return locale === "en" ? day.replace(",", "") : dayText(day, locale); // "Sat, 2 Jan 2027" reads "Sat 2 Jan 2027", as the short form does
 }
 
 /** A day as the booking app heads its dates on "Choose your ride" (its sess-day-h, 2026-12-20): "Today", "Tomorrow" or
@@ -56,9 +58,8 @@ type Lengths = { min: string; h: string; hmin: string };
 export function xpDuration(minutes: number | null | undefined, w: Lengths): string {
   if (!minutes || !(minutes > 0)) return "";
   const m = Math.round(minutes);
-  if (m % 60 === 0) return fillAt(w.h, m / 60);
-  if (m <= 90) return fillAt(w.min, m);
-  return fillAt(w.hmin, Math.floor(m / 60), m % 60);
+  const words = { h: w.h.replaceAll("{0}", "{h}"), hm: w.hmin.replace("{0}", "{h}").replace("{1}", "{m}"), m: w.min.replaceAll("{0}", "{m}") };
+  return m <= 90 && m % 60 !== 0 ? spanText(0, m, words) : spanText(Math.floor(m / 60), m % 60, words);
 }
 
 /** The kind's usual pattern, said only when its listed dates show it: two or more dates, a week apart each, on one

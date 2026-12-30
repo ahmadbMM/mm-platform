@@ -5,7 +5,8 @@ import { BOOKING_URL, COMMUNITY, NAV_LINKS, STORE_CART_URL, STORE_URL } from "@/
 // social links, the announcement bar and the legal line. Keys "site.<section>.<field>".
 // The footer is the design's own (SiteFooter.dc.html), every part of it staff-editable: its
 // payment marks, trust line, link columns and social accounts start as the design has them
-// (owner, 2026-09-25: "add everything as it is in the design"); staff remove what does not apply.
+// (owner, 2026-09-25: "add everything as it is in the design"); staff remove what does not apply. The trust line says only
+// what a customer can check (the owner, 2026-12-30): no Maroof mark, and the VAT the prices include, not a registration.
 export const siteSchema = {
   page: "site",
   label: bi("Whole site", "الموقع كاملاً"),
@@ -25,6 +26,9 @@ export const siteSchema = {
         { id: "jccAddress", type: "text", max: 120, optional: true, label: bi("Second branch address", "عنوان الفرع الثاني"), def: bi("Jeddah Corniche Circuit", "حلبة كورنيش جدة") },
         { id: "jccHref", type: "link", label: bi("Second branch directions link", "رابط اتجاهات الفرع الثاني"), def: "https://maps.app.goo.gl/RgRGuy6gDT4F6Lve8" },
         { id: "jccPin", type: "text", max: 40, mono: true, optional: true, label: bi("Second branch map pin", "موقع الفرع الثاني على الخريطة"), hint: bi("Latitude,longitude, for search engines (21.6246875,39.1068125).", "خط العرض,خط الطول، لمحركات البحث (21.6246875,39.1068125)."), def: bi("21.6246875,39.1068125", "21.6246875,39.1068125") },
+        // when the second branch is open, in words: under its name on Home's Find us and in the footer (the owner, 2026-12-30). 8:15 PM is
+        // the circuit evening's bike collection (lib/rides.ts collectTime). Emptied, neither place says it.
+        { id: "jccHoursText", type: "text", max: 120, optional: true, label: bi("Second branch hours, as shown", "مواعيد الفرع الثاني كما تظهر"), def: bi("Open on ride nights, bike collection from 8:15 PM", "مفتوح في ليالي الجولات، واستلام الدراجات من 8:15 م") },
         // empty until staff name the days: the site states when the circuit's sessions run, never when the booth is open
         { id: "jccDays", type: "text", max: 80, mono: true, optional: true, label: bi("Second branch open days", "أيام عمل الفرع الثاني"), hint: bi("For search engines, each day by its English name (Sunday, Tuesday). Empty: its hours are not said.", "لمحركات البحث، كل يوم باسمه الإنجليزي (Sunday, Tuesday). الفارغ: لا تُذكر مواعيده."), def: bi("", "") },
         { id: "jccOpenHour", type: "number", min: 0, max: 23, step: 1, label: bi("Second branch opens at (hour, 0–23)", "الفرع الثاني يفتح الساعة (٠–٢٣)"), def: 21 },
@@ -33,8 +37,10 @@ export const siteSchema = {
         { id: "email", type: "text", max: 80, mono: true, label: bi("Email", "البريد"), def: bi("info@micromobility.sa", "info@micromobility.sa") },
         { id: "phone", type: "text", max: 24, mono: true, label: bi("Phone (with +966)", "الجوال (مع ‎+966)"), def: bi("+966566668818", "+966566668818") },
         { id: "supportPhone", type: "text", max: 24, mono: true, label: bi("Tech support number (with +966)", "رقم الدعم الفني (مع ‎+966)"), def: bi("+966579543997", "+966579543997") },
+        // said on the Forgot password page of both sites (lib/support-hours.ts); empty until staff set it, and then nothing is said
+        { id: "supportHours", type: "text", max: 20, mono: true, optional: true, label: bi("Tech support answering hours", "ساعات الرد على رقم الدعم الفني"), hint: bi("Every day, Jeddah time, 24-hour clock, from and to: HH:MM-HH:MM. Said on the Forgot password page. Empty: no hours are said.", "كل يوم بتوقيت جدة وبنظام 24 ساعة، من وإلى: HH:MM-HH:MM. تظهر في صفحة نسيان كلمة المرور. الفارغ: لا تُذكر أي ساعات."), def: bi("", "") },
         { id: "communityPhone", type: "text", max: 24, mono: true, label: bi("Community and Saturday Social Ride inquiries number (with +966)", "رقم استفسارات المجتمع وجولة السبت الاجتماعية (مع ‎+966)"), def: bi("+966534423513", "+966534423513") },
-        { id: "hoursText", type: "text", max: 80, label: bi("Opening hours, as shown", "ساعات العمل كما تظهر"), def: bi("Sat–Thu 2pm–10pm · Fri closed", "السبت–الخميس 2م–10م · الجمعة مغلق") },
+        { id: "hoursText", type: "text", max: 80, label: bi("Opening hours, as shown", "ساعات العمل كما تظهر"), def: bi("Sat–Thu 2pm–10pm · Fri closed", "من السبت إلى الخميس، 2\u00a0م\u00a0-\u2060\u00a010\u00a0م\u00a0· الجمعة:\u00a0مغلق") },
         { id: "openHour", type: "number", min: 0, max: 23, step: 1, label: bi("Opens at (hour, 0–23)", "يفتح الساعة (٠–٢٣)"), hint: bi("Used for the live open / closed sign.", "يُستخدم لإشارة مفتوح / مغلق الحية."), def: 14 },
         { id: "closeHour", type: "number", min: 1, max: 24, step: 1, label: bi("Closes at (hour, 1–24)", "يغلق الساعة (١–٢٤)"), def: 22 },
         { id: "fridayClosed", type: "toggle", label: bi("Closed on Fridays", "مغلق يوم الجمعة"), def: true },
@@ -122,19 +128,19 @@ export const siteSchema = {
         {
           id: "trust", type: "list", maxItems: 6, label: bi("Trust line", "سطر الثقة"),
           item: [{ id: "text", type: "text", max: 40, label: bi("Text", "النص"), def: bi("", "") }],
-          def: [["VAT reg. 15%", "رقم ضريبي 15%"], ["Secure SSL checkout", "دفع آمن SSL"]].map(([e, a]) => ({ text: bi(e, a) })),
+          def: [["Prices include 15% VAT", "الأسعار شاملة ضريبة القيمة المضافة 15%"], ["Secure SSL checkout", "دفع آمن SSL"]].map(([e, a]) => ({ text: bi(e, a) })),
         },
         { id: "shopTitle", type: "text", max: 30, label: bi("Column 1: title", "العمود ١: العنوان"), def: bi("Shop", "تسوّق") },
         {
           id: "shop", type: "list", maxItems: 10, label: bi("Column 1: links", "العمود ١: الروابط"),
           item: [{ id: "label", type: "text", max: 40, label: bi("Text", "النص"), def: bi("", "") }, { id: "href", type: "link", label: bi("Link", "الرابط"), def: "" }],
           def: [
-            [["Store", "المتجر"], "/store"], [["Find your bike", "اعثر على دراجتك"], "/#fit-quiz"],
+            [["Store", "المتجر"], "/store"], [["Find your bike", "اختيار دراجتك"], "/#fit-quiz"],
             [["Experiences", "التجارب"], "/experiences"], [["Book a Service", "حجز صيانة"], "/workshop"],
             [["Track Your Order", "تتبع الطلب"], "/help#delivery"],
           ].map(([[e, a], h]) => ({ label: bi(e as string, a as string), href: { href: h as string } })),
         },
-        { id: "exploreTitle", type: "text", max: 30, label: bi("Column 2: title", "العمود ٢: العنوان"), def: bi("Explore", "استكشف") },
+        { id: "exploreTitle", type: "text", max: 30, label: bi("Column 2: title", "العمود ٢: العنوان"), def: bi("Explore", "استكشاف") },
         {
           id: "explore", type: "list", maxItems: 10, label: bi("Column 2: links", "العمود ٢: الروابط"),
           item: [{ id: "label", type: "text", max: 40, label: bi("Text", "النص"), def: bi("", "") }, { id: "href", type: "link", label: bi("Link", "الرابط"), def: "" }],

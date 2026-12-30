@@ -27,9 +27,9 @@ html:is([lang="ar"], [lang="ur"]) .cs { font-family: var(--cs-font-ar), var(--cs
 }
 .cs-eyebrow {
   display: inline-flex; align-items: center; gap: 8px; margin-bottom: 18px;
-  color: #03ff89; font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--mm-green-neon); font-size: var(--mm-fs-12); font-weight: var(--mm-fw-title); letter-spacing: 2px; text-transform: uppercase;
 }
-html:is([lang="ar"], [lang="ur"]) .cs-eyebrow { letter-spacing: 0; font-size: 14px; }
+html:is([lang="ar"], [lang="ur"]) .cs-eyebrow { letter-spacing: 0; }
 .cs-dot { width: 8px; height: 8px; border-radius: 50%; background: #03ff89; animation: csPulse 1.6s ease-in-out infinite; }
 .cs-title {
   margin: 0 0 16px; font-size: clamp(40px, 5.4vw, 68px); line-height: .98; letter-spacing: -2.4px; text-wrap: balance;

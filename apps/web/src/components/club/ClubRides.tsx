@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { rpc } from "@/lib/rpc-client";
 import { useL } from "@/i18n/TxProvider";
 import { phrase } from "@/i18n/tx";
+import { clockSpan, fmtClock } from "@/lib/clock";
 import { fmtPattern, type DatePattern } from "@/lib/date-pattern";
 import { farmForMembers } from "@/lib/farm";
 
@@ -52,10 +53,10 @@ export default function ClubRides(p: Props) {
   };
   const whenOf = (r: Ride) => {
     const m = /^(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})$/.exec(String(r.time || "").trim());
-    if (!m) return r.time ? <bdi dir="ltr">{r.time}</bdi> : null;
+    if (!m) return r.time ? <bdi>{fmtClock(r.time, p.locale)}</bdi> : null;
     return r.kind === "saturday" || r.kind === "snd96" || r.kind === "runher" || r.kind === "vlap"
-      ? <>{tx("Gathering", "التجمع")} <bdi dir="ltr">{m[1]}</bdi> · {tx("Start", "الانطلاق")} <bdi dir="ltr">{m[2]}</bdi></>
-      : <bdi dir="ltr">{m[1]} – {m[2]}</bdi>;
+      ? <>{tx("Gathering", "التجمع")} <bdi>{fmtClock(m[1], p.locale)}</bdi> · {tx("Start", "الانطلاق")} <bdi>{fmtClock(m[2], p.locale)}</bdi></>
+      : <bdi>{clockSpan(fmtClock(m[1], p.locale), fmtClock(m[2], p.locale))}</bdi>;
   };
   if (!rides.length) return <p className="club-rides-empty">{p.empty}</p>;
   const day = (d: string) => fmtPattern(p.dayFmt, d);
