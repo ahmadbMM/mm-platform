@@ -11,7 +11,7 @@ export default tseslint.config(
   },
   {
     files: ["static/boot.js"], // the page's own small classic script, before the app's
-    languageOptions: { sourceType: "script", globals: { document: "readonly", window: "readonly", location: "readonly" } },
+    languageOptions: { sourceType: "script", globals: { document: "readonly", window: "readonly", location: "readonly", navigator: "readonly" } },
   },
   {
     files: ["static/sw.js"], // the service worker: its own global, the URL it opens, and the shell it keeps

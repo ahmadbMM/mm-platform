@@ -806,7 +806,7 @@ describe("what a scanned ticket was, over the camera", () => {
     says.volunteer_find = "offline";
     await scan("MMC-2-qqqq1111");
     expect(card()).toBeNull();
-    expect(p.one("#w-msg")?.textContent).toBe("Connection problem. Please try again.");
+    expect(p.one("#w-msg")?.textContent).toBe("No connection. Check your internet and try again.");
   });
 });
 
