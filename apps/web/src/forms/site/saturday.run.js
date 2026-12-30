@@ -708,6 +708,13 @@ var MMAccount = (function () {
       f += fact(tr("Date"), esc(dateOf(r, { weekday: "long", day: "numeric", month: "long" })));
       var p = pickupOf(r); if (p) f += fact(tr("Bike pickup"), "<bdi dir=\"ltr\">" + esc(p.join(" – ")) + "</bdi>");
       var m = meetOf(r); if (m) f += fact(tr("Meeting point"), '<a class="d-link" href="' + esc(m) + '" target="_blank" rel="noopener">' + esc(tr("Open in Maps")) + "</a>");
+      // Before a code is typed the date is the next ride's: a coming ride with a name of its own (a partner's) has its date
+      // under it, so its riders do not take the sooner date for theirs (the user, 2026-12-30: "show that sweat army is on
+      // 9 jan not 2 jan"). Once a code is accepted the date above is its own ride's.
+      if (!code) (rides || []).forEach(function (x) {
+        var name = clean(x.title);
+        if (name && x.session_id !== r.session_id && x.session_date > r.session_date) f += fact(name, esc(dateOf(x, { weekday: "long", day: "numeric", month: "long" })));
+      });
     }
     f += newRoute(r) ? fact(tr("Routes"), esc(tr("New route"))) : fact(tr("Routes"), esc(tr("Beginners 20 km to the Jeddah Yacht Club")) + "<br>" + esc(tr("Intermediates 40 km to just before the Marine Sciences roundabout")));
     var lf = code ? feeOf(ride) : null;
