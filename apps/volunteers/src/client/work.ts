@@ -391,10 +391,11 @@ function workPage(main: HTMLElement, sh: Mine | null): void {
   const form: HTMLFormElement = h("form", { class: "find", role: "search", onsubmit: ((e: Event) => { e.preventDefault(); if (!findBtn.disabled) void busyFind(findBtn, search(q.value)); }) as EventListener },
     h("span", { class: "find-ic" }, icon("search", 22)), q, findBtn);
   // the search as big as Scan, and first: it is what the desk uses most
-  append(main, backHome(), head, brief, asks ? h("section", { class: "card asks-card" }, asks) : null,
+  append(main, backHome(), head, brief,
     h("div", { class: "acts" }, sh ? emergencyButton(sh) : null, tell), h("div", { class: "desk" }, form, scanHost),
     h("p", { class: "msg", id: "w-msg", role: "status" }),
     h("div", { class: "rows", id: "w-found" }),
+    asks ? h("section", { class: "card asks-card" }, asks) : null,
     w.ent.caps.list ? listPanel(sh) : null);
   // once the page is in the document: these find their places by id
   queueMicrotask(() => { paintScan(); paint(); });

@@ -108,7 +108,7 @@ const enhanced = (o, sh) => {
 const team = (id) => {
   const sh = db.shifts.get(id);
   const me = { shift: 10, name: db.rider.name, role: sh.role ?? null, status: sh.status, me: true, lead: !!sh.lead, clock_in: sh.clock_in ?? null, clock_out: sh.clock_out ?? null,
-    clock_in_by: sh.clock_in_by ?? null, clock_out_by: sh.clock_out_by ?? null, briefed: !!sh.briefed_at };
+    clock_in_by: sh.clock_in_by ?? null, clock_out_by: sh.clock_out_by ?? null, briefed: !!sh.briefed_at, late_min: sh.late_min ?? null };
   return [me, ...db.mates.map((m) => ({ ...m, me: false }))]
     .sort((a, b) => Number(!!b.clock_in && !b.clock_out) - Number(!!a.clock_in && !a.clock_out) || a.name.localeCompare(b.name));
 };

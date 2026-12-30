@@ -83,6 +83,8 @@ function nextCard(x: Mine): HTMLElement {
   const map = x.meet_map && /^https:\/\//i.test(x.meet_map) ? x.meet_map : null;
   if (map || x.location) side.push(link(t("directions"), map ?? mapsLink(x.location ?? ""), "secondary", "pin", { target: "_blank", rel: "noopener" }));
   side.push(calButton(x, { id: "next-cal" }));
+  const tryScan = tryButton(x);
+  if (tryScan) side.push(tryScan);
   return h("section", { class: "card next", id: "next-shift", "aria-labelledby": "next-h" },
     h("div", { class: "next-top" }, dateBlock(shiftDay(x), true),
       h("div", { class: "next-what" },
@@ -98,7 +100,6 @@ function nextCard(x: Mine): HTMLElement {
     briefBox(x),
     acts.length ? h("div", { class: "acts" }, ...acts) : null,
     h("div", { class: "acts acts-pair" }, ...side),
-    tryButton(x),
     // today's shift behind another next step (a detail the account owes), or a second one today
     ...(isToday(x) ? [lateBox(x), asksBox(x), emergencyButton(x)] : []));
 }

@@ -356,7 +356,7 @@ async function start(): Promise<void> {
   // back to the front: read again (with push off, opening the app is the only way news arrives)
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") readAgain(); });
   window.addEventListener("pageshow", (e) => { if ((e as PageTransitionEvent).persisted) readAgain(); });
-  window.addEventListener("online", () => { if (!S.me && S.boot) void load().then(drawFirst); });
+  window.addEventListener("online", () => { if (S.me) void sendTap(); else if (S.boot) void load().then(drawFirst); });
   if (handed) afterSignIn(); else drawFirst();
   if (askName !== null) askHandoff(askName);
   // The app shell, kept for a clear offline screen (static/sw.js; the owner's decision 11). Push stays off.

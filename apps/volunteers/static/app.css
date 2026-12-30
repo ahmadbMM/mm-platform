@@ -262,7 +262,7 @@ fieldset[aria-invalid="true"] > legend { color: var(--red); }
   text-decoration: none; font-weight: 600; }
 .co-next > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .co-next > .ic:first-child { color: var(--go); }
-.code-book { display: inline-flex; align-items: center; gap: 2px; min-height: 32px; font-size: var(--fs-13); font-weight: 600; }
+.code-book { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-size: var(--fs-13); font-weight: 600; }
 .plan { display: grid; gap: 8px; margin-top: 4px; }
 .plan-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .plan-row .plan-time { flex: 1 1 140px; width: auto; max-width: 220px; }
@@ -507,7 +507,7 @@ html[dir="rtl"] .switch:checked::after { transform: translateX(-20px); }
 /* the day of a shift: the emergency card, running late, what riders ask, a role's sentence, the shift kept on the phone */
 .btn-alarm { width: 100%; min-height: 48px; border-radius: 999px; background: var(--red); border-color: transparent; color: #fff; font-weight: 700; }
 .btn-alarm:hover:not([disabled]) { background: #8A2F24; }
-.today > .btn-alarm, .next > .btn-alarm { margin-top: 0; }
+.next:not(.today) > .btn-alarm, .next:not(.today) > .late, .next:not(.today) > .asks { margin-top: 16px; }
 .ask-emergency .ask-q { padding-inline-end: 52px; }
 .ask-x { position: absolute; inset-block-start: 14px; inset-inline-end: 14px; }
 .ask-acts:empty { display: none; }
@@ -521,6 +521,7 @@ html[dir="rtl"] .switch:checked::after { transform: translateX(-20px); }
 .late-n { padding-inline: 6px; border-radius: 999px; }
 .late-n[aria-pressed="true"], .late-n[aria-pressed="true"]:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .asks { display: grid; }
+.page > .asks-card { margin-block: 14px; }
 .asks-h { margin: 0 0 4px; font-size: var(--fs-15); font-weight: 700; }
 .asks-one { border-top: 1px solid var(--line); }
 .asks-one summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding-block: 8px; font-weight: 600; cursor: pointer; list-style: none; overflow-wrap: anywhere; }
@@ -538,6 +539,8 @@ html[dir="rtl"] .switch:checked::after { transform: translateX(-20px); }
 .ask-try .hit-top { justify-content: center; }
 .ask-points .list, .points-ask { display: grid; gap: 12px; }
 .ask-points .list:empty { display: none; }
+.try-how { display: grid; gap: 12px; }
+@media (max-width: 374px) { .ask-try .ask-acts, .ask-points .ask-acts { grid-template-columns: 1fr; } }
 .scan > .btn { width: 100%; }
 .find { position: relative; display: flex; gap: 8px; }
 .find-ic { position: absolute; inset-inline-start: 16px; top: 19px; color: var(--ink-3); pointer-events: none; }

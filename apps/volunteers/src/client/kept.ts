@@ -115,4 +115,3 @@ async function send(code: string | null): Promise<Err | null> {
   tell({ session: v.session, why: say(r) });
   return r;
 }
-window.addEventListener("online", () => { if (S.me) void sendTap(); });

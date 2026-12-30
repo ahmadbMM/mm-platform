@@ -1286,7 +1286,7 @@ test("the scanner answers over the camera: in, to the desk, and not on tonight's
   await expect(hit.getByRole("button")).toHaveCount(0);
   await hold(page, "MMC-9-q9999999");
   await expect(hit.locator(".hit-no")).toContainText("Not on tonight’s list");
-  await expect(hit).toContainText("7 November");
+  await expect(hit).toContainText("Nov 7");
   expect(errors).toEqual([]);
 });
 
@@ -1294,7 +1294,7 @@ test("the day of a shift: emergency, running late, what riders ask, and the role
   const errors = watchCsp(page);
   await accepted(page);
   await theDay(page);
-  const next = page.locator("#next-shift");
+  const next = step(page); // the Today card
   await expect(next).toContainText("Show donors the way in and out");
   await next.getByText("Where is the parking?").click();
   await expect(next).toContainText("Behind gate 3.");
@@ -1317,13 +1317,12 @@ test("the day of a shift: emergency, running late, what riders ask, and the role
 
 test("no signal at the gate: the shift is still on the phone, the arrival is kept with its time and goes by itself; a sign-out leaves nothing", async ({ page, context }) => {
   await accepted(page);
-  await theDay(page);
   await atWork(page); // the agreement, once
   await page.goto("/#me");
-  await page.reload();
-  await expect(page.locator("#next-shift")).toBeVisible();
+  await theDay(page);
+  await expect(page.locator("#today-work")).toBeVisible();
   await context.setOffline(true);
-  await page.locator("#next-shift").getByRole("link", { name: "Start work" }).click();
+  await page.locator("#today-work").click();
   const kept = page.locator("#saved-shift");
   await expect(kept).toContainText("North gate, by the flags");
   await kept.getByRole("button", { name: "I have arrived" }).click();

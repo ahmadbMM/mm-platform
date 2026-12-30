@@ -267,6 +267,8 @@ export function todayCard(x: Mine): HTMLElement {
   const acts: HTMLElement[] = [];
   if (canStart(x)) acts.push(link(t("startWork"), `#work/${encodeURIComponent(x.id)}`, "primary", "go", { id: "today-work" }));
   if (map || x.location) acts.push(link(t("directions"), map ?? mapsLink(x.location ?? ""), "secondary", "pin", { target: "_blank", rel: "noopener" }));
+  const tryScan = tryButton(x);
+  if (tryScan) acts.push(tryScan);
   return h("section", { class: "card next today", id: "next-step", "data-step": "today", "aria-labelledby": "today-h" },
     h("div", { class: "next-top" }, dateBlock(shiftDay(x), true),
       h("div", { class: "next-what" },
@@ -284,7 +286,6 @@ export function todayCard(x: Mine): HTMLElement {
     acts.length ? h("div", { class: "acts acts-pair" }, ...acts) : null,
     lateBox(x),
     asksBox(x),
-    tryButton(x),
     emergencyButton(x),
     concernButton(x, "today-concern"));
 }
