@@ -32,6 +32,21 @@ async function ordered(page: Page, sels: string[]) {
   }
 }
 
+test("the title the team gives is a Community title, apart from the card's own title by rides", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/club");
+  const c = area(page).locator(".club-comm");
+  await expect(area(page).locator(".club-cardviz .club-pill")).toHaveText("Regular");
+  await part(page, "club");
+  await expect(c).toContainText("You do not have a Community title yet.");
+  await expect(c).toContainText("Choose your Community title");
+  await signIn(page, "en", "titled");
+  await page.reload();
+  await expect(area(page).locator(".club-cardviz .club-pill")).toHaveText("Regular");
+  await part(page, "club");
+  await expect(c).toContainText("Your Community title: Early Bird");
+});
+
 test("the cards stand in the parts the app's tab has them in, each with its own words, and no head count anywhere", async ({ page }) => {
   await signIn(page);
   await page.goto("/club");

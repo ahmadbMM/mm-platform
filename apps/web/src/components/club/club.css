@@ -135,6 +135,13 @@ html:is([lang="ar"], [lang="ur"]) :is(.club-cardviz-brand span, .club-cardviz-la
 }
 /* a member's card on a phone: its number clear of the logo above it */
 @media (max-width: 480px) { .club-mine .club-cardviz { padding: 20px; } .club-mine .club-cardviz-num { font-size: var(--mm-fs-34); } }
+/* the longest titles ("Pengunjung tetap"): the card's label gives way first, then the title takes two lines */
+@media (max-width: 480px) {
+  .club-cardviz-top { gap: 10px; }
+  .club-cardviz-brand { flex-shrink: 1000; gap: 8px; }
+  .club-cardviz-brand span { letter-spacing: .5px; }
+  .club-pill { white-space: normal; text-align: center; padding: 5px 10px; }
+}
 /* a long language on a small phone: nothing past the card, no title broken in a word */
 @media (max-width: 360px) {
   .club-cardviz, .club-mine .club-cardviz { aspect-ratio: auto; min-height: 172px; padding: 18px; }

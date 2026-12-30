@@ -7,7 +7,7 @@ import TitleLadder from "@/components/club/TitleLadder";
 import { RIDER_TITLE_WORDS, riderTitleWords, say } from "@/components/club/RiderTitles.words";
 import { clubSchema } from "@/content/pages/club";
 import { LOCALE_CODES } from "@/i18n/locales";
-import { memberArea } from "../members";
+import { memberArea, type MemberTitle } from "../members";
 import type { RecordSession } from "../ride-record";
 import { RIDER_TITLES, rideCount, riderTitle } from "../rider-titles";
 
@@ -80,9 +80,9 @@ describe("drawn", () => {
       [["Newcomer", "Up to 2 rides"], ["Regular", "From 3 rides"], ["Pro", "From 10 rides"], ["Elite", "From 25 rides"], ["Legend", "From 50 rides"]]);
   });
   const a = memberArea({ status: 200, data: { ok: true, member: true, first_name: "Sara", credits: 240, tier: 1, next: 500, rides: 9, group_rides: 4, last: [], upcoming: [] }, message: "" });
-  const card = (count: { rides: number; group: number } | null) => {
+  const card = (count: { rides: number; group: number } | null, title: MemberTitle | null = null) => {
     if (!a.ok || !a.member) throw new Error("not a member");
-    return renderToStaticMarkup(createElement(MembersArea, { locale: "en", L: "en", area: a, count, nameOf: () => "Ride", bookAt: () => "/", today: "2026-12-30", empty: "None" }));
+    return renderToStaticMarkup(createElement(MembersArea, { locale: "en", L: "en", area: a, count, title, nameOf: () => "Ride", bookAt: () => "/", today: "2026-12-30", empty: "None" }));
   };
   it("a member's card: their rides, their title and what is left to the next", () => {
     const html = card({ rides: 6, group: 5 });
@@ -91,6 +91,17 @@ describe("drawn", () => {
     expect(html).toContain("<strong>Regular</strong> · 4 more rides to Pro");
     expect(html).toContain("<span>6 rides</span><span>5 community rides</span>");
     expect(html).not.toMatch(/credit/i);
+  });
+  it("the title the team gives is named apart from the card's: a member without one is not told they have no title", () => {
+    const none = card({ rides: 6, group: 5 }, { hidden: false, title: null });
+    expect(none).toContain('<span class="club-pill">Regular</span>');
+    expect(none).toContain("You do not have a Community title yet.");
+    expect(none).toContain("Choose your Community title");
+    expect(none).not.toMatch(/You do not have a title yet|Choose your title/);
+    const held = card({ rides: 6, group: 5 }, { hidden: false, title: { name: "Early Bird", nameAr: "", color: "" } });
+    expect(held).toContain("<span>Your Community title: </span>");
+    expect(held).toContain("Early Bird");
+    expect(held).not.toContain("Your title");
   });
   it("the last title has nothing left to reach, and an unread count says no number and no title", () => {
     expect(card({ rides: 61, group: 5 })).not.toContain("club-mine-next");
