@@ -1,4 +1,4 @@
-// My goal on My Account's Stats (the owner's pick 65, 2026-12-30; the booking app's _glDraw and rentals 20261231125000): a
+// My goal on My Account's Stats (the owner's pick 65, 2026-12-30; the booking app's _glDraw and rentals 20261231161000): a
 // number of sessions and a last day the rider sets for themselves. Theirs alone: it is drawn on Stats and nowhere else,
 // nothing is sent, and one not reached by its last day is simply gone. The database keeps it and counts it, each call for
 // the signed-in account's own:

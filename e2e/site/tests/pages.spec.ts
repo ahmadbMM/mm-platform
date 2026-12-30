@@ -169,17 +169,13 @@ test("the header's language menu switches the page's language and direction", as
   expect(errors.filter((e) => !/^Failed to fetch RSC payload for .*Falling back to browser navigation/.test(e)), "script errors").toEqual([]);
 });
 
-// The contact card said "opens 14:00" over "2pm–10pm", and the number without its spaces (2026-12-30).
-for (const [lang, opens, closes] of [["en", "opens 2 PM", "closes 10 PM"], ["ar", "يفتح 2 م", "يغلق 10 م"]] as const) {
-  test(`the contact card's hours and number read as the rest of the page does in ${lang}`, async ({ page }) => {
-    await page.clock.setFixedTime(new Date("2026-12-30T11:00:00+03:00"));
+// The About page is the story and the two places since 2026-12-30 (the owner's pick 107): the contact card stands there only once
+// staff switch it on (Pages > About > Contact), so its hours sign is not on the page as it comes.
+for (const [lang, go] of [["en", "Directions"], ["ar", "الاتجاهات"]] as const) {
+  test(`the About page names the places with their directions, and holds no contact card until staff switch it on, in ${lang}`, async ({ page }) => {
     const { errors } = await open(page, `/about?lang=${lang}`);
-    const card = page.locator("#contact");
-    await expect(card.locator(".hm-open em")).toContainText(opens);
-    await expect(card.locator('a[href="tel:+966566668818"]')).toHaveText("+966 56 666 8818");
-    await page.clock.setFixedTime(new Date("2026-12-30T17:00:00+03:00"));
-    await page.reload();
-    await expect(card.locator(".hm-open em")).toContainText(closes);
+    await expect(page.locator(".ab-tour a", { hasText: go })).toHaveCount(2);
+    await expect(page.locator("#contact, .hm-open")).toHaveCount(0);
     expect(errors, "script errors").toEqual([]);
   });
 }
