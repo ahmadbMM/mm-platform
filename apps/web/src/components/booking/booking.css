@@ -220,6 +220,13 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-bfp-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 0 0 8px; font-size: var(--mm-fs-14); font-weight: 700; color: var(--mm-green-ink); text-align: center; }
 .tk-bfp-h svg { flex: none; }
 .tk-bfp-nm { font-weight: 600; color: var(--mm-black); }
+/* how riders arrive, on the pass (BfArrival) */
+.tk-bfa { display: grid; gap: 4px; margin-top: 10px; }
+.tk-bfa img { display: block; width: 100%; max-height: 260px; object-fit: cover; border-radius: var(--mm-r-tile); margin-bottom: 4px; }
+.tk-bfa-b { font-size: var(--mm-fs-14); color: var(--mm-black); overflow-wrap: anywhere; }
+.tk-bfa-t { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 0; padding: 0; list-style: none; font-size: var(--mm-fs-13); color: var(--mm-ink-2); }
+.tk-bfa-t li { display: inline-flex; align-items: center; gap: 5px; }
+.tk-bfa-t svg { width: 15px; height: 15px; flex: none; fill: none; stroke: var(--mm-green-ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 /* The venue's Instagram under the ticket's place (the booking app's .tk-ig-row, .tk-ig; bike_slots._ig, 2026-11-13): its
    mark and the handle in the ticket's accent, a 32px target, underlined on hover */
 .tk-when .tk-ig-row { margin: 4px 0 0; min-width: 0; }
@@ -1403,6 +1410,9 @@ html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card:is(.ev-farm, .ev-paint) .tk-
 .tk-card.tk-card .tk-rt.tk-bfp { border-color: var(--neon); }
 .tk-card.tk-card .tk-bfp-h { color: var(--neon); }
 .tk-card.tk-card .tk-bfp-nm { color: var(--night-ink); }
+.tk-card.tk-card .tk-bfa-b { color: var(--night-ink); }
+.tk-card.tk-card .tk-bfa-t { color: var(--night-ink-2); }
+.tk-card.tk-card .tk-bfa-t svg { stroke: var(--neon); }
 /* the money: the Total, how it stands beside the word, the amount at the end in the accent */
 .tk-card.tk-card .tk-total { gap: 6px 10px; padding: 12px 0; }
 .tk-card.tk-card .tk-total > .tk-total-k { font-size: var(--mm-fs-13); font-weight: 600; color: var(--night-ink-2); }

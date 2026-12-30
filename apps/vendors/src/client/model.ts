@@ -497,6 +497,7 @@ export function errorKey(code: string): Key {
     case "BAD_EMAIL": return "errEmail";
     case "TOO_LONG": return "errTooLong";
     case "BAD_CR": return "errCr";
+    case "BAD_PHOTO": return "errPhoto";
     case "MOVE_REASON": return "errMoveWhy";
     case "MOVE_ASKED": return "errMoveAsked";
     case "NOT_FREE": return "errNotFree";

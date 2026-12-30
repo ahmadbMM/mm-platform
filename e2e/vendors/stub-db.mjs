@@ -34,6 +34,7 @@ const feedback = new Map(); // booking id -> row, as vendor_feedback_save answer
 const shared = []; // the riders' breakfast ratings staff shared, as vendor_shared_ratings_mine answers
 let nextId = 1;
 let locked = false;
+let arrival = { draft: null, state: "", note: "", shown: false };
 let mate = true; // Sara's login is on
 let old = false; // a database before the round of 30 December 2026: none of its keys or functions
 // The breakfast window for feedback: from the day itself until 14 days after.
@@ -122,6 +123,7 @@ createServer((req, res) => {
       locked = false;
       old = false;
       mate = true;
+      arrival = { draft: null, state: "", note: "", shown: false };
       tier.modes = ["single", "multi"];
       tier.horizon_days = 120;
       for (const day of [...dates.keys()]) if (day > add(today, 200) || new Date(`${day}T00:00:00Z`).getUTCDay() !== 6) dates.delete(day);
@@ -153,6 +155,7 @@ createServer((req, res) => {
       Object.assign(bookings.find((x) => x.id === b.moves_from), { status: "cancelled", cancelled_by: "venue", cancel_reason: "moved", late_cancel: false });
       return ok(res, b);
     }
+    if (req.url === "/__arrival") { Object.assign(arrival, a); return ok(res, arrival); }
     // A date's numbers: {day, booked, started, expect}. __old: the database before them.
     if (req.url === "/__day") { Object.assign(dates.get(a.day), a); return ok(res, { ok: true }); }
     if (req.url === "/__booking") { Object.assign(bookings.find((x) => x.id === a.id), a); return ok(res, { ok: true }); }
@@ -291,6 +294,16 @@ createServer((req, res) => {
         };
         feedback.set(b.id, row);
         return ok(res, row);
+      }
+      case "vendor_arrival":
+        return old ? err(res, "no such function", 404) : ok(res, arrival);
+      case "vendor_arrival_save": {
+        if (!role("owner")) return err(res, "FORBIDDEN", 403);
+        const p = a.p_data || {};
+        if (p.photo && (p.photo.length > 280000 || !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(p.photo))) return err(res, "BAD_PHOTO");
+        const none = !p.photo && !p.bikes_en && !p.bikes_ar && !(p.ticks || []).length;
+        arrival = none ? { draft: null, state: "", note: "", shown: false } : { ...arrival, draft: p, state: "pending", note: "" };
+        return ok(res, arrival);
       }
       case "vendor_move": {
         if (old) return err(res, "no such function", 404);
