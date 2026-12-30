@@ -663,6 +663,7 @@ export type Rpcs = {
   staff_set_ride_price: { p_type: unknown; p_price: unknown; p_max: unknown; p_employee: unknown; p_op?: unknown; p_approval?: unknown };
   staff_set_shirt: { p_customer: unknown; p_size: unknown };
   staff_set_shirt_got: { p_session: unknown; p_customer: unknown; p_got: unknown };
+  staff_set_staff_tag: { p_customers: unknown; p_on?: unknown; p_starts_at?: unknown; p_expires_at?: unknown; p_op?: unknown; p_approval?: unknown };
   staff_set_vip: { p_customers: unknown; p_on?: unknown; p_starts_at?: unknown; p_expires_at?: unknown; p_op?: unknown; p_approval?: unknown };
   staff_set_vvip: { p_customers: unknown; p_on?: unknown; p_starts_at?: unknown; p_expires_at?: unknown; p_op?: unknown; p_approval?: unknown };
   staff_shirt_sizes: { p_session: unknown };
