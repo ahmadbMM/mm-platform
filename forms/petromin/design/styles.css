@@ -555,7 +555,7 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
 /* Same as last time, above the companies */
 .last { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; }
 .last[hidden] { display: none; }
-.last-go { flex: 1; min-width: 0; min-height: 60px; display: grid; gap: 2px; padding: 10px 16px; border: 1px solid var(--green); border-radius: 14px; background: var(--wash); color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+.last-go { flex: 1; min-width: 0; min-height: 60px; display: grid; gap: 2px; justify-items: start; padding: 10px 16px; border: 1px solid var(--green); border-radius: 14px; background: var(--wash); color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
 .last-go b { font-weight: var(--w7); font-size: 16px; }
 .last-go span { font-size: 14px; overflow-wrap: anywhere; }
 .last .quiet { flex: none; margin-top: 0; }
