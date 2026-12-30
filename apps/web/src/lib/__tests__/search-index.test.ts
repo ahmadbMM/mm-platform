@@ -33,6 +33,8 @@ describe("the header search's index", () => {
     expect(open.length).toBeGreaterThan(0);
     // the fixed entries first (the owner's pick 4, 2026-12-30); no prices and no rides while Experiences are off
     expect(open.filter((x) => x.first).map((x) => [x.title, x.href])).toEqual([["Opening hours and address", "/#visit"], ["Where rides start", "/#visit"], ["WhatsApp", "https://wa.me/966566668818"]]);
+    // not every ride starts at the circuit: the line names the one it is true of
+    expect(open.find((x) => x.title === "Where rides start")?.text).toBe("Open Sports Day · MicroMobility JCC Pop-up · Jeddah Corniche Circuit");
     expect(open.filter((x) => !x.first).every((x) => x.href.startsWith("/help"))).toBe(true);
     expect(open.every((x) => !x.text.includes("https://"))).toBe(true);
     // the Rides & bookings answers open their own tab (2026-11-16)

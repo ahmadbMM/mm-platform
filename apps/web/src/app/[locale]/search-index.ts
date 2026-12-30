@@ -97,7 +97,8 @@ export async function searchIndex(locale: string): Promise<SearchItem[]> {
   // Home's Find us holds both places; in Ramadan the hours are the month's, as the footer's (components/site/PublicHours.tsx)
   const ramadan = S(c.hoursRam) && seasonNow(bizOf(content).season, riyadhClock(new Date()).slice(0, 10)) === "ramadan";
   items.push({ title: tx("Opening hours and address", "ساعات العمل والعنوان"), text: join(S(c.address), S(ramadan ? c.hoursRam : c.hoursText)), href: "/#visit", words: HOURS_WORDS, first: true });
-  if (S(c.jccName) || S(c.jccAddress)) items.push({ title: tx("Where rides start", "نقطة انطلاق الجولات"), text: join(S(c.jccName), S(c.jccAddress)), href: "/#visit", words: START_WORDS, first: true });
+  // the circuit is not where every ride starts (the community rides meet elsewhere, lib/wed.ts): the line names Open Sports Day
+  if (S(c.jccName) || S(c.jccAddress)) items.push({ title: tx("Where rides start", "نقطة انطلاق الجولات"), text: join(kindNames(resolvePage(experiencesSchema, content, L).dates).jcc, S(c.jccName), S(c.jccAddress)), href: "/#visit", words: START_WORDS, first: true });
   const xp = on("experiences") ? await rides(content, L) : null;
   if (xp) items.push({ title: tx("Prices", "الأسعار"), text: xp.prices, href: "/experiences", words: PRICE_WORDS, first: true });
   const phone = S(c.phone), wa = S((site.social as Sec).whatsapp) || (phone ? `https://wa.me/${phone.replace(/\D/g, "")}` : "");

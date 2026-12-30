@@ -97,7 +97,10 @@ export function SearchField(p: Rows) {
     <div className="mm-search-in" role="search" aria-label={tx("Search", "بحث")}>
       <label className="mm-search-row">
         <Glass />
-        <input dir="auto" type="search" enterKeyHint="search" value={q} onFocus={ask} onChange={(e) => { ask(); setQ(e.target.value); }} placeholder={label} aria-label={label} />
+        <input dir="auto" type="search" enterKeyHint="search" value={q} onFocus={ask} onChange={(e) => { ask(); setQ(e.target.value); }}
+          // the results are in the page under the field: the keyboard's Search key closes the keyboard that covers them
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) e.currentTarget.blur(); }}
+          placeholder={label} aria-label={label} />
       </label>
       <Found hidden={p.hidden} labels={p.labels} q={q} items={items} />
     </div>

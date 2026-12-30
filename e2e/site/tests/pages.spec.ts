@@ -59,6 +59,10 @@ for (const lang of ["en", "ar"] as const) {
     expect(await page.locator(".pg-missing .pg-actions a").evaluateAll((l) => l.map((a) => a.getAttribute("href")))).toEqual(["/experiences", "/help", expect.stringMatching(/^https:\/\/wa\.me\/\d+$/)]);
     await page.locator(".mm-search-in input").fill(lang === "ar" ? "ساعات العمل" : "opening hours");
     await expect(page.locator('.mm-search-in a[href="/#visit"]').first()).toBeVisible();
+    // the keyboard's Search key closes the keyboard, and the results stay
+    await page.locator(".mm-search-in input").press("Enter");
+    await expect(page.locator(".mm-search-in input")).not.toBeFocused();
+    await expect(page.locator('.mm-search-in a[href="/#visit"]').first()).toBeVisible();
     expect(await axe(page), "serious accessibility problems").toEqual([]);
   });
   // An address the proxy never sees (one segment with a dot) is never given a language: the
