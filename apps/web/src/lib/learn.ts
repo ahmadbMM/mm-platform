@@ -29,7 +29,8 @@ import { NATIONALITIES } from "@/content/nationalities";
 // 120 characters, checked as profession is), and Instagram and LinkedIn, which may be left empty (the form does not say so);
 // how they heard of us (one of HEARD, required: asked here and on the community form, no longer at
 // the booking app's sign-up); notes up to 600 characters. The gender and height are the account's
-// (asked only of an older account without them). The bike type the community form asks is not
+// (asked only of an account without them). When only children are learning the parent is asked none of it: a WhatsApp
+// number, the emergency contact and a note, and the form is the children's cards (adultLearning). The bike type the community form asks is not
 // asked: the account's preference is 'Any'.
 
 export const WHO = ["self", "child", "other"] as const;
@@ -99,15 +100,16 @@ export type LearnerPayload = { who: Who; name: string; age: number; gender: Gend
  *  Privacy Notice the visitor confirmed on step 2, sent only when they ticked it there (an account
  *  with no notice on record); the database takes the account's own first. */
 export type LearnPayload = {
-  birth_date: string;
-  gender: Gender;
-  nationality: string;
-  height: number;
-  instagram: string;
-  linkedin: string;
-  profession: string;
-  workplace: string;
-  heard_from: Heard;
+  /** The person's own answers: only when an adult is learning (adultLearning), never a parent's who signs up children. */
+  birth_date?: string;
+  gender?: Gender;
+  nationality?: string;
+  height?: number;
+  instagram?: string;
+  linkedin?: string;
+  profession?: string;
+  workplace?: string;
+  heard_from?: Heard;
   notes: string;
   lang: string;
   learners: LearnerPayload[];
@@ -127,7 +129,6 @@ export type AccountFields = {
   cc?: string;
   phone: string;
   password: string;
-  height: string;
   privacy: boolean;
   news: boolean;
 };
@@ -135,10 +136,11 @@ export type AccountFields = {
  *  own + or 00 keeping its code: /signup's signupPhone), or with no picker as typed. */
 export const typedPhone = (cc: string | undefined, raw: string) => (cc ? emPhone(cc, raw) : normalizePhone(raw));
 /** What is wrong with step 1, in the form's order. */
-export type AccountError = "first" | "last" | "gender" | "email" | "phone" | "password" | "password_common" | "acct_height" | "privacy";
-/** customer_signup()'s argument, less the id the form makes. */
-export type SignupArgs = { p_name: string; p_email: string; p_phone: string; p_pwd: string; p_height: number; p_type_preference: "Any"; p_gender: Gender };
-/** The account's height rule: the booking app's sign-up (customer_signup) takes 80 to 250 cm. */
+export type AccountError = "first" | "last" | "gender" | "email" | "phone" | "password" | "password_common" | "privacy";
+/** customer_signup()'s argument, less the id the form makes. The height is asked on step 2, and only of an adult who is
+ *  learning: the account is made without one. */
+export type SignupArgs = { p_name: string; p_email: string; p_phone: string; p_pwd: string; p_height: null; p_type_preference: "Any"; p_gender: Gender };
+/** The account's height rule where one is asked (/signup): the booking app's sign-up takes 80 to 250 cm. */
 export const ACCOUNT_HEIGHT = [80, 250] as const;
 /** Passwords too easy to guess, in lower case: the database's _pwd_common (migration 20261111130000 in the booking
  *  app's repository) and the booking app's PWD_COMMON hold the same list. */
@@ -276,6 +278,10 @@ export function ageOn(birth: string, today: string): number | null {
 /** A learner's name as the database takes it (a child's, another adult's): the site's name rule, 60 at most. */
 const learnerNameOk = (n: string) => chars(n) <= 60 && nameOk(n) && namePartsOk(n);
 
+/** Is an adult among the learners (the person signing up, or somebody else grown up)? Only then are the date of birth,
+ *  nationality, height, social accounts, profession, company and how they heard of us asked. */
+export const adultLearning = (learners: readonly { who: LearnerFields["who"] }[]) => learners.some((l) => l.who === "self" || l.who === "other");
+
 /** One learner checked field by field, in the card's order; `before` are the cards above it, for
  *  "self" twice and the same learner twice. */
 function learner(l: LearnerFields, index: number, before: readonly LearnerPayload[], me: { age: number; gender: Gender; height: number } | null): LearnProblem | LearnerPayload {
@@ -327,6 +333,10 @@ export function learnPayload(f: LearnFields, lang: string, today: string = riyad
   if (f.waSame !== "yes" && f.waSame !== "no") return { error: "whatsapp" };
   const whatsapp = f.waSame === "no" ? typedPhone(f.waCc, f.whatsapp) : "";
   if (f.waSame === "no" && !phoneOk(whatsapp)) return { error: "whatsapp" };
+  const notes = f.notes.trim();
+  const rest = { notes, lang: /^[a-z]{2}$/.test(lang) ? lang : "en", whatsapp_same: f.waSame === "yes", ...(f.waSame === "no" ? { whatsapp } : {}) };
+  // Only children are learning: nothing more is asked of the parent.
+  if (!adultLearning(learners)) return chars(notes) > NOTES_MAX ? { error: "notes" } : { payload: { ...rest, learners } };
   if (!f.birth) return { error: "birth_date" };
   const age = ageOn(f.birth, today);
   // Typed, but not a date (birthFromParts' "bad"), in the future or over 99 years ago (2078 for 1978): the date is what is wrong.
@@ -344,19 +354,17 @@ export function learnPayload(f: LearnFields, lang: string, today: string = riyad
   const workplace = f.workplace.trim().replace(/\s+/g, " ");
   if (chars(workplace) < 2 || chars(workplace) > 120 || !/\p{L}/u.test(workplace) || /[<>"`{}]/.test(workplace)) return { error: "workplace" };
   if (!oneOf(HEARD, f.heard)) return { error: "heard_from" };
-  const notes = f.notes.trim();
   if (chars(notes) > NOTES_MAX) return { error: "notes" };
   // "Me" takes the person's own age, gender and height (the database does the same).
   const all = learners.map((l) => (l.who === "self" ? { ...l, age, gender: f.gender as Gender, height } : l));
   return { payload: { birth_date: f.birth, gender: f.gender, nationality: f.nationality, height, instagram, linkedin, profession, workplace,
-    heard_from: f.heard, notes, lang: /^[a-z]{2}$/.test(lang) ? lang : "en", learners: all,
-    whatsapp_same: f.waSame === "yes", ...(f.waSame === "no" ? { whatsapp } : {}) } };
+    heard_from: f.heard, ...rest, learners: all } };
 }
 
 /**
  * Step 1 checked in the form's order, as the booking app's sign-up checks it (first and last name
- * with the site's letters rule, gender, email, mobile, the password rule, a height of 100 to
- * 250 cm, the Privacy Notice box); when all is well, customer_signup()'s argument.
+ * with the site's letters rule, gender, email, mobile, the password rule, the Privacy
+ * Notice box); when all is well, customer_signup()'s argument.
  */
 /** The form pages' two extra name rules (lib/signup.ts nameOddity has them for /signup; this file cannot import that
  *  one, which imports this): Latin and Arabic letters in one name, or a placeholder word for a name. */
@@ -370,7 +378,7 @@ export function accountArgs(a: AccountFields): { error: AccountError } | { args:
   const all = accountProblems(a);
   if (all.length) return { error: all[0] };
   const name = accountName(a);
-  return { args: { p_name: name, p_email: a.email.trim().toLowerCase(), p_phone: typedPhone(a.cc, a.phone), p_pwd: a.password, p_height: wholeNumber(a.height) as number, p_type_preference: "Any", p_gender: a.gender as Gender } };
+  return { args: { p_name: name, p_email: a.email.trim().toLowerCase(), p_phone: typedPhone(a.cc, a.phone), p_pwd: a.password, p_height: null, p_type_preference: "Any", p_gender: a.gender as Gender } };
 }
 const accountName = (a: AccountFields) =>
   `${cleanName(a.first)} ${cleanName(a.last)}`.replace(/(^|[\s.])(\p{L})/gu, (_, sep: string, ch: string) => sep + ch.toLocaleUpperCase());
@@ -389,8 +397,6 @@ export function accountProblems(a: AccountFields): AccountError[] {
   if (!phoneOk(typedPhone(a.cc, a.phone))) out.push("phone");
   const pp = passwordProblem(a.password);
   if (pp) out.push(pp === "short" ? "password" : "password_common");
-  const height = wholeNumber(a.height);
-  if (height === null || height < ACCOUNT_HEIGHT[0] || height > ACCOUNT_HEIGHT[1]) out.push("acct_height");
   if (!a.privacy) out.push("privacy");
   return out;
 }
