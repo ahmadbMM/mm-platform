@@ -103,6 +103,12 @@ import { AccAbout, AccContact, AccPersonal, AccResidence, AccRiding, type WaStat
 import { AccAmbassador, AccCompany, AccDelete, AccEmergency, AccPassword, type AmbMine, type CompanyRow, type EmRow } from "@/components/account/AccPages";
 import AccRiders from "@/components/account/AccRiders";
 import { ridersWords } from "@/components/account/Riders.words";
+import AccFriends from "@/components/account/AccFriends";
+import FriendLink from "@/components/account/FriendLink";
+import { friendsWords } from "@/components/account/Friends.words";
+import { referralWords } from "@/components/account/Referral.words";
+import { friendsOf } from "@/lib/friends";
+import { loadTicketSessions } from "@/lib/tickets-data";
 import { savedRidersOf } from "@/lib/booking-xp";
 import { ridersPageOn, savedRidersOn } from "@/lib/xp/riders-on";
 import { AccPurchases, AccWorkshop } from "@/components/account/AccLists";
@@ -144,7 +150,7 @@ const TECH_WA = "966579543997";
 /** The titles of the pages whose words are not the menu's own. */
 const titlesOf = (locale: string): PageTitles => {
   const n = notifyWords(locale);
-  return { calendar: calendarWords(locale).row, notifications: n.notifications, updates: n.updates, learn: learnWords(locale).title, results: rsecWords(locale).myT, shirt: shirtWords(locale).title, cake: cakeWords(locale).title, riders: ridersWords(locale).title };
+  return { calendar: calendarWords(locale).row, notifications: n.notifications, updates: n.updates, learn: learnWords(locale).title, results: rsecWords(locale).myT, shirt: shirtWords(locale).title, cake: cakeWords(locale).title, riders: ridersWords(locale).title, friends: friendsWords(locale).title };
 };
 const TECH_SHOWN = "+966 57 954 3997";
 // Community and Saturday Social Ride inquiries (the user, 2026-12-25), as the booking app's row.
@@ -197,7 +203,7 @@ async function drawAccount({ params, searchParams }: Props) {
   // (the header and the footer round every view are the layout's: ../layout.tsx)
   if (read === "unread") return unreadView(tx, again, locale);
   // signed out: a company challenge's join link keeps its code on this device for the way back in (CompanyLink)
-  if (!acct) return <>{await signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin })}<CompanyLink signedIn={false} onPage={page === "company"} /></>;
+  if (!acct) return <>{await signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin })}<CompanyLink signedIn={false} onPage={page === "company"} /><FriendLink signedIn={false} onPage={page === "friends"} /></>;
 
   const notice = await handoffNotice({ tx, acct, state: handoffState });
   const a = { p_id: acct.id, p_token: acct.token };
@@ -235,7 +241,7 @@ async function drawAccount({ params, searchParams }: Props) {
       const x = r.status === 200 && Array.isArray(r.data) ? spOf(r.data[0]) : null;
       return x && (x.competes || shown === "sport") ? rpcServer<unknown>("sport_option_list", {}) : null;
     });
-    const [aboutR, emR, spR, shR, ckR, walletR, referralRaw, ambR, volR, purR, wsR, cochR, calR, delR, rnR, unR, llR, updR, devR, refR, merchRow, spListR, waR, btR, resR, rdR] = await Promise.all([
+    const [aboutR, emR, spR, shR, ckR, walletR, referralRaw, ambR, volR, purR, wsR, cochR, calR, delR, rnR, unR, llR, updR, devR, refR, merchRow, spListR, waR, btR, resR, rdR, frR] = await Promise.all([
       rpcServer<Record<string, unknown>[]>("customer_about", a),
       rpcServer<unknown[]>("customer_emergency", a),
       spP,
@@ -273,6 +279,8 @@ async function drawAccount({ params, searchParams }: Props) {
       shown === "results" ? Promise.all([readMyResultsFor(acct), readBoardPlaces(acct)]) : null,
       // the riders the account saved (rentals 20261201230000): their row and their page
       ridersOn ? rpcServer<unknown>("customer_riders_list", a) : null,
+      // the friends connected (rentals 20261231180000): their row and their page
+      rpcServer<unknown>("customer_friends", a),
     ]);
     const about = aboutR.status === 200 && Array.isArray(aboutR.data) ? (aboutR.data[0] ?? null) : null;
     const aboutOn = !!about; // gender, profession, company and how they heard: once customer_about answers (the app's 'workplace' in cust)
@@ -282,6 +290,7 @@ async function drawAccount({ params, searchParams }: Props) {
     const em = emRow ? emState(emRow) : null;
     const emOf = (p: "" | "2"): EmRow | null => (emRow && S(emRow[`emergency${p}_name`]) ? { name: S(emRow[`emergency${p}_name`]), phone: S(emRow[`emergency${p}_phone`]), rel: S(emRow[`emergency${p}_relation`]) } : null);
     const riders = rdR && rdR.status === 200 ? savedRidersOf(rdR.data) : null;
+    const pals = frR.status === 200 ? friendsOf(frR.data) : null;
     // the sport question (rentals 20261110233000): its row once answered or asked
     const sp = spR.status === 200 && Array.isArray(spR.data) ? spOf(spR.data[0]) : null;
     const sh = shR.status === 200 && Array.isArray(shR.data) ? shirtOf(shR.data[0]) : null;
@@ -334,6 +343,7 @@ async function drawAccount({ params, searchParams }: Props) {
         ...(emOn ? [row("emergency", "people", em?.has ? { text: S(emRow?.emergency_name), add: false } : { text: w.addContact, add: true })] : []),
         row("riding", "bike", v(dv.riding)),
         ...(riders ? [row("riders", "group")] : []),
+        ...(pals ? [row("friends", "people")] : []),
         ...(sp ? [row("sport", "run", spValue)] : []),
         // "Add" in amber while the member is asked; else what they chose
         ...(ck ? [row("cake", "cake", ck.choice ? { text: ck.choice === "pic" ? ckw.optPic : ckw.optName, add: false } : { text: w.addX.replace("{0}", lcLabel(ckw.title, locale)), add: true })] : []),
@@ -408,6 +418,17 @@ async function drawAccount({ params, searchParams }: Props) {
           // a booking made here keeps its riders only while the website's own switch is on: the empty page says so only then
           return riders ? <AccRiders key="riders" w={w} rw={(await savedRidersOn()) ? ridersWords(locale) : { ...ridersWords(locale), none: walletWords(locale).empty }} initial={riders.map((r) => ({ id: r.id, name: r.name,
             what: [r.bikeType ? typeName(r.bikeType) : "", r.heightCm ? `${r.heightCm} ${w.cm}` : ""].filter(Boolean).join(" · ") }))} /> : down(rdR) ? failed : empty;
+        case "friends": {
+          if (!pals) return down(frR) ? failed : empty;
+          const names = kindNames(resolvePage(experiencesSchema, content, L).dates), wl = tx("Waitlist", "قائمة الانتظار");
+          const at = pals.rides.length ? await loadTicketSessions([...new Set(pals.rides.map((r) => r.session))], acct) : null;
+          return <AccFriends key="friends" w={w} fw={friendsWords(locale)} removeAsk={ridersWords(locale).ask} ref_={referralWords(locale)} code={pals.code}
+            friends={pals.friends.map((r) => ({ id: r.id, name: r.name, what: [r.bikeType ? typeName(r.bikeType) : "", r.heightCm ? `${r.heightCm} ${w.cm}` : ""].filter(Boolean).join(" · ") }))}
+            rides={pals.rides.map((r) => {
+              const s = at?.get(r.session);
+              return { id: r.id, name: r.name, can: r.can, what: [s ? s.title || names[s.kind] : "", shortDay(r.date, intlOf(locale)), r.waitlist ? wl : r.num ? `#${r.num}` : ""].filter(Boolean).join(" · ") };
+            })} />;
+        }
         case "sport": {
           if (!sp) return down(spR) ? failed : empty;
           // a list that cannot be read just now keeps the rider's own added sports: an empty one would drop them on Save
@@ -640,6 +661,7 @@ async function drawAccount({ params, searchParams }: Props) {
       {/* a badge just given or earned pops up once, as the booking app's account page pops it (BadgeCelebrate) */}
       <BadgeCelebrate locale={locale} short={profilePct({ ...prof, name: acct.name, email: acct.email, phone: acct.phone }) < 100} />
       <CompanyLink signedIn onPage={page === "company"} />
+      <FriendLink signedIn onPage={page === "friends"} />
     </div>
   );
 }

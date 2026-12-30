@@ -68,7 +68,7 @@ describe("the birthday cake (lib/cake.ts)", () => {
     expect(ACC_PAGES.indexOf("cake")).toBe(ACC_PAGES.indexOf("sport") + 1);
     expect(ACC_PAGES.indexOf("shirt")).toBe(ACC_PAGES.indexOf("cake") + 1);
     expect(accountRoute(["cake"])).toEqual({ view: "account", page: "cake" });
-    expect(pageTitle("cake", ACC_WORDS.en, { calendar: "", notifications: "", updates: "", learn: "", results: "", shirt: "", riders: "", cake: CAKE_WORDS.en.title })).toBe("Birthday cake");
+    expect(pageTitle("cake", ACC_WORDS.en, { calendar: "", notifications: "", updates: "", learn: "", results: "", shirt: "", riders: "", friends: "", cake: CAKE_WORDS.en.title })).toBe("Birthday cake");
     expect(FIX_PAGES.cake).toBe("/account/cake");
     expect(fixPageFor(["cake"])).toBe("/account/cake");
     expect(onFixPage("/account/cake", ["cake"])).toBe(true);

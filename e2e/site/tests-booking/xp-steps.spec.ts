@@ -159,3 +159,32 @@ test("a booking for today opens with its pass: the number and its code first", a
   await expect(page.locator(".xpb-booked .xpb-end a")).toHaveText(["My Bookings", "Book another"]);
   await expect(page.locator(".tk-card")).toHaveCount(0);
 });
+
+// a connected friend (2026-12-31): named to tap, or ticked beside the saved riders, and sent by the connection
+const PAL = { id: "0b9f6a52-1c55-4a4e-9a41-1f8f3d2b7c10", name: "Omar Khalid", height: 180, type: "Road" };
+for (const saved of [false, true]) test(`a friend is ${saved ? "ticked beside the saved riders" : "tapped by name"} and booked by the connection`, async ({ page }) => {
+  await scene(page, { friends: [PAL], ridersOff: !saved });
+  await page.goto(JCC());
+  await expect(page.locator("h1")).toHaveText("Rider details");
+  if (saved) {
+    const r = page.locator(`[data-rider="${PAL.id}"]`);
+    await expect(r).toContainText("Friend · 180 cm · Road");
+    await r.locator("input[type=checkbox]").check();
+    const you = page.locator('[data-rider="you"]');
+    if (await you.locator(".xpb-rd-open").getAttribute("aria-expanded") !== "true") await you.locator(".xpb-rd-open").click();
+    await you.getByText("Hybrid", { exact: true }).first().click();
+  } else {
+    await page.locator("[data-rider] .bk-pill, [id^=bk-type-] .bk-pill").filter({ hasText: "Hybrid" }).first().click();
+    await page.getByRole("button", { name: "One adult more" }).click();
+    await page.locator(".xpb-names").getByRole("button", { name: "Omar Khalid · Friend" }).click();
+    await expect(page.locator(".xpb-rl .xpb-rl-n").last()).toHaveText("Omar Khalid");
+  }
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/web-bk-${saved}-${test.info().project.name}.png`, fullPage: true });
+  await go(page);
+  await expect(page.locator("h1")).toHaveText("Review and confirm");
+  await page.locator("#bk-wv-cb").check();
+  await go(page);
+  await expect.poll(async () => (await state(page)).writes.filter((w) => w.fn === "customer_create_booking").length).toBe(1);
+  const e = (await state(page)).writes.find((w) => w.fn === "customer_create_booking")!.a.p_entries as { name: string; friend_id?: string }[];
+  expect(e.map((x) => x.friend_id ?? null)).toEqual([null, PAL.id]);
+});

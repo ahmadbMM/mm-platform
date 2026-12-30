@@ -69,8 +69,9 @@ export async function POST(req: Request) {
   const more = (body ?? {}) as Record<string, unknown>;
   const note = noteOf(more.note);
   let noteSaved: boolean | undefined;
-  if (note) {
-    const first = r.booked[0].id;
+  const first = r.booked.find((b) => !b.friend)?.id; // the account's own first place: a friend's takes no note from here
+  if (note && !first) noteSaved = false;
+  if (note && first) {
     const n = await rpcCall<{ ok?: boolean }>("booking_note_set", { p_id: acct.id, p_token: acct.token, p_booking: first, p_note: note });
     noteSaved = !n.error && n.data?.ok === true;
     if (noteSaved) tickets = tickets.map((x) => (x.id === first ? { ...x, riderNote: note } : x));
@@ -131,8 +132,10 @@ async function several(acct: Parameters<typeof makeSeveral>[0], input: Parameter
   if (note) {
     const saved = new Set<string>();
     for (const m of made) {
-      const n = await rpcCall<{ ok?: boolean }>("booking_note_set", { ...args, p_booking: m.booked[0].id, p_note: note });
-      if (!n.error && n.data?.ok === true) saved.add(m.booked[0].id);
+      const own = m.booked.find((b) => !b.friend)?.id;
+      if (!own) continue;
+      const n = await rpcCall<{ ok?: boolean }>("booking_note_set", { ...args, p_booking: own, p_note: note });
+      if (!n.error && n.data?.ok === true) saved.add(own);
     }
     noteSaved = saved.size === made.length;
     tickets = tickets.map((x) => (saved.has(x.id) ? { ...x, riderNote: note } : x));
