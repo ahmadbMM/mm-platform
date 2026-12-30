@@ -12,6 +12,8 @@ import { NO_PAGE_CACHE } from "./lib/page-cache";
 import { apexTarget, movedStatus } from "./lib/canonical-host";
 import { SECURITY_HEADERS } from "./lib/security-headers";
 import { reportServerError } from "./lib/server-error";
+import { SITE_URL } from "./lib/seo";
+import { hiddenCard } from "./lib/xp/share-card";
 
 const intl = createMiddleware(routing);
 
@@ -331,6 +333,11 @@ async function answer(req: NextRequest) {
   // must always load, since it is how preview starts.
   const previewing = soon && !PREVIEW_PAGE.test(pathname) ? await isStaffToken(req.cookies.get(PREVIEW_COOKIE)?.value) : false;
   if (soon && !previewing && !PREVIEW_PAGE.test(pathname)) return keepLang(NextResponse.redirect(new URL(soon, req.url), 307));
+  // A members' or a tag holders' kind, asked for by nobody signed in: its name and picture for a chat's preview of the link,
+  // and the way to sign in for a person (lib/xp/share-card.ts). Never kept: an account's answer is the page itself.
+  const signedOut = !req.cookies.get(ACCOUNT_COOKIE)?.value || !!req.cookies.get(OFF_COOKIE)?.value;
+  const card = signedOut && !previewing ? hiddenCard(pathname, req.nextUrl.search, lang, SITE_URL) : null;
+  if (card) return keepLang(new NextResponse(card, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store", "x-robots-tag": "noindex, nofollow", [NO_PAGE_CACHE]: "1" } }));
   // No Link header naming the page's languages: the page's own <link rel="alternate"> tags do that
   // (lib/seo.ts), and the header - 1.5 KB on every answer, the page's data included - said the same.
   return keepLang(intl(req));

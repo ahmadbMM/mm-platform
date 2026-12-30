@@ -203,12 +203,17 @@ describe("a rider's own page whose reads are late (lib/soon.ts)", () => {
     expect(findAll(await visitor.p, Later)).toHaveLength(0);
     expect(findAll(await visitor.p, XpKind)).toHaveLength(1);
     // the members' kinds, a tag's, one named only while it has a date, a word that is no kind, and the switch off
-    for (const [kind, on] of [["farm-night", true], ["build-up-race", true], ["petromin", true], ["friday-ride", true], ["triathlon-youth", true], ["nope", true], ["open-sports-day", false]] as const) {
+    for (const [kind, on] of [["farm-night", true], ["build-up-race", true], ["petromin", true], ["triathlon-youth", true], ["nope", true], ["open-sports-day", false]] as const) {
       const none = await ask(kind, { on });
       const what = `${kind}, the switch ${on ? "on" : "off"}`;
       if (on) expect(none.sent(), what).toBe(false);
       none.answer();
       await expect(none.p, what).rejects.toMatchObject({ digest: expect.stringContaining("404") });
     }
+    // one everyone may see that has no date just now: on to the list, under its picture (lib/xp/share-card.ts)
+    const fri = await ask("friday-ride");
+    expect(fri.sent()).toBe(false);
+    fri.answer();
+    await expect(fri.p).rejects.toMatchObject({ digest: expect.stringContaining("/experiences?about=friday-ride") });
   });
 });

@@ -7,6 +7,8 @@
 // <kind>[-ar]-1x1.jpg (1200 x 1200): the same card drawn for that shape, its name under the mark instead of beside it,
 // never cut out of the wide one, which would cut the name (src/lib/xp/kind-meta.ts xpEventImages; a public date's Event
 // data lists the three).
+// A shared link's card is another picture since 2026-12-31: the kind's headline (public/share/headline, lib/xp/share-card.ts);
+// these are what search engines are given.
 // Only the kinds every visitor sees and the public texts name (src/lib/xp/kinds.ts: public, with a nameKey). A kind
 // some visitors alone see has no card, and its links show the site's own picture.
 // The names are the defaults of Experiences > Next dates (src/content/pages/experiences.ts); the colours and marks are
