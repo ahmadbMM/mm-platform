@@ -42,6 +42,13 @@ describe("the Help page's tabs", () => {
     expect(JSON.stringify([topics("en"), topics("ar")])).not.toMatch(/Workshop page|صفحة الورشة/);
     expect(helpAnchor("How do I book?")).toBeUndefined();
   });
+  it("says of prices and of the phone's text size only what holds: paid experiences, and the iPhone", () => {
+    const en = topics("en").rides, ar = topics("ar").rides;
+    expect(en[1].a).toMatch(/^A paid experience shows its price before you book\./);
+    expect(ar[1].a).toMatch(/^يظهر سعر كل تجربة مدفوعة قبل الحجز\./);
+    expect(en[12].a).toContain("On an iPhone the booking app follows the phone's text size, and Account has a text size of its own.");
+    expect(ar[12].a).toContain("على iPhone يتبع تطبيق الحجز حجم النص في الهاتف، وفي الحساب خيار خاص لحجم النص.");
+  });
   it("promises no reply time around the message form", () => {
     const c = resolvePage(helpSchema, null, "en").contact;
     expect([c.formText, c.doneTitle, c.doneText]).toEqual(["The team replies on WhatsApp or by phone.", "Message sent", ""]);

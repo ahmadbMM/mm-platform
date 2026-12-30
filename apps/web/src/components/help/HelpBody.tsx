@@ -22,6 +22,7 @@ export default function HelpBody(p: Props) {
   const [tab, setTab] = useState(0);
   const [open, setOpen] = useState(0);
   const [about, setAbout] = useState("");
+  const [goTo, setGoTo] = useState<{ name: string } | null>(null); // the answer the address named, a new one each time
   const uid = useId();
   // After the first paint (the server cannot see the hash), and whenever the hash changes.
   useEffect(() => {
@@ -32,13 +33,14 @@ export default function HelpBody(p: Props) {
       if (i >= 0) { setTab(i); setOpen(0); return; }
       const t = name ? p.tabs.findIndex((x) => x.items.some((it) => it.anchor === name)) : -1;
       if (t < 0) return;
-      setTab(t); setOpen(p.tabs[t].items.findIndex((it) => it.anchor === name));
-      requestAnimationFrame(() => document.getElementById(name)?.scrollIntoView({ block: "center" }));
+      setTab(t); setOpen(p.tabs[t].items.findIndex((it) => it.anchor === name)); setGoTo({ name });
     };
     const t = setTimeout(fromHash, 0);
     window.addEventListener("hashchange", fromHash);
     return () => { clearTimeout(t); window.removeEventListener("hashchange", fromHash); };
   }, [p.tabs]);
+  // Scrolled to once its tab is drawn, however long that takes.
+  useEffect(() => { if (goTo) document.getElementById(goTo.name)?.scrollIntoView({ block: "center" }); }, [goTo]);
   const cur = p.tabs[tab] || p.tabs[0];
   // The tabs as a tab list is worked: one stop for Tab, the arrow keys (mirrored right to left),
   // Home and End move between them.
