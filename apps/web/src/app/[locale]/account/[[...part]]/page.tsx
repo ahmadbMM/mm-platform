@@ -109,6 +109,7 @@ import AccResults from "@/components/account/AccResults";
 import { rsecWords } from "@/components/results/ResultsSection.words";
 import { readBoardPlaces } from "@/lib/distance-board-server";
 import { readMyResultsFor } from "@/lib/results-server";
+import { OURS } from "@/lib/net-words";
 
 // micromobility.sa/account - sign in with the MicroMobility account riders book with; signed in, the booking app's own
 // Account (the user, 2026-11-19: "i want the account page to be very similar on main for it on booking app"): the profile
@@ -185,7 +186,7 @@ async function drawAccount({ params, searchParams }: Props) {
   const again = localHref(here, locale); // this page once more, when a read failed
 
   // (the header and the footer round every view are the layout's: ../layout.tsx)
-  if (read === "unread") return unreadView(tx, again);
+  if (read === "unread") return unreadView(tx, again, locale);
   // signed out: a company challenge's join link keeps its code on this device for the way back in (CompanyLink)
   if (!acct) return <>{await signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin, handoff })}<CompanyLink signedIn={false} onPage={page === "company"} /></>;
 
@@ -199,7 +200,7 @@ async function drawAccount({ params, searchParams }: Props) {
   const tryAgain = tx("Try again", "إعادة المحاولة");
   const sar = tx("SAR", "ريال");
   const failed = (
-    <EmptyState role="alert" next={{ href: again, label: tryAgain }}>{tx("Something went wrong at our end. Check your connection and try again.", "حدث خلل لدينا. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.")}</EmptyState>
+    <EmptyState role="alert" next={{ href: again, label: tryAgain }}>{OURS[locale] ?? OURS.en}</EmptyState>
   );
   // Invite friends (rentals 20261108160000): the account's code is made the first time it is asked for; no tile while the
   // database has none, referrals are switched off, or it cannot be read. Stats and Badges ask too: the Recruiter badge

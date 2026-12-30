@@ -98,6 +98,7 @@ import { safetyEntry, safetyHref } from "@/lib/safety-feedback";
 import RidePhotos from "@/components/booking/RidePhotos";
 import { safetyWords } from "@/components/booking/SafetyFeedback.words";
 import type { VolunteerMe } from "@/components/account/VolunteerCard";
+import { OURS } from "@/lib/net-words";
 
 // micromobility.sa/bookings - every booking the rider has, in one place (the user, 2026-11-19: "make sure to have a page
 // or dedicated space for purchases and workshop appointments and unified place to have all upcoming appointments for
@@ -163,7 +164,7 @@ async function drawBookings({ params, searchParams }: Props) {
   const handoff = (auth?: string) => bookingLink(`${app.replace(/[?#].*$/, "")}?handoff=site${auth ? `&auth=${auth}` : ""}`, locale);
   const again = localHref("/bookings", locale);
   // (the header and the footer round every view are the layout's: layout.tsx)
-  if (read === "unread") return unreadView(tx, again);
+  if (read === "unread") return unreadView(tx, again, locale);
   if (!acct) return signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin, handoff });
 
   const notice = await handoffNotice({ tx, acct, state: handoffState });
@@ -492,7 +493,7 @@ async function drawBookings({ params, searchParams }: Props) {
   const heads = items.length >= 2 ? dayHeads(items, today) : [];
   const shown = new Set<string>(); // a session with two tickets tonight (Victory Lap's Singles and Doubles) recaps once
   const failed = (
-    <EmptyState role="alert" next={{ href: again, label: tryAgain }}>{tx("Something went wrong at our end. Check your connection and try again.", "حدث خلل لدينا. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.")}</EmptyState>
+    <EmptyState role="alert" next={{ href: again, label: tryAgain }}>{OURS[locale] ?? OURS.en}</EmptyState>
   );
 
   return (
