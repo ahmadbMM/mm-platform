@@ -25,8 +25,17 @@
 .su-forgot:hover { text-decoration: underline; text-underline-offset: 3px; }
 .su-forgot:focus-visible, .su-switch:focus-visible, .su-back:focus-visible, .su-pill:focus-visible { border-radius: 6px; }
 
-/* The form */
-.su-form { display: flex; flex-direction: column; gap: 14px; }
+/* The form: three screens (2026-12-30) under the booking steps' bar, the screen's name and "1 of 3" over it */
+.su-form, .su-screen { display: flex; flex-direction: column; gap: 14px; }
+.su-screen[hidden] { display: none; }
+.su-prog { display: grid; gap: var(--mm-sp-2); margin: 2px 0; }
+.su-prog-l { display: flex; align-items: baseline; justify-content: space-between; gap: var(--mm-sp-3); margin: 0; scroll-margin-top: 96px; font-size: var(--mm-fs-15); font-weight: 700; line-height: 1.3; letter-spacing: 0; color: var(--mm-black); }
+.su-prog-l:focus { outline: none; } /* the keyboard is put here as a screen opens; it is no control */
+.su-prog-n { flex: none; font-size: var(--mm-fs-13); font-weight: 500; color: var(--mm-ink-2); font-variant-numeric: tabular-nums; }
+.su-prog-b { display: block; height: 6px; border-radius: var(--mm-r-pill); background: var(--mm-track); overflow: hidden; }
+.su-prog-b > i { display: block; height: 100%; width: 33.34%; border-radius: var(--mm-r-pill); background: var(--mm-green-ink); }
+.su-form[data-screen="2"] .su-prog-b > i { width: 66.67%; }
+.su-form[data-screen="3"] .su-prog-b > i { width: 100%; }
 .su-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .su-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; }
 .su-field > span, .su-field > label { font-size: 13px; font-weight: 700; color: #2e352f; }
@@ -82,7 +91,14 @@ select.su-input option { color: #1a1919; }
 .su-tick + .su-tick, .su-ferr + .su-tick { margin-top: -4px; }
 .su-tick > input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: #077a4b; cursor: pointer; }
 .su-tick a { color: #077a4b; font-weight: 700; }
-.su-go { margin-top: 6px; }
+.su-acts { display: flex; gap: 10px; margin-top: 6px; }
+.su-acts > .su-go { flex: 1 1 auto; min-width: 0; margin-top: 0; padding: 0 var(--mm-sp-4); }
+.su-prev {
+  flex: none; min-height: 52px; padding: 0 var(--mm-sp-5); border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-pill); background: var(--mm-white);
+  color: var(--mm-black); font: inherit; font-size: var(--mm-fs-15); font-weight: 700; cursor: pointer;
+}
+.su-prev:hover { background: var(--mm-sand); }
+.su-prev:disabled { opacity: .6; cursor: default; }
 
 /* Forgot password */
 .su-fg { display: flex; flex-direction: column; gap: 14px; }

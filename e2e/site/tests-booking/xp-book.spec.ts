@@ -414,35 +414,51 @@ test("a visitor who is not signed in makes an account inside the steps and books
 
   // the sign-up's own rules, said under the box, with the keyboard moved to it
   const form = page.locator(".xpb-details form.su-form");
-  await form.getByRole("button", { name: "Continue" }).click();
-  // every mistake at once, each under its box (the booking app's UX round, 2026-12-08), the keyboard on the first
+  const go = form.getByRole("button", { name: "Continue" }), head = form.locator("[data-su-head]");
+  /** The screen it turned to (2026-12-30); a second press within a moment counts once. */
+  const turned = async (said: string) => { await expect(head).toHaveText(said); await page.waitForTimeout(450); };
+  const before = await page.evaluate(() => history.length);
+  await go.click();
+  // every mistake of the screen at once, each under its box (the booking app's UX round, 2026-12-08), the keyboard on the first
   await expect(form.locator('[data-su="first"] + .su-ferr')).toHaveText("Enter a first and last name.");
   await expect(form.locator('[data-su="last"] + .su-ferr')).toHaveText("Enter a first and last name.");
   await expect(form.locator('[data-su="first"]')).toBeFocused();
   await form.locator('[data-su="first"]').fill("Nora");
   await form.locator('[data-su="last"]').fill("Hassan");
   await form.getByRole("button", { name: "Female" }).click();
-  await form.locator('[data-su="email"]').fill("nora@example.com");
+  await expect(page.locator(".bk-foot .bk-btn2")).toBeVisible(); // out of the booking
+  await go.click();
+  await turned("Sign-in details 2 of 3");
+  await expect(page.locator(".bk-foot .bk-btn2")).toBeHidden(); // one Back at a time: the form's own
   await form.locator('[data-su="phone"]').fill("512345678");
+  await form.locator('[data-su="email"]').fill("nora@example.com");
   await form.locator('[data-su="password"]').fill("short");
-  await form.locator('[data-su="height"]').fill("165");
-  await form.getByRole("button", { name: "Continue" }).click();
+  await go.click();
   await expect(form.locator(".su-ferr").first()).toHaveText(/at least 8 characters/);
   await form.locator('[data-su="password"]').fill("tr1cky-Horse-88");
+  expect(await sizes(page)).toEqual({ small: [], tiny: [] });
+  await go.click();
+  await turned("Safety 3 of 3");
+  expect(await sizes(page)).toEqual({ small: [], tiny: [] });
+  expect(await noSideScroll(page)).toBe(true);
+  await form.locator('[data-su="height"]').fill("165");
   // the emergency contact is still required before the first booking
-  await form.getByRole("button", { name: "Continue" }).click();
+  await go.click();
   await expect(form.locator('[data-em="1-name"]')).toBeFocused();
   await form.locator('[data-em="1-name"]').fill("Huda Hassan");
   await form.locator('[data-em="1-phone"]').fill("534567890");
   await form.locator('[data-em="1-rel"]').selectOption("parent");
   // and so is the Privacy Notice's box; ride news stays empty unless ticked
-  await form.getByRole("button", { name: "Continue" }).click();
+  await go.click();
   await expect(form.locator('[data-su="privacy"]')).toBeFocused();
   await form.locator('[data-su="privacy"]').check();
-  await form.getByRole("button", { name: "Continue" }).click();
+  await go.click();
 
   // the account is made and the booking goes on in place, on the riders, with the height just given
   await expect(page.locator("h1")).toHaveText("Rider details");
+  // the sign-up's screens left the browser's history: the riders stand on the entry the page was opened with
+  expect(await page.evaluate(() => (history.state as { suAt?: number }).suAt)).toBe(0);
+  expect(await page.evaluate(() => history.length)).toBeGreaterThan(before);
   expect(await stayed(page)).toBe(true);
   expect(new URL(page.url()).pathname).toBe(JCC());
   await expect(steps(page).locator("li")).toHaveText(["Ride", "Your details", "Riders", "Confirm"]);

@@ -1,5 +1,6 @@
 import { sayOut } from "@/lib/ahead";
 import { visitIn, visitOut } from "@/lib/funnel";
+import { signupFresh } from "@/lib/signup-keep";
 import { endOwn, keepOn, keepOut } from "./keep-turn";
 
 // The pop-ups' quiet windows (EmergencyGateLoader, SportGateLoader, WaiverGateLoader, ShareGateLoader, RaceGateLoader, RatingGateLoader): a signed-in
@@ -67,6 +68,7 @@ export function saidSignedOut(asked: string, opening: boolean): void {
  *  browser's own "no internet" page in its place. Every other page comes back at once, as before. */
 export function watchBack(): () => void {
   noteDrawn();
+  dropOldSignup();
   const shown = (e: PageTransitionEvent) => {
     const now = signMark();
     if (!e.persisted || now === drawnUnder) return;
@@ -86,8 +88,9 @@ export const RSG_KEPT = "mm_rsg_kept";
 /** A merch order whose Send found the sign-in ended (Merch.tsx), the bank receipt with it: kept in the tab for the way
  *  back from signing in, for the account that wrote it only; a sign-out drops it. */
 export const MERCH_KEPT = "mm.merch.draft";
-/** The boxes of a sign-up still being typed (SignupForm.tsx: a name, an email, a mobile, two people to call), kept in the
- *  tab across a reload. A sign-in and a sign-out drop them (forgetSignup), never forgetQuiet(): the sign-in form runs that
+/** The boxes of a sign-up still being typed (SignupForm.tsx: a name, an email, a mobile, someone to call) and the ride it is
+ *  for, kept on this device for twelve hours (localStorage since 2026-12-30: a closed tab lost them; lib/signup-keep.ts).
+ *  A sign-in, an account made and a sign-out drop them (forgetSignup), never forgetQuiet(): the sign-in form runs that
  *  as it opens, and a look at it from the sign-up ("Already have an account?") must not empty the boxes. */
 export const SIGNUP_KEPT = "mm-signup-draft";
 
@@ -137,9 +140,20 @@ export function forgetQuiet(now: "in" | "out" | "form" = "in"): void {
   sayOut(false); // links fetch nothing ahead for a signed-out visitor until the next check says there is one
 }
 
-/** The sign-up being typed in this tab is no one's any more: an account was made or signed in to, or signed out of. */
+/** The sign-up being typed on this device is no one's any more: an account was made or signed in to, or signed out of. */
 export function forgetSignup(): void {
-  try { sessionStorage.removeItem(SIGNUP_KEPT); sessionStorage.removeItem(CARRIED); } catch { /* storage off: nothing kept */ }
+  try { localStorage.removeItem(SIGNUP_KEPT); } catch { /* storage off: nothing kept */ }
+  try { sessionStorage.removeItem(SIGNUP_KEPT); sessionStorage.removeItem(CARRIED); } catch { /* the first: a tab open since before 2026-12-30 */ }
+}
+/** One kept past its twelve hours goes as any page opens, not only when Create account is opened again. */
+function dropOldSignup(): void {
+  try {
+    const text = localStorage.getItem(SIGNUP_KEPT);
+    if (!text) return;
+    let at: unknown = null;
+    try { at = (JSON.parse(text) as { at?: unknown } | null)?.at; } catch { /* not ours */ }
+    if (!signupFresh(at)) localStorage.removeItem(SIGNUP_KEPT);
+  } catch { /* storage off: nothing kept */ }
 }
 
 /** What this browser keeps of the account that was signed in. */

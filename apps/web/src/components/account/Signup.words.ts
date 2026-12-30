@@ -6,11 +6,12 @@
 // authHaveTitle, authLogin, authNewTitle, firstName ... errNoInternet: English and Arabic in app.src.html, the others in
 // its i18n/<code>.json, 2026-11-19). Indonesian, Malay, German, Russian, Chinese and Japanese, which it does not speak,
 // follow src/i18n/TRANSLATING.md. lw... and np... (why a sign-in was refused, a number that is not a Saudi mobile) are the
-// app's of 2026-12-27: {0} is what was typed, and in lwLocked a time. privacyAck keeps {0}, where the Privacy Notice's link goes. Change a text here in
+// app's of 2026-12-27: {0} is what was typed, and in lwLocked a time. scr... are Create account's three screens (2026-12-30): their
+// names, "1 of 3", and the two buttons under them, the booking steps' own. privacyAck keeps {0}, where the Privacy Notice's link goes. Change a text here in
 // every language at once.
 import type { Locale } from "@/i18n/locales";
 
-export type SignupWords = Record<"title" | "have" | "signIn" | "newTo" | "create" | "first" | "last" | "phFirst" | "phLast" | "gender" | "male" | "female" | "email" | "phEmail" | "phone" | "phPhone" | "dialCode" | "password" | "phPassword" | "show" | "hide" | "height" | "phHeight" | "privacyAck" | "privacyNotice" | "rideNews" | "submit" | "forgotLink" | "forgotTitle" | "forgotSub" | "forgotWaText" | "forgotWaBtn" | "back" | "errNameChars" | "errNameAlphabet" | "errNameReal" | "errAccountTaken" | "errNameShort" | "errEnterName" | "errGender" | "errEmailRequired" | "errEmail" | "errEmailMeant" | "errPhoneRequired" | "errPhone" | "errPasswordLen" | "errPasswordCommon" | "errPasswordOld" | "errPrivacy" | "errHeight" | "errEmailTaken" | "errPhoneTaken" | "errTooMany" | "errConnection" | "errOffline" | "lwNone" | "lwPwd" | "lwGet" | "lwNoPwd" | "lwShared" | "lwLocked" | "npNotSaudi" | "npWhich", string>;
+export type SignupWords = Record<"title" | "have" | "signIn" | "newTo" | "create" | "first" | "last" | "phFirst" | "phLast" | "gender" | "male" | "female" | "email" | "phEmail" | "phone" | "phPhone" | "dialCode" | "password" | "phPassword" | "show" | "hide" | "height" | "phHeight" | "privacyAck" | "privacyNotice" | "rideNews" | "submit" | "forgotLink" | "forgotTitle" | "forgotSub" | "forgotWaText" | "forgotWaBtn" | "back" | "errNameChars" | "errNameAlphabet" | "errNameReal" | "errAccountTaken" | "errNameShort" | "errEnterName" | "errGender" | "errEmailRequired" | "errEmail" | "errEmailMeant" | "errPhoneRequired" | "errPhone" | "errPasswordLen" | "errPasswordCommon" | "errPasswordOld" | "errPrivacy" | "errHeight" | "errEmailTaken" | "errPhoneTaken" | "errTooMany" | "errConnection" | "errOffline" | "lwNone" | "lwPwd" | "lwGet" | "lwNoPwd" | "lwShared" | "lwLocked" | "npNotSaudi" | "npWhich" | "scrYou" | "scrSignIn" | "scrSafety" | "scrOf" | "scrBack" | "scrNext", string>;
 
 export const SIGNUP_WORDS: Record<Locale, SignupWords> = {
   en: {
@@ -77,6 +78,12 @@ export const SIGNUP_WORDS: Record<Locale, SignupWords> = {
     lwLocked: "Too many tries. Try again at {0}.",
     npNotSaudi: "Not a Saudi mobile.",
     npWhich: "Which country?",
+    scrYou: "You",
+    scrSignIn: "Sign-in details",
+    scrSafety: "Safety",
+    scrOf: "{0} of {1}",
+    scrBack: "Back",
+    scrNext: "Continue",
   },
   ar: {
     title: "إنشاء حساب",
@@ -142,6 +149,12 @@ export const SIGNUP_WORDS: Record<Locale, SignupWords> = {
     lwLocked: "محاولات كثيرة. يمكن المحاولة مجدداً عند {0}.",
     npNotSaudi: "ليس رقم جوال سعودي.",
     npWhich: "من أي دولة؟",
+    scrYou: "معلوماتك الشخصية",
+    scrSignIn: "بيانات تسجيل الدخول",
+    scrSafety: "السلامة",
+    scrOf: "{0} من {1}",
+    scrBack: "رجوع",
+    scrNext: "متابعة",
   },
   id: {
     title: "Buat akun",
@@ -207,6 +220,12 @@ export const SIGNUP_WORDS: Record<Locale, SignupWords> = {
     lwLocked: "Terlalu banyak percobaan. Coba lagi pukul {0}.",
     npNotSaudi: "Bukan nomor ponsel Saudi.",
     npWhich: "Negara mana?",
+    scrYou: "Tentang Anda",
+    scrSignIn: "Data masuk",
+    scrSafety: "Keselamatan",
+    scrOf: "{0} dari {1}",
+    scrBack: "Kembali",
+    scrNext: "Lanjutkan",
   },
   ms: {
     title: "Cipta akaun",
@@ -272,6 +291,12 @@ export const SIGNUP_WORDS: Record<Locale, SignupWords> = {
     lwLocked: "Terlalu banyak percubaan. Cuba lagi pada {0}.",
     npNotSaudi: "Bukan nombor mudah alih Saudi.",
     npWhich: "Negara mana?",
+    scrYou: "Tentang anda",
+    scrSignIn: "Butiran log masuk",
+    scrSafety: "Keselamatan",
+    scrOf: "{0} daripada {1}",
+    scrBack: "Kembali",
+    scrNext: "Teruskan",
   },
   de: {
     title: "Konto erstellen",
@@ -337,6 +362,12 @@ export const SIGNUP_WORDS: Record<Locale, SignupWords> = {
     lwLocked: "Zu viele Versuche. Versuche es um {0} erneut.",
     npNotSaudi: "Keine saudische Mobilnummer.",
     npWhich: "Welches Land?",
+    scrYou: "Über dich",
+    scrSignIn: "Anmeldedaten",
+    scrSafety: "Sicherheit",
+    scrOf: "{0} von {1}",
+    scrBack: "Zurück",
+    scrNext: "Weiter",
   },
   es: {
     title: "Crear cuenta",
@@ -402,6 +433,12 @@ export const SIGNUP_WORDS: Record<Locale, SignupWords> = {
     lwLocked: "Demasiados intentos. Inténtalo de nuevo a las {0}.",
     npNotSaudi: "No es un móvil saudí.",
     npWhich: "¿De qué país es?",
+    scrYou: "Sobre ti",
+    scrSignIn: "Datos de acceso",
+    scrSafety: "Seguridad",
+    scrOf: "{0} de {1}",
+    scrBack: "Atrás",
+    scrNext: "Continuar",
   },
   fr: {
     title: "Créer un compte",
@@ -467,6 +504,12 @@ export const SIGNUP_WORDS: Record<Locale, SignupWords> = {
     lwLocked: "Trop de tentatives. Réessayez à {0}.",
     npNotSaudi: "Ce n’est pas un mobile saoudien.",
     npWhich: "De quel pays ?",
+    scrYou: "À propos de vous",
+    scrSignIn: "Informations de connexion",
+    scrSafety: "Sécurité",
+    scrOf: "{0} sur {1}",
+    scrBack: "Retour",
+    scrNext: "Continuer",
   },
   pt: {
     title: "Criar conta",
@@ -532,6 +575,12 @@ export const SIGNUP_WORDS: Record<Locale, SignupWords> = {
     lwLocked: "Muitas tentativas. Tente novamente às {0}.",
     npNotSaudi: "Não é um telemóvel saudita.",
     npWhich: "De que país?",
+    scrYou: "Sobre você",
+    scrSignIn: "Dados de acesso",
+    scrSafety: "Segurança",
+    scrOf: "{0} de {1}",
+    scrBack: "Voltar",
+    scrNext: "Continuar",
   },
   tl: {
     title: "Gumawa ng account",
@@ -597,6 +646,12 @@ export const SIGNUP_WORDS: Record<Locale, SignupWords> = {
     lwLocked: "Masyadong maraming pagsubok. Subukan ulit sa {0}.",
     npNotSaudi: "Hindi ito Saudi na mobile number.",
     npWhich: "Saang bansa ito?",
+    scrYou: "Tungkol sa iyo",
+    scrSignIn: "Mga detalye sa pag-log in",
+    scrSafety: "Kaligtasan",
+    scrOf: "{0} sa {1}",
+    scrBack: "Bumalik",
+    scrNext: "Magpatuloy",
   },
   ru: {
     title: "Создать аккаунт",
@@ -662,6 +717,12 @@ export const SIGNUP_WORDS: Record<Locale, SignupWords> = {
     lwLocked: "Слишком много попыток. Попробуйте снова в {0}.",
     npNotSaudi: "Это не саудовский мобильный номер.",
     npWhich: "Какая страна?",
+    scrYou: "О вас",
+    scrSignIn: "Данные для входа",
+    scrSafety: "Безопасность",
+    scrOf: "{0} из {1}",
+    scrBack: "Назад",
+    scrNext: "Продолжить",
   },
   ur: {
     title: "اکاؤنٹ بنائیں",
@@ -727,6 +788,12 @@ export const SIGNUP_WORDS: Record<Locale, SignupWords> = {
     lwLocked: "بہت زیادہ کوششیں ہوئیں۔ {0} پر دوبارہ کوشش کریں۔",
     npNotSaudi: "یہ سعودی موبائل نمبر نہیں ہے۔",
     npWhich: "کس ملک کا ہے؟",
+    scrYou: "آپ کے بارے میں",
+    scrSignIn: "لاگ اِن کی تفصیلات",
+    scrSafety: "حفاظت",
+    scrOf: "{1} میں سے {0}",
+    scrBack: "واپس",
+    scrNext: "جاری رکھیں",
   },
   hi: {
     title: "खाता बनाएँ",
@@ -792,6 +859,12 @@ export const SIGNUP_WORDS: Record<Locale, SignupWords> = {
     lwLocked: "बहुत अधिक प्रयास हुए। {0} पर फिर कोशिश करें।",
     npNotSaudi: "यह सऊदी मोबाइल नंबर नहीं है।",
     npWhich: "किस देश का है?",
+    scrYou: "आपके बारे में",
+    scrSignIn: "लॉग इन की जानकारी",
+    scrSafety: "सुरक्षा",
+    scrOf: "{1} में से {0}",
+    scrBack: "पीछे",
+    scrNext: "जारी रखें",
   },
   ne: {
     title: "खाता बनाउनुहोस्",
@@ -857,6 +930,12 @@ export const SIGNUP_WORDS: Record<Locale, SignupWords> = {
     lwLocked: "धेरै प्रयास भए। {0} मा फेरि प्रयास गर्नुहोस्।",
     npNotSaudi: "यो साउदी मोबाइल नम्बर होइन।",
     npWhich: "कुन देशको हो?",
+    scrYou: "तपाईंको बारेमा",
+    scrSignIn: "लग इन विवरण",
+    scrSafety: "सुरक्षा",
+    scrOf: "{1} मध्ये {0}",
+    scrBack: "पछाडि",
+    scrNext: "जारी राख्नुहोस्",
   },
   bn: {
     title: "অ্যাকাউন্ট তৈরি করুন",
@@ -922,6 +1001,12 @@ export const SIGNUP_WORDS: Record<Locale, SignupWords> = {
     lwLocked: "অনেকবার চেষ্টা হয়েছে। {0}-এ আবার চেষ্টা করুন।",
     npNotSaudi: "এটি সৌদি মোবাইল নম্বর নয়।",
     npWhich: "কোন দেশের?",
+    scrYou: "আপনার সম্পর্কে",
+    scrSignIn: "লগ ইনের তথ্য",
+    scrSafety: "নিরাপত্তা",
+    scrOf: "{1}টির মধ্যে {0}",
+    scrBack: "পেছনে",
+    scrNext: "চালিয়ে যান",
   },
   zh: {
     title: "创建账户",
@@ -987,6 +1072,12 @@ export const SIGNUP_WORDS: Record<Locale, SignupWords> = {
     lwLocked: "尝试次数过多。请在 {0} 后重试。",
     npNotSaudi: "这不是沙特手机号码。",
     npWhich: "哪个国家？",
+    scrYou: "关于您",
+    scrSignIn: "登录信息",
+    scrSafety: "安全",
+    scrOf: "{0}/{1}",
+    scrBack: "返回",
+    scrNext: "继续",
   },
   ja: {
     title: "アカウントを作成",
@@ -1052,6 +1143,12 @@ export const SIGNUP_WORDS: Record<Locale, SignupWords> = {
     lwLocked: "試行回数が多すぎます。{0}以降にもう一度お試しください。",
     npNotSaudi: "サウジアラビアの携帯番号ではありません。",
     npWhich: "どの国ですか？",
+    scrYou: "お客様について",
+    scrSignIn: "ログイン情報",
+    scrSafety: "安全",
+    scrOf: "{0}/{1}",
+    scrBack: "戻る",
+    scrNext: "続ける",
   },
 };
 
