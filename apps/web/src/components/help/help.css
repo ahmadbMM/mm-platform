@@ -17,8 +17,8 @@ html:is([lang="ar"], [lang="ur"]) .hp-eyebrow { letter-spacing: 0; font-size: 13
 .hp-q.open { border-color: rgba(7, 122, 75, .35); }
 .hp-q button { cursor: pointer; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 14px; background: none; border: 0; padding: 20px 24px; font-family: inherit; text-align: start; color: #1a1919; }
 .hp-q-row { display: flex; align-items: stretch; }
-.hp-q .hp-link { flex: none; width: 48px; min-height: 44px; padding: 0; margin-inline-end: 8px; justify-content: center; color: #57605a; border-radius: 12px; }
-.hp-q .hp-link:hover { color: #077a4b; }
+.hp-q .hp-link { flex: none; width: 48px; min-height: 44px; padding: 0; margin-inline-end: 8px; justify-content: center; color: var(--mm-n600); border-radius: var(--mm-r-tile); }
+.hp-q .hp-link:hover { color: var(--mm-green-ink); }
 .hp-q-row > button:first-child { flex: 1; min-width: 0; padding-inline-end: 8px; }
 .hp-q strong { font-size: 15.5px; line-height: 1.4; }
 .hp-chip { flex: none; width: 28px; height: 28px; border-radius: 50%; background: rgba(7, 122, 75, .1); color: #077a4b; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; transition: all .25s ease; }

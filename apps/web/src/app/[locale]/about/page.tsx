@@ -29,7 +29,6 @@ import { holidaysOf, hoursOf } from "@/lib/store-hours";
 type Sec = Record<string, unknown>;
 const S = (v: unknown) => (typeof v === "string" ? v : "");
 const list = (v: unknown) => (Array.isArray(v) ? (v as Sec[]) : []);
-const N = (v: unknown) => (typeof v === "number" ? v : 0);
 
 const SOCIAL: Record<string, { en: string; ar: string }> = {
   instagram: phrase("Instagram", "إنستغرام"), x: phrase("X", "إكس"), tiktok: phrase("TikTok", "تيك توك"), snapchat: phrase("Snapchat", "سناب شات"), youtube: phrase("YouTube", "يوتيوب"),

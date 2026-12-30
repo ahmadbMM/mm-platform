@@ -39,7 +39,7 @@ const when = (a: A | string, out: boolean) => RULES.find((r) => holds(r.where, t
 
 // ── the site's pages, from its own folders ──
 const APP = resolve(__dirname, "../../app/[locale]");
-const SAMPLE: Record<string, string> = { "[kind]": "saturday-ride", "[date]": "2026-12-26", "[slug]": "chain-care", "[category]": "road", "[sub]": "carbon", "[model]": "alvas-da54", "[...rest]": "", "[[...part]]": "", "[[...id]]": "" };
+const SAMPLE: Record<string, string> = { "[kind]": "saturday-ride", "[date]": "2026-12-26", "[slug]": "chain-care", "[category]": "road", "[sub]": "carbon", "[model]": "alvas-da54", "[...rest]": "", "[[...part]]": "", "[[...id]]": "", "[race]": "7-build-up-race" };
 const pages = (dir: string, at = ""): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
   e.isDirectory() ? (e.name === "[...rest]" ? [] : pages(join(dir, e.name), SAMPLE[e.name] === "" ? at : `${at}/${SAMPLE[e.name] ?? e.name}`)) : e.name === "page.tsx" ? [at || "/"] : []);
 const PAGES = [...new Set(pages(APP))];

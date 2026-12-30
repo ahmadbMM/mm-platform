@@ -171,7 +171,7 @@ a.xpl-cal-nav:hover { background: rgba(26, 25, 25, .07); }
 .mm-site .xpl-hero[data-kind="t100r"] .xpl-hero-go.xp-go:hover { background: var(--t1-cyan); border-color: var(--t1-cyan); }
 
 /* A date staff called off: grey in its place, staff's reason under it */
-.xpl-off > .xp-row { background: #f1eee6; }
-.xpl-off .xp-row-name, .xpl-off .xp-row-mark, .xpl-off .xp-row-time { color: #57605a; }
+.xpl-off > .xp-row { background: var(--mm-sand); }
+.xpl-off .xp-row-name, .xpl-off .xp-row-mark, .xpl-off .xp-row-time { color: var(--mm-n600); }
 .xpl-off .xp-row-mark { filter: grayscale(1); }
-.xpl-why { font-size: 14px; }
+.xpl-why { font-size: var(--mm-fs-14); }
