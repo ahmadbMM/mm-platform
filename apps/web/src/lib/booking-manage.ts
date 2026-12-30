@@ -163,8 +163,9 @@ export const nameLocked = (i: number, existing: number) => i < existing;
 /** Whether the stepper says the account's cap when it stops ("One account can book up to 3 riders"): the circuit night's own
  *  limit, so not on a ride that holds a party to another (lib/booking.ts partyRide). */
 export const capNoted = (kind: string) => !["event", "petromin", "wed", "farm"].includes(kind);
-/** One rider as the edit form holds them: the name (an added rider's), the height and the bike type. */
-export type EditRider = { name: string; height: string; type: string };
+/** One rider as the edit form holds them: the name (an added rider's), the height and the bike type; and, for a rider added,
+ *  the id their row will have, made by the form, so that what the rider says yes to can name them (2026-12-30). */
+export type EditRider = { name: string; height: string; type: string; id?: string };
 export const KIDS_MAX_CM = 144;
 /** Heights as typed: Arabic-Indic, Persian, Devanagari and Bengali digits read as ASCII (the booking app's _asciiDigits;
  *  the same four scripts as booking's lib/rpc-client.ts toAsciiDigits, so a height booking takes is taken here too). */
@@ -201,6 +202,9 @@ export type EditError =
 export function checkEdit(o: {
   existing: Pick<ManageRow, "type" | "paid" | "price" | "promo">[]; riders: EditRider[]; bike: boolean; cap: number;
   types: readonly EditType[]; fare: (type: string) => number | null; waiver: boolean;
+  /** A booked rider may take a type with no place left and wait for it, asked first (2026-12-30): the "full" refusal is
+   *  the database's then (lib/booking-manage-server.ts editBooking says it where the database cannot ask). */
+  wait?: boolean;
 }): EditError | null {
   const { existing, riders, bike } = o;
   if (riders.length < 1 || riders.length > Math.max(o.cap, existing.length)) return { i: -1, field: "cap" };
@@ -211,7 +215,7 @@ export function checkEdit(o: {
       const pill = o.types.find((x) => x.type === ty);
       if (!ty || ty === "Any" || ty === "None" || (!pill && !kept)) return { i, field: "type" };
       if (pill?.closed && !kept) return { i, field: "closed" };
-      if (pill?.left != null && !kept && i < existing.length
+      if (!o.wait && pill?.left != null && !kept && i < existing.length
         && pill.left - riders.slice(0, i).filter((r, j) => r.type === ty && !(j < existing.length && existing[j].type === ty)).length <= 0) return { i, field: "full" };
       if (ty === "Kids" && Number(digits(riders[i].height)) > KIDS_MAX_CM) return { i, field: "kids" };
     }
@@ -251,13 +255,14 @@ export function editPlan(existing: ManageRow[], riders: EditRider[], bike: boole
   return {
     patches,
     removed: riders.length < existing.length ? existing.slice(riders.length) : [],
-    added: riders.slice(existing.length).map((r) => ({ ...r, name: titleCase(cleanRiderName(r.name)), height: digits(r.height.trim()) })),
+    added: riders.slice(existing.length).map((r) => ({ ...r, name: titleCase(cleanRiderName(r.name)), height: digits(r.height.trim()), ...(r.id && ID.test(r.id) ? { id: r.id } : {}) })),
   };
 }
 
 /** What the edit's body says, cleaned: the session, the rows the form was filled from (`key`, so a booking that changed
- *  underneath is filled again: modifyChangedMsg), each rider, and the waiver's tick for riders added. */
-export function editBody(b: unknown): { session: string; key: string[]; riders: EditRider[]; waiver: boolean } | null {
+ *  underneath is filled again: modifyChangedMsg), each rider, the waiver's tick for riders added, and what the rider said
+ *  yes to when the change was said first (`agreed`). */
+export function editBody(b: unknown): { session: string; key: string[]; riders: EditRider[]; waiver: boolean; agreed?: Agreed } | null {
   if (!b || typeof b !== "object") return null;
   const o = b as Row;
   const session = S(o.session);
@@ -268,9 +273,12 @@ export function editBody(b: unknown): { session: string; key: string[]; riders: 
   for (const x of o.riders) {
     if (!x || typeof x !== "object") return null;
     const r = x as Row;
-    riders.push({ name: S(r.name).slice(0, 80), height: S(r.height).slice(0, 4), type: S(r.type).slice(0, 20) });
+    if (r.id != null && !(typeof r.id === "string" && ID.test(r.id))) return null;
+    riders.push({ name: S(r.name).slice(0, 80), height: S(r.height).slice(0, 4), type: S(r.type).slice(0, 20), ...(typeof r.id === "string" ? { id: r.id } : {}) });
   }
-  return { session, key, riders, waiver: o.waiver === true };
+  const agreed = agreedOf(o.agreed);
+  if (agreed === false) return null;
+  return { session, key, riders, waiver: o.waiver === true, ...(agreed ? { agreed } : {}) };
 }
 
 /** The Farm House Night's holder (_fhHolderId): the row named as the account, else the first. Never dropped alone. */
@@ -316,9 +324,11 @@ export const addonQty = (lines: RawAddon[], id: string) => lines.filter((x) => x
 /** A session a booking may be moved to (_rsTarget, 2026-10-05): another open circuit ride (no community ride, Petromin
  *  night, event, workshop or National Day ride), one nobody approves, not over, already open to riders (the booking
  *  window, and members book first for a rider who is not one), and one the account's gender may book. */
+/** `wait` (2026-12-30): a night staff marked Full is a target too, for a move the rider is asked about first (they would be
+ *  on its waitlist). One closed as "Full, no waitlist" (`fbk`) never is. */
 export function rsTarget(s: { id: string; kind: string; full: boolean; fbk?: boolean; approval?: boolean; members?: boolean; free?: boolean; date: string }, fromId: string,
-  o: { ended: boolean; notOpen: boolean; mfHeld: boolean; genderOk: boolean; community: boolean }): boolean {
-  return s.id !== fromId && !s.full && !s.fbk && !s.approval && !o.community && s.kind === "jcc" && !o.ended && !o.notOpen && !o.mfHeld && o.genderOk;
+  o: { ended: boolean; notOpen: boolean; mfHeld: boolean; genderOk: boolean; community: boolean; wait?: boolean }): boolean {
+  return s.id !== fromId && (!s.full || !!o.wait) && !s.fbk && !s.approval && !o.community && s.kind === "jcc" && !o.ended && !o.notOpen && !o.mfHeld && o.genderOk;
 }
 /** A move the server refused, as the booking app says it (_rsRefused): a members-only ride, one not open yet, members book
  *  first, a paid booking onto a ride with another fare (PAID_MOVE), a type closed or full there; and, past the checks made
@@ -341,6 +351,73 @@ export function moveRefusal(err: { code?: string; message?: string; details?: st
 }
 /** The number GROUP_CAP's message says ("Up to 3 riders per booking on this ride."), for the refusal's words; none in another. */
 export const capNumber = (err: { message?: string } | null | undefined): string | undefined => /Up to (\d+) riders/i.exec(err?.message ?? "")?.[1];
+
+// ── A change said first (2026-12-30) ───────────────────────────────────────────────────────────────
+
+// The user: "if modifying or editing their booking would make them have to pay more or move them to the waitlist make them
+// confirm it while telling them clearly what will happen especially the waitlist and that they would need to wait".
+// The booking app's _chgRun, _chgWords: a move and an edit go to customer_booking_change (20261230200000) as one write, all of
+// it or none. Where a rider would be on a waitlist, the booking would cost more or a locker could not come along, it
+// answers "confirm" with the facts and keeps nothing; the dialog asks, and posts the same change again with what the rider
+// said yes to (`agreed`). A place that went between the question and the yes asks again.
+
+/** What the rider said yes to: who may be on a waitlist, how much more it may cost, how many lockers may be lost. */
+export type Agreed = { wait: string[]; more: number; lockers: number };
+/** `agreed` in a body, read safely: undefined when none was sent, false for one it cannot take. */
+export function agreedOf(v: unknown): Agreed | undefined | false {
+  if (v == null) return undefined;
+  if (typeof v !== "object" || Array.isArray(v)) return false;
+  const o = v as Row;
+  const wait = o.wait == null ? [] : Array.isArray(o.wait) && o.wait.length <= 20 && o.wait.every((x) => typeof x === "string" && ID.test(x)) ? (o.wait as string[]) : null;
+  const more = o.more == null ? 0 : N(o.more), lockers = o.lockers == null ? 0 : N(o.lockers);
+  if (!wait || more == null || more < 0 || more > 999999 || lockers == null || lockers < 0 || lockers > 20 || !Number.isInteger(lockers)) return false;
+  return { wait, more: Math.round(more * 100) / 100, lockers };
+}
+/** A rider of the change, as the database answers them: where they stood and where they would stand. `why` on a rider who
+ *  would wait: "type" when their bike type has no place left, "date" when the session has none. */
+export type ChangeSide = { status: string; type: string; price: number; session: string };
+export type ChangeRow = { id: string; name: string; added: boolean; gone: boolean; was: ChangeSide | null; now: ChangeSide | null; why: "date" | "type" | null };
+/** What a change would do: its riders, who would wait that the rider has to hear of, how much more it costs, the lockers lost. */
+export type ChangeFacts = { rows: ChangeRow[]; wait: string[]; more: number; lockers: number };
+const side = (v: unknown): ChangeSide | null => {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Row;
+  return { status: S(o.status), type: S(o.type), price: N(o.price) ?? 0, session: S(o.session) };
+};
+/** The facts of customer_booking_change's answer, read safely (every field a string or a number of its own kind). */
+export function changeFacts(v: unknown): ChangeFacts {
+  const o = (v && typeof v === "object" ? v : {}) as Row;
+  const rows: ChangeRow[] = (Array.isArray(o.rows) ? (o.rows as unknown[]) : []).filter((r): r is Row => !!r && typeof r === "object" && ID.test(S((r as Row).id))).slice(0, 40).map((r) => ({
+    id: S(r.id), name: S(r.name).slice(0, 80), added: r.new === true, gone: r.gone === true, was: side(r.was), now: side(r.now), why: r.why === "type" ? "type" : r.why === "date" ? "date" : null,
+  }));
+  const ids = new Set(rows.map((r) => r.id));
+  return {
+    rows, wait: (Array.isArray(o.wait) ? (o.wait as unknown[]) : []).filter((x): x is string => typeof x === "string" && ids.has(x)),
+    more: Math.max(0, N(o.more) ?? 0), lockers: Math.max(0, Math.floor(N(o.lockers) ?? 0)),
+  };
+}
+/** What the facts make the dialog say (the booking app's _chgWords), as lines to word: why they would wait (the session
+ *  moved to or this one is full, or their bike types have no place), who (when not everyone), the place given up (theirs
+ *  when it is some of the party), the wait itself, what more there is to pay, a locker lost. `title`: everyone waits, some
+ *  do, or nobody does (a change that costs more). `go`: the yes is Join waitlist, or a plain yes. */
+export type ChangeLine =
+  | { k: "date" } | { k: "full" } | { k: "type"; types: string[] } | { k: "who"; names: string[] } | { k: "give" } | { k: "giveSome" } | { k: "wait" }
+  | { k: "pay"; more: number } | { k: "locker" };
+export function changeSay(f: ChangeFacts, moved: boolean): { title: "all" | "some" | "check"; go: "join" | "yes"; lines: ChangeLine[] } {
+  const live = f.rows.filter((r) => r.now), w = live.filter((r) => f.wait.includes(r.id));
+  const all = w.length === live.length, lines: ChangeLine[] = [];
+  if (w.length) {
+    lines.push(w.every((r) => r.why === "type") ? { k: "type", types: [...new Set(w.map((r) => r.now?.type ?? ""))].filter(Boolean) } : moved ? { k: "date" } : { k: "full" });
+    if (!all) lines.push({ k: "who", names: w.map((r) => r.name) });
+    if (w.some((r) => r.was?.status === "waiting")) lines.push({ k: all ? "give" : "giveSome" });
+    lines.push({ k: "wait" });
+  }
+  if (f.more > 0) lines.push({ k: "pay", more: f.more });
+  if (f.lockers > 0) lines.push({ k: "locker" });
+  return { title: !w.length ? "check" : all ? "all" : "some", go: w.length ? "join" : "yes", lines };
+}
+/** What to send back as agreed, once the rider says yes to these facts. */
+export const agreeTo = (f: ChangeFacts): Agreed => ({ wait: f.wait, more: f.more, lockers: f.lockers });
 
 // ── Lockers ────────────────────────────────────────────────────────────────────────────────────────
 
@@ -476,6 +553,7 @@ export const moreRow = (offered: boolean | null, reading: boolean): "on" | "wait
 
 /** Every refusal the dialogs word (in the booking app's words, components/booking/Manage.words.ts). */
 export type ManageError =
+  | "confirm"
   | "origin" | "signin" | "invalid" | "busy" | "generic" | "closed" | "over" | "gone" | "changed" | "waiver" | "waiver_outdated"
   | "fix_first" | "waitlist_full" | "type_closed" | "type_full" | "paid_type" | "own_full" | "cap" | "members_first" | "not_open"
   | "members" | "fri_tag" | "paid_move" | "no_room" | "split" | "out" | "paid" | "max" | "handed" | "off" | "none"

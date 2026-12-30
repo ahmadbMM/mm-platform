@@ -68,6 +68,7 @@ export type Rpcs = {
   customer_blood_type: { p_id: unknown; p_token: unknown };
   customer_board_public: { p_id: unknown; p_token: unknown; p_on: unknown };
   customer_book_kt_trans: { p_id: unknown; p_token: unknown; p_bus: unknown; p_van: unknown; p_opt: unknown; p_gate: unknown; p_waiver?: unknown; p_bike?: unknown };
+  customer_booking_change: { p_id: unknown; p_token: unknown; p_change: unknown };
   customer_booking_state: { p_id: unknown; p_token: unknown; p_entry_ids: unknown };
   customer_booking_update: { p_id: unknown; p_token: unknown; p_entry_id: unknown; p_patch: unknown };
   customer_cake: { p_id: unknown; p_token: unknown };
@@ -553,6 +554,11 @@ export type Rpcs = {
   staff_merch_orders: { p_status?: unknown };
   staff_merch_pickup: { p_id: unknown; p_pickup: unknown };
   staff_merch_proof: { p_id: unknown };
+  staff_merch_release_delete: { p_id: unknown };
+  staff_merch_release_save: { p_id: unknown; p_name: unknown; p_session: unknown; p_note: unknown; p_closed: unknown; p_items: unknown };
+  staff_merch_release_take: { p_release: unknown; p_item: unknown; p_customer: unknown; p_qty: unknown; p_price: unknown; p_note?: unknown; p_id?: unknown };
+  staff_merch_release_void: { p_id: unknown; p_back?: unknown };
+  staff_merch_releases: Record<string, never>;
   staff_merge_customers: { p_keep: unknown; p_drop: unknown; p_by?: unknown; p_op?: unknown; p_approval?: unknown };
   staff_mfa_reset: { p_user: unknown };
   staff_mfa_rule: { p_on: unknown };

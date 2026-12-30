@@ -969,8 +969,12 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .mg-rs-o:not(:disabled):hover { border-color: var(--mm-green-ink); }
 .mg-rs-d { min-width: 0; font-size: var(--mm-fs-14); font-weight: 600; overflow-wrap: anywhere; }
 .mg-rs-st { flex: none; font-size: var(--mm-fs-12); font-weight: 700; color: var(--mm-green-ink); }
-.mg-rs-o.full { background: #f7f5f0; cursor: default; }
-.mg-rs-o.full .mg-rs-st { color: var(--mm-red); }
+.mg-rs-o.wl .mg-rs-st { color: var(--mm-red); } /* a night with no place for these riders: it can be picked, and the rider is asked first */
+/* a change said first (ChangeAsk, 2026-12-30): what the move or the edit would do, a line each, the wait itself in the strong ink */
+.mg-ask { display: grid; gap: 14px; }
+.mg-ask-b { display: grid; gap: 8px; }
+.mg-ask-b p { margin: 0; font-size: var(--mm-fs-14); line-height: 1.45; color: var(--mm-ink-2); }
+.mg-ask-b strong { font-weight: 600; color: var(--mm-black); }
 /* Lockers: the times, then the cabinet (LockerPick.tsx) */
 .tk-lk-pick { display: flex; flex-direction: column; gap: 10px; }
 .tk-lk-h { margin: 0; font-size: 16px; font-weight: 700; }

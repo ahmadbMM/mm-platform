@@ -141,12 +141,19 @@ test("Edit: names on the booking stay read-only, heights and bike types change, 
   await heights.nth(2).fill("140");
   await names.nth(2).fill("lina-al khalid");
   await save.click();
+  // a rider more costs more: said first (2026-12-30), and nothing is saved until the yes
+  await expect(d.getByRole("heading", { name: "Check this change" })).toBeVisible();
+  await expect(d.locator(".mg-ask-b p")).toContainText("75");
+  expect((await state(page)).bookings.filter((b) => b.session_id === "s-jcc")).toHaveLength(2);
+  await d.getByRole("button", { name: "Yes, change my booking" }).click();
   await expect(dialog(page)).toHaveCount(0);
-  const upd = await writes(page, "customer_booking_update");
-  expect(upd).toEqual([expect.objectContaining({ p_entry_id: "e-jcc2", p_patch: { height: 175, size: "M", type_preference: "Mountain" } })]);
-  const made = await writes(page, "customer_create_booking");
-  expect(made).toHaveLength(1);
-  expect(made[0].p_entries).toEqual([expect.objectContaining({ name: "Lina Al Khalid", height: 140, type_preference: "Kids", session_id: "s-jcc", waiver_version: "2026-11-v4", status: "waiting" })]);
+  // one write for the whole edit: the row changed and the rider added, with the rows the form was filled from
+  expect(await writes(page, "customer_booking_update")).toEqual([]);
+  expect(await writes(page, "customer_create_booking")).toEqual([]);
+  const sent = (await writes(page, "customer_booking_change")).map((w) => w.p_change as { expected: string[]; rows: unknown[]; remove: string[]; add: Record<string, unknown>[]; agreed?: { more: number } });
+  expect(sent).toHaveLength(2);
+  expect(sent[1]).toMatchObject({ expected: ["e-jcc1", "e-jcc2"], remove: [], rows: [{ id: "e-jcc2", patch: { height: 175, size: "M", type_preference: "Mountain" } }], agreed: { more: 75 } });
+  expect(sent[1].add).toEqual([expect.objectContaining({ name: "Lina Al Khalid", height: 140, type_preference: "Kids", session_id: "s-jcc", waiver_version: "2026-11-v4", status: "waiting" })]);
   // drawn again with the third rider
   await expect(party(page)).toContainText("Lina Al Khalid");
 });
@@ -214,7 +221,7 @@ test("The locker: Change its time and door on the cabinet, Remove it, then Add a
   await expect(party(page).locator(".tk-lk-line")).toContainText("Locker 2 · 6 PM - 8 PM");
 });
 
-test("Reschedule lists the other open circuit nights and moves the whole booking", async ({ page }) => {
+test("Reschedule lists the other circuit nights, a full one as Waitlist, and moves the whole booking in one write", async ({ page }) => {
   await signIn(page);
   await open(page);
   await act(party(page), "Reschedule");
@@ -222,12 +229,67 @@ test("Reschedule lists the other open circuit nights and moves the whole booking
   await expect(d.getByRole("heading", { name: "Move your booking" })).toBeVisible();
   await expect(d).toContainText("Pick another session to move all your riders to.");
   const opts = d.locator(".mg-rs-o");
-  await expect(opts).toHaveCount(2); // the night in seven days and the one in nine; never the full one, the Saturday ride or its own
-  await expect(opts.first()).toContainText("Available");
-  await opts.first().click();
+  await expect(opts).toHaveCount(3); // the full night in six days, the night in seven and the one in nine; never the Saturday ride or its own
+  await expect(opts.nth(0)).toContainText("Waitlist");
+  await expect(opts.nth(0)).toBeEnabled(); // a full night can be picked since 2026-12-30: the rider is asked first
+  await expect(opts.nth(1)).toContainText("Available");
+  await opts.nth(1).click();
   await expect(dialog(page)).toHaveCount(0);
   const s = await state(page);
   for (const id of ["e-jcc1", "e-jcc2"]) expect(s.bookings.find((b) => b.id === id)?.session_id).toBe("s-jcc2");
+  expect(await writes(page, "customer_booking_update")).toEqual([]); // one write for the party, never rider by rider
+  expect((await writes(page, "customer_booking_change")).map((w) => (w.p_change as { to: string; ids: string[] }).ids)).toEqual([["e-jcc1", "e-jcc2"]]);
+});
+
+// The user, 2026-12-30: "if modifying or editing their booking would make them have to pay more or move them to the waitlist
+// make them confirm it while telling them clearly what will happen especially the waitlist and that they would need to wait".
+test("A move onto a full night says what it means first; Keep booking changes nothing, Join waitlist moves", async ({ page }) => {
+  await signIn(page);
+  await open(page);
+  await act(party(page), "Reschedule");
+  const d = dialog(page);
+  await d.locator(".mg-rs-o").first().click();
+  await expect(d.getByRole("heading", { name: "You will be on the waitlist" })).toBeVisible();
+  const lines = d.locator(".mg-ask-b p");
+  await expect(lines).toHaveCount(3);
+  await expect(lines.nth(0)).toContainText("is fully booked.");
+  await expect(lines.nth(1)).toHaveText("The place you have now is given up and goes to the next person waiting.");
+  await expect(lines.nth(2)).toHaveText("You will have to wait: you only get a place if one opens up, and none may open. Your ticket will say so if one does.");
+  await expect(d.getByRole("button", { name: "Keep booking" })).toBeFocused(); // the safe answer has the keyboard
+  let s = await state(page);
+  for (const id of ["e-jcc1", "e-jcc2"]) expect(s.bookings.find((b) => b.id === id)).toMatchObject({ session_id: "s-jcc", status: "waiting" }); // nothing moved yet
+  await d.getByRole("button", { name: "Keep booking" }).click();
+  await expect(d.getByRole("heading", { name: "Move your booking" })).toBeVisible(); // the list again
+  await d.locator(".mg-rs-o").first().click();
+  await d.getByRole("button", { name: "Join waitlist" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  s = await state(page);
+  for (const id of ["e-jcc1", "e-jcc2"]) expect(s.bookings.find((b) => b.id === id)).toMatchObject({ session_id: "s-wl", status: "waitlist" });
+  const sent = (await writes(page, "customer_booking_change")).map((w) => (w.p_change as { agreed?: { wait: string[] } }).agreed?.wait ?? null);
+  expect(sent).toEqual([null, null, ["e-jcc1", "e-jcc2"]]); // asked twice, moved once, with who may wait
+});
+
+test("An edit that costs more asks first, and saves with the amount agreed to", async ({ page }) => {
+  await signIn(page);
+  await open(page);
+  await act(party(page), "Edit");
+  const d = dialog(page);
+  await expect(d.getByRole("heading", { name: "Update booking" })).toBeVisible();
+  await d.locator(".mg-rider").first().getByRole("radio", { name: /Road$|^Road/ }).first().check();
+  await d.getByRole("button", { name: "Update booking" }).click();
+  await expect(d.getByRole("heading", { name: "Check this change" })).toBeVisible();
+  await expect(d.locator(".mg-ask-b p")).toHaveCount(1);
+  await expect(d.locator(".mg-ask-b p")).toContainText("more than now.");
+  await expect(d.locator(".mg-ask-b p")).toContainText("20");
+  expect((await state(page)).bookings.find((b) => b.id === "e-jcc1")?.type_preference).toBe("Hybrid"); // nothing saved yet
+  await d.getByRole("button", { name: "Keep booking" }).click();
+  await expect(d.getByRole("heading", { name: "Update booking" })).toBeVisible(); // the form again, as it stood
+  await expect(d.locator(".mg-rider").first().getByRole("radio", { name: /Road$|^Road/ }).first()).toBeChecked();
+  await d.getByRole("button", { name: "Update booking" }).click();
+  await d.getByRole("button", { name: "Yes, change my booking" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  expect((await state(page)).bookings.find((b) => b.id === "e-jcc1")).toMatchObject({ type_preference: "Road", price: 95 });
+  expect((await writes(page, "customer_booking_change")).map((w) => (w.p_change as { agreed?: { more: number } }).agreed?.more ?? null)).toEqual([null, null, 20]);
 });
 
 test("Arabic: the dialogs speak the booking app's Arabic", async ({ page }) => {

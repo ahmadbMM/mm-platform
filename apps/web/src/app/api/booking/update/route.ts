@@ -2,8 +2,10 @@ import { ID, editBody } from "@/lib/booking-manage";
 import { dropFamily, editBooking, manageAnswer, manageGate, manageJson } from "@/lib/booking-manage-server";
 
 // POST /api/booking/update: Edit on a ticket (the booking app's submitModifyBooking), as the booking app saves it.
-//   {session, key, riders: [{name, height, type}], waiver}: the party as the form holds it, rider i saved onto the booking's
-//   row i (key: those rows' ids, in order; a booking that changed underneath answers "changed": modifyChangedMsg). A row kept
+//   {session, key, riders: [{name, height, type, id?}], waiver, agreed?}: the party as the form holds it, rider i saved onto the booking's
+//   row i (key: those rows' ids, in order; a booking that changed underneath answers "changed": modifyChangedMsg). Since
+//   2026-12-30 the whole edit is one write (customer_booking_change): where a rider would be on the waitlist or the booking would
+//   cost more it answers {ok: false, error: "confirm", facts} and saves nothing, until the form posts again with `agreed`. A row kept
 //   gets its height, size and bike type through customer_booking_update (never a name or a price); the rows past the new
 //   count are cancelled (their add-ons back to stock); the riders added are new bookings (customer_create_booking, under
 //   the session's waiver, which `waiver` ticks). A rider never picks "Any"; a closed type only where the row holds it.

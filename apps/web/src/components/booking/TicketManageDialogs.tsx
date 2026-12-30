@@ -38,7 +38,7 @@ export default function TicketManageDialogs({ open, close, ctx, reload, w, sarWo
         onDone={() => { close(); changed("edit"); }} onPartial={() => changed("edit")} />}
       {can.farm && <FarmDrop open={open === "farm"} onClose={close} ctx={ctx} w={w} onDropped={() => changed("drop")} />}
       {extras && <ManageAddons open={open === "addons"} ctx={ctx} w={w} sarWord={sarWord} onClose={(c) => { close(); if (c) changed("addons"); }} />}
-      {can.move && <ManageMove open={open === "move"} onClose={back} from={sessionId} ids={from?.ids} locale={locale} w={w}
+      {can.move && <ManageMove open={open === "move"} onClose={back} from={sessionId} ids={from?.ids} locale={locale} w={w} typeNames={typeNames} sarWord={sarWord}
         onMoved={(wl) => { const some = !!from?.ids; setFrom(null); if (some) { close(); changed("move"); } else onMoved(wl); }} onPartial={() => changed("move")} />}
       {lockerFor && <LockerDialog open={open === "locker"} onClose={close} onDone={() => changed("locker")} mode={{ kind: "add", ids: lockerFor }}
         sessionId={sessionId} day={day} locale={locale} words={w} sarWord={sarWord} />}

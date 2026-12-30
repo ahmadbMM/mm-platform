@@ -11,7 +11,9 @@ import type { ManageCtx } from "@/lib/booking-manage-server";
 // "mm:booking-changed" event ({detail: {action, session, ids}}) on window tells a page that drew the ticket itself (the
 // booking flow's confirmation) to read its tickets again.
 
-export type Answer<T = Record<string, unknown>> = ({ ok: true } & T) | { ok: false; error: ManageError | "network"; detail?: string; i?: number; field?: string; moved?: number; of?: number };
+export type Answer<T = Record<string, unknown>> = ({ ok: true } & T)
+  | { ok: false; error: ManageError | "network"; detail?: string; i?: number; field?: string; moved?: number; of?: number;
+      /** With "confirm": what the change would do, for the dialog to ask before it posts the change again (2026-12-30). */ facts?: unknown };
 
 /** A change posted to one of the booking routes, its answer read whatever the status: "network" when none came. */
 export async function postManage<T = Record<string, unknown>>(path: string, body: unknown): Promise<Answer<T>> {
