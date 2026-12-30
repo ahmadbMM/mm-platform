@@ -14,7 +14,7 @@ export type RaceNews = { why: "result" | "post" | "medal" | "all"; post: ResultP
 export type RaceShow = RaceNews & { next: { href: string; label: string } | null; first: string };
 
 /** A race's medals, which this pop-up shows and My Account's own (BadgeCelebrate) then leaves alone. */
-export const RACE_MEDALS: ReadonlySet<string> = new Set(["t100", "t50", "t25", "kaust_triathlon", "defe_5k", "rm_buildup", "victory_lap", "victory_lap_2"]);
+export const RACE_MEDALS: ReadonlySet<string> = new Set(["t100", "t100_sprint", "t100_run", "kaust_triathlon", "defe_5k", "rm_buildup", "victory_lap", "victory_lap_2"]);
 /** The kinds that are races, for the button to the next one (the booking app's RSF_RACES). */
 export const RACE_KINDS: ReadonlySet<string> = new Set(["vlap", "arena", "defe5k", "rm10k", "ktri", "t100r"]);
 

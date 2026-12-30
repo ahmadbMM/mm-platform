@@ -20,12 +20,14 @@ const SPECIAL: Record<string, [[string, string, string], string]> = {
   paint: [["#f5b700", "#c7362b", "#1f2a44"], "#a12a21"], // Tee Painting Workshop, the booking app's Paint Splash: sun into red and ink, a deep red rim (2026-11-24)
 }; // BadgeGrid's special() lists the same colours, to frame their tiles and pop-ups to match
 // The T100 races in Jeddah (redrawn 2026-12-09 as the booking app's _bdgT1, in T100's own look): a navy medal on a navy
-// ribbon, rimmed in T100's aqua (T50 cyan, T25 silver), the identity's heart-rate lines along its foot, three speed dashes
-// and T100's own logo on the T100 medal (lib/t100-logo.ts); T50 and T25 keep wide lettering with the T in the rim's colour. [text, [rim gradient], accent]
-const T1: Record<string, [string, [string, string], string]> = {
-  t100: ["T100", ["#00ffca", "#00ffff"], "#00ffca"],
-  t50: ["T50", ["#00ffff", "#7fdfff"], "#00ffff"],
-  t25: ["T25", ["#dfe5f2", "#bfc6da"], "#bfc6da"],
+// ribbon, rimmed in T100's aqua (the Sprint cyan, the run silver), the identity's heart-rate lines along its foot, three speed dashes
+// and T100's own logo (lib/t100-logo.ts). One medal per race it has since 2026-12-30 (the 100km, the Sprint, the 5 km and 1 km
+// runs; T50 and T25 were never races): the Sprint and the run say so under the logo, the run with one dash, its one leg.
+// [the word under the logo, [rim gradient], accent, its dashes]
+const T1: Record<string, [string, [string, string], string, 1 | 3]> = {
+  t100: ["", ["#00ffca", "#00ffff"], "#00ffca", 3],
+  t100_sprint: ["SPRINT", ["#00ffff", "#7fdfff"], "#00ffff", 3],
+  t100_run: ["RUN", ["#dfe5f2", "#bfc6da"], "#bfc6da", 1],
 };
 let T1_LINES = "";
 for (let i = 0; i < 19; i++) T1_LINES += `M${6.5 + i * 1.5} ${(39 - (2.2 + 6.2 * Math.abs(Math.sin(i * 0.61) * Math.sin(i * 0.23 + 1)))).toFixed(1)}V39`;
@@ -60,7 +62,7 @@ export default function Medal({ icon, color, className = "" }: { icon: string; c
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const g = GLYPH[icon] ?? GLYPH.medal, sp = SPECIAL[color], race = RACE[icon], t1 = T1[icon];
   if (t1) {
-    const n = t1[0].length, a = t1[2];
+    const w = t1[0], a = t1[2];
     return (
       <svg className={`bdg-m bdg-race bdg-t1 ${className}`} viewBox="0 0 40 40" aria-hidden="true">
         <defs>
@@ -73,10 +75,9 @@ export default function Medal({ icon, color, className = "" }: { icon: string; c
         <path stroke={a} strokeWidth="1" fill="none" d="M12.7.8l6.4 12.6M27.3.8l-6.4 12.6" />
         <circle cx="20" cy="24.8" r="14.1" fill={`url(#bdg${id}f)`} stroke={`url(#bdg${id})`} strokeWidth="1.7" />
         <path clipPath={`url(#bdg${id}c)`} d={T1_LINES} fill="none" stroke={a} strokeOpacity=".6" strokeWidth=".7" />
-        <path d="M14.6 17.6h2.6M18.7 17.6h2.6M22.8 17.6h2.6" fill="none" stroke={a} strokeWidth="1.3" strokeLinecap="round" />
-        {t1[0] === "T100"
-          ? <path className="bdg-t1l" transform="translate(9 22.6) scale(.11)" fill="#fff" d={T100_LOGO_D} />
-          : <text className="bdg-rt bdg-t1t" x="20" y="28.6" fill="#fff" textAnchor="middle" fontSize={n > 3 ? 9.6 : 11} textLength={n > 3 ? 19.5 : 15.5} lengthAdjust="spacingAndGlyphs"><tspan fill={a}>T</tspan>{t1[0].slice(1)}</text>}
+        <path d={t1[3] > 1 ? "M14.6 17.6h2.6M18.7 17.6h2.6M22.8 17.6h2.6" : "M17.2 17.6h5.6"} fill="none" stroke={a} strokeWidth="1.3" strokeLinecap="round" />
+        <path className="bdg-t1l" transform={w ? "translate(12.4 20.3) scale(.076)" : "translate(9 22.6) scale(.11)"} fill="#fff" d={T100_LOGO_D} />
+        {w && <text className="bdg-rt bdg-t1t" x="20" y="30.4" fill={a} textAnchor="middle" fontSize={w.length > 3 ? 5.6 : 7} textLength={w.length > 3 ? 20 : 13.5} lengthAdjust="spacingAndGlyphs">{w}</text>}
         <path d="M9.4 21.6a11.2 11.2 0 0 1 7.2-7.8" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="1.1" strokeLinecap="round" />
       </svg>
     );
