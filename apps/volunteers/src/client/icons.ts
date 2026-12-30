@@ -43,6 +43,8 @@ const P: Record<string, string> = {
   addHome: '<rect x="4" y="4" width="16" height="16" rx="3.4"/><path d="M12 8.4v7.2M8.4 12h7.2"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/>',
   offline: '<path d="M7 18.4h10.6a3.8 3.8 0 0 0 .6-7.6 6 6 0 0 0-11.4-1.6A4.6 4.6 0 0 0 7 18.4z"/><path d="M4 4l16 16"/>',
+  // the round of 2026-12-30: the scanner's "to the desk" and the emergency card
+  warn: '<path d="M12 4.2l8.8 15.2H3.2z"/><path d="M12 10v4.2M12 16.9v.1"/>',
   spark: '<path d="M12 3.6l1.9 5.2 5.3 1.9-5.3 1.9L12 17.8l-1.9-5.2-5.3-1.9 5.3-1.9z"/>',
 };
 

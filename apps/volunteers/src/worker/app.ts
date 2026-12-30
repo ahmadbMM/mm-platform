@@ -102,6 +102,14 @@ export const RPCS = new Set([
   "volunteer_concern",
   // the enhancements of 2026-12-25 (portals-7): a parent or guardian's consent for a volunteer under 18
   "volunteer_guardian",
+  // the round of 2026-12-30 (rentals migration 20261231171800): the day a ticket not on the list is for
+  "volunteer_ticket_day",
+  // the work points' code, by the booking app's own two functions
+  "customer_work_points",
+  "customer_work_redeem",
+  // the day of the shift: running late, and "I have arrived" tapped without a connection
+  "volunteer_late",
+  "volunteer_arrive_kept",
 ]);
 
 /** Error codes the database raises on purpose, with the status each one is answered with. */
@@ -149,6 +157,7 @@ const KNOWN: Record<string, number> = {
   VOL_GUARDIAN: 409,
   VOL_SLOT: 400,
   VOL_SLOT_FULL: 409,
+  VOL_KEPT_OLD: 409, // an arrival tapped without a connection, more than two hours ago
 };
 
 /** The status a code the database raises on purpose takes, or null for any other text
@@ -400,7 +409,7 @@ async function rpc(req: Request, env: Env, name: string): Promise<Response> {
   if (!r.ok) return fail(r.code, r.status, r.code === "VOL_TOKEN" ? clearCookie() : undefined, r.detail);
   // A wrong arrival code (portals-3) may be answered instead of raised: a raise would undo the database's count of wrong
   // tries, as with a wrong password. The page gets it as the refusal it is, never as an arrival.
-  if (name === "volunteer_arrive") {
+  if (name === "volunteer_arrive" || name === "volunteer_arrive_kept") {
     const said = String((r.data as { error?: unknown } | null)?.error ?? ""), status = knownStatus(said);
     if (status !== null) return fail(said, status);
   }

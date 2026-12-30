@@ -12,7 +12,7 @@ import { startOf, timed } from "./ics";
 import { icon } from "./icons";
 import { maybeHowTo } from "./install";
 import { load, myShift, noteErr, render, S, setQuiet, standing, BOOKING, route, say, setNote, type Mine, type Opp, type RoleNeed } from "./state";
-import { beforeStart, briefBox, calButton, canStart, closeoutParts, comingYes, contactFact, isAhead, isDone, logistics, mapsLink, needsComing, planForm, reasonWord, slotLabel, slotLines, slotText, withdrawAsk } from "./shift";
+import { beforeStart, briefBox, calButton, canStart, closeoutParts, comingYes, contactFact, isAhead, isDone, logistics, mapsLink, needsComing, planForm, reasonWord, roleSay, slotLabel, slotLines, slotText, withdrawAsk } from "./shift";
 import { button, chip, closeAsk, dateBlock, dialog, link, metaLine, nm, note, pills, skeleton } from "./ui";
 
 const statusWords: Record<string, Key> = { interested: "chipInterest", reserve: "chipReserve", accepted: "stAccepted", declined: "stDeclined", withdrawn: "stWithdrawn", done: "stThanks",
@@ -97,6 +97,8 @@ export function viewOpp(main: HTMLElement, id: string): void {
   // "Register before" only when sign-up closes before the event starts (fix 4): the same moment is also the work page's
   // cut-off, after the event, where a deadline read as a mistake.
   const regBy = o && o.closes_at && Date.parse(o.closes_at) < startOf({ date: o.date, time: o.time, starts_at: o.starts_at ?? sh?.starts_at }) ? o.closes_at : null;
+  // one sentence under each role, once staff wrote it (2026-12-30)
+  const says = (name: string) => roleSay(o?.role_says, name);
   main.appendChild(h("section", { class: "card opp-head" },
     h("div", { class: "next-top" }, dateBlock(base.date, true), h("div", { class: "next-what" }, h("h1", {}, sessionName(base)), h("div", { class: "chips" }, genderChip(o?.gender)))),
     h("div", { class: "metas" },
@@ -112,8 +114,10 @@ export function viewOpp(main: HTMLElement, id: string): void {
     // team is full, or for someone on the reserve: a place open again would read as theirs to take.
     o?.role_needs?.length
       ? h("div", { class: "roles" }, h("p", { class: "roles-h" }, t("oppRoles")), h("ul", { class: "role-list" }, ...o.role_needs.map((n) =>
-          h("li", { class: n.filled >= n.needed ? "is-full" : "" }, h("span", {}, nm(n.name), slotLabel(n) ? `, ${slotLabel(n)}` : null), sh?.status === "reserve" || teamFull(o) ? null : h("span", { class: "role-n" }, `${n.filled} / ${n.needed}`)))))
-      : rolesLine(o?.roles)));
+          h("li", { class: n.filled >= n.needed ? "is-full" : "" }, h("span", {}, nm(n.name), slotLabel(n) ? `, ${slotLabel(n)}` : null, says(n.name)), sh?.status === "reserve" || teamFull(o) ? null : h("span", { class: "role-n" }, `${n.filled} / ${n.needed}`)))))
+      : o?.roles?.some((r) => says(r))
+        ? h("div", { class: "roles" }, h("p", { class: "roles-h" }, t("oppRoles")), h("ul", { class: "role-list" }, ...o.roles.map((r) => h("li", {}, h("span", {}, nm(r), says(r))))))
+        : rolesLine(o?.roles)));
   main.appendChild(actionCard(o, sh));
 }
 
@@ -202,13 +206,15 @@ function actionCard(o: Opp | null, sh: Mine | null): HTMLElement {
       return h("span", { class: "pick-one" }, tick, h("label", { for: sid }, `${slotText(n)}${open(n) ? "" : ` (${t("oppFull")})`}`));
     }))) : null;
   shut();
+  const roleTold = h("div", { class: "role-told" }), tellRole = () => { roleTold.replaceChildren(...[roleSay(o.role_says, role)].filter((x) => x !== null)); };
+  tellRole();
   const roles = !slots.length && o.roles?.length ? h("fieldset", { class: "pick" }, h("legend", {}, t("interestRole")),
     h("div", { class: "chips" }, ...[null, ...o.roles].map((r) => {
       const rid = uid("role");
       return h("span", { class: "pick-one" },
-        h("input", { type: "radio", name: "role", id: rid, value: r ?? "", checked: r === role, onchange: (() => { role = r; d.role = r; }) as EventListener }),
+        h("input", { type: "radio", name: "role", id: rid, value: r ?? "", checked: r === role, onchange: (() => { role = r; d.role = r; tellRole(); }) as EventListener }),
         h("label", { for: rid }, r ?? t("interestAny")));
-    }))) : null;
+    })), roleTold) : null;
   append(box, st === "withdrawn" ? h("p", { class: "state" }, t("stWithdrawn")) : null, slotPick, roles, h("div", { class: "field" }, h("label", { for: msgId }, t("interestMsg")), msg),
     button(t(full ? "reserveBtn" : "interestBtn"), () => {
       if (slots.length && !d.slots.length) { slotError(o.id, t("slotPick")); return; }

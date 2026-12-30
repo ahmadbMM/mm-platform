@@ -210,7 +210,7 @@ describe("the database functions", () => {
     }
     expect(calls).toHaveLength(0);
     // the portal's own functions, and the booking app's phone-notification pair on the same session
-    expect([...RPCS].filter((n) => !n.startsWith("volunteer_")).sort()).toEqual(["customer_push_subscribe", "customer_push_unsubscribe"]);
+    expect([...RPCS].filter((n) => !n.startsWith("volunteer_")).sort()).toEqual(["customer_push_subscribe", "customer_push_unsubscribe", "customer_work_points", "customer_work_redeem"]);
     for (const name of ["volunteer_team", "volunteer_team_clock", "volunteer_updates", "volunteer_updates_seen", "volunteer_counts"]) expect(RPCS.has(name), name).toBe(true);
   });
   it("the head's counts over every booking go through with the session from the cookie", async () => {
@@ -469,11 +469,13 @@ describe("the enhancements of 2026-11-11", () => {
   });
 
   it("a wrong arrival code answered instead of raised is still a refusal; an arrival goes through as it came", async () => {
-    const send = () => handle(post("/api/rpc/volunteer_arrive", { p_session: "s", p_code: "AB12" }, { cookie: COOKIE }), env);
+    const send = (name = "volunteer_arrive") => handle(post(`/api/rpc/${name}`, { p_session: "s", p_code: "AB12" }, { cookie: COOKIE }), env);
     db(() => ({ body: { error: "VOL_ARRIVAL_CODE" } }));
-    const no = await send();
-    expect(no.status).toBe(409);
-    expect(await no.json()).toEqual({ error: "VOL_ARRIVAL_CODE" });
+    for (const name of ["volunteer_arrive", "volunteer_arrive_kept"]) {
+      const no = await send(name);
+      expect(no.status).toBe(409);
+      expect(await no.json()).toEqual({ error: "VOL_ARRIVAL_CODE" });
+    }
     db(() => ({ body: { ok: true, clock_in: "2099-11-05T14:00:00+00:00" } }));
     const yes = await send();
     expect(yes.status).toBe(200);
