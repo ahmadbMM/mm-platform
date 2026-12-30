@@ -104,8 +104,9 @@ html:is([lang="ar"], [lang="ur"]) :is(.hm-hero-meta .hm-coord, .hm-hero-eyebrow,
 .hm-stats div { padding: 42px 20px; text-align: center; border-inline-end: 1px solid rgba(0, 0, 0, .14); }
 .hm-stats strong { display: block; font-size: clamp(30px, 3.6vw, 52px); letter-spacing: -2px; }
 .hm-stats span { font-weight: 700; font-size: 13px; }
-.hm-lightbox { position: fixed; inset: 0; z-index: 120; background: rgba(4, 6, 5, .88); display: flex; align-items: center; justify-content: center; padding: 5vw; cursor: zoom-out; backdrop-filter: blur(6px); animation: mmZoomIn .3s ease both; }
-.hm-lightbox div { width: min(920px, 100%); aspect-ratio: 4 / 3; border-radius: 22px; background-size: contain; background-position: center; background-repeat: no-repeat; }
+.hm-lightbox { position: fixed; inset: 0; z-index: 120; background: rgba(4, 6, 5, .88); display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; padding: 5vw; cursor: zoom-out; backdrop-filter: blur(6px); animation: mmZoomIn .3s ease both; }
+.hm-lightbox div { width: min(920px, 100%); min-height: 0; aspect-ratio: 4 / 3; border-radius: 22px; background-size: contain; background-position: center; background-repeat: no-repeat; }
+.hm-lightbox p { margin: 0; color: var(--mm-offwhite); font-size: var(--mm-fs-15); text-align: center; }
 .hm-lightbox button { position: absolute; top: 22px; inset-inline-end: 26px; cursor: pointer; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .25); color: #fbf9f4; border-radius: 50%; width: 44px; height: 44px; font-size: 18px; }
 
 /* Reviews */

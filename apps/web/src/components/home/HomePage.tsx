@@ -72,7 +72,7 @@ export default function HomePage({ locale, home, site, preview, hidden = [], lea
   const contact = site.contact;
   const announcements: Announcement[] = list(site.announce.messages).map((m) => ({ text: S(m.text), cta: S(m.cta), href: S(m.href) }));
   const steps: Step[] = list(st.steps).map((s) => ({ title: S(s.title), text: S(s.text), image: S(s.image) })).filter((s) => s.title);
-  const photos = list(c.photos).map((p) => S(p.image)).filter(Boolean);
+  const photos = list(c.photos).map((p) => ({ src: S(p.image), caption: S(p.caption) })).filter((p) => p.src);
   const stats = list(c.stats).map((s) => ({ value: S(s.value), label: S(s.label) })).filter((s) => s.value && s.label);
   const reviews: Review[] = list(r.items).map((x) => ({ name: S(x.name), role: S(x.role), quote: S(x.quote) })).filter((x) => x.name && x.quote);
   // the featured testimonials, as riders wrote them (their own direction), each with its stars; the "since" line, else
@@ -185,7 +185,7 @@ export default function HomePage({ locale, home, site, preview, hidden = [], lea
         <section className="hm-community" aria-label={S(c.title)}>
           <h2>{S(c.title)}</h2>
           <p>{S(c.text)}</p>
-          {photos.length > 0 && <PhotoWall photos={photos} label={S(c.title)} closeLabel={tx("Close", "إغلاق")} photoLabel={tx("Photo {n} of {total}", "الصورة {n} من {total}")} />}
+          {photos.length > 0 && <PhotoWall photos={photos} closeLabel={tx("Close", "إغلاق")} photoLabel={tx("Photo {n} of {total}", "الصورة {n} من {total}")} />}
           {S(c.button) && H(c.buttonHref) && (
             <div className="hm-center"><a href={H(c.buttonHref)} className="hm-outline-btn">{S(c.button)}</a></div>
           )}

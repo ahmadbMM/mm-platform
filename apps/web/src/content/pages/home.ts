@@ -104,7 +104,8 @@ export const homeSchema = {
         link("buttonHref", "Button link", "رابط الزر", "/gallery"),
         {
           id: "photos", type: "list", maxItems: 18, label: bi("Photo wall", "جدار الصور"),
-          item: [img("image", "Photo", "الصورة", "/site/home/gallery-1.jpg")],
+          hint: bi("A caption says what the photo shows: the ride, the place, the month. Never a rider's name.", "التعليق يصف ما في الصورة: الجولة والمكان والشهر، من دون أسماء المشاركين."),
+          item: [img("image", "Photo", "الصورة", "/site/home/gallery-1.jpg"), txt("caption", 80, "Caption", "التعليق", "", "")],
           def: Array.from({ length: 12 }, (_, i) => ({ image: { url: `/site/home/gallery-${i + 1}.jpg` } })),
         },
         {

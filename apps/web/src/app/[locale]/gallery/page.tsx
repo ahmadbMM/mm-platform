@@ -7,7 +7,7 @@ import "@/components/pages/pages.css";
 import { gallerySchema } from "@/content/pages/gallery";
 import { siteSchema } from "@/content/pages/site";
 import { asLocale, resolvePage } from "@/lib/content";
-import { localHref } from "@/lib/links";
+import { localHref, pageOf } from "@/lib/links";
 import { pageState } from "@/lib/page-state";
 import { serverL } from "@/i18n/dicts";
 
@@ -30,6 +30,9 @@ export default async function GalleryPage({ params }: { params: Promise<{ locale
   const site = resolvePage(siteSchema, content, L);
   const c = resolvePage(gallerySchema, content, L);
   const tx = serverL(locale);
+  // The way on to a ride: left out whole while its page is switched off, and on a page without photos,
+  // whose own message has the button already.
+  const ctaHref = hidden.includes(pageOf(c.cta.href)) ? "" : c.cta.href;
   const photos = list(c.photos.items).map((p) => ({ src: S(p.image), caption: S(p.caption), tag: S(p.tag) })).filter((p) => p.src);
   return (
     <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
@@ -40,6 +43,12 @@ export default async function GalleryPage({ params }: { params: Promise<{ locale
           ? <GalleryGrid photos={photos} allLabel={S(c.hero.all)} closeLabel={tx("Close", "إغلاق")}
               photoLabel={tx("Photo {n} of {total}", "الصورة {n} من {total}")} filterLabel={tx("Filters", "عوامل التصفية")} />
           : <EmptyState next={hidden.includes("experiences") ? null : { href: localHref("/experiences", locale), label: tx("See the dates", "المواعيد") }}>{tx("No photos yet - check back soon.", "لا توجد صور بعد، عُد قريباً.")}</EmptyState>}
+        {photos.length > 0 && ctaHref && (
+          <div className="pg-cta">
+            <div><h2>{c.cta.title}</h2>{c.cta.text && <p>{c.cta.text}</p>}</div>
+            <a className="pg-btn" href={localHref(ctaHref, locale)}>{c.cta.button}</a>
+          </div>
+        )}
       </div>
     </PageShell>
   );
