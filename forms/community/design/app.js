@@ -2029,13 +2029,21 @@
       add("now", tr("Changes asked"), esc(tr("Our team asked you to change:")) + " " + esc(listJoin(fs)) + (d.fix.note ? '<span class="tk-note">' + esc(d.fix.note) + "</span>" : ""));
       if (/^[0-9a-f]{36}$/.test(d.fix.token || "")) acts.push('<a class="submit" href="' + esc(BOOKING_URL + "?appfix=" + d.fix.token + "&lang=" + lang) + '">' + esc(tr("Make the changes")) + "</a>");
     } else if (d.fix_done_at) add("done", tr("Changes sent"), esc(dayText(d.fix_done_at)));
-    if (d.status === "pending") add(d.fix ? "next" : "now", tr("With our team"), esc(tr("Our team reviews every application and replies on WhatsApp.")));
+    // "Do you still want to join?" (booking repo 20261231171200): staff asked it of an application that waited long. Yes puts it
+    // first in the team's list, No closes it; unanswered it stays open.
+    var still = d.still && d.status === "pending" ? d.still : null, asks = still && !still.answer;
+    if (asks) {
+      add("now", tr("Do you still want to join?"), "");
+      acts.unshift('<button type="button" class="submit" data-still="1">' + esc(tr("Yes")) + "</button>", '<button type="button" class="submit submit-line" data-still="0">' + esc(tr("No, close my application")) + "</button>");
+    } else if (still && still.answer === "yes") add("done", tr("Do you still want to join?"), esc(tr("Yes")) + " · " + esc(dayText(still.at)));
+    if (d.status === "pending") add(d.fix || asks ? "next" : "now", tr("With our team"), esc(tr("Our team reviews every application and replies on WhatsApp.")));
     else if (d.status === "approved") { add("done", tr("Approved"), esc(dayText(d.decided_at)) + ". " + esc(tr("Welcome to the community. You can now book the community rides on the booking site."))); acts.push(openSite()); }
     else if (d.status === "invited") {
       var rd = d.ride || {}, when = [dayText(rd.date, true), rd.time ? iso(rd.time) : "", rd.title || ""].filter(Boolean).join(" · ");
       add("done", tr("Invited to a ride"), (when ? esc(when) + ". " : "") + esc(rd.cancelled ? tr("That ride was cancelled. Our team will be in touch.") : tr("Your place is in {tab} on the booking site.", { tab: site("tabMyRides") })));
       acts.push(openSite());
-    } else if (d.status === "rejected") add("end", tr("Not approved this time"), esc(tr("Thank you for applying. We could not approve your application this time.")) + (DECLINED && DECLINED.again ? '<span class="tk-again">' + esc(DECLINED.again) + "</span>" : ""));
+    } else if (d.status === "rejected" && d.still && d.still.answer === "no") add("end", tr("Your application is closed."), esc(dayText(d.still.at)));
+    else if (d.status === "rejected") add("end", tr("Not approved this time"), esc(tr("Thank you for applying. We could not approve your application this time.")) + (DECLINED && DECLINED.again ? '<span class="tk-again">' + esc(DECLINED.again) + "</span>" : ""));
     // Not approved: what needs no membership, each with its button (SITE_FORM.next, in the page's language)
     if (d.status === "rejected" && DECLINED && DECLINED.steps.length) acts.push('<div class="tk-free"><b>' + esc(DECLINED.title) + "</b>" + DECLINED.steps.map(function (x) {
       return /^\/[^\/\\]/.test(x.href) ? (x.line ? x.line.split("\n").map(function (l) { return "<span>" + esc(l) + "</span>"; }).join("") : "") + '<a class="submit submit-line" href="' + esc(x.href) + '">' + esc(x.go) + "</a>" : "";
@@ -2043,6 +2051,19 @@
     $("#track-steps").innerHTML = steps.join("");
     $("#track-acts").innerHTML = acts.join("") + '<a class="submit submit-line" href="' + HELP_WA + '" target="_blank" rel="noopener">' + esc(tr("WhatsApp us")) + "</a>";
   }
+  var stillBusy = false;
+  $("#track-acts").addEventListener("click", async function (e) {
+    var b = e.target.closest("[data-still]"); if (!b || stillBusy) return;
+    var tok = trackTok, all = $("#track-acts").querySelectorAll("[data-still]");
+    stillBusy = true; all.forEach(function (x) { x.disabled = true; }); $("#track-err").hidden = true;
+    var r = await rpc("community_still_answer", { p_track: tok, p_yes: b.getAttribute("data-still") === "1" });
+    stillBusy = false; if (tok !== trackTok) return;
+    var d = r.data && typeof r.data === "object" ? r.data : null;
+    if (d && (d.ok || d.error === "answered")) { showTrack(tok); return; } // read again: the page says what the database holds
+    all.forEach(function (x) { x.disabled = false; });
+    $("#track-err").hidden = false;
+    $("#track-err").textContent = d && d.error === "throttled" ? tr("Too many tries from this network. Please try again in a few minutes.") : tr("Could not reach the server. Please try again.");
+  });
   function openSite() { return '<a class="submit submit-line" href="' + esc(BOOKING_URL + "?lang=" + lang) + '">' + esc(tr("Open the booking site")) + "</a>"; }
   // The changes staff asked for, and their link, are the applicant's own: community_track gives them only to the
   // application's account, signed in on this page (rentals 20261119000600; its session lives in this page only, never
