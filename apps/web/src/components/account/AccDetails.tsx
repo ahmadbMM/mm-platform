@@ -19,6 +19,7 @@ import { CitySelect, CountrySelect, DobPicker, PhoneInput, uploadPhoto, useNatOp
 import { cakeWords } from "./Cake.words";
 import { SaveRow, postAcc, profileProblem, reloadSignedOut, useDirty, useSave } from "./AccForm";
 import AnswerList from "./AnswerList";
+import { netSay } from "@/lib/net-words";
 
 type Errs = Partial<Record<string, string>>;
 const signedOut = reloadSignedOut;
@@ -90,15 +91,15 @@ export function AccPersonal({ w, locale, initial }: { w: AccWords; locale: strin
     if ("photo" in r) { setPhoto(r.photo); router.refresh(); }
     else if (r.error === "signin") signedOut();
     // a file the browser could not read, or one the route refused as no picture: the picture is the problem, not the network
-    else setPhotoErr(r.error === "read" || r.error === "invalid" || r.error === "large" ? cakeWords(locale).errRead : r.error === "busy" ? w.errBusy : w.errConn);
+    else setPhotoErr(r.error === "read" || r.error === "invalid" || r.error === "large" ? cakeWords(locale).errRead : r.error === "busy" ? w.errBusy : netSay(w.errConn, r.error));
   }
   async function removePhoto() {
     setPhotoBusy("remove"); setPhotoErr("");
     try {
       const r = await fetch("/api/account/photo", { method: "DELETE" });
       const b = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-      if (b.ok) { setPhoto(null); router.refresh(); } else if (b.error === "signin") signedOut(); else setPhotoErr(b.error === "busy" ? w.errBusy : w.errConn);
-    } catch { setPhotoErr(w.errConn); }
+      if (b.ok) { setPhoto(null); router.refresh(); } else if (b.error === "signin") signedOut(); else setPhotoErr(b.error === "busy" ? w.errBusy : netSay(w.errConn, b.error));
+    } catch (e) { setPhotoErr(netSay(w.errConn, e)); }
     setPhotoBusy("");
   }
 
@@ -216,7 +217,7 @@ export function AccContact({ w, initial, wa }: { w: AccWords; initial: { email: 
       const b = await postAcc("/api/account/whatsapp", { same: f.same === true, phone: f.same === false ? normPhone(f.waNum, f.waCc) : null });
       if (b.ok) return null;
       if (b.error === "signin") return signedOut();
-      return b.error === "wa" ? w.errWa : b.error === "rate" || b.error === "busy" ? w.errBusy : w.errConn;
+      return b.error === "wa" ? w.errWa : b.error === "rate" || b.error === "busy" ? w.errBusy : netSay(w.errConn, b.error);
     });
     if (ok) setSaved({ ...f });
   }
@@ -320,7 +321,7 @@ export function AccRiding({ w, initial, blood }: { w: AccWords; initial: { type:
       const b = await postAcc("/api/account/blood-type", { type: f.blood });
       if (b.ok) return null;
       if (b.error === "signin") return signedOut();
-      return b.error === "busy" ? w.errBusy : w.errConn;
+      return b.error === "busy" ? w.errBusy : netSay(w.errConn, b.error);
     });
     if (ok) setSaved({ ...f });
   }

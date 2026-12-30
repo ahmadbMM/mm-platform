@@ -12,6 +12,7 @@ import { ShareButton } from "../../components/account/ShareImage";
 import { SHARE_WORDS } from "../../components/account/BadgeShare.words";
 import { monthSubject, plainText } from "../share-picture";
 import { LOCALES } from "../../i18n/locales";
+import { OURS } from "../net-words";
 
 // Plan my Saturdays (F10) and My month (F13) in a member's area on /club, as the booking app's member-hub.js has them
 // (_planHtml, _planTick, _monOk, _monKinds, _monPrev, _monHtml).
@@ -141,7 +142,7 @@ describe("the words", () => {
     expect(memberHubWords("xx")).toBe(MEMBER_HUB_WORDS.en);
   });
   it("are the booking app's own where it speaks the language", () => {
-    expect(MEMBER_HUB_WORDS.en).toMatchObject({ plan: "Plan my Saturdays", err: "We could not do that. Please try again.", month: "My month", sats: "Saturdays ridden", sessions: "Sessions", badges: "Badges earned", vs: "Sessions compared with {0}" });
+    expect(MEMBER_HUB_WORDS.en).toMatchObject({ plan: "Plan my Saturdays", err: OURS.en, month: "My month", sats: "Saturdays ridden", sessions: "Sessions", badges: "Badges earned", vs: "Sessions compared with {0}" });
     expect(MEMBER_HUB_WORDS.ar.plan).toBe("خطتي لأيام السبت");
     expect(MEMBER_HUB_WORDS.ar.vs).toBe("الأنشطة مقارنةً بشهر {0}");
     expect(MEMBER_HUB_WORDS.fr.month).toBe("Mon mois");

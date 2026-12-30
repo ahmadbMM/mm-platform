@@ -4,6 +4,7 @@ import { useState } from "react";
 import { isTriRelay, type KtriRaceOpt, type TriRace, type TriTeam } from "@/lib/ktri";
 import KtriTeam, { type KtriTeamText } from "./KtriTeam";
 import { ManageDialog } from "./ManageDialog";
+import { netCode, netSay } from "@/lib/net-words";
 
 // The KAUST Triathlon's place on the ticket (2026-11-22; the booking app's _ktKnowHtml, _ktRaceEdit, _ktRaceSet): when to
 // report and where, the member's race with its start and distances and Change, or "Pick your race" with the five races
@@ -30,7 +31,7 @@ export default function KtriKnow({ entryId, race, done, races, yours = "", rent 
   const [tmKey, setTmKey] = useState(0);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<"" | "saved" | "failed">("");
+  const [note, setNote] = useState<"" | "saved" | "failed" | "offline">("");
   const known = race !== undefined;
   const sel = races.find((r) => r.key === cur) ?? null;
   // the five races are picked in a centred pop-up, off the ticket (the booking app's _ktPickOpen, bk9 2026-12-09): "Pick your
@@ -50,8 +51,8 @@ export default function KtriKnow({ entryId, race, done, races, yours = "", rent 
       // signed out, or the booking is no longer one the race is for: the page drawn again says so
       if (b?.error === "signin" || b?.error === "refused") { window.location.reload(); return; }
       setCur(was); setNote("failed");
-    } catch {
-      setCur(was); setNote("failed");
+    } catch (e) {
+      setCur(was); setNote(netCode(e) === "offline" ? "offline" : "failed");
     } finally { setBusy(false); }
   }
 
@@ -97,7 +98,7 @@ export default function KtriKnow({ entryId, race, done, races, yours = "", rent 
         {yours && <p><span className="tk-kt-k">{t.yourK}</span><span className="tk-kt-v tk-kt-bike">{yours}</span></p>}
         {rent && !done && <p><span className="tk-kt-k">{t.bikeK}</span><span className="tk-kt-v">{t.bike}</span></p>}
         {note === "saved" && <p className="tk-kt-ok" role="status">{t.saved}</p>}
-        {note === "failed" && <p className="tk-rr-err" role="alert">{t.failed}</p>}
+        {(note === "failed" || note === "offline") && <p className="tk-rr-err" role="alert">{netSay(t.failed, note)}</p>}
         {!done && <p><span className="tk-kt-k">{t.gateK}</span><span className="tk-kt-v">{t.gateV}</span></p>}
       </div>
       {known && isTriRelay(cur) && (

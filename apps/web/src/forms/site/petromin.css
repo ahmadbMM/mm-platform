@@ -7,15 +7,15 @@
 @font-face { font-family: "MM Riyal"; font-style: normal; font-weight: 100 600; font-display: swap; src: url("/fonts/Riyal-400.woff2") format("woff2"); unicode-range: U+20C1; }
 @font-face { font-family: "MM Riyal"; font-style: normal; font-weight: 601 900; font-display: swap; src: url("/fonts/Riyal-700.woff2") format("woff2"); unicode-range: U+20C1; }
 .mmf-petromin {
-  --bg: #fbf9f4;
-  --ink: #1a1919;
-  --green: #077a4b;
-  --neon: #03ff89;
-  --muted: #57605a;
+  --bg: #FBF9F4;
+  --ink: #1A1919;
+  --green: #077A4B;
+  --neon: #03FF89;
+  --muted: #57605A;
   --faint: #6b736d;               
   --line: rgba(0, 0, 0, 0.12);    
   --edge: #949494;                
-  --red: #b3261e;
+  --red: #B3261E;
   --red-bg: rgba(179, 38, 30, 0.06);
   --chip: rgba(0, 0, 0, 0.05);
   --r-ctl: 14px; --r-card: 26px; --r-sheet: 32px;
@@ -23,7 +23,7 @@
   --lq-2: 0 1px 2px rgba(64, 52, 44, .05), 0 4px 10px rgba(64, 52, 44, .06), 0 12px 28px rgba(64, 52, 44, .07);
   --lq-3: 0 2px 4px rgba(64, 52, 44, .05), 0 8px 16px rgba(64, 52, 44, .06), 0 16px 32px rgba(64, 52, 44, .07), 0 32px 64px rgba(64, 52, 44, .09);
   --wash: rgba(7, 122, 75, 0.06); --wash-edge: rgba(7, 122, 75, 0.3); --ring: rgba(7, 122, 75, 0.16); --glow: rgba(7, 122, 75, 0.28);
-  --green-press: var(--green); --notice: var(--green); --on-green: #fbf9f4;
+  --green-press: var(--green); --notice: var(--green); --on-green: #FBF9F4;
   --tile-on: var(--ink); --tile-on-ink: var(--neon);
   --w7: 700; --w6: 600; --w5: 500;
   --font-latin: var(--cs-font-en), system-ui, sans-serif;
@@ -67,7 +67,7 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .mmf-pe
   position: relative; display: inline-flex; align-items: center; gap: 8px;
   min-height: 44px; padding: 0 14px 0 16px; border-radius: 999px;
   border: 1px solid var(--edge); background: transparent; color: var(--ink);
-  font-weight: var(--w7); font-size: 14px; cursor: pointer; transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  font-weight: var(--w7); font-size: 14px; cursor: pointer; transition: border-color 0.25s cubic-bezier(.25, .1, .25, 1), box-shadow 0.25s cubic-bezier(.25, .1, .25, 1);
 }
 .mmf-petromin .lang-wrap:hover, .mmf-petromin .lang-wrap:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px var(--ring); }
 .mmf-petromin .lang-wrap svg { flex: none; }
@@ -79,7 +79,7 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .mmf-pe
 .mmf-petromin .lang option { font-weight: var(--w5); color: var(--ink); }
 .mmf-petromin .wrap { flex: 1; width: 100%; max-width: 600px; margin: 0 auto; padding: 8px 20px 32px; }
 .mmf-petromin .card {
-  background: #fff; border-radius: var(--r-card); box-shadow: var(--lq-3);
+  background: #FFFFFF; border-radius: var(--r-card); box-shadow: var(--lq-3);
   padding: 30px 32px 28px; position: relative;
   scroll-margin-top: 68px; 
 }
@@ -96,7 +96,7 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .mmf-pe
 .mmf-petromin .title { font-weight: var(--w7); font-size: 34px; line-height: 1.02; letter-spacing: -1.2px; margin: 0 0 8px; text-wrap: balance; }
 .mmf-petromin .stepper { list-style: none; margin: 16px 0 24px; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .mmf-petromin .stepper-item { display: flex; flex-direction: column; gap: 8px; color: var(--faint); font-size: 12px; font-weight: var(--w7); letter-spacing: 0.3px; line-height: 1.25; }
-.mmf-petromin .stepper-bar { display: block; height: 4px; border-radius: 4px; background: rgba(0, 0, 0, 0.1); transition: background 0.3s ease; }
+.mmf-petromin .stepper-bar { display: block; height: 4px; border-radius: 4px; background: rgba(0, 0, 0, 0.1); transition: background 0.3s cubic-bezier(.25, .1, .25, 1); }
 .mmf-petromin .stepper-item.done .stepper-bar { background: var(--green); }
 .mmf-petromin .stepper-item.active .stepper-bar { background: var(--ink); }
 .mmf-petromin .stepper-item.active { color: var(--ink); }
@@ -110,13 +110,13 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .mmf-pe
 }
 .mmf-petromin .session[aria-checked="true"]::after, .mmf-petromin .company[aria-checked="true"]::after {
   content: ""; position: absolute; inset-inline-end: 18px; top: 18px; width: 10px; height: 5px;
-  border-left: 2.5px solid #fff; border-bottom: 2.5px solid #fff; transform: rotate(-45deg); transform-origin: center;
+  border-left: 2.5px solid #FFFFFF; border-bottom: 2.5px solid #FFFFFF; transform: rotate(-45deg); transform-origin: center;
 }
 .mmf-petromin .sessions { display: flex; flex-direction: column; gap: 10px; }
 .mmf-petromin .session {
   display: grid; grid-template-columns: 1fr; align-items: center; gap: 2px; text-align: start;
-  min-height: 64px; padding: 12px 48px 12px 16px; padding-inline: 16px 48px; border-radius: 18px; border: 1px solid var(--edge); background: #fff;
-  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s, transform 0.15s;
+  min-height: 64px; padding: 12px 48px 12px 16px; padding-inline: 16px 48px; border-radius: 18px; border: 1px solid var(--edge); background: #FFFFFF;
+  transition: border-color .2s, background .2s, box-shadow .2s, transform .15s;
 }
 .mmf-petromin .session:hover { border-color: var(--ink); }
 .mmf-petromin .session:active { transform: scale(0.99); }
@@ -139,7 +139,7 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .mmf-pe
 .mmf-petromin .back {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 56px; padding: 0 18px; border-radius: 999px;
   border: 1px solid var(--edge); background: transparent; color: var(--ink); font-weight: var(--w7); font-size: 15px;
-  transition: border-color 0.25s ease;
+  transition: border-color 0.25s cubic-bezier(.25, .1, .25, 1);
 }
 .mmf-petromin .back:hover { border-color: var(--green); color: var(--green); }
 .mmf-petromin .back[hidden], .mmf-petromin .submit[hidden] { display: none; }
@@ -163,9 +163,9 @@ html[dir="rtl"] .mmf-petromin .back-arrow { transform: scaleX(-1); }
 .mmf-petromin label, .mmf-petromin .label { font-weight: var(--w7); font-size: 14px; }
 .mmf-petromin input {
   height: 50px; width: 100%; padding: 0 16px; border-radius: var(--r-ctl);
-  border: 1px solid var(--edge); background: #fff; color: var(--ink); font: inherit; font-weight: var(--w5);
+  border: 1px solid var(--edge); background: #FFFFFF; color: var(--ink); font: inherit; font-weight: var(--w5);
   -moz-appearance: textfield; appearance: textfield;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color .2s cubic-bezier(.25, .1, .25, 1), box-shadow .2s cubic-bezier(.25, .1, .25, 1);
 }
 .mmf-petromin input::-webkit-outer-spin-button, .mmf-petromin input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .mmf-petromin input::placeholder { color: var(--faint); font-weight: 400; }
@@ -178,8 +178,8 @@ html[dir="rtl"] .mmf-petromin .back-arrow { transform: scaleX(-1); }
 .mmf-petromin .phone-row input { flex: 1; min-width: 0; }
 .mmf-petromin .cc-wrap {
   position: relative; display: inline-flex; align-items: center; gap: 4px; flex: none;
-  height: 50px; padding: 0 10px 0 14px; border-radius: var(--r-ctl); border: 1px solid var(--edge); background: #fff;
-  font-weight: var(--w7); font-size: 15px; cursor: pointer; transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  height: 50px; padding: 0 10px 0 14px; border-radius: var(--r-ctl); border: 1px solid var(--edge); background: #FFFFFF;
+  font-weight: var(--w7); font-size: 15px; cursor: pointer; transition: border-color .2s cubic-bezier(.25, .1, .25, 1), box-shadow .2s cubic-bezier(.25, .1, .25, 1);
 }
 .mmf-petromin .cc-wrap:hover { border-color: var(--ink); }
 .mmf-petromin .cc-wrap:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px var(--ring); }
@@ -195,15 +195,15 @@ html[dir="rtl"] .mmf-petromin .back-arrow { transform: scaleX(-1); }
 .mmf-petromin .err { display: none; align-items: flex-start; gap: 6px; margin: 0; font-size: 13.5px; font-weight: var(--w6); color: var(--red); overflow-wrap: anywhere; }
 .mmf-petromin .err::before {
   content: ""; flex: none; width: 16px; height: 16px; margin-top: 2px; border-radius: 50%;
-  background: linear-gradient(#fff, #fff) 50% 3.5px / 2px 6px no-repeat, linear-gradient(#fff, #fff) 50% 11px / 2px 2px no-repeat, var(--red);
+  background: linear-gradient(#FFFFFF, #FFFFFF) 50% 3.5px / 2px 6px no-repeat, linear-gradient(#FFFFFF, #FFFFFF) 50% 11px / 2px 2px no-repeat, var(--red);
 }
 .mmf-petromin .field.invalid > .err { display: flex; }
 .mmf-petromin .field.invalid .tile, .mmf-petromin .field.invalid .company, .mmf-petromin .field.invalid .session { border-color: var(--red); }
 .mmf-petromin .companies { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .mmf-petromin .company {
   display: grid; place-items: center; min-height: 84px; padding: 14px 18px; border-radius: 18px;
-  border: 1px solid var(--edge); background: #fff;
-  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s, transform 0.15s;
+  border: 1px solid var(--edge); background: #FFFFFF;
+  transition: border-color .2s, box-shadow .2s, background .2s, transform .15s;
 }
 .mmf-petromin .company img { display: block; width: 100%; max-width: 140px; height: 44px; object-fit: contain; }
 .mmf-petromin .company:hover { border-color: var(--ink); }
@@ -212,9 +212,9 @@ html[dir="rtl"] .mmf-petromin .back-arrow { transform: scaleX(-1); }
 .mmf-petromin .types { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .mmf-petromin .tile {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 52px; border-radius: 999px; border: 1px solid var(--edge); background: #fff;
+  min-height: 52px; border-radius: 999px; border: 1px solid var(--edge); background: #FFFFFF;
   font-weight: var(--w7); font-size: 15px; color: var(--ink);
-  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.15s;
+  transition: background .2s, color .2s, border-color .2s, transform .15s;
 }
 .mmf-petromin .tile[hidden] { display: none; }
 .mmf-petromin .tile:hover { border-color: var(--ink); }
@@ -227,7 +227,7 @@ html[dir="rtl"] .mmf-petromin .back-arrow { transform: scaleX(-1); }
   display: flex; align-items: center; justify-content: center; gap: 10px;
   width: 100%; min-height: 56px; margin-top: 10px; padding: 0 18px; border: 0; border-radius: 999px;
   background: var(--green); color: var(--on-green); font-weight: var(--w7); font-size: 16px;
-  transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  transition: background .2s cubic-bezier(.25, .1, .25, 1), transform .2s cubic-bezier(.25, .1, .25, 1), box-shadow .2s cubic-bezier(.25, .1, .25, 1);
 }
 .mmf-petromin .submit:hover { background: var(--green-press); box-shadow: 0 10px 26px var(--glow); }
 .mmf-petromin .submit:active { transform: scale(0.98); }
@@ -243,7 +243,7 @@ html[dir="rtl"] .mmf-petromin .back-arrow { transform: scaleX(-1); }
 .mmf-petromin .rider-name-v { font-weight: var(--w7); overflow-wrap: anywhere; }
 .mmf-petromin .rider-meta { font-size: 13.5px; color: var(--muted); }
 .mmf-petromin .rider-acts { display: flex; gap: 6px; flex: none; }
-.mmf-petromin .rider-change, .mmf-petromin .rider-remove { min-height: 44px; padding: 0 14px; border-radius: 999px; background: #fff; font: inherit; font-size: 13.5px; font-weight: var(--w7); cursor: pointer; transition: background 0.2s ease; }
+.mmf-petromin .rider-change, .mmf-petromin .rider-remove { min-height: 44px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; font: inherit; font-size: 13.5px; font-weight: var(--w7); cursor: pointer; transition: background .2s cubic-bezier(.25, .1, .25, 1); }
 .mmf-petromin .rider-change { border: 1px solid var(--edge); color: var(--ink); }
 .mmf-petromin .rider-remove { border: 1px solid rgba(179, 38, 30, 0.55); color: var(--red); }
 .mmf-petromin .rider-change:hover { border-color: var(--green); color: var(--green); }
@@ -280,8 +280,8 @@ html[dir="rtl"] .mmf-petromin .back-arrow { transform: scaleX(-1); }
 .mmf-petromin .save-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .mmf-petromin .pill {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px;
-  border: 1px solid var(--edge); background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: var(--w7); cursor: pointer;
-  transition: border-color 0.2s ease;
+  border: 1px solid var(--edge); background: #FFFFFF; color: var(--ink); font: inherit; font-size: 14px; font-weight: var(--w7); cursor: pointer;
+  transition: border-color .2s cubic-bezier(.25, .1, .25, 1);
 }
 .mmf-petromin .pill:hover { border-color: var(--green); color: var(--green); }
 .mmf-petromin .pill[hidden] { display: none; }
@@ -289,7 +289,7 @@ html[dir="rtl"] .mmf-petromin .back-arrow { transform: scaleX(-1); }
 .mmf-petromin .edit {
   display: flex; width: 100%; align-items: center; justify-content: center; gap: 6px; min-height: 52px; padding: 0 18px; border-radius: 999px;
   border: 1px solid var(--edge); background: transparent; color: var(--ink); font: inherit; font-weight: var(--w7); font-size: 15px; cursor: pointer;
-  transition: border-color 0.25s ease;
+  transition: border-color 0.25s cubic-bezier(.25, .1, .25, 1);
 }
 .mmf-petromin .edit:hover { border-color: var(--green); color: var(--green); }
 .mmf-petromin .edit[hidden] { display: none; }
@@ -299,13 +299,13 @@ html[dir="rtl"] .mmf-petromin .back-arrow { transform: scaleX(-1); }
 .mmf-petromin .others[hidden] { display: none; }
 .mmf-petromin .others-title { margin: 0 0 10px; font-size: 13.5px; font-weight: var(--w7); color: var(--muted); }
 .mmf-petromin .others-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.mmf-petromin .other { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--edge); background: #fff; font-size: 14px; font-weight: var(--w7); font-variant-numeric: tabular-nums; transition: border-color 0.2s ease; }
+.mmf-petromin .other { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--edge); background: #FFFFFF; font-size: 14px; font-weight: var(--w7); font-variant-numeric: tabular-nums; transition: border-color .2s cubic-bezier(.25, .1, .25, 1); }
 .mmf-petromin .other:hover { border-color: var(--green); color: var(--green); }
 .mmf-petromin .help { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--green); font-weight: var(--w7); font-size: 14.5px; }
 .mmf-petromin .qr { display: flex; justify-content: center; margin: 18px 0 6px; }
 .mmf-petromin .qr:empty { display: none; }
 .mmf-petromin .qr canvas { display: block; width: 188px; height: 188px; border-radius: var(--r-ctl); box-shadow: var(--lq-1); }
-.mmf-petromin .qr svg { width: 188px; height: 188px; padding: 10px; background: #fff; border-radius: var(--r-ctl); box-shadow: var(--lq-1); }
+.mmf-petromin .qr svg { width: 188px; height: 188px; padding: 10px; background: #FFFFFF; border-radius: var(--r-ctl); box-shadow: var(--lq-1); }
 .mmf-petromin .ticket { position: relative; width: 100%; margin: 14px 0 2px; border-radius: var(--r-card); background: var(--bg); overflow: hidden; box-shadow: var(--lq-2); }
 .mmf-petromin .ticket::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--green); }
 .mmf-petromin .ticket-top { padding: 26px 22px 22px; text-align: center; }
@@ -317,7 +317,7 @@ html[dir="rtl"] .mmf-petromin .back-arrow { transform: scaleX(-1); }
 .mmf-petromin .ticket-qr { margin-top: 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .mmf-petromin .ticket-qr .qr { margin: 0; }
 .mmf-petromin .ticket-cols { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 10px; padding: 20px 22px 18px; text-align: center; border-top: 1px dashed var(--edge); }
-.mmf-petromin .ticket-cols::before, .mmf-petromin .ticket-cols::after { content: ""; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+.mmf-petromin .ticket-cols::before, .mmf-petromin .ticket-cols::after { content: ""; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF; }
 .mmf-petromin .ticket-cols::before { left: -11px; }
 .mmf-petromin .ticket-cols::after { right: -11px; }
 .mmf-petromin .ticket-col[hidden] { display: none; }
@@ -391,7 +391,7 @@ html[dir="rtl"] .mmf-petromin .back-arrow { transform: scaleX(-1); }
 .mmf-petromin .ac-q { margin: 0 0 12px; font-size: 16px; }
 .mmf-petromin .ac-h { margin: 0 0 14px; font-size: 17px; font-weight: var(--w7); }
 .mmf-petromin .ac-opts { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
-.mmf-petromin .ac-opt { width: 100%; justify-content: flex-start; text-align: start; min-height: 60px; border-radius: 18px; padding: 10px 18px; background: #fff; }
+.mmf-petromin .ac-opt { width: 100%; justify-content: flex-start; text-align: start; min-height: 60px; border-radius: 18px; padding: 10px 18px; background: #FFFFFF; }
 .mmf-petromin .ac-switch { margin: 6px 0 0; font-size: 14.5px; color: var(--muted); }
 .mmf-petromin .ac-switch .quiet { margin-top: 0; }
 .mmf-petromin .ac-panel > .quiet { margin-top: 4px; }
@@ -409,8 +409,8 @@ html[dir="rtl"] .mmf-petromin .back-arrow { transform: scaleX(-1); }
 .mmf-petromin .sel-wrap { position: relative; display: block; min-width: 0; }
 .mmf-petromin .sel {
   appearance: none; -webkit-appearance: none; width: 100%; height: 50px; padding: 0 34px 0 14px; padding-inline: 14px 34px; border-radius: var(--r-ctl);
-  border: 1px solid var(--edge); background: #fff; color: var(--ink); font: inherit; font-weight: var(--w5); cursor: pointer;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease; text-overflow: ellipsis;
+  border: 1px solid var(--edge); background: #FFFFFF; color: var(--ink); font: inherit; font-weight: var(--w5); cursor: pointer;
+  transition: border-color .2s cubic-bezier(.25, .1, .25, 1), box-shadow .2s cubic-bezier(.25, .1, .25, 1); text-overflow: ellipsis;
 }
 .mmf-petromin .sel:hover { border-color: var(--ink); }
 .mmf-petromin .sel:focus, .mmf-petromin .sel:focus-visible { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px var(--ring); }
@@ -431,8 +431,8 @@ html[dir="rtl"] .mmf-petromin .back-arrow { transform: scaleX(-1); }
 html[data-co="dukan"] .mmf-petromin {
   --bg: #f4f9f8; --ink: #111111; --green: #1b7563; --green-press: #004f3d; --accent: #ec2f04; --edge: #8a8a8a;
   --wash: rgba(27, 117, 99, 0.07); --wash-edge: rgba(27, 117, 99, 0.3); --ring: rgba(27, 117, 99, 0.2); --glow: rgba(27, 117, 99, 0.28);
-  --notice: #004f3d; --on-green: #fff;
-  --tile-on: var(--green); --tile-on-ink: #fff;
+  --notice: #004f3d; --on-green: #FFFFFF;
+  --tile-on: var(--green); --tile-on-ink: #FFFFFF;
   --w7: 600; --w6: 500; --w5: 400;
   --lq-1: 0 1px 2px rgba(16, 48, 42, .06), 0 2px 6px rgba(16, 48, 42, .05);
   --lq-2: 0 1px 2px rgba(16, 48, 42, .05), 0 4px 10px rgba(16, 48, 42, .06), 0 12px 28px rgba(16, 48, 42, .07);

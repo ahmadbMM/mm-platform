@@ -219,6 +219,10 @@
 .acm-upd-b { font-size: 14px; line-height: 1.5; color: var(--acm-ink-2); overflow-wrap: anywhere; white-space: pre-line; }
 .acm-upd-m { font-size: 12.5px; color: var(--acm-ink-3); }
 .acm-upd-row .acm-row-go { margin-top: 10px; }
+/* a sign-in on a new device: Not me stands beside it, under its words where the phone is too narrow */
+.acm [data-upd="signin"] .acm-upd-row { flex-wrap: wrap; }
+.acm [data-upd="signin"] .acm-upd-main { flex-basis: 160px; }
+.acm .acm-upd-no { flex: none; align-self: center; margin-inline-start: auto; }
 /* Learn to ride: the learner's own ladder */
 .acm-ll { max-width: 40rem; }
 .acm-ll .acm-card { margin-bottom: 12px; }

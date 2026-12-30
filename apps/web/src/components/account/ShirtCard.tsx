@@ -8,6 +8,7 @@ import { useL, useTxLocale } from "@/i18n/TxProvider";
 import type { ShirtSize } from "@/lib/shirt";
 import ShirtSizes from "./ShirtSizes";
 import { shirtWords } from "./Shirt.words";
+import { netSay } from "@/lib/net-words";
 
 // My Account's T-shirt size (lib/shirt.ts; the user, 2026-12-18: "add it as a field in account page but optional for
 // now"): a size held reads as itself with Change; none (or Change) is the six sizes with Save, and Remove and Cancel when
@@ -44,8 +45,8 @@ export default function ShirtCard({ initial, asked }: { initial: ShirtSize | nul
       if (b?.error === "signin") return window.location.reload();
       if (b?.error === "refused") return setErr(b.problem === "owed" ? w.owed : w.pick);
       setErr(b?.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : w.failed);
-    } catch {
-      setErr(w.failed);
+    } catch (e) {
+      setErr(netSay(w.failed, e));
     } finally { setBusy(""); }
   }
 

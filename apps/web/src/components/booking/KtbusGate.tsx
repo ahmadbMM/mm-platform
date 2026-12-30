@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { KTB_GATE_URL } from "@/lib/ktbus";
 import type { KtbusWords } from "@/components/xp/Ktbus.words";
+import { netSay } from "@/lib/net-words";
 
 // A KAUST Triathlon Transport ticket's gate-access box (2026-12-02; lib/ktbus.ts ktbGateAsk): while the rider has said No,
 // or has not answered, it says they need KAUST gate access to enter KAUST, links where to book it (KTB_GATE_URL, a new
@@ -15,14 +16,15 @@ export default function KtbusGate({ entryId, w, failed }: { entryId: string; w: 
   async function have() {
     if (busy) return;
     setBusy(true); setErr("");
+    let lost: unknown;
     try {
       const r = await fetch("/api/account/kt-gate", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ entryId, yes: true }) });
       const b = (await r.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (b?.ok) { setDone(true); return; }
       if (b?.error === "signin" || b?.error === "refused") { window.location.reload(); return; }
-    } catch { /* offline: said below */ }
+    } catch (e) { lost = e; }
     setBusy(false);
-    setErr(failed);
+    setErr(netSay(failed, lost));
   }
   return (
     <div className="tk-kt-know tk-ktb-gate" data-ktb-gate>

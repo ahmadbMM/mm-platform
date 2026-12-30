@@ -46,14 +46,19 @@
      /rest/v1/rpc, answered as supabase-js answered them ({data, error}, a refusal's code and message as PostgREST sends
      them, a network failure as an error, never thrown). */
   // A connection that stalls without failing is given up after 20 seconds and answered as a network failure, so the
-  // form unlocks and says "Could not reach the server" (a registration that did reach the database is the same
+  // form unlocks and says so (net) (a registration that did reach the database is the same
   // booking on the next try: rider_register and petromin_guest_book update it). `slow` says it was given up.
   var RPC_WAIT = 20000;
+  // A lost connection and our own trouble are said apart, in the two sentences every site has (packages/net-words): LOST when
+  // the phone says it has no connection or the last call never left it (`e`: what a fetch of its own threw), else OURS.
+  var LOST = "No connection. Check your internet and try again.", OURS = "Something went wrong on our side. Try again in a minute.", noSignal = false;
+  function net(e) { return e instanceof TypeError || noSignal || navigator.onLine === false ? LOST : OURS; }
   function rpcFetch(fn, args) {
     var ctl = window.AbortController ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, RPC_WAIT) : 0;
-    var lost = function (e) { clearTimeout(timer); return { data: null, error: { message: "TypeError: " + (e && e.message || "Failed to fetch"), code: "", details: String(e), hint: "", slow: !!(ctl && ctl.signal.aborted) }, status: 0 }; };
+    var lost = function (e) { clearTimeout(timer); noSignal = !(ctl && ctl.signal.aborted); return { data: null, error: { message: "TypeError: " + (e && e.message || "Failed to fetch"), code: "", details: String(e), hint: "", slow: !!(ctl && ctl.signal.aborted) }, status: 0 }; };
     return fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, { method: "POST", headers: mmKeyHeaders(SUPABASE_KEY, { "Content-Type": "application/json" }), body: JSON.stringify(args || {}), signal: ctl ? ctl.signal : undefined })
       .then(function (res) {
+        noSignal = false;
         return res.text().then(function (txt) {
           clearTimeout(timer);
           var body = null; try { body = txt ? JSON.parse(txt) : null; } catch (e) { body = txt; }
@@ -247,7 +252,7 @@
     // A calendar that never answered is not "No upcoming sessions": it says so, with a button that asks again.
     if (sessionsFailed && !sessions.length) {
       sessionsEl.innerHTML = "";
-      var p = document.createElement("p"); p.className = "sessions-empty"; p.setAttribute("data-t", "Could not reach the server"); render(p); sessionsEl.appendChild(p);
+      var p = document.createElement("p"); p.className = "sessions-empty"; p.setAttribute("data-t", net()); render(p); sessionsEl.appendChild(p);
       var b = document.createElement("button"); b.type = "button"; b.id = "sessions-retry"; b.className = "pill sessions-help"; b.setAttribute("data-t", "Try again"); render(b);
       b.addEventListener("click", function () { loadSessions(); }); sessionsEl.appendChild(b);
     } else _renderSessionsDesign();
@@ -265,7 +270,7 @@
       var r = await sbClient().rpc("rider_sessions", { p_source: SOURCE });
       if (r.error) throw r.error;
       if (mine === sessionsAsked) { sessionsLoading = 0; sessionsFailed = false; setNights(Array.isArray(r.data) ? r.data : []); }
-    } catch (err) { if (mine === sessionsAsked) { sessionsLoading = 0; sessionsFailed = true; setNights([]); showBanner("Could not reach the server"); } }
+    } catch (err) { if (mine === sessionsAsked) { sessionsLoading = 0; sessionsFailed = true; setNights([]); showBanner(net()); } }
   }
   // An edit keeps its booking's night while it is the one picked, though the calendar did not answer or no longer lists
   // it (collect() then takes the night from the booking): the list alone would unpick it and send the rider to step 1.
@@ -879,12 +884,12 @@
       var res = await fetch("/api/petromin-pass", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingNo: current.bookingNo, phone: current.phone, sessionId: current.session && current.session.id, lang: html.lang }) });
       // No pass route on this host (501, or a 404 that is not the route's own JSON answer) is not a missing booking.
       var noRoute = res.status === 501 || res.status === 404 && !/json/.test(res.headers.get("content-type") || "");
-      if (!res.ok) { if (noRoute) { walletOff = true; paintWallet(); } setNote(res.status === 404 && !noRoute ? GONE_ASK_DESK : res.status === 429 ? "Too many tries from this network. Try again in a few minutes." : "Could not reach the server"); return; }
+      if (!res.ok) { if (noRoute) { walletOff = true; paintWallet(); } setNote(res.status === 404 && !noRoute ? GONE_ASK_DESK : res.status === 429 ? "Too many tries from this network. Try again in a few minutes." : net()); return; }
       var url = URL.createObjectURL(await res.blob());
       // Opening the .pkpass shows iOS's "Add to Apple Wallet" sheet.
       var a = document.createElement("a"); a.href = url; a.download = "booking-" + current.bookingNo + ".pkpass"; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-    } catch (e) { setNote("Could not reach the server"); }
+    } catch (e) { setNote(net(e)); }
     finally { btn.disabled = false; }
   });
   function icsText(s) { return String(s || "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1"); }
@@ -919,7 +924,7 @@
       r = k === "guest" ? await sbClient().rpc("petromin_invite_cancel", { p_invite_no: d.bookingNo, p_phone: d.phone, p_session_id: d.session.id })
         : await sbClient().rpc("rider_cancel", { p_booking_no: d.bookingNo, p_proof_phone: d.phone, p_session_id: d.session.id });
     } catch (e) { r = { error: e }; }
-    if (!r || r.error || !r.data) { btn.disabled = false; setNote(noAnswer(r) ? "Could not reach the server" : "We could not save this. Please try again."); return; }
+    if (!r || r.error || !r.data) { btn.disabled = false; setNote(net()); return; }
     // rider_cancel knows the party only by its number on its night: one the desk moved (staff_rider_party_move) is
     // 'notfound' there, so rider_lookup is asked where it went and the ticket becomes the moved booking (Cancel again).
     if (!r.data.ok && (r.data.error === "moved" || r.data.error === "notfound" && k !== "guest")) {
@@ -929,7 +934,7 @@
       if (mv && mv.ok === false && mv.error === "moved") { await showMoved(d, mv); btn.disabled = false; return; }
     }
     btn.disabled = false;
-    if (!r.data.ok) { setNote(CANCEL_ERR[r.data.error] || "We could not save this. Please try again."); return; }
+    if (!r.data.ok) { setNote(CANCEL_ERR[r.data.error] || net()); return; }
     track(STEPS, "cancel");
     try { localStorage.removeItem(STORE); } catch (e) {}
     saveKept(keptList().filter(function (x) { return keyOf(x) !== keyOf(d); }));
@@ -993,7 +998,7 @@
     var go = $("#fd-go"); atWork(go, true);
     var r; try { r = await lookupCall(no, ph); } catch (err) { r = { error: err }; }
     atWork(go, false);
-    if (!r || r.error || !r.data) { fdMiss("Could not reach the server"); return; }
+    if (!r || r.error || !r.data) { fdMiss(net()); return; }
     var d = r.data;
     // a number the desk moved to another night: the booking under its new number, and a note saying so
     var movedNo = null;
@@ -1093,7 +1098,7 @@
     var refused = String((r && r.error && r.error.message) || (r && r.data && r.data.error) || "");
     if (/WAIVER_OUTDATED/.test(refused)) { failBanner(WAIVER_OUTDATED); return; }
     if (/PAID_MOVE/.test(refused)) { failBanner(PAID_MOVE); return; }
-    if (!r || r.error || !r.data) { track(STEPS, "fail", noAnswer(r) ? "network" : "server"); failBanner(noAnswer(r) ? "Could not reach the server" : "We could not save this. Please try again."); return; }
+    if (!r || r.error || !r.data) { track(STEPS, "fail", noAnswer(r) ? "network" : "server"); failBanner(net()); return; }
     var d = r.data;
     if (!d.ok) {
       track(STEPS, "fail", d.error);
@@ -1127,7 +1132,7 @@
         if (d.error === "session") { selectedSession = null; loadSessions(); } // an edit's own night too: setNights would keep it
         focusInvalid(); return;
       }
-      failBanner("We could not save this. Please try again."); return;
+      failBanner(net()); return;
     }
     failures = 0; $("#banner-help").hidden = true;
     data.bookingNo = d.booking_no;

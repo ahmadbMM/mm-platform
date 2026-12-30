@@ -9,6 +9,7 @@ import DialSelect from "@/components/account/DialSelect";
 import { emPhone } from "@/lib/emergency";
 import { careWords } from "./Care.words";
 import CareEnd from "./CareEnd";
+import { netSay } from "@/lib/net-words";
 
 // micromobility.sa/feedback (Care, 2026-12-03; W03): the form a QR at the return desk opens, no account needed - name,
 // mobile under its dial code, which ride (its date if they like; the circuit, Petromin or another), a score from 1 to
@@ -54,8 +55,8 @@ export default function FeedbackForm({ today, careLow }: { today: string; careLo
       const b = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (b.ok) { setDone(low ? "low" : "ok"); return; }
       setFail(b.error === "bad" ? f.errors.bad : f.errors.generic);
-    } catch {
-      setFail(f.errors.generic);
+    } catch (e) {
+      setFail(netSay(f.errors.generic, e));
     }
     setBusy(false);
   }

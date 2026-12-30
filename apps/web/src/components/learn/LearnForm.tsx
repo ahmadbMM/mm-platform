@@ -32,6 +32,8 @@ import { cameBy } from "@/lib/funnel";
 import { AR_F, T } from "./LearnForm.text";
 import { learnPlusWords } from "./LearnPlus.words";
 import { ArrowIcon, TickIcon } from "@/components/site/Icons";
+import { netCode, netSay } from "@/lib/net-words";
+import { isPad } from "@/lib/is-pad";
 
 // The Learn to ride sign-up card (/experiences/learn, right column), in two steps (the owner,
 // 2026-09-30: "apply the 2 steps registration on learn to ride too and add a question asking if the
@@ -363,7 +365,7 @@ export default function LearnForm(p: LearnFormProps) {
         if (emAbsent(r.error)) { if (which === 1) return true; continue; }
         const bad = emRefusal(r.error);
         if (bad) return { problem: { error: bad, which } };
-        return { text: /RATE_LIMITED/.test(r.error.message || "") ? t.errors.rate_limited : t.errors.generic };
+        return { text: /RATE_LIMITED/.test(r.error.message || "") ? t.errors.rate_limited : netSay(t.errors.generic) };
       }
       if (r.data === false) return { text: t.errors.signed_out, signedOut: true };
     }
@@ -382,7 +384,7 @@ export default function LearnForm(p: LearnFormProps) {
       setStage("loading");
       const r = await rpcResult<{ id: string; name: string; session_token: string }[]>("customer_handoff_redeem", { p_code: code });
       const row = "data" in r && Array.isArray(r.data) ? r.data[0] : null;
-      if (!row?.id || !row.session_token) { setErr({ text: "error" in r && r.error.network ? t.errors.generic : t.errors.expired }); setStage("signin"); return; }
+      if (!row?.id || !row.session_token) { setErr({ text: "error" in r && r.error.network ? netSay(t.errors.generic) : t.errors.expired }); setStage("signin"); return; }
       await enter(row.id, row.session_token, row.name || "", "");
     })();
     // Once, on arrival; t is the page's language, which does not change the code's meaning.
@@ -507,10 +509,10 @@ export default function LearnForm(p: LearnFormProps) {
         const m = `${s.error.code || ""} ${s.error.message || ""}`;
         // WEAK_PASSWORD: the database still asks the old rule (an upper-case letter and a digit), or knows it as a common one
         if (/WEAK_PASSWORD/.test(m)) return setErr({ text: passwordOldRuleMiss(r.args.p_pwd) ? t.errors.password_old : t.errors.password_common, field: "password" });
-        return setErr({ text: /name_short|name_chars/.test(m) ? t.errors.first : /23505|DUPLICATE/i.test(m) ? t.errors.taken : /RATE_LIMITED/.test(m) ? t.errors.rate_limited : t.errors.generic });
+        return setErr({ text: /name_short|name_chars/.test(m) ? t.errors.first : /23505|DUPLICATE/i.test(m) ? t.errors.taken : /RATE_LIMITED/.test(m) ? t.errors.rate_limited : netSay(t.errors.generic) });
       }
       const tok = Array.isArray(s.data) ? s.data[0]?.session_token : "";
-      if (!tok) return setErr({ text: t.errors.generic });
+      if (!tok) return setErr({ text: netSay(t.errors.generic) });
       const link = cameBy(); // the link they came by, when it carried a name; nothing waits for it
       if (link) void rpcResult("customer_came_from", { p_id: newId, p_token: tok, p_link: link });
       await consent({ id: newId, token: tok, name: r.args.p_name, email: r.args.p_email, phone: r.args.p_phone });
@@ -557,9 +559,9 @@ export default function LearnForm(p: LearnFormProps) {
     try {
       let b: { ok?: boolean; error?: string; id?: unknown; token?: unknown; name?: unknown; email?: unknown } = {};
       try {
-        const r = await fetch("/api/account", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: ident, password: si.password, check, page: true }) });
+        const r = await fetch("/api/account", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: ident, password: si.password, check, page: true, pad: isPad() }) });
         b = (await r.json().catch(() => ({}))) as typeof b;
-      } catch { /* offline: the generic message below */ }
+      } catch (e) { b = { error: netCode(e) }; }
       if (b.error === "must_change") {
         setSi({ id: "", password: "" });
         ck.clear();
@@ -570,7 +572,7 @@ export default function LearnForm(p: LearnFormProps) {
         if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); } // a token is good for one try
         const m = t.errors;
         return setErr({ text: b.error === "wrong" ? m.signin_bad : b.error === "locked" ? m.signin_locked : b.error === "slow" ? m.slow
-          : b.error === "check" ? m.check : b.error === "missing" ? m.signin_empty : m.generic,
+          : b.error === "check" ? m.check : b.error === "missing" ? m.signin_empty : netSay(m.generic, b.error),
           field: b.error === "wrong" || b.error === "missing" ? "signin" : undefined });
       }
       setSi({ id: "", password: "" });
@@ -628,7 +630,7 @@ export default function LearnForm(p: LearnFormProps) {
       if (need.privacy) await rpcResult("customer_consents", { p_id: acct.id, p_token: acct.token, p_privacy: p.privacyVersion });
       const payload = { ...r.payload, ...(need.privacy ? { privacy_version: p.privacyVersion } : {}), ...(emSaved.current ? { emergency_saved: true } : {}) };
       const res = await rpcResult<{ ok: boolean; error?: string; index?: number }>("customer_learn_apply", { p_id: acct.id, p_token: acct.token, p: payload });
-      if (!("data" in res) || !res.data) return setErr({ text: t.errors.generic });
+      if (!("data" in res) || !res.data) return setErr({ text: netSay(t.errors.generic) });
       if (res.data.ok) {
         setDone(true);
         setSent(null);

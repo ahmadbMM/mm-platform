@@ -11,6 +11,7 @@ import { T } from "./LearnForm.text";
 import { learnPlusWords } from "./LearnPlus.words";
 import LessonLinks, { type LessonFacts } from "./LessonLinks";
 import TrackKids from "./TrackKids";
+import { netSay } from "@/lib/net-words";
 
 // A Learn to ride sign-up's status (/experiences/learn?track=<token>; the user, 2026-12-17, as the community form's
 // "track your application"): whose it is, where it is - received, its lesson booked (day, time and place, Riyadh's
@@ -76,7 +77,7 @@ export default function LearnTrack({ token, locale, facts, session }: LearnTrack
     return (
       <div className="ln-card ln-track">
         <h2 ref={top} tabIndex={-1}>{t.trackTitle}</h2>
-        <p className="ln-err" role="alert">{d.error === "gone" ? t.trackGone : d.error === "throttled" ? t.trackThrottled : t.trackNetwork}</p>
+        <p className="ln-err" role="alert">{d.error === "gone" ? t.trackGone : d.error === "throttled" ? t.trackThrottled : netSay(t.trackNetwork)}</p>
       </div>
     );
   }

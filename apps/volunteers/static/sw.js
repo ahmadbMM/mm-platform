@@ -46,7 +46,7 @@ self.addEventListener("activate", (e) => {
 });
 
 // The page for any other address without a connection: offline.html, kept with the shell; bare words if even that is gone.
-const BARE = '<!doctype html><meta charset="utf-8"><title>MicroMobility Volunteers</title><h1>You are offline</h1><h1 lang="ar" dir="rtl">لا يوجد اتصال بالإنترنت</h1>';
+const BARE = '<!doctype html><meta charset="utf-8"><title>MicroMobility Volunteers</title><h1>No connection</h1><h1 lang="ar" dir="rtl">لا يوجد اتصال</h1>';
 async function offlinePage() {
   const kept = await caches.match("/offline.html", { cacheName: CACHE });
   return new Response(kept ? await kept.blob() : BARE, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });

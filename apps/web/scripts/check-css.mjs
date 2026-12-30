@@ -13,7 +13,8 @@
 //   node scripts/check-css.mjs                  the count (`pnpm lint`, so CI)
 //   node scripts/check-css.mjs --list <file>    every raw value of a stylesheet, with the token that holds it
 //   node scripts/check-css.mjs --fix <file>     the token in place of every raw value that is exactly one (its shadows,
-//                                               lines and motion too); add --snap to bring the sizes and corners between
+//                                               lines, motion and a control's least height too, and a custom property that
+//                                               is one whole; ../volunteers/static/app.css and the forms' styles as well); add --snap to bring the sizes and corners between
 //                                               two steps to the nearest one (look at the page after)
 //   node scripts/check-css.mjs --write          writes the baseline as the stylesheets stand: after a move onto the
 //                                               tokens, or a merge of work that began before this count
@@ -62,6 +63,8 @@ export function declarations(css) {
 const HEX = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b/gi;
 const PX = /(?<![\w.-])(\d*\.?\d+)px\b/g;
 const isRadius = (p) => /^border-(?:(?:top|bottom|start|end)-(?:left|right|start|end)-)?radius$/.test(p);
+// a height is a control's only in the rule of one (a box that is merely that tall keeps its number)
+const isControl = (sel) => /btn|button|\bgo\b|-go\b|pill|chip|submit|cta|\b(?:input|select|textarea)\b|acts?\b|tab|seg|choose|pick/i.test(sel);
 const isMotion = (p) => /^(?:transition|animation)(?:-duration|-delay|-timing-function)?$/.test(p);
 
 /** What a stylesheet still says raw: [{ kind, raw, at, sel, prop, line }]. */
@@ -83,7 +86,7 @@ const long = (h) => (h.length === 4 ? `#${[...h.slice(1)].map((c) => c + c).join
 
 /** The tokens as the stylesheets look for them: by what they hold. */
 export function tokenIndex(tokens) {
-  const by = { hex: new Map(), rgba: new Map(), size: new Map(), radius: new Map(), shadow: new Map(), time: new Map(), ease: new Map() };
+  const by = { hex: new Map(), rgba: new Map(), size: new Map(), radius: new Map(), shadow: new Map(), time: new Map(), ease: new Map(), height: new Map() };
   let field = "";
   for (const t of tokens) {
     if (t.selector !== ":root") continue;
@@ -91,6 +94,7 @@ export function tokenIndex(tokens) {
     if (t.type === "color") put(t.value.startsWith("#") ? by.hex : by.rgba, squash(t.value));
     else if (t.name === "--mm-fs-field") field = v;
     else if (t.name.startsWith("--mm-fs-")) put(by.size, parseFloat(t.value));
+    else if (t.name.startsWith("--mm-h-")) put(by.height, parseFloat(t.value));
     else if (t.name.startsWith("--mm-r-")) put(by.radius, parseFloat(t.value));
     else if (t.type === "shadow") put(by.shadow, squash(t.value));
     else if (t.type === "duration") put(by.time, parseFloat(t.value));
@@ -118,8 +122,14 @@ export function fixCss(css, tokens, snap = false) {
   const ix = tokenIndex(tokens), edits = [];
   for (const r of rawValues(css)) { const t = tokenFor(r, ix, snap); if (t) edits.push([r.at, r.at + r.raw.length, t]); }
   for (const d of declarations(css)) {
-    if (d.prop.startsWith("--")) continue;
     const real = css.slice(d.at, d.at + d.value.length);
+    if (d.prop.startsWith("--")) { // a value a stylesheet names for itself: the token when it is exactly one, whole
+      const t = real.startsWith("var(") ? null : ix.hex.get(/^#/.test(real) ? long(real) : "") ?? ix.rgba.get(squash(real)) ?? ix.shadow.get(squash(real));
+      if (t) edits.push([d.at, d.at + d.value.length, t]);
+      continue;
+    }
+    const tall = d.prop === "min-height" && isControl(d.sel) ? /^(\d+)px$/.exec(real) : null;
+    if (tall && ix.height.has(Number(tall[1]))) { edits.push([d.at, d.at + d.value.length, ix.height.get(Number(tall[1]))]); continue; }
     if (d.prop === "box-shadow" && ix.shadow.has(squash(real))) { edits.push([d.at, d.at + d.value.length, ix.shadow.get(squash(real))]); continue; }
     for (const m of real.matchAll(/rgba\([^()]*\)/gi)) { const t = ix.rgba.get(squash(m[0])); if (t) edits.push([d.at + m.index, d.at + m.index + m[0].length, t]); }
     if (isMotion(d.prop)) for (const m of real.matchAll(/cubic-bezier\([^()]*\)|(?<![\w.-])(\d*\.?\d+)(m?s)\b|(?<![\w-])ease(?![\w-])/gi)) {

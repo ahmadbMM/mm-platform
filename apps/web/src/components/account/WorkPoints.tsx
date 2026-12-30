@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { intlOf } from "@/i18n/locales";
 import { volunteerWords } from "./Volunteer.words";
+import { netSay } from "@/lib/net-words";
 import { haveText, levelsText, workWords } from "./WorkPoints.words";
 
 type Level = { points: number; pct: number };
@@ -44,7 +45,7 @@ export default function WorkPoints({ p, locale, book }: { p: { points: number; l
       if (b?.error === "signin") { window.location.reload(); return null; }
       if (r.ok && b) return b;
       setErr(b?.error === "short" ? w.short : w.failed);
-    } catch { setErr(w.failed); } finally { running.current = false; setBusy(false); }
+    } catch (e) { setErr(netSay(w.failed, e)); } finally { running.current = false; setBusy(false); }
     return null;
   }
   async function open() { const d = await call<Held>(); if (d) { setFresh(null); setHeld(d); } }

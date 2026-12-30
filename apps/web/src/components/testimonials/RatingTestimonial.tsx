@@ -6,6 +6,7 @@ import { TM_ASK_FROM, TM_BODY_MAX, TM_BODY_MIN, tmError, tmMine, tmStarsFromScor
 import { T } from "./Testimonials.text";
 import Stars from "./Stars";
 import { ConsentTick, NameChoice, Words, firstChoice } from "./TestimonialFields";
+import { netSay } from "@/lib/net-words";
 
 // The ask after a high rating (the user's pick, 2026-11-18, as the booking app asks it): once a rating whose headline
 // score is 9 or 10 has saved, and only while the launch switch is on, one more step offers to share it as a testimonial
@@ -87,7 +88,7 @@ export default function RatingTestimonial({ entryId, about, score, note, mine, h
           <Words value={body} onChange={edit(setBody)} w={t} disabled={busy} invalid={err?.field === "body" || err?.field === "link"} />
           <NameChoice mine={mine} value={mode} onChange={edit(setMode)} w={t} disabled={busy} />
           <ConsentTick checked={consent} onChange={edit(setConsent)} w={t} disabled={busy} invalid={err?.field === "consent"} />
-          {err && <p className="ac-err" role="alert">{t.errors[err.key] ?? t.errors.generic}</p>}
+          {err && <p className="ac-err" role="alert">{t.errors[err.key] ?? netSay(t.errors.generic, err.key)}</p>}
           <button type="submit" className="rr-send" disabled={busy} aria-busy={busy || undefined}>{t.send}</button>
           <button type="button" className="rg-fin-done" onClick={onDone} disabled={busy}>{t.notNow}</button>
         </>

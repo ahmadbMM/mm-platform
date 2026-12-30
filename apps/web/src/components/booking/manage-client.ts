@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import type { ManageError } from "@/lib/booking-manage";
 import type { ManageCtx } from "@/lib/booking-manage-server";
+import { netCode } from "@/lib/net-words";
 
 // The browser's half of changing a booking on a ticket (TicketManage.tsx, TicketLockers.tsx, LockerPick.tsx): one read of
 // what the dialogs need per booking (POST /api/booking/manage), shared by every part of the ticket that asks for it, and
@@ -12,17 +13,18 @@ import type { ManageCtx } from "@/lib/booking-manage-server";
 // booking flow's confirmation) to read its tickets again.
 
 export type Answer<T = Record<string, unknown>> = ({ ok: true } & T)
-  | { ok: false; error: ManageError | "network"; detail?: string; i?: number; field?: string; moved?: number; of?: number;
+  | { ok: false; error: ManageError | NetCode; detail?: string; i?: number; field?: string; moved?: number; of?: number;
       /** With "confirm": what the change would do, for the dialog to ask before it posts the change again (2026-12-30). */ facts?: unknown };
 
-/** A change posted to one of the booking routes, its answer read whatever the status: "network" when none came. */
+export type NetCode = "network" | "offline";
+/** A change posted to one of the booking routes, its answer read whatever the status: "network" when none came, "offline" when the request never left the phone. */
 export async function postManage<T = Record<string, unknown>>(path: string, body: unknown): Promise<Answer<T>> {
   try {
     const r = await fetch(path, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const b = (await r.json().catch(() => null)) as Answer<T> | null;
     return b && typeof b === "object" && "ok" in b ? b : { ok: false, error: "generic" };
-  } catch {
-    return { ok: false, error: "network" };
+  } catch (e) {
+    return { ok: false, error: netCode(e) };
   }
 }
 

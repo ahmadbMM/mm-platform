@@ -8,6 +8,7 @@ import { FORGOT_WA } from "@/lib/signup";
 import { postAcc } from "./AccForm";
 import AccIcon from "./AccIcon";
 import type { ArriveWords } from "./ArriveHelp.words";
+import { netSay } from "@/lib/net-words";
 
 // Help when I arrive, on My Account > Riding (card 64, the owner, 2026-12-25; lib/arrive-help.ts): a row that opens a centred
 // pop-up with four ticks, WhatsApp for anything else (no text filled in), the rider's yes, asked at every save and never
@@ -66,7 +67,7 @@ export default function ArriveHelp({ name, w, t }: Props) {
       const h = await load();
       if (h) { setHelp(h); setSel((s) => s.filter((k) => helpShown(h).includes(k))); setErr(w.gone); return; }
     }
-    setErr(b.error === "busy" ? t.busy : t.conn);
+    setErr(b.error === "busy" ? t.busy : netSay(t.conn, b.error));
   }
 
   const [a, z = ""] = w.only.split("{0}");

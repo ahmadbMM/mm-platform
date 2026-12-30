@@ -31,7 +31,7 @@ describe("a fallback for a browser with no color-mix (iOS before 16.2)", () => {
     ["xp/xp-app.css", [".xa-hero-art::after", ".xa-band::after"], /background: [^;]*var\(--kb/g],
     ["xp/xp-home.css", [".xh-hero > .k-art::after", ".xh-x > .k-art::after", ".xh .xh-i"], /background: [^;]*var\(--kb/g],
     // the survey still to answer, first on Home: white words, which stood on nothing there
-    ["survey/survey.css", [".svh-card.svh-feat"], /background: #06603b;/g],
+    ["survey/survey.css", [".svh-card.svh-feat"], /background: var\(--mm-green-press\);/g],
     ["xp/xp.css", [".xp-row-mark"], /background: #eef2ee;/g],
     ["xp/XpList.css", [".xpl-hero-media"], /background: #eef2ee;/g],
     ["xp/XpKind.css", [".xpk-step-n"], /background: #eef2ee;/g],

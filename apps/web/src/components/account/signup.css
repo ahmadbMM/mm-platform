@@ -6,13 +6,13 @@
    line clickable (as the booking app, 2026-12-20: "more distinguishable and clear and for it all to be clickable") */
 .su-switch {
   box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 8px; row-gap: 2px;
-  width: 100%; min-height: 56px; margin: 0 0 4px; padding: 10px 16px; border: 1.5px solid #05603b; border-radius: 12px;
-  background: rgba(7, 122, 75, .08); color: #05603b; font-size: 16px; font-weight: 600; line-height: 1.4; text-align: center;
-  text-decoration: none; cursor: pointer; transition: background .15s;
+  width: 100%; min-height: 56px; margin: 0 0 4px; padding: 10px 16px; border: 1.5px solid #05603b; border-radius: var(--mm-r-tile);
+  background: var(--mm-green-wash); color: #05603b; font-size: 16px; font-weight: 600; line-height: 1.4; text-align: center;
+  text-decoration: none; cursor: pointer; transition: background var(--mm-t-fast);
 }
 .su-switch:hover { background: rgba(7, 122, 75, .14); }
 .su-switch:active { background: rgba(7, 122, 75, .2); }
-.su-switch-head { color: #2e352f; }
+.su-switch-head { color: var(--mm-n700); }
 .su-switch-link { display: inline-flex; align-items: center; gap: 4px; color: #05603b; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
 [dir="rtl"] .su-switch-go { transform: scaleX(-1); }
 .su-card > h1 + .su-switch { margin-top: 6px; margin-bottom: 14px; }
@@ -20,8 +20,8 @@
 /* The sign-in's Password row */
 .su-pwd-field { display: flex; flex-direction: column; gap: 6px; }
 .su-pwd-lbl { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-.su-pwd-lbl > label { font-size: 13px; font-weight: 700; color: #2e352f; }
-.su-forgot { min-height: 44px; margin: -12px 0; padding: 0 4px; border: 0; background: none; color: #077a4b; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.su-pwd-lbl > label { font-size: var(--mm-fs-13); font-weight: 700; color: var(--mm-n700); }
+.su-forgot { min-height: 44px; margin: -12px 0; padding: 0 4px; border: 0; background: none; color: var(--mm-green-ink); font: inherit; font-size: var(--mm-fs-13); font-weight: 700; cursor: pointer; }
 .su-forgot:hover { text-decoration: underline; text-underline-offset: 3px; }
 .su-forgot:focus-visible, .su-switch:focus-visible, .su-back:focus-visible, .su-pill:focus-visible { border-radius: 6px; }
 
@@ -29,25 +29,25 @@
 .su-form { display: flex; flex-direction: column; gap: 14px; }
 .su-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .su-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; }
-.su-field > span, .su-field > label { font-size: 13px; font-weight: 700; color: #2e352f; }
-.su-req { color: #b3261e; font-weight: 700; }
+.su-field > span, .su-field > label { font-size: var(--mm-fs-13); font-weight: 700; color: var(--mm-n700); }
+.su-req { color: var(--mm-error); font-weight: 700; }
 .su-input {
-  box-sizing: border-box; width: 100%; min-width: 0; min-height: 50px; border: 1px solid #7d857f; border-radius: 12px;
-  padding: 12px 14px; background: #fff; color: #1a1919; font: inherit; font-size: 16px; font-weight: 400;
+  box-sizing: border-box; width: 100%; min-width: 0; min-height: 50px; border: 1px solid #7d857f; border-radius: var(--mm-r-tile);
+  padding: 12px 14px; background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-field); font-weight: 400;
 }
 .su-input::placeholder { color: #8a928c; }
 .su-input { text-overflow: ellipsis; } /* a hint longer than its box ends in dots, not in half a word ("Enter your phone nu") */
-.su-input:focus { border-color: #077a4b; }
-.su-input[aria-invalid="true"] { border-color: #b3261e; }
+.su-input:focus { border-color: var(--mm-green-ink); }
+.su-input[aria-invalid="true"] { border-color: var(--mm-error); }
 select.su-input {
   appearance: none; -webkit-appearance: none; cursor: pointer; padding-inline-end: 36px;
-  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235b635d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
+  background: var(--mm-white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235b635d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
 }
 [dir="rtl"] select.su-input { background-position: left 12px center; }
 .em-phone > select.su-input { background-position: right 8px center; padding-inline-end: 26px; }
 select.su-input.su-ph { color: #6b736d; }
-select.su-input option { color: #1a1919; }
-.su-ferr { margin: 0; color: #b3261e; font-size: 13px; font-weight: 600; line-height: 1.45; }
+select.su-input option { color: var(--mm-black); }
+.su-ferr { margin: 0; color: var(--mm-error); font-size: var(--mm-fs-13); font-weight: 600; line-height: 1.45; }
 
 /* The one button beside a mistake that puts it right (SignIn.tsx, SignupFix.tsx) */
 .su-ferr, .ac-err { overflow-wrap: anywhere; }
@@ -61,41 +61,41 @@ select.su-input option { color: #1a1919; }
 /* Gender: Male / Female, the chosen one filled (the booking app's pills) */
 .su-pills { display: flex; gap: 8px; }
 .su-pill {
-  flex: 1 1 0; min-width: 0; min-height: 48px; border: 1px solid rgba(0, 0, 0, .18); border-radius: 12px; background: #fff;
-  color: #2e352f; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  flex: 1 1 0; min-width: 0; min-height: 48px; border: 1px solid rgba(0, 0, 0, .18); border-radius: var(--mm-r-tile); background: var(--mm-white);
+  color: var(--mm-n700); font: inherit; font-size: var(--mm-fs-15); font-weight: 600; cursor: pointer;
 }
-.su-pill[aria-pressed="true"] { background: #1a1919; border-color: #1a1919; color: #fbf9f4; }
+.su-pill[aria-pressed="true"] { background: var(--mm-black); border-color: var(--mm-black); color: var(--mm-offwhite); }
 
 /* The emergency contact (EmergencyFields.tsx in this look) */
 .su-em { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; padding-top: 16px; border-top: 1px solid rgba(0, 0, 0, .1); }
-.su-em-h { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 -4px; font-size: 15px; font-weight: 700; color: #1a1919; }
+.su-em-h { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 -4px; font-size: var(--mm-fs-15); font-weight: 700; color: var(--mm-black); }
 .su-em .em-two { display: flex; flex-direction: column; gap: 14px; }
-.su-opt { color: #6b736d; font-weight: 500; font-size: 13px; }
+.su-opt { color: #6b736d; font-weight: 500; font-size: var(--mm-fs-13); }
 .su-add {
-  align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px;
-  border: 1px solid rgba(0, 0, 0, .16); background: transparent; color: #077a4b; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--mm-r-pill);
+  border: 1px solid rgba(0, 0, 0, .16); background: transparent; color: var(--mm-green-ink); font: inherit; font-size: var(--mm-fs-14); font-weight: 700; cursor: pointer;
 }
-.su-add:hover { background: rgba(7, 122, 75, .08); }
+.su-add:hover { background: var(--mm-green-wash); }
 
 /* The two boxes: the notice (required) and ride news (optional) */
-.su-tick { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.5; color: #2e352f; cursor: pointer; }
+.su-tick { display: flex; align-items: flex-start; gap: 10px; font-size: var(--mm-fs-14); line-height: 1.5; color: var(--mm-n700); cursor: pointer; }
 .su-tick + .su-tick, .su-ferr + .su-tick { margin-top: -4px; }
-.su-tick > input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: #077a4b; cursor: pointer; }
-.su-tick a { color: #077a4b; font-weight: 700; }
+.su-tick > input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--mm-green-ink); cursor: pointer; }
+.su-tick a { color: var(--mm-green-ink); font-weight: 700; }
 .su-go { margin-top: 6px; }
 
 /* Forgot password */
 .su-fg { display: flex; flex-direction: column; gap: 14px; }
 .su-fg > h1, .su-fg > h2 { margin-bottom: 0; }
-.su-fg-title { font-size: 20px; letter-spacing: -.4px; line-height: 1.2; margin: 0; }
-.su-fg-sub { margin: 0; color: #57605a; font-size: 15px; line-height: 1.6; }
-.ac a.su-fg-wa { display: flex; align-items: center; justify-content: center; padding: 0 20px; text-align: center; text-decoration: none; color: #fbf9f4; }
-.su-fg-num { margin: -4px 0 0; text-align: center; color: #57605a; font-size: 14px; font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
+.su-fg-title { font-size: var(--mm-fs-20); letter-spacing: -.4px; line-height: 1.2; margin: 0; }
+.su-fg-sub { margin: 0; color: var(--mm-n600); font-size: var(--mm-fs-15); line-height: 1.6; }
+.ac a.su-fg-wa { display: flex; align-items: center; justify-content: center; padding: 0 20px; text-align: center; text-decoration: none; color: var(--mm-offwhite); }
+.su-fg-num { margin: -4px 0 0; text-align: center; color: var(--mm-n600); font-size: var(--mm-fs-14); font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
 .su-back {
   align-self: center; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border: 0; background: none;
-  color: #57605a; font: inherit; font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer;
+  color: var(--mm-n600); font: inherit; font-size: var(--mm-fs-14); font-weight: 700; text-decoration: none; cursor: pointer;
 }
-.ac a.su-back { color: #57605a; }
+.ac a.su-back { color: var(--mm-n600); }
 .su-back:hover > span { text-decoration: underline; text-underline-offset: 3px; }
 [dir="rtl"] .su-back-ic { transform: scaleX(-1); }
 

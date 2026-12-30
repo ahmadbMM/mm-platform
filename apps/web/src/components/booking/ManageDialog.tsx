@@ -6,6 +6,7 @@ import { changeSay, type ChangeFacts, type ChangeLine } from "@/lib/booking-mana
 import type { ManageWords } from "./Manage.words";
 import { fillN, type Answer } from "./manage-client";
 import { Sar } from "./Sar";
+import { netSay } from "@/lib/net-words";
 
 // The ticket's change dialogs share one frame (TicketManage.tsx): a native dialog, centred on the page as every pop-up is
 // (the owner, 2026-09-30), its title, a close button, and what is inside. It closes on Esc, on its close button and on a
@@ -124,7 +125,7 @@ export function sayError(w: ManageWords, a: Extract<Answer, { ok: false }>, extr
     case "lk_full": return w.lkErrFull;
     case "lk_ended": return w.lkErrEnded;
     case "lk_not_open": return w.lkErrNotOpen;
-    default: return w.failed;
+    default: return netSay(w.failed, a.error);
   }
 }
 

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { fill } from "@/i18n/tx";
 import { toAsciiDigits } from "@/lib/digits";
 import { KT_LEGS, triLegsOf, triLegsToggle, triNeeded, type KtriRaceOpt, type TriLeg, type TriRace, type TriTeam } from "@/lib/ktri";
+import { netSay } from "@/lib/net-words";
 
 // A KAUST Triathlon relay racer's team on the ticket (the user, 2026-12-01: "let anyone participating in a relay join his team
 // members"; the booking app's _ktTeamTkHtml, _ktTkSave, _ktTkLeave, _ktTkCopy). In a team: its code with Copy and "Share this
@@ -66,9 +67,9 @@ export default function KtriTeam({ entryId, race, done, team, onTeam, onRace, ra
       // signed out, or the booking is no longer a relay place of the account's: the page drawn again says so
       if (b?.error === "signin" || b?.error === "notRelay" || b?.error === "gone") { window.location.reload(); return; }
       const e = b?.error;
-      setNote({ ok: false, text: e === "noTeam" ? t.errNoTeam : e === "full" ? t.errFull : e === "legTaken" ? t.errLeg : e === "busy" ? t.errBusy : t.failed });
-    } catch {
-      setNote({ ok: false, text: t.failed });
+      setNote({ ok: false, text: e === "noTeam" ? t.errNoTeam : e === "full" ? t.errFull : e === "legTaken" ? t.errLeg : e === "busy" ? t.errBusy : netSay(t.failed) });
+    } catch (e) {
+      setNote({ ok: false, text: netSay(t.failed, e) });
     } finally { setBusy(""); }
   }
 

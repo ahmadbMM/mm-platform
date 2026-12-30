@@ -18,7 +18,7 @@
   var prof = null, owe = { height: false, em: false, nat: false, birth: false }, blocked = false, fixed = [], held = {}, emRetry = false;
   var acPanel = "ask", acBusy = false;
   var ASKABLE = ["height", "emergency", "nationality", "birth_date"];
-  var NET = "Could not reach the server", TOO_MANY = "Too many tries from this network. Wait a few minutes and try again.";
+  var TOO_MANY = "Too many tries from this network. Wait a few minutes and try again.";
 
   function acClean(v) { return String(v == null ? "" : v).replace(/[​-‏‪-‮⁦-⁩﻿ ]/g, " ").replace(/\s+/g, " ").trim(); }
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }
@@ -205,7 +205,7 @@
       if (absent(r.error)) return { ok: true };
       var d = EM_DETAIL[String(r.error.details || "")];
       if (d) return { field: "f-" + p + "-" + d[0], key: d[1] };
-      return { banner: /RATE_LIMITED/.test(errText(r.error)) ? TOO_MANY : NET };
+      return { banner: /RATE_LIMITED/.test(errText(r.error)) ? TOO_MANY : net() };
     }
     if (r.data === false) return { signedOut: true };
     return { ok: true };
@@ -405,7 +405,7 @@
       track(step, "error", "signin");
       if (r.error === "locked") setError("f-ac-spwd", true, "Too many failed attempts. Wait about 15 minutes and try again, or reset your password.");
       else if (r.error === "busy") showBanner(TOO_MANY);
-      else if (r.error === "network") showBanner(NET);
+      else if (r.error === "network") showBanner(net());
       else if (r.error === "temp") { $("#ac-temp").hidden = false; try { $("#ac-temp").scrollIntoView({ block: "center" }); } catch (e) {} }
       else if (r.error === "id") setError("f-ac-ident", true);
       else if (r.error === "pwd") setError("f-ac-spwd", true, "Enter your password.");
@@ -455,16 +455,16 @@
       // is asked once more. One given up after 20 seconds is not, and the rest is not tried: the lost connection is said.
       var exists = async function (b) { var x = await arpc("customer_exists", b); return x.error && !x.error.slow ? arpc("customer_exists", b) : x; };
       var ex = await exists({ p_email: v.email, p_phone: "" });
-      if (ex.error && ex.error.slow) { showBanner(NET); return; }
+      if (ex.error && ex.error.slow) { showBanner(net()); return; }
       if (ex.data === true) { setError("f-ac-email", true, "An account with this email already exists. Sign in to book with it."); focusInvalid(); return; }
       ex = await exists({ p_email: "", p_phone: v.phone });
-      if (ex.error && ex.error.slow) { showBanner(NET); return; }
+      if (ex.error && ex.error.slow) { showBanner(net()); return; }
       if (ex.data === true) { setError("f-ac-phone", true, "An account with this mobile number already exists. Sign in to book with it."); focusInvalid(); return; }
       var id = uid();
       var r = await arpc("customer_signup", { p_id: id, p_name: v.name, p_email: v.email, p_phone: v.phone, p_pwd: v.pwd, p_height: v.height, p_type_preference: "Any", p_gender: acGender });
       if (r.error) { signupRefused(r.error); return; }
       var tok = r.data && r.data[0] && r.data[0].session_token;
-      if (!tok) { showBanner(NET); return; }
+      if (!tok) { showBanner(net()); return; }
       acct = { id: id, token: tok, name: v.name, email: v.email, phone: v.phone, made: true };
       MMAccount.cameBy(arpc, id, tok);
       // Another account was signed out on this page before: what its details step held goes now, before this
@@ -498,7 +498,7 @@
     else if (/BAD_INPUT/.test(m) && /phone/.test(m)) setError("f-ac-phone", true, "Enter a valid mobile number");
     else if (/BAD_INPUT/.test(m) && /height/.test(m)) setError("f-ac-height", true);
     else if (/BAD_INPUT/.test(m) && /email/.test(m)) setError("f-ac-email", true, "Enter a valid email address");
-    else { showBanner(NET); return; }
+    else { showBanner(net()); return; }
     focusInvalid();
   }
 
@@ -535,7 +535,7 @@
     var a = await readAccount();
     if (a.signedOut) { guestSignedOut(); return false; }
     // A contact that could not be read is not asked again as if the account had none (the answer would replace it).
-    if (a.error || a.emErr) { showBanner(NET); return false; }
+    if (a.error || a.emErr) { showBanner(net()); return false; }
     prof = a.prof;
     if (outId && outId !== acct.id) {
       ["ac-company", "ac-xheight", "xem-name", "xem-phone", "xem-rel"].forEach(function (id) { $("#" + id).value = ""; });
@@ -611,7 +611,7 @@
   // Saves what the account owed. True when the booking can go on.
   async function saveDetails() {
     var saved = [], r, gone = function (x) { return x && x.data === false; };
-    var busy = function (x) { showBanner(/RATE_LIMITED/.test(errText(x.error)) ? TOO_MANY : NET); };
+    var busy = function (x) { showBanner(/RATE_LIMITED/.test(errText(x.error)) ? TOO_MANY : net()); };
     var ec = owe.em ? emRead("xem", acct.phone) : null;
     var fv = flaggedAnswers(ec);
     if (Object.keys(fv).length) {
@@ -751,7 +751,7 @@
     var r; try { r = await sbClient().rpc("petromin_guest_book", a); } catch (err) { r = { error: err }; }
     setLoading(false);
     if (/WAIVER_OUTDATED/.test(String((r && r.error && r.error.message) || ""))) { failBanner(WAIVER_OUTDATED); return; }
-    if (!r || r.error || !r.data) { track(STEPS, "fail", noAnswer(r) ? "network" : "server"); failBanner(noAnswer(r) ? NET : "We could not save this. Please try again."); return; }
+    if (!r || r.error || !r.data) { track(STEPS, "fail", noAnswer(r) ? "network" : "server"); failBanner(net()); return; }
     var d = r.data;
     if (!d.ok) {
       track(STEPS, "fail", d.error);
@@ -776,9 +776,9 @@
       // The account owes an answer (the nationality from its second booking on): asked on the account step, then back here.
       // An edit of a waiting booking onto a night with only a waitlist place left: the server keeps the booking where it was.
       if (d.error === "full") { returnTo = STEPS; goStep(stepOf("session")); setError("f-session", true, NIGHT_FULL); loadSessions(); focusInvalid(); return; }
-      // (the account read again and failing leaves "Could not reach the server", not a panel that asks for nothing)
-      if (d.error === "fix") { var read = await enterDetails(); if (acct) { returnTo = STEPS; goStep(stepOf("account")); if (read === false) showBanner(NET); else showBanner("Your account still needs a few details before it can book."); } return; }
-      failBanner("We could not save this. Please try again."); return;
+      // (the account read again and failing leaves net(), not a panel that asks for nothing)
+      if (d.error === "fix") { var read = await enterDetails(); if (acct) { returnTo = STEPS; goStep(stepOf("account")); if (read === false) showBanner(net()); else showBanner("Your account still needs a few details before it can book."); } return; }
+      failBanner(net()); return;
     }
     failures = 0; $("#banner-help").hidden = true;
     var rec = { kind: "guest", name: d.name || acct.name, phone: d.phone || acct.phone, company: d.company || data.company, type: d.type || data.type,

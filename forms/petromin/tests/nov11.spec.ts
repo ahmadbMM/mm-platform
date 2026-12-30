@@ -123,13 +123,13 @@ test.describe('@webkit Petromin form, 2026-11-11', () => {
     let fail = true, asked = 0;
     await page.route('**/rest/v1/rpc/rider_sessions', (r) => { asked++; return fail ? r.abort() : r.fulfill(json([S1])); });
     await page.goto('/petromin?lang=en');
-    await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server');
+    await expect(page.locator('#banner .banner-text')).toHaveText('No connection. Check your internet and try again.');
     await expect.poll(() => asked).toBe(1);
     // Continue to the night: asked once more by itself, and still no answer
     await page.click('#companies .company[data-v="Petromin"]');
     await page.click('#next');
     await expect.poll(() => asked).toBe(2);
-    await expect(page.locator('#sessions .sessions-empty')).toHaveText('Could not reach the server');
+    await expect(page.locator('#sessions .sessions-empty')).toHaveText('No connection. Check your internet and try again.');
     await expect(page.locator('#sessions')).not.toContainText('No upcoming sessions');
     await expect(page.locator('#sessions a.sessions-help')).toHaveAttribute('href', /wa\.me\/966566668818/);
     // Try again, now answered: the nights are there
@@ -145,7 +145,7 @@ test.describe('@webkit Petromin form, 2026-11-11', () => {
     await page.route('**/rest/v1/rpc/rider_register', (r) => r.fulfill(json({ ok: false, error: 'something_new' })));
     await page.goto('/petromin?lang=en');
     await register(page);
-    await expect(page.locator('#banner .banner-text')).toHaveText('We could not save this. Please try again.');
+    await expect(page.locator('#banner .banner-text')).toHaveText('Something went wrong on our side. Try again in a minute.');
     await expect(page.locator('#banner')).toBeInViewport();
     await expect(page.locator('#banner-help')).toBeHidden();
     await page.click('#submit');

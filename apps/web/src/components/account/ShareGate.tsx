@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useL } from "@/i18n/TxProvider";
 import { signOut } from "./quiet";
 import Ltr from "@/components/site/Ltr";
+import { netCode, netWord } from "@/lib/net-words";
 
 // A Run for Her runner's agreement to share their details with the race's hosts, as a page the runner
 // cannot skip, as the booking app shows it (_pendingShare, the owner 2026-10-06): the run - what, when
@@ -55,7 +56,7 @@ export default function ShareGate({ onDone, ...w }: PendingShare & { onDone: (r:
   const box = useRef<HTMLDivElement>(null);
   const [ok, setOk] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [fail, setFail] = useState<false | "conn" | "busy">(false);
+  const [fail, setFail] = useState<false | "conn" | "offline" | "busy">(false);
   const [out, setOut] = useState(false);
   const id = `sg-${w.sessionId}`;
 
@@ -81,7 +82,7 @@ export default function ShareGate({ onDone, ...w }: PendingShare & { onDone: (r:
     if (!ok || busy) return;
     setBusy(true);
     setFail(false);
-    let why: "conn" | "busy" = "conn";
+    let why: "conn" | "offline" | "busy" = "conn";
     try {
       const r = await fetch("/api/account/pending-share", {
         method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
@@ -93,7 +94,7 @@ export default function ShareGate({ onDone, ...w }: PendingShare & { onDone: (r:
       // the account's session has ended: the page drawn again asks with whatever the cookie holds now
       if (b?.error === "signin") return window.location.reload();
       if (b?.error === "busy") why = "busy"; // too many tries from this network (429)
-    } catch { /* offline: say so below */ }
+    } catch (e) { if (netCode(e) === "offline") why = "offline"; }
     setFail(why);
     setBusy(false);
   }
@@ -195,7 +196,7 @@ export default function ShareGate({ onDone, ...w }: PendingShare & { onDone: (r:
         </label>
         {fail && <p className="wg-err" role="alert">{fail === "busy"
           ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.")
-          : tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.")}</p>}
+          : netWord(fail)}</p>}
         <button type="button" className="wg-btn" disabled={!ok || busy} aria-busy={busy || undefined} onClick={agree}>{tx("Agree and continue", "أوافق وأتابع")}</button>
         <button type="button" className="wg-out" onClick={leave} disabled={out || busy}>{tx("Sign out", "تسجيل الخروج")}</button>
       </div>

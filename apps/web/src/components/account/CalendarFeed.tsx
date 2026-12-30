@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import { ArrowIcon, CalendarIcon, CloseIcon } from "@/components/site/Icons";
 import { calfAddress, calfClubGot, calfGot, type CalfOp } from "@/lib/calendar-feed";
 import type { CalendarWords } from "./Calendar.words";
+import { netSay } from "@/lib/net-words";
 
 // My Account's Calendar section (lib/calendar-feed.ts; the booking app's Account row "Calendar" and calendar-feed.js,
 // 2026-11-13, new features F27). The page draws it only once calendar_link's peek has answered. Its one button opens a
@@ -110,7 +111,7 @@ export default function CalendarFeed({ host, lang, words: w }: { host: string; l
     if ("club" in g) { setClub(g.club); return; }
     if (g.error === "signin") { window.location.reload(); return; }
     setClub(was);
-    setErr(w.err);
+    setErr(netSay(w.err));
   }
 
   async function replace() {
@@ -124,7 +125,7 @@ export default function CalendarFeed({ host, lang, words: w }: { host: string; l
     want.current = "new";
     if ("key" in g) { setKey(g.key); return; }
     if (g.error === "signin") { window.location.reload(); return; }
-    setErr(w.err);
+    setErr(netSay(w.err));
   }
 
   if (gone) return null;
@@ -160,7 +161,7 @@ export default function CalendarFeed({ host, lang, words: w }: { host: string; l
             </>
           ) : failed ? (
             <>
-              <p className="ac-calf-err" role="alert">{w.err}</p>
+              <p className="ac-calf-err" role="alert">{netSay(w.err)}</p>
               <button ref={retryRef} type="button" className="ac-calf-main" onClick={() => void load()}>{w.retry}</button>
             </>
           ) : (

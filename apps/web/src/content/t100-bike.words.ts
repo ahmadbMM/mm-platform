@@ -1,5 +1,6 @@
 import type { Locale } from "@/i18n/locales";
 import { asLocale } from "@/lib/content-core";
+import { OURS } from "@/lib/net-words";
 
 // The T100 race's bike, its registered rider's card and its rented bikes' answer (card 61, 2026-12-27) in every language the
 // site speaks: the booking app's own strings (t1Mine, t1TrK, ktBikeYourK, t1BikeOurs, t1BikeLater, t1RentK, t1BikeV, t1BikePick,
@@ -28,7 +29,7 @@ const W: Record<Locale, T100BikeWords> = {
     full: "That bike type is full on this ride. Please choose another.",
     changed: "This booking was just changed on another device. The list is updated — check it and try again.",
     save: "Save",
-    conn: "Connection error. Check your network.",
+    conn: OURS.en,
     rentOut: "Yes, or bring your own. The bike types and their prices are on your T100 ticket.",
   },
   ar: {
@@ -51,7 +52,7 @@ const W: Record<Locale, T100BikeWords> = {
     full: "هذا النوع من الدراجات ممتلئ في هذه الجولة. يُرجى اختيار نوع آخر.",
     changed: "تم تعديل هذا الحجز للتو من جهاز آخر. تم تحديث القائمة — راجعها وحاول مجددًا.",
     save: "حفظ",
-    conn: "خطأ في الاتصال. يُرجى التحقق من الشبكة.",
+    conn: OURS.ar,
     rentOut: "نعم، أو يمكنك إحضار دراجتك. أنواع الدراجات وأسعارها في تذكرة T100.",
   },
   id: {
@@ -74,7 +75,7 @@ const W: Record<Locale, T100BikeWords> = {
     full: "Jenis sepeda itu sudah penuh. Silakan pilih yang lain.",
     changed: "Ini sudah berubah di tempat lain. Muat ulang halaman.",
     save: "Simpan",
-    conn: "Kesalahan koneksi. Periksa jaringan Anda.",
+    conn: OURS.id,
     rentOut: "Ya, atau bawa sepeda sendiri. Jenis sepeda dan harganya ada di tiket T100 Anda.",
   },
   ms: {
@@ -97,7 +98,7 @@ const W: Record<Locale, T100BikeWords> = {
     full: "Jenis basikal itu penuh untuk kayuhan ini. Sila pilih yang lain.",
     changed: "Tempahan ini baru sahaja diubah pada peranti lain. Senarai telah dikemas kini — semak dan cuba lagi.",
     save: "Simpan",
-    conn: "Ralat sambungan. Semak rangkaian anda.",
+    conn: OURS.ms,
     rentOut: "Ya, atau bawa basikal sendiri. Jenis basikal dan harganya ada pada tiket T100 anda.",
   },
   de: {
@@ -120,7 +121,7 @@ const W: Record<Locale, T100BikeWords> = {
     full: "Dieser Radtyp ist ausgebucht. Bitte wähle einen anderen.",
     changed: "Das wurde inzwischen an anderer Stelle geändert. Lade die Seite neu.",
     save: "Speichern",
-    conn: "Verbindungsfehler. Prüfe dein Netz.",
+    conn: OURS.de,
     rentOut: "Ja, oder bring dein eigenes mit. Radtypen und Preise stehen auf deinem T100-Ticket.",
   },
   es: {
@@ -143,7 +144,7 @@ const W: Record<Locale, T100BikeWords> = {
     full: "Ese tipo de bicicleta está completo en esta salida. Elige otro, por favor.",
     changed: "Esta reserva se acaba de cambiar en otro dispositivo. La lista está actualizada: revísala e inténtalo de nuevo.",
     save: "Guardar",
-    conn: "Error de conexión. Comprueba tu red.",
+    conn: OURS.es,
     rentOut: "Sí, o trae la tuya. Los tipos de bici y sus precios están en tu ticket del T100.",
   },
   fr: {
@@ -166,7 +167,7 @@ const W: Record<Locale, T100BikeWords> = {
     full: "Ce type de vélo est complet pour cette sortie. Veuillez en choisir un autre.",
     changed: "Cette réservation vient d'être modifiée sur un autre appareil. La liste est à jour — vérifiez-la et réessayez.",
     save: "Enregistrer",
-    conn: "Erreur de connexion. Vérifiez votre réseau.",
+    conn: OURS.fr,
     rentOut: "Oui, ou venez avec le vôtre. Les types de vélo et leurs prix sont sur votre billet T100.",
   },
   pt: {
@@ -189,7 +190,7 @@ const W: Record<Locale, T100BikeWords> = {
     full: "Esse tipo de bicicleta está esgotado neste passeio. Escolha outro, por favor.",
     changed: "Esta reserva acabou de ser alterada em outro dispositivo. A lista foi atualizada — confira e tente novamente.",
     save: "Salvar",
-    conn: "Erro de conexão. Verifique sua rede.",
+    conn: OURS.pt,
     rentOut: "Sim, ou traga a sua. Os tipos de bicicleta e os preços estão no seu bilhete do T100.",
   },
   tl: {
@@ -212,7 +213,7 @@ const W: Record<Locale, T100BikeWords> = {
     full: "Puno na ang uri ng bisikletang iyan sa ride na ito. Pumili ng iba.",
     changed: "Kababago lang ng booking na ito sa ibang device. Na-update na ang listahan — tingnan ito at subukan ulit.",
     save: "I-save",
-    conn: "Error sa koneksyon. Suriin ang iyong network.",
+    conn: OURS.tl,
     rentOut: "Oo, o magdala ng sarili. Nasa T100 ticket mo ang mga uri ng bike at presyo nila.",
   },
   ru: {
@@ -235,7 +236,7 @@ const W: Record<Locale, T100BikeWords> = {
     full: "Велосипеды этого типа закончились. Выберите другой.",
     changed: "Данные уже изменились. Обновите страницу.",
     save: "Сохранить",
-    conn: "Ошибка соединения. Проверьте сеть.",
+    conn: OURS.ru,
     rentOut: "Да, или привезите свой. Типы велосипедов и цены указаны в вашем билете T100.",
   },
   ur: {
@@ -258,7 +259,7 @@ const W: Record<Locale, T100BikeWords> = {
     full: "اس سواری پر یہ بائیک کی قسم بھر چکی ہے۔ براہ کرم کوئی اور منتخب کریں۔",
     changed: "یہ بکنگ ابھی کسی اور ڈیوائس پر بدلی گئی ہے۔ فہرست تازہ ہو گئی ہے — اسے دیکھیں اور دوبارہ کوشش کریں۔",
     save: "محفوظ کریں",
-    conn: "کنکشن کی خرابی۔ اپنا نیٹ ورک چیک کریں۔",
+    conn: OURS.ur,
     rentOut: "جی ہاں، یا اپنی لائیں۔ سائیکل کی اقسام اور قیمتیں آپ کے T100 ٹکٹ پر ہیں۔",
   },
   hi: {
@@ -281,7 +282,7 @@ const W: Record<Locale, T100BikeWords> = {
     full: "इस राइड पर यह बाइक प्रकार भर गया है। कृपया कोई दूसरा चुनें।",
     changed: "यह बुकिंग अभी किसी और डिवाइस पर बदली गई है। सूची अपडेट हो गई है — इसे देखें और फिर कोशिश करें।",
     save: "सहेजें",
-    conn: "कनेक्शन त्रुटि। अपना नेटवर्क जाँचें।",
+    conn: OURS.hi,
     rentOut: "हाँ, या अपनी लाएँ। साइकिल के प्रकार और उनकी कीमतें आपके T100 टिकट पर हैं।",
   },
   ne: {
@@ -304,7 +305,7 @@ const W: Record<Locale, T100BikeWords> = {
     full: "यस राइडमा त्यो बाइक प्रकार भरिएको छ। कृपया अर्को छान्नुहोस्।",
     changed: "यो बुकिङ भर्खरै अर्को उपकरणमा बदलियो। सूची अद्यावधिक भयो — हेरेर फेरि प्रयास गर्नुहोस्।",
     save: "सेभ",
-    conn: "जडान त्रुटि। आफ्नो नेटवर्क जाँच्नुहोस्।",
+    conn: OURS.ne,
     rentOut: "पाइन्छ, वा आफ्नै ल्याउनुहोस्। साइकलका प्रकार र मूल्य तपाईंको T100 टिकटमा छन्।",
   },
   bn: {
@@ -327,7 +328,7 @@ const W: Record<Locale, T100BikeWords> = {
     full: "এই রাইডে ওই বাইকের ধরন পূর্ণ। অনুগ্রহ করে অন্য একটি বেছে নিন।",
     changed: "এই বুকিংটি এইমাত্র অন্য একটি ডিভাইসে বদলানো হয়েছে। তালিকা হালনাগাদ হয়েছে — দেখে নিয়ে আবার চেষ্টা করুন।",
     save: "সংরক্ষণ করুন",
-    conn: "সংযোগে সমস্যা। আপনার নেটওয়ার্ক দেখে নিন।",
+    conn: OURS.bn,
     rentOut: "হ্যাঁ, বা নিজেরটি আনুন। সাইকেলের ধরন ও দাম আপনার T100 টিকিটে আছে।",
   },
   zh: {
@@ -350,7 +351,7 @@ const W: Record<Locale, T100BikeWords> = {
     full: "该车型已满，请选择其他车型。",
     changed: "内容已在别处更改，请刷新页面。",
     save: "保存",
-    conn: "连接错误，请检查网络。",
+    conn: OURS.zh,
     rentOut: "可以，也可以自带。车型和价格见您的 T100 票。",
   },
   ja: {
@@ -373,7 +374,7 @@ const W: Record<Locale, T100BikeWords> = {
     full: "この車種は満車です。別の車種をお選びください。",
     changed: "別の場所で変更されています。ページを再読み込みしてください。",
     save: "保存",
-    conn: "接続エラーです。ネットワークをご確認ください。",
+    conn: OURS.ja,
     rentOut: "はい。ご自分の自転車もお使いいただけます。車種と料金はT100チケットに記載しています。",
   },
 };

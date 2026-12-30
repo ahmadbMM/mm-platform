@@ -812,7 +812,7 @@ test('a call that is never answered is given up and said; less motion asked for,
   await page.fill('#spwd', 'Ride2Work');
   await quick(page, true);
   await page.click('#signin');
-  await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server. Please try again.');
+  await expect(page.locator('#banner .banner-text')).toHaveText('Something went wrong on our side. Try again in a minute.');
   await expect(page.locator('#signin')).toBeEnabled();
   stalled = false; await quick(page, false);
   await page.click('#signin');
@@ -820,7 +820,7 @@ test('a call that is never answered is given up and said; less motion asked for,
 });
 
 // Create account's calls go one after another, so the wait was 20 s for each: the first one given up is the last one made.
-test('Create account on a connection that never answers: one lookup is waited for, then the lost connection is said', async ({ page }) => {
+test('Create account on a connection that never answers: one lookup is waited for, then our own trouble is said', async ({ page }) => {
   const { of } = await open(page);
   const asked: Body[] = [];
   let stalled = (b: Body) => b.p_email !== '';
@@ -836,7 +836,7 @@ test('Create account on a connection that never answers: one lookup is waited fo
   const lost = async (n: number) => {
     await expect(page.locator('#create')).toBeEnabled();
     await expect(page.locator('#banner')).toBeVisible();
-    await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server. Please try again.');
+    await expect(page.locator('#banner .banner-text')).toHaveText('Something went wrong on our side. Try again in a minute.');
     expect(asked).toHaveLength(n);
     expect(of('customer_signup')).toEqual([]);
   };
@@ -1055,7 +1055,7 @@ test('a booking that gets no answer brings its message into view from the foot o
   await signIn(page);
   await page.click('#d-next');
   await book(page);
-  await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server. Please try again.');
+  await expect(page.locator('#banner .banner-text')).toHaveText('Something went wrong on our side. Try again in a minute.');
   await expect(page.locator('#banner')).toBeInViewport({ ratio: 1 });
 });
 

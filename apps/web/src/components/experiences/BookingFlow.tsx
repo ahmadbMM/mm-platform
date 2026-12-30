@@ -65,6 +65,7 @@ import { heightOk } from "@/lib/booking";
 import type { XpAgainRider } from "@/lib/xp/again";
 import { atOfState, cameFrom, draftKey, draftWorth, forgetDrafts, mdtHref, parseDraft, popMove, prevOfState, stepOfState, type BookDraft } from "@/lib/booking-draft";
 import { kindStep } from "@/lib/booking-kinds";
+import { netSay } from "@/lib/net-words";
 
 // Booking on micromobility.sa itself (the owner, 2026-10-03: "full booking on the website"; the user, 2026-11-19: "make
 // sure all customers can do everything they want in the booking app to do it on the main website"), as the booking app's
@@ -1054,9 +1055,9 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
           if (!e || e === "generic" || e === "busy" || res.status >= 500) setRetryWl(waitlist);
         }
       }
-    } catch {
+    } catch (e) {
       funnel("refused", fk(), "offline");
-      setErr(t.err.offline);
+      setErr(netSay(t.err.generic, e));
       setRetryWl(waitlist);
     }
     setBusy(false);
@@ -1431,7 +1432,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
         {v2 ? <h1 id="bk-wait-h" className="mm-sr">{v2.name}</h1> : <h2 id="bk-wait-h" className="mm-sr">{ev.title}</h2>}
         {acctState === "loading"
           ? (v2 ? shape : <p className="bk-wait" role="status"><span className="mm-ring" aria-hidden="true" /> {m.loading}</p>)
-          : <div className="bk-wait"><p className="bk-err" role="alert">{t.err.offline}</p><button type="button" className="bk-btn" onClick={() => void loadAcct().then((a) => { if (a && sel && onward(sel, a)) return; if (a !== undefined) kept.current = true; if (a && sel) openAtDate(sel, a); })}>{m.retry}</button></div>}
+          : <div className="bk-wait"><p className="bk-err" role="alert">{netSay(t.err.generic)}</p><button type="button" className="bk-btn" onClick={() => void loadAcct().then((a) => { if (a && sel && onward(sel, a)) return; if (a !== undefined) kept.current = true; if (a && sel) openAtDate(sel, a); })}>{m.retry}</button></div>}
       </section>
     );
   } else if (v2 && view === "wait") {
@@ -2038,7 +2039,7 @@ function Pop({ modal, close, t, m, have, links, locale, sel, acct, onGone, onPic
     inner = (
       <div className="bk-pop-body">
         <div className="bk-pop-head"><h2 id={label} className="bk-pop-title">{fill(rm.ask, modal.rider.name)}</h2>{x}</div>
-        {rm.failed && <p className="bk-err bk-pop-msg" role="alert">{t.err.generic}</p>}
+        {rm.failed && <p className="bk-err bk-pop-msg" role="alert">{netSay(t.err.generic)}</p>}
         <div className="bk-pop-foot">
           <button type="button" className="bk-btn2" onClick={close}>{rm.keep}</button>
           <button type="button" className="bk-btn" disabled={rm.busy} aria-busy={rm.busy || undefined} onClick={() => rm.go(modal.rider)}>{t.promoRemove}</button>
@@ -2193,8 +2194,8 @@ function ProfileForm({ t, locale, acct, community, ask, onSaved, onSignin, close
       const b = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (b.ok) { onSaved({ birth: hb ? birth : "", nationality: hn ? nat : "" }); return; }
       if (b.error === "signin") { onSignin(); return; }
-      setErrs(b.error === "birth" ? { b: t.pgErrBirth } : b.error === "nationality" ? { n: t.pgErrNat } : { net: b.error === "busy" ? t.promoMsg.busy : t.pgErrNet });
-    } catch { setErrs({ net: t.pgErrNet }); }
+      setErrs(b.error === "birth" ? { b: t.pgErrBirth } : b.error === "nationality" ? { n: t.pgErrNat } : { net: b.error === "busy" ? t.promoMsg.busy : netSay(t.pgErrNet) });
+    } catch (e) { setErrs({ net: netSay(t.pgErrNet, e) }); }
     setSaving(false);
   };
   return (

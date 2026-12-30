@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { netSay } from "@/lib/net-words";
 
 // The Wallet switch on a ticket (the booking app's _cwSwitchHtml, the owner 2026-11-03): off until the rider turns it on.
 // On pays what the balance can, the rest stays to pay at the booth; off gives it back. The answer draws the page again,
@@ -19,7 +20,7 @@ export default function WalletPay({ ids, on, title, sub, failed }: { ids: string
       const b = (await r.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (b?.ok || b?.error === "signin" || b?.error === "short" || b?.error === "refused") { window.location.reload(); return; }
       setErr(failed);
-    } catch { setErr(failed); }
+    } catch (e) { setErr(netSay(failed, e)); }
     setBusy(false);
   }
 

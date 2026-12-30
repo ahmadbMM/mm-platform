@@ -2368,6 +2368,20 @@ var MMAccount = (function () {
 
   function errText(e) { return String((e && (e.code || "")) + " " + (e && e.message || "") + " " + (e && e.details || "") + " " + (e && e.hint || "")); }
 
+  // This browser's own random number, the website's cookie (apps/web/src/lib/device.ts): 32 hex, and "p" for an iPad, which
+  // says it is a Mac. The database keeps a fingerprint of it per account, to tell a known browser from a new one.
+  function seen(rpc, row) {
+    try {
+      var m = /(?:^|;[ \t]*)mm_dev=([0-9a-f]{32})(p?)(?=;|$)/.exec(document.cookie), id = m && m[1];
+      var pad = m ? !!m[2] : /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1;
+      if (!id) {
+        id = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+        document.cookie = "mm_dev=" + id + (pad ? "p" : "") + "; Path=/; Max-Age=34560000; Secure; SameSite=Lax";
+      }
+      Promise.resolve(rpc("customer_device_seen", { p_id: row.id, p_token: row.session_token, p_device: id, p_fresh: true, p_ipad: pad })).catch(function () {});
+    } catch (e) { /* no cookies here: nothing is said */ }
+  }
+
   async function signIn(rpc, raw, pwd) {
     var id = ident(raw);
     if (!id) return { error: "id" };
@@ -2394,6 +2408,8 @@ var MMAccount = (function () {
     if (ps.error) return { error: /RATE_LIMITED/.test(errText(ps.error)) ? "busy" : "network" };
     if (ps.data === true) return { error: "temp" };
     if (ps.error || ps.data !== false) return { error: "network" };
+    // told, not waited for: a sign-in on a phone or computer new to the account is said in its Updates
+    seen(rpc, row);
     return { row: row };
   }
 
@@ -2694,7 +2710,7 @@ var MMAccount = (function () {
 
 ; window.MMAccount = MMAccount;
 (function () {
-  var site = window.MM_SITE_FORM || {}, files = {"ar":"/forms/petromin/t/ar.2de06283bb.json","hi":"/forms/petromin/t/hi.73f14ad1d4.json","tl":"/forms/petromin/t/tl.24b8dd2ead.json","es":"/forms/petromin/t/es.129affe49b.json","ne":"/forms/petromin/t/ne.a575f0af8e.json","fr":"/forms/petromin/t/fr.c01f4a7a52.json","pt":"/forms/petromin/t/pt.4685344fb6.json","bn":"/forms/petromin/t/bn.4442cc1996.json","ur":"/forms/petromin/t/ur.df0ed20c72.json","id":"/forms/petromin/t/id.387ad5c775.json","ms":"/forms/petromin/t/ms.cb867e7e7d.json","de":"/forms/petromin/t/de.9b40000e16.json","ru":"/forms/petromin/t/ru.83eaded64c.json","zh":"/forms/petromin/t/zh.d5f8dd0e11.json","ja":"/forms/petromin/t/ja.a20e96b2b9.json"};
+  var site = window.MM_SITE_FORM || {}, files = {"ar":"/forms/petromin/t/ar.16cfa1701e.json","hi":"/forms/petromin/t/hi.c5c82e7cb1.json","tl":"/forms/petromin/t/tl.44ed195ba0.json","es":"/forms/petromin/t/es.aa8dbae557.json","ne":"/forms/petromin/t/ne.beb9871f39.json","fr":"/forms/petromin/t/fr.0c1577b50a.json","pt":"/forms/petromin/t/pt.0bcdf58fc1.json","bn":"/forms/petromin/t/bn.25b342fa9c.json","ur":"/forms/petromin/t/ur.38e5a503b5.json","id":"/forms/petromin/t/id.a9a6e92f64.json","ms":"/forms/petromin/t/ms.f3cc37ad0e.json","de":"/forms/petromin/t/de.922faa2325.json","ru":"/forms/petromin/t/ru.bd34a9d5d6.json","zh":"/forms/petromin/t/zh.58135eb595.json","ja":"/forms/petromin/t/ja.a2c7a7e4b3.json"};
   site.tBase = files;
   var box = document.querySelector(".mmf-petromin");
   function left() { return !!box && !box.isConnected; }
@@ -3289,14 +3305,19 @@ var MMAccount = (function () {
      /rest/v1/rpc, answered as supabase-js answered them ({data, error}, a refusal's code and message as PostgREST sends
      them, a network failure as an error, never thrown). */
   // A connection that stalls without failing is given up after 20 seconds and answered as a network failure, so the
-  // form unlocks and says "Could not reach the server" (a registration that did reach the database is the same
+  // form unlocks and says so (net) (a registration that did reach the database is the same
   // booking on the next try: rider_register and petromin_guest_book update it). `slow` says it was given up.
   var RPC_WAIT = 20000;
+  // A lost connection and our own trouble are said apart, in the two sentences every site has (packages/net-words): LOST when
+  // the phone says it has no connection or the last call never left it (`e`: what a fetch of its own threw), else OURS.
+  var LOST = "No connection. Check your internet and try again.", OURS = "Something went wrong on our side. Try again in a minute.", noSignal = false;
+  function net(e) { return e instanceof TypeError || noSignal || navigator.onLine === false ? LOST : OURS; }
   function rpcFetch(fn, args) {
     var ctl = window.AbortController ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, RPC_WAIT) : 0;
-    var lost = function (e) { clearTimeout(timer); return { data: null, error: { message: "TypeError: " + (e && e.message || "Failed to fetch"), code: "", details: String(e), hint: "", slow: !!(ctl && ctl.signal.aborted) }, status: 0 }; };
+    var lost = function (e) { clearTimeout(timer); noSignal = !(ctl && ctl.signal.aborted); return { data: null, error: { message: "TypeError: " + (e && e.message || "Failed to fetch"), code: "", details: String(e), hint: "", slow: !!(ctl && ctl.signal.aborted) }, status: 0 }; };
     return fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, { method: "POST", headers: mmKeyHeaders(SUPABASE_KEY, { "Content-Type": "application/json" }), body: JSON.stringify(args || {}), signal: ctl ? ctl.signal : undefined })
       .then(function (res) {
+        noSignal = false;
         return res.text().then(function (txt) {
           clearTimeout(timer);
           var body = null; try { body = txt ? JSON.parse(txt) : null; } catch (e) { body = txt; }
@@ -3490,7 +3511,7 @@ var MMAccount = (function () {
     // A calendar that never answered is not "No upcoming sessions": it says so, with a button that asks again.
     if (sessionsFailed && !sessions.length) {
       sessionsEl.innerHTML = "";
-      var p = document.createElement("p"); p.className = "sessions-empty"; p.setAttribute("data-t", "Could not reach the server"); render(p); sessionsEl.appendChild(p);
+      var p = document.createElement("p"); p.className = "sessions-empty"; p.setAttribute("data-t", net()); render(p); sessionsEl.appendChild(p);
       var b = document.createElement("button"); b.type = "button"; b.id = "sessions-retry"; b.className = "pill sessions-help"; b.setAttribute("data-t", "Try again"); render(b);
       b.addEventListener("click", function () { loadSessions(); }); sessionsEl.appendChild(b);
     } else _renderSessionsDesign();
@@ -3508,7 +3529,7 @@ var MMAccount = (function () {
       var r = await sbClient().rpc("rider_sessions", { p_source: SOURCE });
       if (r.error) throw r.error;
       if (mine === sessionsAsked) { sessionsLoading = 0; sessionsFailed = false; setNights(Array.isArray(r.data) ? r.data : []); }
-    } catch (err) { if (mine === sessionsAsked) { sessionsLoading = 0; sessionsFailed = true; setNights([]); showBanner("Could not reach the server"); } }
+    } catch (err) { if (mine === sessionsAsked) { sessionsLoading = 0; sessionsFailed = true; setNights([]); showBanner(net()); } }
   }
   // An edit keeps its booking's night while it is the one picked, though the calendar did not answer or no longer lists
   // it (collect() then takes the night from the booking): the list alone would unpick it and send the rider to step 1.
@@ -4122,12 +4143,12 @@ var MMAccount = (function () {
       var res = await fetch("/api/petromin-pass", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingNo: current.bookingNo, phone: current.phone, sessionId: current.session && current.session.id, lang: html.lang }) });
       // No pass route on this host (501, or a 404 that is not the route's own JSON answer) is not a missing booking.
       var noRoute = res.status === 501 || res.status === 404 && !/json/.test(res.headers.get("content-type") || "");
-      if (!res.ok) { if (noRoute) { walletOff = true; paintWallet(); } setNote(res.status === 404 && !noRoute ? GONE_ASK_DESK : res.status === 429 ? "Too many tries from this network. Try again in a few minutes." : "Could not reach the server"); return; }
+      if (!res.ok) { if (noRoute) { walletOff = true; paintWallet(); } setNote(res.status === 404 && !noRoute ? GONE_ASK_DESK : res.status === 429 ? "Too many tries from this network. Try again in a few minutes." : net()); return; }
       var url = URL.createObjectURL(await res.blob());
       // Opening the .pkpass shows iOS's "Add to Apple Wallet" sheet.
       var a = document.createElement("a"); a.href = url; a.download = "booking-" + current.bookingNo + ".pkpass"; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-    } catch (e) { setNote("Could not reach the server"); }
+    } catch (e) { setNote(net(e)); }
     finally { btn.disabled = false; }
   });
   function icsText(s) { return String(s || "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1"); }
@@ -4162,7 +4183,7 @@ var MMAccount = (function () {
       r = k === "guest" ? await sbClient().rpc("petromin_invite_cancel", { p_invite_no: d.bookingNo, p_phone: d.phone, p_session_id: d.session.id })
         : await sbClient().rpc("rider_cancel", { p_booking_no: d.bookingNo, p_proof_phone: d.phone, p_session_id: d.session.id });
     } catch (e) { r = { error: e }; }
-    if (!r || r.error || !r.data) { btn.disabled = false; setNote(noAnswer(r) ? "Could not reach the server" : "We could not save this. Please try again."); return; }
+    if (!r || r.error || !r.data) { btn.disabled = false; setNote(net()); return; }
     // rider_cancel knows the party only by its number on its night: one the desk moved (staff_rider_party_move) is
     // 'notfound' there, so rider_lookup is asked where it went and the ticket becomes the moved booking (Cancel again).
     if (!r.data.ok && (r.data.error === "moved" || r.data.error === "notfound" && k !== "guest")) {
@@ -4172,7 +4193,7 @@ var MMAccount = (function () {
       if (mv && mv.ok === false && mv.error === "moved") { await showMoved(d, mv); btn.disabled = false; return; }
     }
     btn.disabled = false;
-    if (!r.data.ok) { setNote(CANCEL_ERR[r.data.error] || "We could not save this. Please try again."); return; }
+    if (!r.data.ok) { setNote(CANCEL_ERR[r.data.error] || net()); return; }
     track(STEPS, "cancel");
     try { localStorage.removeItem(STORE); } catch (e) {}
     saveKept(keptList().filter(function (x) { return keyOf(x) !== keyOf(d); }));
@@ -4236,7 +4257,7 @@ var MMAccount = (function () {
     var go = $("#fd-go"); atWork(go, true);
     var r; try { r = await lookupCall(no, ph); } catch (err) { r = { error: err }; }
     atWork(go, false);
-    if (!r || r.error || !r.data) { fdMiss("Could not reach the server"); return; }
+    if (!r || r.error || !r.data) { fdMiss(net()); return; }
     var d = r.data;
     // a number the desk moved to another night: the booking under its new number, and a note saying so
     var movedNo = null;
@@ -4336,7 +4357,7 @@ var MMAccount = (function () {
     var refused = String((r && r.error && r.error.message) || (r && r.data && r.data.error) || "");
     if (/WAIVER_OUTDATED/.test(refused)) { failBanner(WAIVER_OUTDATED); return; }
     if (/PAID_MOVE/.test(refused)) { failBanner(PAID_MOVE); return; }
-    if (!r || r.error || !r.data) { track(STEPS, "fail", noAnswer(r) ? "network" : "server"); failBanner(noAnswer(r) ? "Could not reach the server" : "We could not save this. Please try again."); return; }
+    if (!r || r.error || !r.data) { track(STEPS, "fail", noAnswer(r) ? "network" : "server"); failBanner(net()); return; }
     var d = r.data;
     if (!d.ok) {
       track(STEPS, "fail", d.error);
@@ -4370,7 +4391,7 @@ var MMAccount = (function () {
         if (d.error === "session") { selectedSession = null; loadSessions(); } // an edit's own night too: setNights would keep it
         focusInvalid(); return;
       }
-      failBanner("We could not save this. Please try again."); return;
+      failBanner(net()); return;
     }
     failures = 0; $("#banner-help").hidden = true;
     data.bookingNo = d.booking_no;
@@ -4436,7 +4457,7 @@ var MMAccount = (function () {
   var prof = null, owe = { height: false, em: false, nat: false, birth: false }, blocked = false, fixed = [], held = {}, emRetry = false;
   var acPanel = "ask", acBusy = false;
   var ASKABLE = ["height", "emergency", "nationality", "birth_date"];
-  var NET = "Could not reach the server", TOO_MANY = "Too many tries from this network. Wait a few minutes and try again.";
+  var TOO_MANY = "Too many tries from this network. Wait a few minutes and try again.";
 
   function acClean(v) { return String(v == null ? "" : v).replace(/[​-‏‪-‮⁦-⁩﻿ ]/g, " ").replace(/\s+/g, " ").trim(); }
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }
@@ -4623,7 +4644,7 @@ var MMAccount = (function () {
       if (absent(r.error)) return { ok: true };
       var d = EM_DETAIL[String(r.error.details || "")];
       if (d) return { field: "f-" + p + "-" + d[0], key: d[1] };
-      return { banner: /RATE_LIMITED/.test(errText(r.error)) ? TOO_MANY : NET };
+      return { banner: /RATE_LIMITED/.test(errText(r.error)) ? TOO_MANY : net() };
     }
     if (r.data === false) return { signedOut: true };
     return { ok: true };
@@ -4823,7 +4844,7 @@ var MMAccount = (function () {
       track(step, "error", "signin");
       if (r.error === "locked") setError("f-ac-spwd", true, "Too many failed attempts. Wait about 15 minutes and try again, or reset your password.");
       else if (r.error === "busy") showBanner(TOO_MANY);
-      else if (r.error === "network") showBanner(NET);
+      else if (r.error === "network") showBanner(net());
       else if (r.error === "temp") { $("#ac-temp").hidden = false; try { $("#ac-temp").scrollIntoView({ block: "center" }); } catch (e) {} }
       else if (r.error === "id") setError("f-ac-ident", true);
       else if (r.error === "pwd") setError("f-ac-spwd", true, "Enter your password.");
@@ -4873,16 +4894,16 @@ var MMAccount = (function () {
       // is asked once more. One given up after 20 seconds is not, and the rest is not tried: the lost connection is said.
       var exists = async function (b) { var x = await arpc("customer_exists", b); return x.error && !x.error.slow ? arpc("customer_exists", b) : x; };
       var ex = await exists({ p_email: v.email, p_phone: "" });
-      if (ex.error && ex.error.slow) { showBanner(NET); return; }
+      if (ex.error && ex.error.slow) { showBanner(net()); return; }
       if (ex.data === true) { setError("f-ac-email", true, "An account with this email already exists. Sign in to book with it."); focusInvalid(); return; }
       ex = await exists({ p_email: "", p_phone: v.phone });
-      if (ex.error && ex.error.slow) { showBanner(NET); return; }
+      if (ex.error && ex.error.slow) { showBanner(net()); return; }
       if (ex.data === true) { setError("f-ac-phone", true, "An account with this mobile number already exists. Sign in to book with it."); focusInvalid(); return; }
       var id = uid();
       var r = await arpc("customer_signup", { p_id: id, p_name: v.name, p_email: v.email, p_phone: v.phone, p_pwd: v.pwd, p_height: v.height, p_type_preference: "Any", p_gender: acGender });
       if (r.error) { signupRefused(r.error); return; }
       var tok = r.data && r.data[0] && r.data[0].session_token;
-      if (!tok) { showBanner(NET); return; }
+      if (!tok) { showBanner(net()); return; }
       acct = { id: id, token: tok, name: v.name, email: v.email, phone: v.phone, made: true };
       MMAccount.cameBy(arpc, id, tok);
       // Another account was signed out on this page before: what its details step held goes now, before this
@@ -4916,7 +4937,7 @@ var MMAccount = (function () {
     else if (/BAD_INPUT/.test(m) && /phone/.test(m)) setError("f-ac-phone", true, "Enter a valid mobile number");
     else if (/BAD_INPUT/.test(m) && /height/.test(m)) setError("f-ac-height", true);
     else if (/BAD_INPUT/.test(m) && /email/.test(m)) setError("f-ac-email", true, "Enter a valid email address");
-    else { showBanner(NET); return; }
+    else { showBanner(net()); return; }
     focusInvalid();
   }
 
@@ -4953,7 +4974,7 @@ var MMAccount = (function () {
     var a = await readAccount();
     if (a.signedOut) { guestSignedOut(); return false; }
     // A contact that could not be read is not asked again as if the account had none (the answer would replace it).
-    if (a.error || a.emErr) { showBanner(NET); return false; }
+    if (a.error || a.emErr) { showBanner(net()); return false; }
     prof = a.prof;
     if (outId && outId !== acct.id) {
       ["ac-company", "ac-xheight", "xem-name", "xem-phone", "xem-rel"].forEach(function (id) { $("#" + id).value = ""; });
@@ -5029,7 +5050,7 @@ var MMAccount = (function () {
   // Saves what the account owed. True when the booking can go on.
   async function saveDetails() {
     var saved = [], r, gone = function (x) { return x && x.data === false; };
-    var busy = function (x) { showBanner(/RATE_LIMITED/.test(errText(x.error)) ? TOO_MANY : NET); };
+    var busy = function (x) { showBanner(/RATE_LIMITED/.test(errText(x.error)) ? TOO_MANY : net()); };
     var ec = owe.em ? emRead("xem", acct.phone) : null;
     var fv = flaggedAnswers(ec);
     if (Object.keys(fv).length) {
@@ -5169,7 +5190,7 @@ var MMAccount = (function () {
     var r; try { r = await sbClient().rpc("petromin_guest_book", a); } catch (err) { r = { error: err }; }
     setLoading(false);
     if (/WAIVER_OUTDATED/.test(String((r && r.error && r.error.message) || ""))) { failBanner(WAIVER_OUTDATED); return; }
-    if (!r || r.error || !r.data) { track(STEPS, "fail", noAnswer(r) ? "network" : "server"); failBanner(noAnswer(r) ? NET : "We could not save this. Please try again."); return; }
+    if (!r || r.error || !r.data) { track(STEPS, "fail", noAnswer(r) ? "network" : "server"); failBanner(net()); return; }
     var d = r.data;
     if (!d.ok) {
       track(STEPS, "fail", d.error);
@@ -5194,9 +5215,9 @@ var MMAccount = (function () {
       // The account owes an answer (the nationality from its second booking on): asked on the account step, then back here.
       // An edit of a waiting booking onto a night with only a waitlist place left: the server keeps the booking where it was.
       if (d.error === "full") { returnTo = STEPS; goStep(stepOf("session")); setError("f-session", true, NIGHT_FULL); loadSessions(); focusInvalid(); return; }
-      // (the account read again and failing leaves "Could not reach the server", not a panel that asks for nothing)
-      if (d.error === "fix") { var read = await enterDetails(); if (acct) { returnTo = STEPS; goStep(stepOf("account")); if (read === false) showBanner(NET); else showBanner("Your account still needs a few details before it can book."); } return; }
-      failBanner("We could not save this. Please try again."); return;
+      // (the account read again and failing leaves net(), not a panel that asks for nothing)
+      if (d.error === "fix") { var read = await enterDetails(); if (acct) { returnTo = STEPS; goStep(stepOf("account")); if (read === false) showBanner(net()); else showBanner("Your account still needs a few details before it can book."); } return; }
+      failBanner(net()); return;
     }
     failures = 0; $("#banner-help").hidden = true;
     var rec = { kind: "guest", name: d.name || acct.name, phone: d.phone || acct.phone, company: d.company || data.company, type: d.type || data.type,

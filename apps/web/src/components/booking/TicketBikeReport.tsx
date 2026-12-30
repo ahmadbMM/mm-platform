@@ -5,6 +5,7 @@ import { ClockIcon, CloseIcon, TickIcon } from "@/components/site/Icons";
 import { brpFaults, BRP_NOTE_MAX, brpChipUntil, swapArea, type BikeAsk, type BrpFault } from "@/lib/bike-report";
 import { useRefresh } from "./manage-client";
 import type { BikeReportWords } from "./BikeReport.words";
+import { netSay } from "@/lib/net-words";
 
 // "Report a bike problem" on My Account's ticket (lib/bike-report.ts; the booking app's _brpHtml and bike-report.js,
 // 2026-11-13): one button, which opens a centred pop-up (a native dialog, as TicketDir's): which bike when the booking
@@ -87,8 +88,8 @@ export default function TicketBikeReport({ options, reported: first, now: drawn,
       if (b?.error === "absent") { close(); setGone(true); return; }
       if (b?.error === "none" || b?.error === "closed" || b?.error === "signin") { close(); window.location.reload(); return; }
       setErr(words.err);
-    } catch {
-      setErr(swap ? words.nosig : words.err); setLost(!!swap);
+    } catch (e) {
+      setErr(netSay(words.err, e)); setLost(!!swap);
     } finally { setBusy(false); }
   }
 

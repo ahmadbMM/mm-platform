@@ -8,7 +8,7 @@
 @media (prefers-reduced-motion: no-preference) {
   /* what is under a move can be tapped while it runs */
   ::view-transition { pointer-events: none; }
-  ::view-transition-group(mm-xp-card), ::view-transition-group(mm-xp-name), ::view-transition-group(mm-pass) { animation-duration: .36s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+  ::view-transition-group(mm-xp-card), ::view-transition-group(mm-xp-name), ::view-transition-group(mm-pass) { animation-duration: .36s; animation-timing-function: var(--mm-ease-out); }
 
   /* the card: its picture fills the box as it grows, never stretched, inside the page card's corners, and the page's card
      comes up over it; the name changes hands in the same time */

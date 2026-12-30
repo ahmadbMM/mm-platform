@@ -5,6 +5,7 @@ import { StarIcon } from "@/components/site/Icons";
 import { useL } from "@/i18n/TxProvider";
 import { intAnswer, intChips, intDraft, intToggle, type IntAnswer, type IntKey, type Interests } from "@/lib/member-interests";
 import type { MemberHubWords } from "./MemberHub.words";
+import { netSay } from "@/lib/net-words";
 
 // My interests in a member's area on /club (lib/member-interests.ts; the booking app's _intHtml, _intTog, _intSave,
 // 2026-11-18). One card, placed as the app places it: until the member has saved once it sits right after the Build-up plan
@@ -50,18 +51,18 @@ export function InterestsCard({ at }: { at: "first" | "end" }) {
   async function save(keys: IntKey[]) {
     if (!c || c.busy) return;
     c.set(() => ({ busy: true, err: "" }));
-    let a: IntAnswer = { ok: false, error: "generic" };
+    let a: IntAnswer = { ok: false, error: "generic" }, lost: unknown;
     try {
       const r = await fetch("/api/account/interests", {
         method: "POST", cache: "no-store", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ keys }),
       });
       a = intAnswer(await r.json().catch(() => null));
-    } catch { /* said below */ }
+    } catch (e) { lost = e; }
     if (!a.ok && a.error === "signin") { window.location.reload(); return; }
     const done = a;
     c.set((st) => (done.ok
       ? { busy: false, err: "", edit: null, x: { ...st.x, saved: true, keys: done.keys, suggested: [] }, focus: "change" }
-      : { busy: false, err: done.error === "limit" ? st.w.intLimit : done.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : st.w.err }));
+      : { busy: false, err: done.error === "limit" ? st.w.intLimit : done.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : netSay(st.w.err, lost) }));
   }
 
   if (!draft) {

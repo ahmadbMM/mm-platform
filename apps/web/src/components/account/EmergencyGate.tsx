@@ -9,6 +9,7 @@ import { EM_EMPTY, emReadBoth, type EmFields } from "@/lib/emergency";
 import EmergencyFields, { type EmLook, type EmProblem } from "./EmergencyFields";
 import { emergencyWords } from "./Emergency.words";
 import { signOut } from "./quiet";
+import { netWord } from "@/lib/net-words";
 
 // The account's emergency contact, as a page the rider cannot skip (the owner, 2026-10-07: "make the
 // emergency contact obligatory only the first one not the second and unskippable for all the
@@ -76,9 +77,9 @@ export default function EmergencyGate({ two: offerTwo, onDone }: { two: boolean;
       if (b?.error === "refused" && b.problem) { setProblem(b.problem); return; }
       // the account's session has ended: the page drawn again asks with whatever the cookie holds now
       if (b?.error === "signin") return window.location.reload();
-      setFail(b?.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. يُرجى التحقق من الاتصال والمحاولة مرة أخرى."));
-    } catch {
-      setFail(tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. يُرجى التحقق من الاتصال والمحاولة مرة أخرى."));
+      setFail(b?.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : netWord());
+    } catch (e) {
+      setFail(netWord(e));
     } finally { setBusy(false); }
   }
 

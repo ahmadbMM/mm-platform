@@ -437,7 +437,7 @@ export function askLive(raw: unknown): LiveAnswer {
 
 /** ask_send's answer: taken (with the viewer's answers to that question when the database lists them; `repeat` when
  *  the same words were sent again and nothing new was stored), or why not. */
-export type SendAnswer = { ok: true; status: "pending" | "approved"; repeat: boolean; mine: AskMine[] | null; score: number | null } | { ok: false; error: AskError };
+export type SendAnswer = { ok: true; status: "pending" | "approved"; repeat: boolean; mine: AskMine[] | null; score: number | null } | { ok: false; error: AskError | "offline" };
 export function askSent(raw: unknown): SendAnswer {
   const o = obj(raw);
   if (!o) return { ok: false, error: "generic" };

@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ManageDialog } from "./ManageDialog";
 import { announce, postManage, useRefresh } from "./manage-client";
 import { hourKept, postTicket } from "./ticket-client";
+import { netSay } from "@/lib/net-words";
 import "./booking.css";
 import "./ticket-plus.css";
 
@@ -71,7 +72,7 @@ export default function BookingNews({ locale }: { locale: string }) {
     setBusy("yes"); setErr("");
     const a = await postTicket({ do: "told", ids: p.ids, coming: true });
     setBusy("");
-    if (!a.ok && !["gone", "absent", "signin", "late"].includes(a.error)) { setErr(d!.w.failed); return; }
+    if (!a.ok && !["gone", "absent", "signin", "late"].includes(a.error)) { setErr(netSay(d!.w.failed, a.error)); return; }
     pass([p.ids.join()]); router?.refresh();
   }
   async function cannot(p: Place) {
@@ -79,7 +80,7 @@ export default function BookingNews({ locale }: { locale: string }) {
     setBusy("no"); setErr("");
     const a = await postManage("/api/booking/cancel", { booking: p.ids[0], reason: "cant_come", ids: p.ids });
     setBusy("");
-    if (!a.ok && !["gone", "signin", "over"].includes(a.error)) { setErr(d!.w.failed); return; }
+    if (!a.ok && !["gone", "signin", "over"].includes(a.error)) { setErr(netSay(d!.w.failed, a.error)); return; }
     if (a.ok) announce({ action: "cancel", session: p.session, ids: p.ids });
     pass([p.ids.join()]); router?.refresh();
   }

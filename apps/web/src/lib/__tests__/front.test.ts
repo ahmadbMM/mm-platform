@@ -93,6 +93,13 @@ describe("a page through the front", () => {
     expect(off.headers.get("content-security-policy-report-only")).toBeNull();
     expect(await off.text()).toBe(HTML);
   });
+  it("says encrypted connections only for the addresses below too with HSTS_ALL alone, never on staging", async () => {
+    const said = async (env: Record<string, string>) => (await ask("/club?lang=en", { env })).headers.get("strict-transport-security");
+    const own = await said({});
+    for (const env of [{ HSTS_ALL: "" }, { HSTS_ALL: "on" }, { HSTS_ALL: "toString" }, { HSTS_ALL: "subdomains", MM_ENV: "staging" }] as Record<string, string>[]) expect(await said(env), JSON.stringify(env)).toBe(own);
+    expect(await said({ HSTS_ALL: "subdomains" })).toBe("max-age=31536000; includeSubDomains");
+    expect(await said({ HSTS_ALL: "preload" })).toBe("max-age=63072000; includeSubDomains; preload");
+  });
   it("still names its plain address as canonical, and staging still marks every page and answers robots.txt itself", async () => {
     expect(await (await ask("/club", { cookie: "NEXT_LOCALE=en" })).text()).toContain('rel="canonical" href="https://micromobility.sa/club"');
     expect(await (await ask("/club?lang=en")).text()).toContain('href="https://micromobility.sa/club?lang=en"');

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { raceRegView, type RaceRegAnswer } from "@/lib/race-reg";
 import { DEFE_RACE_CODE } from "@/lib/tickets";
+import { netSay } from "@/lib/net-words";
 
 // "Have you registered for the race?" on a booked DEFE 5KM Run place (the owner, 2026-10-18), as the
 // ticket keeps it once answered (unanswered, the unskippable pop-up asks: RaceGate), as the
@@ -44,8 +45,8 @@ export default function RaceRegQuestion({ entryId, initial, url, t }: { entryId:
       // signed out, or the booking is no longer one the question is for: the page drawn again says so
       if (b?.error === "signin" || b?.error === "refused") { window.location.reload(); return; }
       setAnswer(was); setErr(t.failed);
-    } catch {
-      setAnswer(was); setErr(t.failed);
+    } catch (e) {
+      setAnswer(was); setErr(netSay(t.failed, e));
     } finally { setBusy(false); }
   }
 

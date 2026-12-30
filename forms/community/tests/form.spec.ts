@@ -1298,7 +1298,7 @@ test('a consent save that fails keeps step 2 shut, says so, and Continue saves i
   const { of, errs } = await open(page, '', { customer_consents: () => (++n <= 2 ? refuse({ message: 'upstream' }, 503) : json({ privacy_version: '2026-09-28', ride_news: false })) });
   await toPassword(page); await fillPassword(page);
   await page.click('#next');
-  await expect(page.locator('#banner')).toContainText('Could not reach the server');
+  await expect(page.locator('#banner')).toContainText('Something went wrong on our side. Try again in a minute.');
   await expect(step(page, 2)).toBeHidden();
   expect(of('customer_signup')).toHaveLength(1);
   expect(of('customer_consents')).toHaveLength(2);
@@ -2237,14 +2237,14 @@ const quick = (page: Page, on: boolean) => page.evaluate((x) => {
   const w = window as unknown as { __st?: typeof window.setTimeout }, st = (w.__st = w.__st || window.setTimeout);
   window.setTimeout = x ? ((g: TimerHandler, ms?: number, ...a: unknown[]) => st(g, ms === 20000 ? 300 : ms, ...a)) as typeof window.setTimeout : st;
 }, on);
-test('a call that is never answered is given up: the lost connection is said and Create account works again', async ({ page }) => {
+test('a call that is never answered is given up: our own trouble is said and Create account works again', async ({ page }) => {
   await open(page);
   let stalled = true;
   await page.route('**/rest/v1/rpc/customer_signup', async (r) => { if (!stalled) await r.fallback(); });
   await toPassword(page); await fillPassword(page);
   await quick(page, true);
   await page.click('#next');
-  await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server. Please try again.');
+  await expect(page.locator('#banner .banner-text')).toHaveText('Something went wrong on our side. Try again in a minute.');
   await expect(page.locator('#next')).toBeEnabled();
   await expect(scr(page, 'password')).toBeVisible();
   stalled = false; await quick(page, false);
@@ -2274,7 +2274,7 @@ test('lookups that are never answered cost one wait each time: Continue goes on 
     await page.click('#next');
     await expect(page.locator('#next')).toBeEnabled();
     await expect(page.locator('#banner')).toBeVisible();
-    await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server. Please try again.');
+    await expect(page.locator('#banner .banner-text')).toHaveText('Something went wrong on our side. Try again in a minute.');
     await expect(scr(page, 'password')).toBeVisible();
     expect(asked).toHaveLength(n);
     expect(of('customer_signup')).toEqual([]);

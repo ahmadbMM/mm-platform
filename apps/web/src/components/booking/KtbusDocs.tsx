@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { KtbDoc } from "@/lib/ktbus";
 import type { KtbusWords } from "@/components/xp/Ktbus.words";
+import { netSay } from "@/lib/net-words";
 
 // "KAUST gate pass" on a bus or bus + van ticket of KAUST Triathlon Transport, and its booked screen (the user, 2026-12-02
 // night: "show these for people reserving the bus"): the line on applying through the hotel with one's own and the driver's
@@ -39,7 +40,7 @@ export default function KtbusDocs({ w, failed }: { w: KtbusWords; failed: string
     <div className="tk-kt-know tk-ktb-docs" data-ktb-docs>
       <p className="tk-ktb-q">{w.docsT}</p>
       <p>{w.docsLine}</p>
-      {err ? <p className="tk-ktb-err" role="alert">{failed}</p>
+      {err ? <p className="tk-ktb-err" role="alert">{netSay(failed)}</p>
         : docs && docs.length === 0 ? <p className="tk-ktb-soon">{w.docsSoon}</p>
         : docs ? (
           <div className="tk-ktb-docs-l">

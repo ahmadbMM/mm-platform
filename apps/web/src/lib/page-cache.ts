@@ -2,6 +2,7 @@ import { LOCALES, LOCALE_CODES } from "../i18n/locales";
 import { refused } from "./ask-again";
 import { notChanged } from "./not-changed";
 import { withStyles } from "./early-links";
+import { oursTwo } from "./net-words";
 
 // Pages kept at Cloudflare's edge for a minute (worker.js wraps the site's Worker with this).
 // Every page used to be rendered afresh for every visitor - 0.3 to 0.9 s before the first byte.
@@ -293,10 +294,10 @@ function toDraw(req: Request): Request {
 function downPage(): Response {
   const body = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>MicroMobility</title></head>'
     + '<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#FBF9F4;color:#1A1919;font-family:system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box"><main>'
-    + '<h1 style="font-size:28px;margin:0 0 8px">Something went wrong</h1>'
-    + '<p lang="ar" dir="rtl" style="font-size:22px;font-weight:700;margin:0 0 16px">حدث خطأ ما</p>'
-    + '<p style="color:#57605A;margin:0 0 24px">Please try again in a moment.</p>'
-    + '<p lang="ar" dir="rtl" style="color:#57605A;margin:0 0 24px">يرجى المحاولة مرة أخرى بعد قليل.</p>'
+    + '<h1 style="font-size:28px;margin:0 0 8px">' + oursTwo("en")[0] + '</h1>'
+    + '<p lang="ar" dir="rtl" style="font-size:22px;font-weight:700;margin:0 0 16px">' + oursTwo("ar")[0] + '</p>'
+    + '<p style="color:#57605A;margin:0 0 24px">' + oursTwo("en")[1] + '</p>'
+    + '<p lang="ar" dir="rtl" style="color:#57605A;margin:0 0 24px">' + oursTwo("ar")[1] + '</p>'
     + '<a href="" style="display:inline-block;font:inherit;font-weight:700;padding:12px 22px;border-radius:999px;border:1px solid #1A1919;background:#1A1919;color:#FFFFFF;text-decoration:none">Try again · <span lang="ar" dir="rtl">حاول مرة أخرى</span></a>'
     + "</main></body></html>";
   return new Response(body, { status: 503, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "retry-after": "30", "x-robots-tag": "noindex" } });

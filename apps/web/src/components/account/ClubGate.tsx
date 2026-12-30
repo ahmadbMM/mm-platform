@@ -6,6 +6,7 @@ import "./waiver.css";
 import { useEffect, useRef, useState } from "react";
 import { useL } from "@/i18n/TxProvider";
 import { signOut } from "./quiet";
+import { netCode, netWord } from "@/lib/net-words";
 
 // Which club or community, for someone registered for the Blood Donation event before the question (the booking app's
 // renderClubGate): a name, or I don't have one. Only an answer or Sign out gets past it. Its words come from the route
@@ -24,7 +25,7 @@ export default function ClubGate({ onDone, ...w }: PendingClub & { onDone: (r: C
   const [v, setV] = useState("");
   const [bad, setBad] = useState(false);
   const [busy, setBusy] = useState<"" | "save" | "none">(""); // which of the two answers is on its way
-  const [fail, setFail] = useState(false);
+  const [fail, setFail] = useState("");
   const [out, setOut] = useState(false);
   const id = `cg-${w.sessionId}`, d = w.words;
 
@@ -52,7 +53,8 @@ export default function ClubGate({ onDone, ...w }: PendingClub & { onDone: (r: C
     if (!none && !club) { setBad(true); return; }
     setBusy(none ? "none" : "save");
     setBad(false);
-    setFail(false);
+    setFail("");
+    let said = "network";
     try {
       const r = await fetch("/api/account/pending-club", {
         method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
@@ -62,8 +64,8 @@ export default function ClubGate({ onDone, ...w }: PendingClub & { onDone: (r: C
       if (b?.ok) return onDone(b.absent ? "absent" : "answered");
       // the account's session has ended: the page drawn again asks with whatever the cookie holds now
       if (b?.error === "signin") return window.location.reload();
-    } catch { /* offline: say so below */ }
-    setFail(true);
+    } catch (e) { said = netCode(e); }
+    setFail(said);
     setBusy("");
   }
 
@@ -80,9 +82,9 @@ export default function ClubGate({ onDone, ...w }: PendingClub & { onDone: (r: C
         {/* a form, as the other pop-ups a rider cannot skip: Enter, or the phone keyboard's Go, saves */}
         <form className="cg-form" noValidate onSubmit={(e) => { e.preventDefault(); void send(false); }}>
         <input dir="auto" className="cg-in" type="text" maxLength={80} autoComplete="off" enterKeyHint="send" value={v} placeholder={d.ph} aria-label={d.q} disabled={!!busy}
-          onChange={(e) => { setV(e.target.value); setBad(false); setFail(false); }} />
+          onChange={(e) => { setV(e.target.value); setBad(false); setFail(""); }} />
         {bad && <p className="wg-err" role="alert">{d.err}</p>}
-        {fail && <p className="wg-err" role="alert">{tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.")}</p>}
+        {fail && <p className="wg-err" role="alert">{netWord(fail)}</p>}
         <button type="submit" className="wg-btn" disabled={!!busy} aria-busy={busy === "save" || undefined}>{d.save}</button>
         </form>
         <button type="button" className="cg-none" disabled={!!busy} aria-busy={busy === "none" || undefined} onClick={() => void send(true)}>{d.none}</button>

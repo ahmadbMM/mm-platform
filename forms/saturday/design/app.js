@@ -341,7 +341,7 @@
     else if (state === "fbk") n = ["See you next Saturday", ""];
     else if (state === "none") n = ["No Saturday ride is open for booking right now.", "Check back soon for the next ride."];
     else if (state === "opens") n = ["Booking opens {when}.", ""];
-    else if (state === "error") n = ["Could not reach the server. Please try again.", ""];
+    else if (state === "error") n = [net(), ""];
     note.hidden = !n;
     if (n) { $(".notice-h", note).textContent = tr(n[0], { when: opensText(r) }); $(".notice-p", note).textContent = n[1] ? tr(n[1]) : ""; }
     var go = $("#go");
@@ -478,6 +478,7 @@
   /* ── Banner ─────────────────────────────────────────────────────────── */
   var bannerKey = null;
   function showBanner(k) {
+    if (k === NET) k = net();
     bannerKey = k;
     $("#banner .banner-text").textContent = k.indexOf("site:") === 0 ? site(k.slice(5)) : tr(k);
     // Under the Book button of a long step it would open above the screen, unseen: the page goes to it.
@@ -488,7 +489,11 @@
   function hideBanner() { bannerKey = null; $("#banner").hidden = true; }
   $("#banner .banner-close").addEventListener("click", hideBanner);
   var SITE_TOO_MANY = "site:errTooManyTries";
-  var NET = "Could not reach the server. Please try again.";
+  var NET = "Something went wrong on our side. Try again in a minute.";
+  // A lost connection and our own trouble are said apart, in the two sentences every site has (packages/net-words): LOST when
+  // the phone says it has no connection or the last call never left it, NET for everything else, a wait of 20 s included.
+  var LOST = "No connection. Check your internet and try again.", noSignal = false;
+  function net() { return noSignal || navigator.onLine === false ? LOST : NET; }
 
   /* ── The database ───────────────────────────────────────────────────── */
   // One RPC with the public key: {data} when it answered, {error} when it refused or never answered.
@@ -504,9 +509,10 @@
         body: JSON.stringify(body),
         signal: ctl ? ctl.signal : undefined
       });
+      noSignal = false;
       var data = null; try { data = await resp.json(); } catch (e) { if (ctl && ctl.signal.aborted) throw e; }
       return resp.ok ? { data: data } : { error: data || { message: "HTTP " + resp.status } };
-    } catch (err) { return { error: { message: "network", slow: !!(ctl && ctl.signal.aborted) } }; }
+    } catch (err) { noSignal = !(ctl && ctl.signal.aborted); return { error: { message: "network", slow: !noSignal } }; }
     finally { clearTimeout(tm); }
   }
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }

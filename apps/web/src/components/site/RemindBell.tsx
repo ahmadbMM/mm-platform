@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { CalendarIcon, CloseIcon } from "./Icons";
 import type { RemindWords } from "./Remind.words";
+import { netSay } from "@/lib/net-words";
 import "./remind.css";
 
 // "Remind me when booking opens" (lib/open-remind.ts; the booking app's _ormBtn, _ormOpen, _ormCal, _ormSet and _ormMine,
@@ -112,8 +113,8 @@ export default function RemindBell({ id, at, when, label, href, signedIn, words,
       if (b?.error === "signin") { close(); window.location.reload(); return; }
       if (b?.error === "open") { setSaid(words.isOpen); setReload(true); return; }
       setSaid(b?.error === "none" || b?.error === "booked" || b?.error === "limit" ? words.no : words.failed);
-    } catch {
-      setSaid(words.failed);
+    } catch (e) {
+      setSaid(netSay(words.failed, e));
     } finally { setBusy(false); }
   }
 

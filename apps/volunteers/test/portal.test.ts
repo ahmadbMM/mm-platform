@@ -362,7 +362,7 @@ describe("a hand-over from the booking app", () => {
     says["/api/logout"] = "offline";
     p.button("Not me").click();
     await p.settle();
-    expect(p.asked()?.textContent).toContain("Connection problem. Please try again.");
+    expect(p.asked()?.textContent).toContain("No connection. Check your internet and try again.");
     expect(p.one("nav.tabs")).not.toBeNull();
     says["/api/logout"] = { body: { ok: true } };
     p.button("Not me").click();
@@ -421,7 +421,7 @@ describe("a hand-over from the booking app", () => {
     expect(p.text()).toContain("Badr");
   });
 
-  it.each([["no connection", "offline", "Connection problem. Please try again."], ["a fault on our side", refuse("SERVER", 502), "Something went wrong on our side. Please try again."], ["a used code", refuse("BAD_CODE", 400), NO_HANDOFF]] satisfies [string, Answer, string][])(
+  it.each([["no connection", "offline", "No connection. Check your internet and try again."], ["a fault on our side", refuse("SERVER", 502), "Something went wrong on our side. Try again in a minute."], ["a used code", refuse("BAD_CODE", 400), NO_HANDOFF]] satisfies [string, Answer, string][])(
     "that this tab went for itself and that failed (%s) asks about the open account too, and signs nobody out", async (_why, answer, words) => {
       const tab = await wentForOne();
       says["/api/handoff"] = answer;
@@ -470,7 +470,7 @@ describe("a ticket held in front of the camera", () => {
     says.volunteer_find = "offline";
     await hold(1000);
     expect(p.asks("volunteer_find")).toHaveLength(1);
-    expect(p.one("#w-msg")?.textContent).toBe("Connection problem. Please try again.");
+    expect(p.one("#w-msg")?.textContent).toBe("No connection. Check your internet and try again.");
     says.volunteer_find = { body: [booking("b1", "Dana Donor", 2)] };
     await hold(3000);
     expect(p.asks("volunteer_find")).toHaveLength(2);
@@ -531,7 +531,7 @@ describe("Find, with the session's list on the phone", () => {
     expect(found()).toContain("Rana Rider");
   });
 
-  it.each([["no connection", "offline", "Connection problem. Please try again."], ["too many searches", refuse("VOL_SLOW", 429), "Too many searches. Wait a few minutes, or scan the ticket."]] satisfies [string, Answer, string][])(
+  it.each([["no connection", "offline", "No connection. Check your internet and try again."], ["too many searches", refuse("VOL_SLOW", 429), "Too many searches. Wait a few minutes, or scan the ticket."]] satisfies [string, Answer, string][])(
     "shows the list's row for them under the reason when the database did not answer: %s", async (_why, answer, words) => {
       says.volunteer_list = { body: [huda, omar] };
       says.volunteer_find = answer;
@@ -896,7 +896,7 @@ describe("the day of a shift", () => {
       await p.settle();
     };
     await again("2026-12-25T16:20:00Z");
-    for (const s of ["Saved at 6:00 PM", "Beach clean-up", "Gate 2", "Huda", "Water", "Bring a hat", "You are offline"]) expect(p.text(), s).toContain(s);
+    for (const s of ["Saved at 6:00 PM", "Beach clean-up", "Gate 2", "Huda", "Water", "Bring a hat", "No connection"]) expect(p.text(), s).toContain(s);
     p.button("I have arrived").click();
     expect(p.text()).toContain("Arrived 7:20 PM, will be sent");
     await again("2026-12-25T19:30:00Z");

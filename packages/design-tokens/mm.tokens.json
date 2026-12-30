@@ -10,7 +10,8 @@
       "green-neon": { "$value": { "colorSpace": "srgb", "components": [0.0118, 1, 0.5373], "hex": "#03FF89" }, "$description": "dark surfaces + fills only, never small text on light" },
       "green-ink": { "$value": { "colorSpace": "srgb", "components": [0.0275, 0.4784, 0.2941], "hex": "#077A4B" }, "$description": "text/links on light backgrounds, and the main button" },
       "green-press": { "$value": { "colorSpace": "srgb", "components": [0.0235, 0.3765, 0.2314], "hex": "#06603B" }, "$description": "the main button hovered or pressed" },
-      "green-wash": { "$value": { "colorSpace": "srgb", "components": [0.0275, 0.4784, 0.2941], "alpha": 0.08, "hex": "#077A4B" }, "$description": "a picked or good thing's ground" }
+      "green-wash": { "$value": { "colorSpace": "srgb", "components": [0.0275, 0.4784, 0.2941], "alpha": 0.08, "hex": "#077A4B" }, "$description": "a picked or good thing's ground" },
+      "green-ring": { "$value": { "colorSpace": "srgb", "components": [0.0275, 0.4784, 0.2941], "alpha": 0.18, "hex": "#077A4B" }, "$description": "the ring or edge of a picked thing" }
     },
     "ink": {
       "$description": "the second and third inks on the cream paper (the booking app's --ink-2 and --ink-3)",
@@ -30,7 +31,10 @@
       "sand": { "$value": { "colorSpace": "srgb", "components": [0.9569, 0.9451, 0.9176], "hex": "#F4F1EA" }, "$description": "a panel inside a card" },
       "track": { "$value": { "colorSpace": "srgb", "components": [0.9255, 0.9098, 0.8745], "hex": "#ECE8DF" }, "$description": "a switch's or a bar's track" },
       "line": { "$value": { "colorSpace": "srgb", "components": [0.102, 0.098, 0.098], "alpha": 0.12, "hex": "#1A1919" }, "$description": "a card's edge" },
-      "line-2": { "$value": { "colorSpace": "srgb", "components": [0.102, 0.098, 0.098], "alpha": 0.24, "hex": "#1A1919" }, "$description": "a control's edge" }
+      "line-2": { "$value": { "colorSpace": "srgb", "components": [0.102, 0.098, 0.098], "alpha": 0.24, "hex": "#1A1919" }, "$description": "a control's edge" },
+      "line-3": { "$value": { "colorSpace": "srgb", "components": [0.102, 0.098, 0.098], "alpha": 0.48, "hex": "#1A1919" }, "$description": "a typed box's edge" },
+      "edge": { "$value": { "colorSpace": "srgb", "components": [0.5804, 0.5804, 0.5804], "hex": "#949494" }, "$description": "a typed box's edge on the static forms: 3:1 on white" },
+      "scrim": { "$value": { "colorSpace": "srgb", "components": [0.102, 0.098, 0.098], "alpha": 0.36, "hex": "#1A1919" }, "$description": "the page behind a pop-up" }
     },
     "semantic": {
       "$description": "semantic",
@@ -39,6 +43,15 @@
       "error": { "$value": { "colorSpace": "srgb", "components": [0.702, 0.149, 0.1176], "hex": "#B3261E" } },
       "error-soft": { "$value": { "colorSpace": "srgb", "components": [1, 0.5412, 0.502], "hex": "#FF8A80" } },
       "red": { "$value": { "colorSpace": "srgb", "components": [0.6392, 0.2314, 0.1804], "hex": "#A33B2E" }, "$description": "a button that takes something away" }
+    },
+    "form": {
+      "$description": "the farmhouse, lockers and Saturday forms' own",
+      "$extensions": { "sa.micromobility.css": { "prefix": "form-" } },
+      "wash": { "$value": { "colorSpace": "srgb", "components": [0.9333, 0.9608, 0.9373], "hex": "#EEF5EF" } },
+      "line": { "$value": { "colorSpace": "srgb", "components": [0.8824, 0.898, 0.8706], "hex": "#E1E5DE" } },
+      "green-2": { "$value": { "colorSpace": "srgb", "components": [0.0588, 0.6627, 0.4078], "hex": "#0FA968" } },
+      "warn": { "$value": { "colorSpace": "srgb", "components": [0.5412, 0.3529, 0], "hex": "#8A5A00" } },
+      "warn-wash": { "$value": { "colorSpace": "srgb", "components": [1, 0.9451, 0.8667], "hex": "#FFF1DD" } }
     }
   },
   "font": {
@@ -71,6 +84,8 @@
     "ctl": { "$value": { "value": 14, "unit": "px" }, "$description": "a control, a row" },
     "panel": { "$value": { "value": 20, "unit": "px" } },
     "card": { "$value": { "value": 26, "unit": "px" } },
+    "sheet": { "$value": { "value": 32, "unit": "px" }, "$description": "a pop-up that rises from the foot" },
+    "hero": { "$value": { "value": 36, "unit": "px" } },
     "pill": { "$value": { "value": 999, "unit": "px" }, "$description": "a button, a chip" }
   },
   "space": {
@@ -91,7 +106,10 @@
     "$extensions": { "sa.micromobility.css": { "prefix": "sh-" } },
     "card": { "$value": [{ "color": { "colorSpace": "srgb", "components": [0.102, 0.098, 0.098], "alpha": 0.06, "hex": "#1A1919" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 0, "unit": "px" }, "blur": { "value": 0, "unit": "px" }, "spread": { "value": 1, "unit": "px" } }, { "color": { "colorSpace": "srgb", "components": [0.251, 0.2039, 0.1725], "alpha": 0.08, "hex": "#40342C" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 1, "unit": "px" }, "blur": { "value": 2, "unit": "px" }, "spread": { "value": 0, "unit": "px" } }, { "color": { "colorSpace": "srgb", "components": [0.251, 0.2039, 0.1725], "alpha": 0.16, "hex": "#40342C" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 8, "unit": "px" }, "blur": { "value": 20, "unit": "px" }, "spread": { "value": -8, "unit": "px" } }] },
     "raised": { "$value": [{ "color": { "colorSpace": "srgb", "components": [0.102, 0.098, 0.098], "alpha": 0.06, "hex": "#1A1919" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 0, "unit": "px" }, "blur": { "value": 0, "unit": "px" }, "spread": { "value": 1, "unit": "px" } }, { "color": { "colorSpace": "srgb", "components": [0.251, 0.2039, 0.1725], "alpha": 0.08, "hex": "#40342C" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 2, "unit": "px" }, "blur": { "value": 4, "unit": "px" }, "spread": { "value": 0, "unit": "px" } }, { "color": { "colorSpace": "srgb", "components": [0.251, 0.2039, 0.1725], "alpha": 0.22, "hex": "#40342C" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 18, "unit": "px" }, "blur": { "value": 36, "unit": "px" }, "spread": { "value": -12, "unit": "px" } }] },
-    "pop": { "$value": { "color": { "colorSpace": "srgb", "components": [0.0392, 0.051, 0.0353], "alpha": 0.3, "hex": "#0A0D09" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 30, "unit": "px" }, "blur": { "value": 90, "unit": "px" }, "spread": { "value": 0, "unit": "px" } } }
+    "pop": { "$value": { "color": { "colorSpace": "srgb", "components": [0.0392, 0.051, 0.0353], "alpha": 0.3, "hex": "#0A0D09" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 30, "unit": "px" }, "blur": { "value": 90, "unit": "px" }, "spread": { "value": 0, "unit": "px" } } },
+    "lift-1": { "$value": [{ "color": { "colorSpace": "srgb", "components": [0.251, 0.2039, 0.1725], "alpha": 0.06, "hex": "#40342C" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 1, "unit": "px" }, "blur": { "value": 2, "unit": "px" }, "spread": { "value": 0, "unit": "px" } }, { "color": { "colorSpace": "srgb", "components": [0.251, 0.2039, 0.1725], "alpha": 0.05, "hex": "#40342C" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 2, "unit": "px" }, "blur": { "value": 6, "unit": "px" }, "spread": { "value": 0, "unit": "px" } }], "$description": "the booking app's --lq-1 to --lq-3: a chip, a card, a pop-up" },
+    "lift-2": { "$value": [{ "color": { "colorSpace": "srgb", "components": [0.251, 0.2039, 0.1725], "alpha": 0.05, "hex": "#40342C" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 1, "unit": "px" }, "blur": { "value": 2, "unit": "px" }, "spread": { "value": 0, "unit": "px" } }, { "color": { "colorSpace": "srgb", "components": [0.251, 0.2039, 0.1725], "alpha": 0.06, "hex": "#40342C" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 4, "unit": "px" }, "blur": { "value": 10, "unit": "px" }, "spread": { "value": 0, "unit": "px" } }, { "color": { "colorSpace": "srgb", "components": [0.251, 0.2039, 0.1725], "alpha": 0.07, "hex": "#40342C" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 12, "unit": "px" }, "blur": { "value": 28, "unit": "px" }, "spread": { "value": 0, "unit": "px" } }] },
+    "lift-3": { "$value": [{ "color": { "colorSpace": "srgb", "components": [0.251, 0.2039, 0.1725], "alpha": 0.05, "hex": "#40342C" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 2, "unit": "px" }, "blur": { "value": 4, "unit": "px" }, "spread": { "value": 0, "unit": "px" } }, { "color": { "colorSpace": "srgb", "components": [0.251, 0.2039, 0.1725], "alpha": 0.06, "hex": "#40342C" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 8, "unit": "px" }, "blur": { "value": 16, "unit": "px" }, "spread": { "value": 0, "unit": "px" } }, { "color": { "colorSpace": "srgb", "components": [0.251, 0.2039, 0.1725], "alpha": 0.07, "hex": "#40342C" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 16, "unit": "px" }, "blur": { "value": 32, "unit": "px" }, "spread": { "value": 0, "unit": "px" } }, { "color": { "colorSpace": "srgb", "components": [0.251, 0.2039, 0.1725], "alpha": 0.09, "hex": "#40342C" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 32, "unit": "px" }, "blur": { "value": 64, "unit": "px" }, "spread": { "value": 0, "unit": "px" } }] }
   },
   "duration": {
     "$type": "duration",

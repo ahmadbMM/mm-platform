@@ -4,7 +4,7 @@
 // @ts-nocheck
 export default function run(site) {
   window.MM_SITE_FORM = site;
-  window.MM_FORM_PACKS = {"dir":"/forms/farmhouse/lang/","files":{"ar":"ar.047fddfc82.json","id":"id.d599cb030d.json","ms":"ms.1e0b26937a.json","de":"de.ca176f48f8.json","es":"es.8bb5c03d82.json","fr":"fr.fbe9a512f9.json","pt":"pt.a1fdc21b1d.json","tl":"tl.cdc4378315.json","ru":"ru.fc90bcf012.json","ur":"ur.a168185ca0.json","hi":"hi.f2c427be99.json","ne":"ne.5dacdc701c.json","bn":"bn.485fb6d37c.json","zh":"zh.02aac5461b.json","ja":"ja.89685efd50.json"}};
+  window.MM_FORM_PACKS = {"dir":"/forms/farmhouse/lang/","files":{"ar":"ar.1bcbdea736.json","id":"id.08f5038225.json","ms":"ms.f3f113b40e.json","de":"de.86d70295f3.json","es":"es.41fe7fa475.json","fr":"fr.9ed25f94ce.json","pt":"pt.4475ae78f4.json","tl":"tl.8ec801c1ca.json","ru":"ru.a787e30439.json","ur":"ur.938bd3aad6.json","hi":"hi.66899dacf4.json","ne":"ne.7f965aa83e.json","bn":"bn.3874aae79f.json","zh":"zh.4be441f384.json","ja":"ja.83a34c5792.json"}};
   var box = document.querySelector(".mmf-farmhouse");
   function left() { return !!box && !box.isConnected; }
   var go = function (pack) {
@@ -90,6 +90,20 @@ var MMAccount = (function () {
 
   function errText(e) { return String((e && (e.code || "")) + " " + (e && e.message || "") + " " + (e && e.details || "") + " " + (e && e.hint || "")); }
 
+  // This browser's own random number, the website's cookie (apps/web/src/lib/device.ts): 32 hex, and "p" for an iPad, which
+  // says it is a Mac. The database keeps a fingerprint of it per account, to tell a known browser from a new one.
+  function seen(rpc, row) {
+    try {
+      var m = /(?:^|;[ \t]*)mm_dev=([0-9a-f]{32})(p?)(?=;|$)/.exec(document.cookie), id = m && m[1];
+      var pad = m ? !!m[2] : /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1;
+      if (!id) {
+        id = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+        document.cookie = "mm_dev=" + id + (pad ? "p" : "") + "; Path=/; Max-Age=34560000; Secure; SameSite=Lax";
+      }
+      Promise.resolve(rpc("customer_device_seen", { p_id: row.id, p_token: row.session_token, p_device: id, p_fresh: true, p_ipad: pad })).catch(function () {});
+    } catch (e) { /* no cookies here: nothing is said */ }
+  }
+
   async function signIn(rpc, raw, pwd) {
     var id = ident(raw);
     if (!id) return { error: "id" };
@@ -116,6 +130,8 @@ var MMAccount = (function () {
     if (ps.error) return { error: /RATE_LIMITED/.test(errText(ps.error)) ? "busy" : "network" };
     if (ps.data === true) return { error: "temp" };
     if (ps.error || ps.data !== false) return { error: "network" };
+    // told, not waited for: a sign-in on a phone or computer new to the account is said in its Updates
+    seen(rpc, row);
     return { row: row };
   }
 
@@ -736,6 +752,7 @@ var MMAccount = (function () {
   /* ── Banner ─────────────────────────────────────────────────────────── */
   var bannerKey = null;
   function showBanner(k) {
+    if (k === NET) k = net();
     bannerKey = k;
     $("#banner .banner-text").textContent = k.indexOf("site:") === 0 ? site(k.slice(5)) : tr(k);
     var b = $("#banner"), was = b.hidden;
@@ -747,7 +764,11 @@ var MMAccount = (function () {
   function hideBanner() { bannerKey = null; $("#banner").hidden = true; }
   $("#banner .banner-close").addEventListener("click", hideBanner);
   var SITE_TOO_MANY = "site:errTooManyTries";
-  var NET = "Could not reach the server. Please try again.";
+  var NET = "Something went wrong on our side. Try again in a minute.";
+  // A lost connection and our own trouble are said apart, in the two sentences every site has (packages/net-words): LOST when
+  // the phone says it has no connection or the last call never left it, NET for everything else, a wait of 20 s included.
+  var LOST = "No connection. Check your internet and try again.", noSignal = false;
+  function net() { return noSignal || navigator.onLine === false ? LOST : NET; }
 
   /* ── The database ───────────────────────────────────────────────────── */
   // One RPC with the public key: {data} when it answered, {error} when it refused or never answered.
@@ -763,9 +784,10 @@ var MMAccount = (function () {
         body: JSON.stringify(body),
         signal: ctl ? ctl.signal : undefined
       });
+      noSignal = false;
       var data = null; try { data = await resp.json(); } catch (e) { if (ctl && ctl.signal.aborted) throw e; }
       return resp.ok ? { data: data } : { error: data || { message: "HTTP " + resp.status } };
-    } catch (err) { return { error: { message: "network", slow: !!(ctl && ctl.signal.aborted) } }; }
+    } catch (err) { noSignal = !(ctl && ctl.signal.aborted); return { error: { message: "network", slow: !noSignal } }; }
     finally { clearTimeout(tm); }
   }
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }

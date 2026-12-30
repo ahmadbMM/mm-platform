@@ -601,7 +601,7 @@
         var d = EM_DETAIL[String(r.error.details || "")];
         if (d) return { field: "f-" + steps[i][2] + "-" + d[0], key: d[1] };
         if (/RATE_LIMITED/.test(String(r.error.message || ""))) return { banner: SITE_TOO_MANY };
-        return { banner: k("Could not reach the server. Please try again.") };
+        return { banner: NET };
       }
       if (r.data === false) return { banner: k("You were signed out. Sign in again to send your application."), signIn: true };
     }
@@ -1007,6 +1007,7 @@
   /* ── Banner: the server's answers that belong to no question ──────────── */
   var bannerKey = null, bannerSignIn = false;
   function showBanner(key, signIn) {
+    if (key === NET) key = net();
     bannerKey = key; bannerSignIn = !!signIn;
     $("#banner .banner-text").textContent = key.indexOf("site:") === 0 ? site(key.slice(5)) : tr(key);
     $("#banner-signin").hidden = !signIn; $("#banner").hidden = false;
@@ -1295,6 +1296,11 @@
   });
 
   /* ── The database ───────────────────────────────────────────────────────── */
+  var NET = k("Something went wrong on our side. Try again in a minute.");
+  // A lost connection and our own trouble are said apart, in the two sentences every site has (packages/net-words): LOST when
+  // the phone says it has no connection or the last call never left it, NET for everything else, a wait of 20 s included.
+  var LOST = k("No connection. Check your internet and try again."), noSignal = false;
+  function net() { return noSignal || navigator.onLine === false ? LOST : NET; }
   // One RPC with the public key: {data} when it answered, {error} when it refused or never answered.
   async function rpc(fn, body) {
     // A stalled connection is given up after 20 s (the browser's own limit is one to five minutes, the button dead
@@ -1308,9 +1314,10 @@
         body: JSON.stringify(body),
         signal: ctl ? ctl.signal : undefined
       });
+      noSignal = false;
       var data = null; try { data = await resp.json(); } catch (e) { if (ctl && ctl.signal.aborted) throw e; }
       return resp.ok ? { data: data } : { error: data || { message: "HTTP " + resp.status } };
-    } catch (err) { return { error: { message: "network", slow: !!(ctl && ctl.signal.aborted) } }; }
+    } catch (err) { noSignal = !(ctl && ctl.signal.aborted); return { error: { message: "network", slow: !noSignal } }; }
     finally { clearTimeout(tm); }
   }
   function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36); } // the booking site's own account ids
@@ -1359,10 +1366,10 @@
       // tried, and the lost connection is said.
       if (takenFree !== email + "|" + phone) {
         var ex = await rpc("customer_exists", { p_email: email, p_phone: "" });
-        if (ex.error && ex.error.slow) { showBanner(k("Could not reach the server. Please try again.")); return; }
+        if (ex.error && ex.error.slow) { showBanner(NET); return; }
         if (ex.data === true) { showFieldError("f-email", k("An account with this email already exists. Sign in to apply with it."), null, false, email); return; }
         ex = await rpc("customer_exists", { p_email: "", p_phone: phone });
-        if (ex.error && ex.error.slow) { showBanner(k("Could not reach the server. Please try again.")); return; }
+        if (ex.error && ex.error.slow) { showBanner(NET); return; }
         if (ex.data === true) { showFieldError("f-phone", k("An account with this mobile number already exists. Sign in to apply with it."), null, false, phone); return; }
       }
       var id = uid();
@@ -1372,7 +1379,7 @@
       });
       if (r.error) { signupRefused(r.error); return; }
       var tok = r.data && r.data[0] && r.data[0].session_token;
-      if (!tok) { showBanner(k("Could not reach the server. Please try again.")); return; }
+      if (!tok) { showBanner(NET); return; }
       acct = { id: id, token: tok, name: name, email: email, phone: phone, made: true, needGender: false, needHeight: false, consented: false, news: news };
       forgetTrack(); // an application link kept on this device is someone else's: a new account has none
       claimInvite(id);
@@ -1389,7 +1396,7 @@
     var body = { p_id: acct.id, p_token: acct.token, p_privacy: SH.PRIVACY_VERSION, p_ride_news: acct.news };
     var c = await rpc("customer_consents", body);
     if (c.error) c = await rpc("customer_consents", body);
-    if (c.error) { showBanner(k("Could not reach the server. Please try again.")); return; }
+    if (c.error) { showBanner(NET); return; }
     acct.consented = true;
     // Then the emergency contact typed on this step. Should it not save, the account stays made:
     // step 2 asks for it again, with what was typed and why, and saves it before the application.
@@ -1422,7 +1429,7 @@
     else if (/BAD_INPUT/.test(m) && /phone/.test(m)) showFieldError("f-phone", k("Enter a valid mobile number"));
     else if (/BAD_INPUT/.test(m) && /height/.test(m)) showFieldError("f-height", k("Enter your height in cm (100 to 250)"));
     else if (/BAD_INPUT/.test(m) && /email/.test(m)) showFieldError("f-email", k("Enter a valid email address"));
-    else showBanner(k("Could not reach the server. Please try again."));
+    else showBanner(NET);
   }
 
   /* ── Step 2: the community questions ────────────────────────────────────── */
@@ -1585,7 +1592,7 @@
           var which = spRefusal(sr.error);
           if (which) { showFieldError(which, which === "f-sport" ? "errPick" : which === "f-spfeds" ? "errFeds" : "errOther", null, "sp"); return; }
           if (/RATE_LIMITED/.test(String(sr.error.message || ""))) { showBanner(SITE_TOO_MANY); return; }
-          showBanner(k("Could not reach the server. Please try again.")); return;
+          showBanner(NET); return;
         }
         if (sr.data === false) { showBanner(k("You were signed out. Sign in again to send your application."), true); return; }
       }
@@ -1615,7 +1622,7 @@
       }
       var r = await rpc("customer_community_apply", { p_id: acct.id, p_token: acct.token, p: payload });
       var res = r.data;
-      if (!res || typeof res !== "object") { showBanner(k("Could not reach the server. Please try again.")); return; }
+      if (!res || typeof res !== "object") { showBanner(NET); return; }
       if (!res.ok) {
         if (res.error === "throttled") { showBanner(k("Too many applications from this network. Please try again in a few minutes.")); return; }
         if (res.error === "member") { showMember(); return; }
@@ -1629,7 +1636,7 @@
         // a question the admins made required, left empty: the box's own ask, not the username rule
         if (res.error === "instagram" && !igNorm($("#ig").value)) f = ["f-ig", k("Enter your Instagram username")];
         if (f) { if (res.error === "gender" || res.error === "height") { $("#" + f[0]).hidden = false; acct["need" + (res.error === "gender" ? "Gender" : "Height")] = true; } showFieldError(f[0], f[1]); return; }
-        showBanner(k("Could not reach the server. Please try again.")); return;
+        showBanner(NET); return;
       }
       // A parent or guardian of an applicant under 18, kept on the application just sent (customer_community_guardian).
       // A database without the function yet keeps the application without it.
@@ -1644,7 +1651,7 @@
           var gf = { name: ["f-gname", k("Enter their full name")], relation: ["f-grel", k("Choose how they are related to you")], phone: ["f-gphone", k("Enter their mobile number")] }[ge];
           if (gf) { showFieldError(gf[0], gf[1]); return; }
           if (ge === "denied") { showBanner(k("You were signed out. Sign in again to send your application."), true); return; }
-          showBanner(k("Could not reach the server. Please try again.")); return;
+          showBanner(NET); return;
         }
       }
       // Who invited them, when they came by a member's link (member_invite_code in the booking app). A separate call:
@@ -1726,7 +1733,7 @@
     try {
       var r = await MMAccount.redeem(rpc, code);
       // "declined": the person said "Not me" to the account's name (MMAccount.redeem): nothing to say, the first screen
-      if (!r.row) { if (r.error === "network") showBanner(k("Could not reach the server. Please try again."), true); else if (r.error !== "declined") showBanner(k("This sign-in link has expired. Sign in again to continue."), true); goScreen("gate", { noFocus: true }); return; }
+      if (!r.row) { if (r.error === "network") showBanner(NET, true); else if (r.error !== "declined") showBanner(k("This sign-in link has expired. Sign in again to continue."), true); goScreen("gate", { noFocus: true }); return; }
       await signedIn(r.row);
     } finally {
       $("#loading").hidden = true;
@@ -1740,7 +1747,7 @@
       SPD ? rpc("customer_sport", { p_id: row.id, p_token: row.session_token }) : Promise.resolve({ error: { code: "PGRST202" } })]);
     var m = all[0], em = all[1], spr = all[2];
     var me = m.data && typeof m.data === "object" ? m.data : null;
-    if (!me) { showBanner(k("Could not reach the server. Please try again.")); return; }
+    if (!me) { showBanner(NET); return; }
     var fl = Array.isArray(me.flags) ? me.flags : [];
     acct = { id: row.id, token: row.session_token, name: me.name || row.name || "", email: me.email || "", phone: me.phone || "", made: false, needGender: !me.gender, needHeight: !(me.height >= 100 && me.height <= 250) || fl.indexOf("height") >= 0, // a height outside 100-250 cm (0, a typo) is none
       badHeight: typeof me.height === "number" && !(me.height >= 100 && me.height <= 250) && fl.indexOf("height") < 0 };
@@ -1756,7 +1763,7 @@
     // account's contact replaced.
     if (em.error && !absent(em.error)) {
       em = await rpc("customer_emergency", { p_id: row.id, p_token: row.session_token });
-      if (em.error && !absent(em.error)) { showBanner(k("Could not reach the server. Please try again.")); return; }
+      if (em.error && !absent(em.error)) { showBanner(NET); return; }
     }
     var er = !em.error && Array.isArray(em.data) ? em.data[0] || null : null;
     acct.needEm = em.error ? !absent(em.error) : !(er && er.emergency_name && er.emergency_phone && er.emergency_relation) || fl.indexOf("emergency") >= 0;
@@ -1814,7 +1821,7 @@
       else if (r.error === "wrong") { setErr("f-lpw", r.cc ? "errLoginPhoneCc" : "errInvalidCredentials", null, true); $("#lpw").focus(); }
       else if (r.error === "temp") { $("#si-temp").hidden = false; $("#si-temp").scrollIntoView({ block: "center" }); }
       else if (r.error === "busy") showBanner(SITE_TOO_MANY);
-      else showBanner(k("Could not reach the server. Please try again."));
+      else showBanner(NET);
     } finally { setLoading("#login", false); }
   }
 
@@ -2062,7 +2069,7 @@
     if (d && (d.ok || d.error === "answered")) { showTrack(tok); return; } // read again: the page says what the database holds
     all.forEach(function (x) { x.disabled = false; });
     $("#track-err").hidden = false;
-    $("#track-err").textContent = d && d.error === "throttled" ? tr("Too many tries from this network. Please try again in a few minutes.") : tr("Could not reach the server. Please try again.");
+    $("#track-err").textContent = d && d.error === "throttled" ? tr("Too many tries from this network. Please try again in a few minutes.") : tr(net());
   });
   function openSite() { return '<a class="submit submit-line" href="' + esc(BOOKING_URL + "?lang=" + lang) + '">' + esc(tr("Open the booking site")) + "</a>"; }
   // The changes staff asked for, and their link, are the applicant's own: community_track gives them only to the
@@ -2083,7 +2090,7 @@
     var d = r.data && typeof r.data === "object" ? r.data : null;
     if (!d || !d.ok) {
       $("#track-steps").innerHTML = ""; $("#track-err").hidden = false;
-      $("#track-err").textContent = d && d.error === "gone" ? tr("We could not find this application. The link may be incomplete.") : d && d.error === "throttled" ? tr("Too many tries from this network. Please try again in a few minutes.") : tr("Could not reach the server. Please try again.");
+      $("#track-err").textContent = d && d.error === "gone" ? tr("We could not find this application. The link may be incomplete.") : d && d.error === "throttled" ? tr("Too many tries from this network. Please try again in a few minutes.") : tr(net());
       $("#track-title").focus({ preventScroll: true });
       return;
     }

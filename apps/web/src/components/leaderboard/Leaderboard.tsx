@@ -23,6 +23,7 @@ import {
   AGES, BOARD_GROUPS, BOARD_MEDAL, boardHref, boardQuery, boardSubject, boardTop, claimProblem, figureText, isKmBoard, kmNum, moveOf, nextLine, readBoard, readKm, readMine, refusalWord,
   type Board, type BoardAge, type BoardAnswer, type BoardGender, type BoardRow, type Claim, type MyDistances,
 } from "@/lib/distance-board";
+import { lostSignal, netCode, netSay } from "@/lib/net-words";
 
 // Results > Leaderboards (micromobility.sa/results?part=leaderboards; the user, 2026-12-08: "search for the best way to
 // visualize and display community leaderboard i want it to have a page the same way results have"; the booking app's
@@ -39,7 +40,7 @@ import {
 // (which keeps each answer a minute here), and a session the database refuses reloads the page into the sign-in.
 // Your distances (the rider's own claims) follow, as before.
 
-type Hit = { at: number; board: BoardAnswer | null };
+type Hit = { at: number; board: BoardAnswer | null; lost?: boolean };
 type Form = { kind: "ride" | "total"; km: string; d: string; from: string; note: string; proof: Proof | null; busy: boolean; err: string };
 const key = (b: Board, g: BoardGender, a: BoardAge | null) => `${b}:${g}:${a ?? ""}`;
 const today = () => riyadhClock(new Date()).slice(0, 10);
@@ -97,7 +98,7 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, own = 
   const [cache, setCache] = useState<Record<string, Hit>>(() => ({ [key(b0, g0, a0)]: { at: now(), board } }));
   const [mine, setMine] = useState<MyDistances | null>(mine0);
   const [q, setQ] = useState("");
-  const [found, setFound] = useState<{ k: string; rows: BoardRow[] | null } | null>(null);
+  const [found, setFound] = useState<{ k: string; rows: BoardRow[] | null; lost?: boolean } | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [said, setSaid] = useState("");
   // Withdraw's own line, under the distances it sits in, and the distance being withdrawn (one request at a time)
@@ -112,14 +113,14 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, own = 
   // a session the database refused: the page again, which shows the sign-in
   const signin = (r: Response, j: { error?: unknown } | null) => { if (r.status === 401 || j?.error === "signin") { window.location.reload(); return true; } return false; };
   async function load(nb: Board, ng: BoardGender, na: BoardAge | null) {
-    let ans: BoardAnswer | null = null;
+    let ans: BoardAnswer | null = null, lost = false;
     try {
       const r = await fetch(boardUrl(nb, ng, na, null), { credentials: "same-origin", cache: "no-store" });
       const j = (await r.json().catch(() => null)) as { ok?: boolean; board?: unknown; error?: unknown } | null;
       if (signin(r, j)) return;
       ans = j?.ok ? readBoard({ ok: true, ...(j.board as object) }) : null;
-    } catch { ans = null; }
-    setCache((c) => ({ ...c, [key(nb, ng, na)]: { at: now(), board: ans } }));
+    } catch (e) { ans = null; lost = lostSignal(e); }
+    setCache((c) => ({ ...c, [key(nb, ng, na)]: { at: now(), board: ans, lost } }));
   }
   async function loadMine() {
     try {
@@ -149,14 +150,14 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, own = 
     if (!want) return;
     const ctl = new AbortController();
     const t = window.setTimeout(async () => {
-      let rows: BoardRow[] | null = null;
+      let rows: BoardRow[] | null = null, lost = false;
       try {
         const r = await fetch(boardUrl(b, g, a, want), { credentials: "same-origin", cache: "no-store", signal: ctl.signal });
         const j = (await r.json().catch(() => null)) as { ok?: boolean; board?: unknown; error?: unknown } | null;
         if (signin(r, j)) return;
         rows = j?.ok ? readBoard({ ok: true, ...(j.board as object) })?.hits ?? [] : null;
-      } catch { if (ctl.signal.aborted) return; rows = null; }
-      setFound({ k: `${key(b, g, a)}:${want}`, rows });
+      } catch (e) { if (ctl.signal.aborted) return; rows = null; lost = lostSignal(e); }
+      setFound({ k: `${key(b, g, a)}:${want}`, rows, lost });
     }, 300);
     return () => { window.clearTimeout(t); ctl.abort(); };
   }, [want, b, g, a]);
@@ -191,7 +192,7 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, own = 
       // decided meanwhile shows its new state. "gone": it is no longer waiting (withdrawn already), which the list shows
       setSaidMine(j?.ok === true || j?.error === "gone" ? "" : w.eNet);
       await loadMine();
-    } catch { setSaidMine(w.eNet); }
+    } catch (e) { setSaidMine(netSay(w.eNet, e)); }
     finally { wdBusy.current = false; setWd(null); }
   }
   const share = () => {
@@ -232,14 +233,14 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, own = 
       });
       res = await r.json().catch(() => ({}));
       if (signin(r, res)) return;
-    } catch { /* no connection: said below */ }
+    } catch (e) { res = { error: netCode(e) }; } // said below
     if (res.ok) {
       dlg.current?.close();
       setSaid(w.cSent);
       void loadMine();
       return;
     }
-    const err = w[refusalWord(res.error, f.proof?.kind === "gpx")];
+    const err = netSay(w[refusalWord(res.error, f.proof?.kind === "gpx")], res.error);
     if (dlg.current?.open) setForm((x) => x && { ...x, busy: false, err });
     else setSaid(err); // the pop-up was closed while it sent: the refusal is said under the card
   }
@@ -335,7 +336,7 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, own = 
 
       {!hit ? <div className="lb-wait" role="status" aria-label={w.title} />
         : !cur ? (
-          <div className="lb-err" role="alert"><span>{w.loadErr}</span><button type="button" className="lb-add" onClick={retry}>{w.retry}</button></div>
+          <div className="lb-err" role="alert"><span>{netSay(w.loadErr, hit?.lost ? "offline" : "")}</span><button type="button" className="lb-add" onClick={retry}>{w.retry}</button></div>
         ) : (
           <>
             <label className="lb-find">
@@ -348,7 +349,7 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, own = 
             </label>
             {want ? (
               hits === undefined ? <div className="lb-wait sm" role="status" aria-label={rw.find} />
-                : hits === null ? <div className="lb-err" role="alert"><span>{w.loadErr}</span></div>
+                : hits === null ? <div className="lb-err" role="alert"><span>{netSay(w.loadErr, found?.lost ? "offline" : "")}</span></div>
                 : hits.length === 0 ? <EmptyState role="status">{rw.noHit}</EmptyState>
                 : <ol className="lb-list" aria-label={`${rw.find}: ${listLabel}`}>{hits.map(row)}</ol>
             ) : cur.rows.length === 0 ? (

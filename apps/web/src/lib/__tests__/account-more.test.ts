@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isValidElement, type ReactElement } from "react";
 import AccountPage from "../../app/[locale]/account/[[...part]]/page";
 import AccMenu, { type MenuGroup, type MenuRow } from "@/components/account/AccMenu";
-import { AccUpdates, RideNews, UpdatesRow, type UpdView } from "@/components/account/AccNotify";
+import { AccUpdates, RideNews, UpdatesRow, type UpdItem } from "@/components/account/AccNotify";
 import AccLearn from "@/components/account/AccLearn";
 import BadgeCelebrate from "@/components/account/BadgeCelebrate";
 import CompanyLink from "@/components/account/CompanyLink";
@@ -33,8 +33,8 @@ import { GET as appSigninGet } from "../../app/api/account/app-signin/route";
 // does in the booking app is also on the main website): Notifications (Ride news) and Updates, Learn to ride, the
 // new-badge pop-up, the one-time ask about an old comment and the company challenge's join link. Nothing real is read or
 // written: every database function is answered here.
-const jar = vi.hoisted(() => ({ account: "" }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }), headers: async () => new Headers() }));
+const jar = vi.hoisted(() => ({ account: "", device: "" }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : n === "mm_dev" && jar.device ? { name: n, value: jar.device } : undefined) }), headers: async () => new Headers() }));
 
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
 const ABSENT = () => json({ code: "PGRST202", message: "Could not find the function" }, 404);
@@ -183,13 +183,33 @@ describe("Notifications and Updates", () => {
       return null;
     }, "fr");
     expect(JSON.parse(String(asked("customer_updates")[0][1]?.body))).toMatchObject({ p_lang: "fr" });
-    const rows = (findAll(p, AccUpdates)[0]?.props as { rows: UpdView[] }).rows;
+    const rows = (findAll(p, AccUpdates)[0]?.props as { rows: UpdItem[] }).rows.flatMap((x) => ("m" in x ? [x.m] : []));
     expect(rows.map((r) => [r.id, r.kind, r.unread, r.to?.href ?? null, r.to?.out ?? null])).toEqual([
       [9, "waitlist", true, `/?claim=${claim}`, false], [8, "note", false, null, null], [7, "info", false, "https://volunteer.micromobility.sa", true], [6, "change", false, null, null]]);
     expect(rows[0].day).toBe(NOTIFY_WORDS.fr.today); // the booking app's own word
     expect(rows[0].to?.label).toBe("Prendre votre place");
     expect(menuOf(p)?.current).toBe("notifications"); // Updates is under Notifications
     expect(rowOf(p, "notifications")?.value?.text).toBe("Activé"); // read now: none unread, so ride news
+  });
+  it("says a sign-in on a new device among the updates, to a browser whose number is known", async () => {
+    const dev = "0123456789abcdef".repeat(2);
+    jar.device = dev;
+    try {
+      const answer = (fn: string) => (fn === "customer_updates" ? json({ ok: true, rows: [
+        { id: 9, kind: "note", title: "Now", body: "", at: new Date().toISOString(), url: null, unread: false }, { id: 8, kind: "note", title: "Old", body: "", at: `${day(-3)}T09:00:00Z`, url: null, unread: false }] })
+        : fn === "customer_signin_news" ? json({ ok: true, rows: [{ id: 41, at: `${day(-1)}T09:00:00Z`, k: "computer", unread: true }] })
+          : fn === "customer_device_seen" ? json({ ok: true, n: 2 }) : fn === "customer_updates_unread" ? json({ ok: true, n: 1 }) : null);
+      const { p, asked } = await draw(["updates"], answer);
+      expect(JSON.parse(String(asked("customer_signin_news")[0][1]?.body))).toEqual({ p_id: "c1", p_token: "a1b2c3d4e5f6a7b8c9d0", p_device: dev });
+      const rows = (findAll(p, AccUpdates)[0]?.props as { rows: UpdItem[] }).rows;
+      expect(rows.map((x) => ("s" in x ? [x.s.id, x.s.title, x.s.time, x.s.unread] : x.m.id))).toEqual([9, [41, "Signed in on a new computer", "12 PM", true], 8]);
+      // on another page they are counted with the unread updates, and not asked for
+      const menu = await draw(["notifications"], answer);
+      expect(menu.asked("customer_signin_news")).toHaveLength(0);
+      expect(findAll(menu.p, UpdatesRow)[0]?.props).toMatchObject({ unread: 3 });
+      jar.device = ""; // a browser with no number yet: nothing is asked (api/account/pending gives it one)
+      expect((await draw(["updates"], answer)).asked("customer_signin_news")).toHaveLength(0);
+    } finally { jar.device = ""; }
   });
   it("says so when the list could not be read, and shows it empty for a database without it", async () => {
     const failed = await draw(["updates"], (fn) => (fn === "customer_updates" ? json({ message: "boom" }, 500) : null));

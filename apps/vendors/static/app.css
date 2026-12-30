@@ -22,8 +22,8 @@
   --line: rgba(0, 0, 0, .09);
   --line-strong: rgba(0, 0, 0, .18);
   --accent: var(--mm-green-ink);
-  --accent-hover: #06603b;
-  --accent-tint: rgba(7, 122, 75, .08);
+  --accent-hover: var(--mm-green-press);
+  --accent-tint: var(--mm-green-wash);
   --focus: var(--mm-green-ink);
   --amber-tint: rgba(122, 90, 16, .12);
   --amber-ink: #6e5110;

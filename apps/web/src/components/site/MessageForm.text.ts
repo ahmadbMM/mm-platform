@@ -1,5 +1,7 @@
 // MessageForm's own words, in English and Arabic; every other language translates the English
 // (src/i18n/tx), a sentence with values in it as its template.
+import { OURS } from "@/lib/net-words";
+
 export const T = {
   en: {
     name: "Name", company: "Company", email: "Email", phone: "Mobile", message: "Message",
@@ -10,7 +12,7 @@ export const T = {
     errors: {
       name_short: "Write each name in full: every name needs at least two letters.", name: "Enter your name - letters, spaces and periods only.", email: "Check the email address.", phone: "Check the mobile number, e.g. 05XXXXXXXX.",
       contact: "Add an email or a mobile number so we can answer.", message: "Write your message.", throttled: "Too many messages from this network - try again in a few minutes.",
-      generic: "It could not be sent. Check the connection and try again.",
+      generic: OURS.en,
       gdate: "Pick a date from today on.", gpeople: "Enter the number of people, from 1 to 1000.",
     } as Record<string, string>,
   },
@@ -23,7 +25,7 @@ export const T = {
     errors: {
       name_short: "يُكتب كل اسم كاملًا، من حرفين على الأقل.", name: "أدخل اسمك - حروف ومسافات ونقاط فقط.", email: "تحقق من البريد الإلكتروني.", phone: "تحقق من رقم الجوال، مثل 05XXXXXXXX.",
       contact: "أضف بريداً إلكترونياً أو رقم جوال لنرد عليك.", message: "اكتب رسالتك.", throttled: "رسائل كثيرة من هذه الشبكة - حاول بعد دقائق.",
-      generic: "تعذّر الإرسال. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.",
+      generic: OURS.ar,
       gdate: "اختر تاريخاً من اليوم فصاعداً.", gpeople: "أدخل عدد الأشخاص، من 1 إلى 1000.",
     } as Record<string, string>,
   },

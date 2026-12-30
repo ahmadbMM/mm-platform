@@ -1,6 +1,8 @@
 // LearnForm's own words, in English and Arabic; every other language translates the English
 // (src/i18n/tx), a sentence with values in it as its template. The Arabic of the choices reads
 // the same whoever is learning - the visitor, their child or another adult.
+import { OURS } from "@/lib/net-words";
+
 export const T = {
   en: {
     who: "Who is learning?", self: "Me", child: "My child", other: "Someone else",
@@ -77,7 +79,7 @@ export const T = {
     fixSent: (date: string) => `Changes sent on ${date}`, fieldName: "Name",
     trackGone: "We could not find this sign-up. The link may be incomplete.",
     trackThrottled: "Too many tries from this network. Please try again in a few minutes.",
-    trackNetwork: "Could not reach the server. Please try again.",
+    trackNetwork: OURS.en,
     errors: {
       whatsapp: "Enter your WhatsApp number, or answer whether your mobile is it.",
       learner_who: "Choose who is learning.", learner_name: "Enter the child's name - letters only.", learner_name_other: "Enter their full name - letters only.",
@@ -109,7 +111,7 @@ export const T = {
       instagram: "An Instagram username has only letters, numbers, dots and underscores.", linkedin: "Paste the link to your own profile (linkedin.com/in/…).",
       notes: "Keep the note to 600 characters.", privacy: "Please confirm you have read the Privacy Notice.",
       throttled: "Too many sign-ups from this network - try again in a few minutes.",
-      generic: "It could not be sent. Check the connection and try again.",
+      generic: OURS.en,
     } as Record<string, string>,
   },
   // The Arabic addresses no one gender (2026-11-10: nearly every learner is a woman, and the old wording spoke to a
@@ -172,7 +174,7 @@ export const T = {
     fixSent: (date: string) => `أُرسلت التعديلات في ${date}`, fieldName: "الاسم",
     trackGone: "تعذّر العثور على هذا التسجيل. قد يكون الرابط ناقصًا.",
     trackThrottled: "محاولات كثيرة من هذه الشبكة. يُرجى المحاولة مجددًا بعد بضع دقائق.",
-    trackNetwork: "تعذّر الوصول إلى الخادم. يُرجى المحاولة مجددًا.",
+    trackNetwork: OURS.ar,
     errors: {
       whatsapp: "يُرجى إدخال رقمك على WhatsApp، أو الإجابة إن كان جوالك هو رقمك عليه.",
       learner_who: "يُرجى اختيار مَن سيتعلّم.", learner_name: "يُرجى إدخال اسم الطفل - حروف فقط.", learner_name_other: "يُرجى إدخال الاسم الكامل - حروف فقط.",
@@ -202,7 +204,7 @@ export const T = {
       instagram: "يتكوّن اسم المستخدم في Instagram من حروف وأرقام ونقاط وشرطات سفلية فقط.", linkedin: "يُرجى لصق رابط ملفك الشخصي (linkedin.com/in/…).",
       notes: "يُرجى ألّا تتجاوز الملاحظة 600 حرف.", privacy: "يرجى تأكيد قراءتك لإشعار الخصوصية.",
       throttled: "تسجيلات كثيرة من هذه الشبكة - يُرجى المحاولة بعد دقائق.",
-      generic: "تعذّر الإرسال. يُرجى التحقق من الاتصال والمحاولة مجدداً.",
+      generic: OURS.ar,
     } as Record<string, string>,
   },
 };
@@ -239,6 +241,6 @@ export const AR_F = {
     linkedin: "الصقي رابط ملفك الشخصي (linkedin.com/in/…).",
     notes: "اجعلي الملاحظة في حدود 600 حرف.", privacy: "يُرجى تأكيد قراءتكِ لإشعار الخصوصية.",
     throttled: "تسجيلات كثيرة من هذه الشبكة - حاولي بعد دقائق.",
-    generic: "تعذّر الإرسال. تحقّقي من الاتصال وحاولي مجدداً.",
+    generic: OURS.ar,
   } as Record<string, string>,
 };

@@ -757,7 +757,7 @@ async function loadList(): Promise<void> {
     else if (work === w && !w.list) {
       // Never read yet: the panel says so instead of "Loading…", and the minute tick reads it again.
       const b = document.getElementById("w-list");
-      if (b) { clear(b); b.appendChild(note(t("errConnection"))); }
+      if (b) { clear(b); b.appendChild(note(say(r))); }
     }
     paint(); return;
   }

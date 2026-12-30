@@ -28,7 +28,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n 
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
 const PROFILE = () => json([{ name: "Test Rider", email: "rider@example.test", phone: "+966500000000" }]);
 const TIMEOUT = () => json({ code: "57014", message: "canceling statement due to statement timeout" }, 500);
-const FAILED = "Something went wrong at our end. Check your connection and try again.";
+const FAILED = "Something went wrong on our side. Try again in a minute.";
 
 /** Every element of `type` in a tree a page returned, its own children unrendered. */
 function findAll(n: unknown, type: unknown, out: ReactElement[] = []): ReactElement[] {
@@ -74,7 +74,7 @@ describe("the account page when a read fails", () => {
     const { p, text } = await page((fn) => (fn === "customer_profile" ? TIMEOUT() : null));
     expect(findAll(p, SignIn)).toHaveLength(0);
     expect(findAll(p, SignOut)).toHaveLength(1);
-    expect(text).toContain("Please try again in a moment.");
+    expect(text).toContain("Something went wrong on our side");
     expect(findAll(p, "a").some((a) => (a.props as { href?: string }).href === "/account")).toBe(true);
   });
   it("a session the booking app no longer accepts is asked to sign in again", async () => {

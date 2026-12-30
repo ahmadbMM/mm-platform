@@ -4,6 +4,7 @@
 // The second part is the results board's (ResultsBoard.tsx, a post with the race's whole results: 2026-12-06); the names
 // of the finishers, the age groups ("M16-44") and the paces ("1:27 min/100m") are the organiser's and stay as it gives them.
 import { kmMark, splitNo } from "@/lib/results";
+import { OURS } from "@/lib/net-words";
 
 export const T = {
   en: {
@@ -17,7 +18,7 @@ export const T = {
     members: "Community members",
     empty: "No results posted yet",
     gone: "This post is no longer available.",
-    errLoad: "The results could not be loaded.",
+    errLoad: OURS.en,
     retry: "Try again",
     find: "Find your result",
     searchHint: "Search your result",
@@ -60,7 +61,7 @@ export const T = {
     eLimit: "You have several requests waiting. Please wait for our team to answer them.",
     eOne: "You already have a result in this race.",
     eLegs: "Choose your part of the race first.",
-    eFail: "Something went wrong at our end. Check your connection and try again.",
+    eFail: OURS.en,
     yourLegs: "Your part of the race",
     linkedT: "Your result is on your account",
     seeMine: "See my result",
@@ -89,7 +90,7 @@ export const T = {
     members: "أعضاء المجتمع",
     empty: "لا توجد نتائج منشورة بعد",
     gone: "هذا المنشور لم يعد متاحاً.",
-    errLoad: "تعذّر تحميل النتائج.",
+    errLoad: OURS.ar,
     retry: "إعادة المحاولة",
     find: "البحث عن نتيجتك",
     searchHint: "البحث عن نتيجتك",
@@ -130,7 +131,7 @@ export const T = {
     eLimit: "لديك عدة طلبات بانتظار الرد. يُرجى انتظار رد فريقنا.",
     eOne: "لديك نتيجة في هذا السباق بالفعل.",
     eLegs: "يُرجى اختيار مرحلتك في السباق أولًا.",
-    eFail: "حدث خلل لدينا. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.",
+    eFail: OURS.ar,
     yourLegs: "مرحلتك في السباق",
     linkedT: "نتيجتك أُضيفت إلى حسابك",
     seeMine: "عرض نتيجتي",

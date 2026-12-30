@@ -1,6 +1,8 @@
 // ChangePassword's own words, in English and Arabic - the booking app's own for its forced change
 // (pwdMustTitle, pwdMustSub, pwdMustNew, pwdMustSave, pwdMustSame) and the sign-up's password rule (errPasswordLen,
 // errPasswordCommon, errPasswordOld, fixPwHint); every other language translates the English (src/i18n/tx).
+import { OURS } from "@/lib/net-words";
+
 export const T = {
   en: {
     title: "Choose your own password",
@@ -15,7 +17,7 @@ export const T = {
       same: "Choose a password different from the temporary one.",
       expired: "Your sign-in has timed out. Please sign in again.",
       busy: "Too many tries. Please wait a few minutes and try again.",
-      generic: "It could not be sent. Check the connection and try again.",
+      generic: OURS.en,
     } as Record<string, string>,
   },
   ar: {
@@ -31,7 +33,7 @@ export const T = {
       same: "يُرجى اختيار كلمة مرور مختلفة عن كلمة المرور المؤقتة.",
       expired: "انتهت مهلة تسجيل الدخول. يُرجى تسجيل الدخول مجدداً.",
       busy: "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.",
-      generic: "تعذّر الإرسال. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.",
+      generic: OURS.ar,
     } as Record<string, string>,
   },
 };

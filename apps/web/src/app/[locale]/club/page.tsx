@@ -40,6 +40,7 @@ import { riyadhClock } from "@/lib/workshop-days";
 import { DATE_STYLES, datePattern } from "@/lib/date-pattern";
 import { serverL } from "@/i18n/dicts";
 import { ArrowIcon } from "@/components/site/Icons";
+import { OURS } from "@/lib/net-words";
 
 // micromobility.sa/club - the Community membership as the Club: how it works, a member's card,
 // the upcoming community rides. Joining is the community application, received by the staff
@@ -191,7 +192,7 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
     ) : raw === "unread" || (acct && area && !area.ok && area.error === "unavailable") ? (
       <div className="club-lookup">
         <h2>{S(c.card.title)}</h2>
-        <p role="status">{tx("It could not be opened. Check the connection and try again.", "تعذّر الفتح. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.")}</p>
+        <p role="status">{OURS[locale] ?? OURS.en}</p>
       </div>
     ) : (
       <div className="club-lookup">

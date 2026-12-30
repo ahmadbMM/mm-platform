@@ -7,6 +7,7 @@ import { useL } from "@/i18n/TxProvider";
 import type { WaiverCopy, WaiverKind } from "@/content/waivers";
 import { signOut } from "./quiet";
 import Ltr from "@/components/site/Ltr";
+import { netCode, netWord } from "@/lib/net-words";
 
 // A desk-added booking's waiver as a page the rider cannot skip, as the booking app shows it
 // (renderWaiverGate, the owner 2026-10-04): the ride - what, when, where and who - so the rider
@@ -41,7 +42,7 @@ export default function WaiverGate({ onDone, ...w }: PendingWaiver & { onDone: (
   const box = useRef<HTMLDivElement>(null);
   const [ok, setOk] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [fail, setFail] = useState<false | "conn" | "busy">(false);
+  const [fail, setFail] = useState<false | "conn" | "offline" | "busy">(false);
   const [out, setOut] = useState(false);
   const id = `wg-${w.sessionId}`;
 
@@ -67,7 +68,7 @@ export default function WaiverGate({ onDone, ...w }: PendingWaiver & { onDone: (
     if (!ok || busy) return;
     setBusy(true);
     setFail(false);
-    let why: "conn" | "busy" = "conn";
+    let why: "conn" | "offline" | "busy" = "conn";
     try {
       const r = await fetch("/api/account/pending-waiver", {
         method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
@@ -79,7 +80,7 @@ export default function WaiverGate({ onDone, ...w }: PendingWaiver & { onDone: (
       // the account's session has ended: the page drawn again asks with whatever the cookie holds now
       if (b?.error === "signin") return window.location.reload();
       if (b?.error === "busy") why = "busy"; // too many tries from this network (429)
-    } catch { /* offline: say so below */ }
+    } catch (e) { if (netCode(e) === "offline") why = "offline"; }
     setFail(why);
     setBusy(false);
   }
@@ -121,7 +122,7 @@ export default function WaiverGate({ onDone, ...w }: PendingWaiver & { onDone: (
         </label>
         {fail && <p className="wg-err" role="alert">{fail === "busy"
           ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.")
-          : tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.")}</p>}
+          : netWord(fail)}</p>}
         <button type="button" className="wg-btn" disabled={!ok || busy} aria-busy={busy || undefined} onClick={agree}>{tx("Agree and continue", "أوافق وأتابع")}</button>
         <button type="button" className="wg-out" onClick={leave} disabled={out || busy}>{tx("Sign out", "تسجيل الخروج")}</button>
       </div>

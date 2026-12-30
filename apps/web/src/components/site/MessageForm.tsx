@@ -8,6 +8,7 @@ import { intlOf } from "@/i18n/locales";
 import { waWith } from "@/lib/wa";
 import { riyadhClock } from "@/lib/workshop-days";
 import { T } from "./MessageForm.text";
+import { netSay } from "@/lib/net-words";
 
 // A message to the team (site_message_send): the business enquiry, the help centre's form and a
 // job application (About). All land in the staff page's Messages. A name, the message and one
@@ -118,8 +119,8 @@ export default function MessageForm(p: Props) {
       if (r.ok && r.ref && r.repeat && shown.current.has(r.ref)) fail(t.repeat(r.ref));
       else if (r.ok && r.ref) { shown.current.add(r.ref); setSent(recap(nm, em, ph, group)); setCopied(false); setDone(r.ref); }
       else fail(t.errors[r.error || ""] || t.errors.generic, r.error === "name_short" ? "name" : r.error || "");
-    } catch {
-      fail(t.errors.generic);
+    } catch (e) {
+      fail(netSay(t.errors.generic, e));
     }
     setBusy(false);
   }

@@ -1,6 +1,8 @@
 // The booking wizard's words (staging's file, less its online payment, which stays on staging until Moyasar runs on live), in English and Arabic exactly as the booking app writes them (its
 // LANG en/ar keys named beside each group); every other language translates the English
 // (src/i18n/tx). {0} and {1} are filled in by the wizard.
+import { LOST, OURS } from "@/lib/net-words";
+
 export const T = {
   en: {
     // the party, the last step's button and the waiver's I agree (the 2026-11-18 build's words, staging's sx-B6.text.ts)
@@ -194,7 +196,7 @@ export const T = {
     pgSave: "Save and continue",
     pgErrBirth: "Enter your birth date to continue.",
     pgErrNat: "Choose your nationality to continue.",
-    pgErrNet: "Couldn’t save. Check your connection and try again.",
+    pgErrNet: OURS.en,
     birth: "Birth date",
     nationality: "Nationality",
     chooseCountry: "Choose a country",
@@ -220,8 +222,8 @@ export const T = {
       not_open: "Booking for this ride hasn’t opened yet.",
       men_only: "This session is for men only.",
       women_only: "This session is for women only.",
-      generic: "That didn’t work, and we’ve been sent the details. Please try again.",
-      offline: "You look offline. Check your connection and try again.",
+      generic: OURS.en,
+      offline: LOST.en,
       // errRefCodeCarbon errRefCodeSession errBloodCodeCarbon errBloodCodeSession: a personal code where it does not pay
       ref_code_carbon: "A referral code isn’t valid on a Carbon bike.",
       ref_code_session: "A referral code works only on Jeddah Corniche Circuit rides and Petromin nights.",
@@ -395,7 +397,7 @@ export const T = {
     pgSave: "حفظ ومتابعة",
     pgErrBirth: "يُرجى إدخال تاريخ الميلاد للمتابعة.",
     pgErrNat: "يُرجى اختيار الجنسية للمتابعة.",
-    pgErrNet: "تعذّر الحفظ. يُرجى التحقق من الاتصال بالإنترنت والمحاولة مرة أخرى.",
+    pgErrNet: OURS.ar,
     birth: "تاريخ الميلاد",
     nationality: "الجنسية",
     chooseCountry: "اختيار الدولة",
@@ -419,8 +421,8 @@ export const T = {
       not_open: "لم يبدأ الحجز لهذه الجولة بعد.",
       men_only: "هذه الفعالية للرجال فقط.",
       women_only: "هذه الفعالية للنساء فقط.",
-      generic: "لم تنجح العملية، ووصلتنا تفاصيل الخطأ. يُرجى المحاولة مرة أخرى.",
-      offline: "يبدو أن الاتصال بالإنترنت مقطوع. يُرجى التحقق منه والمحاولة مرة أخرى.",
+      generic: OURS.ar,
+      offline: LOST.ar,
       ref_code_carbon: "رمز الإحالة غير صالح لدراجة الكربون.",
       ref_code_session: "رمز الإحالة صالح فقط لجولات حلبة كورنيش جدة وليالي بترومين.",
       blood_code_carbon: "هذه الركوبة المجانية غير صالحة لدراجة الكربون.",

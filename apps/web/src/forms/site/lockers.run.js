@@ -4,7 +4,7 @@
 // @ts-nocheck
 export default function run(site) {
   window.MM_SITE_FORM = site;
-  window.MM_FORM_PACKS = {"dir":"/forms/lockers/lang/","files":{"ar":"ar.2ba5fea4c0.json","id":"id.76f84e58da.json","ms":"ms.67b1f8eca7.json","de":"de.1c53dcfab1.json","es":"es.22899456ac.json","fr":"fr.aa03b93d8d.json","pt":"pt.ff44899019.json","tl":"tl.081878779e.json","ru":"ru.46bdbdd6ea.json","ur":"ur.aa0b29c70c.json","hi":"hi.1c9651cfde.json","ne":"ne.9d9945bfc1.json","bn":"bn.b5ab312e4a.json","zh":"zh.8c321aece9.json","ja":"ja.b74316e228.json"}};
+  window.MM_FORM_PACKS = {"dir":"/forms/lockers/lang/","files":{"ar":"ar.455b3e1bc0.json","id":"id.d725fd95af.json","ms":"ms.a8711232f6.json","de":"de.6545649b33.json","es":"es.e0c9770538.json","fr":"fr.ba14ba4526.json","pt":"pt.fad7ec8170.json","tl":"tl.a15e759180.json","ru":"ru.7f357f3e81.json","ur":"ur.a16fd00700.json","hi":"hi.5863d3e799.json","ne":"ne.5d02672868.json","bn":"bn.a907e46028.json","zh":"zh.72c676dd54.json","ja":"ja.a5b611d7a7.json"}};
   var box = document.querySelector(".mmf-lockers");
   function left() { return !!box && !box.isConnected; }
   var go = function (pack) {
@@ -90,6 +90,20 @@ var MMAccount = (function () {
 
   function errText(e) { return String((e && (e.code || "")) + " " + (e && e.message || "") + " " + (e && e.details || "") + " " + (e && e.hint || "")); }
 
+  // This browser's own random number, the website's cookie (apps/web/src/lib/device.ts): 32 hex, and "p" for an iPad, which
+  // says it is a Mac. The database keeps a fingerprint of it per account, to tell a known browser from a new one.
+  function seen(rpc, row) {
+    try {
+      var m = /(?:^|;[ \t]*)mm_dev=([0-9a-f]{32})(p?)(?=;|$)/.exec(document.cookie), id = m && m[1];
+      var pad = m ? !!m[2] : /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1;
+      if (!id) {
+        id = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+        document.cookie = "mm_dev=" + id + (pad ? "p" : "") + "; Path=/; Max-Age=34560000; Secure; SameSite=Lax";
+      }
+      Promise.resolve(rpc("customer_device_seen", { p_id: row.id, p_token: row.session_token, p_device: id, p_fresh: true, p_ipad: pad })).catch(function () {});
+    } catch (e) { /* no cookies here: nothing is said */ }
+  }
+
   async function signIn(rpc, raw, pwd) {
     var id = ident(raw);
     if (!id) return { error: "id" };
@@ -116,6 +130,8 @@ var MMAccount = (function () {
     if (ps.error) return { error: /RATE_LIMITED/.test(errText(ps.error)) ? "busy" : "network" };
     if (ps.data === true) return { error: "temp" };
     if (ps.error || ps.data !== false) return { error: "network" };
+    // told, not waited for: a sign-in on a phone or computer new to the account is said in its Updates
+    seen(rpc, row);
     return { row: row };
   }
 
@@ -2960,6 +2976,7 @@ var qrcode = function() {
   /* ── Banner ─────────────────────────────────────────────────────────── */
   var bannerKey = null;
   function showBanner(k, a) {
+    if (k === NET) k = net();
     bannerKey = { k: k, a: a };
     $("#banner .banner-text").textContent = k.indexOf("site:") === 0 ? site(k.slice(5)) : tr(k, a);
     // Under the Continue button it would open above the screen, unseen, and the press look dead: the page goes to it.
@@ -2970,7 +2987,11 @@ var qrcode = function() {
   function hideBanner() { bannerKey = null; $("#banner").hidden = true; }
   $("#banner .banner-close").addEventListener("click", hideBanner);
   var SITE_TOO_MANY = "site:errTooManyTries";
-  var NET = "Could not reach the server. Please try again.";
+  var NET = "Something went wrong on our side. Try again in a minute.";
+  // A lost connection and our own trouble are said apart, in the two sentences every site has (packages/net-words): LOST when
+  // the phone says it has no connection or the last call never left it, NET for everything else, a wait of 20 s included.
+  var LOST = "No connection. Check your internet and try again.", noSignal = false;
+  function net() { return noSignal || navigator.onLine === false ? LOST : NET; }
   // Said to a screen reader only (a locker taken back).
   function say(k, a) { var s = $("#said"); s.textContent = ""; setTimeout(function () { s.textContent = tr(k, a); }, 30); }
 
@@ -2988,9 +3009,10 @@ var qrcode = function() {
         body: JSON.stringify(body),
         signal: ctl ? ctl.signal : undefined
       });
+      noSignal = false;
       var data = null; try { data = await resp.json(); } catch (e) { if (ctl && ctl.signal.aborted) throw e; }
       return resp.ok ? { data: data } : { error: data || { message: "HTTP " + resp.status } };
-    } catch (err) { return { error: { message: "network", slow: !!(ctl && ctl.signal.aborted) } }; }
+    } catch (err) { noSignal = !(ctl && ctl.signal.aborted); return { error: { message: "network", slow: !noSignal } }; }
     finally { clearTimeout(tm); }
   }
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }
@@ -3203,7 +3225,7 @@ var qrcode = function() {
     var grid = $("#cab-grid"), had = document.activeElement && document.activeElement.closest && document.activeElement.closest(".door[data-code]");
     var keep = had ? had.getAttribute("data-code") : null;
     if (!board || board.day !== day || !period) {
-      grid.innerHTML = '<p class="cab-wait">' + (boardErr ? esc(tr(NET)) : '<span class="mm-ring" aria-hidden="true"></span>' + esc(tr("Loading..."))) + "</p>";
+      grid.innerHTML = '<p class="cab-wait">' + (boardErr ? esc(tr(net())) : '<span class="mm-ring" aria-hidden="true"></span>' + esc(tr("Loading..."))) + "</p>";
       grid.classList.add("waiting");
       return;
     }
@@ -3234,10 +3256,10 @@ var qrcode = function() {
   }
   function paintPick() {
     var notice = $("#pick-notice"), n = null, retry = false;
-    if (evenings === undefined) { if (evErr) { n = tr(NET); retry = true; } else n = tr("Loading..."); }
+    if (evenings === undefined) { if (evErr) { n = tr(net()); retry = true; } else n = tr("Loading..."); }
     else if (!evenings.length) n = tr("No evening has lockers right now.");
     else if (board && board.day === day && !board.kind) n = tr("No lockers this evening.");
-    else if (boardErr && !board) { n = tr(NET); retry = true; }
+    else if (boardErr && !board) { n = tr(net()); retry = true; }
     notice.hidden = !n;
     if (n) $(".notice-h", notice).textContent = n;
     $("#pick-retry").hidden = !retry;

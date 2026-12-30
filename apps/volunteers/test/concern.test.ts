@@ -39,7 +39,7 @@ describe("Report a concern", () => {
   it("says in its own words why it was not sent", () => {
     expect(concernWhy({ code: "NOT_BUILT", status: 501 })).toBe("This cannot be sent from here yet. Call the staff contact.");
     expect(concernWhy({ code: "VOL_SLOW", status: 429 })).toBe("Too many reports in a short time. Wait a few minutes, or call the staff contact."); // no searches, no ticket
-    expect(concernWhy({ code: "NETWORK", status: 0 })).toBe("Connection problem. Please try again.");
+    expect(concernWhy({ code: "NETWORK", status: 0 })).toBe("No connection. Check your internet and try again.");
   });
 
   it("is called by its button's own name in every language, and only in the line for where there is one", () => {

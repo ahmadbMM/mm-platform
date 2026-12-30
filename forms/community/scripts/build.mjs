@@ -4,13 +4,13 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
-import { ACCOUNT_JS, BUSY_CSS, COUNTRY_SEARCH_JS, KEY_JS, writeAccountForWeb, writeCountrySearchForWeb, sameNoticeAsSite } from '../../shared/emit.mjs';
+import { ACCOUNT_JS, BUSY_CSS, COUNTRY_SEARCH_JS, KEY_JS, writeAccountForWeb, writeCountrySearchForWeb, sameNoticeAsSite, withTokens } from '../../shared/emit.mjs';
 import { emitSite } from '../../shared/site-form.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const d = (f) => resolve(root, 'design', f);
 let html = readFileSync(d('index.html'), 'utf8');
-const css = readFileSync(d('styles.css'), 'utf8');
+const css = withTokens(readFileSync(d('styles.css'), 'utf8'));
 const js = readFileSync(d('app.js'), 'utf8');
 const i18n = readFileSync(d('i18n.js'), 'utf8');
 // The booking site's strings and lists (synced), in the website's sixteen languages: forms/shared/langs16.js lays the
