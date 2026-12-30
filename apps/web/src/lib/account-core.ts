@@ -1,4 +1,4 @@
-// Signing in on micromobility.sa with a Micromobility (booking app) account - the parts that are
+// Signing in on micromobility.sa with a MicroMobility (booking app) account - the parts that are
 // plain logic, kept apart from the cookie and network code so they can be tested.
 //
 // The session is the account's own booking-app session: customer_login hands back the account's

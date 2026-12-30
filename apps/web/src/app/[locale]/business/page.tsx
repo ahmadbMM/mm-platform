@@ -42,7 +42,7 @@ export default async function BusinessPage({ params }: { params: Promise<{ local
     <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
       <div className="bz">
         <section className="bz-hero">
-          <img src="/site/logo-dark.png" alt="Micromobility" />
+          <img src="/site/logo-dark.png" alt="MicroMobility" />
           <span className="bz-eyebrow">{S(b.hero.eyebrow)}</span>
           <h1>{S(b.hero.title)}</h1>
           <p>{S(b.hero.text)}</p>

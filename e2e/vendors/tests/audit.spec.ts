@@ -116,6 +116,28 @@ test("a confirmed breakfast inside 48 hours: the policy, a reason required, and 
   expect(rows[0]).toMatchObject({ status: "cancelled", late_cancel: true, cancel_reason: "The kitchen is closed for repairs" });
 });
 
+test("a Saturday ride MicroMobility calls off: the booking reads cancelled, says why, and asks for nothing", async ({ page, request }) => {
+  const b = await stub(request, "/__book", { offset: 20, status: "confirmed" }) as { day: string };
+  await stub(request, "/__calloff");
+  await ready(page, request);
+  await page.getByRole("navigation").getByRole("link", { name: "My bookings" }).click();
+  const card = page.locator(".booking").first();
+  await expect(card).toContainText("Cancelled by MicroMobility");
+  await expect(card).toContainText("Reason: The ride is called off");
+  await expect(card).not.toContainText("Confirmed");
+  await expect(card.locator(".brief")).toHaveCount(0);
+  await expect(card.getByRole("button")).toHaveCount(0);
+  await page.getByRole("navigation").getByRole("link", { name: "Calendar" }).click();
+  const month = page.locator("#cal-month");
+  const wanted = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${b.day}T00:00:00Z`));
+  await expect(month).toBeVisible();
+  for (let was = await month.innerText(); was !== wanted; was = await month.innerText()) {
+    await page.getByRole("button", { name: "Next month" }).click();
+    await expect(month).not.toHaveText(was);
+  }
+  await expect(page.locator(`.cal-grid button[data-day="${b.day}"]`)).toContainText(/Cancelled|Closed/);
+});
+
 test("cancelling a whole monthly pattern is the owner's; a manager cancels one date", async ({ page, request }) => {
   await stub(request, "/__book", { offset: 20, status: "pending", series: true });
   await stub(request, "/__book", { offset: 50, status: "pending", series: true });

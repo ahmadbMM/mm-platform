@@ -48,7 +48,7 @@ export async function GET(req: Request) {
     const names = { ...kindNames(resolvePage(experiencesSchema, content, L).dates), petromin: serverL(locale)("Petromin", "بترومين"), blood: bloodName(serverL(locale)), farm: farmName(serverL(locale)), fri: friName(serverL(locale)), tyouth: tyouthName(serverL(locale)), testride: testrideName(serverL(locale)), t100r: t100Name(serverL(locale)) };
     const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), petromin: "Petromin", blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, testride: TESTRIDE_NAME, t100r: T100_NAME };
     const kind = rideKind({ ride_kind: got.session.ride_kind, event_kind: got.session.event_kind });
-    view.title = sessionName({ kind, title: view.title, titleAr: typeof got.session.title_ar === "string" ? got.session.title_ar.trim().slice(0, 120) : null }, names, enNames, L !== "en", L === "ar") || view.title || "Micromobility";
+    view.title = sessionName({ kind, title: view.title, titleAr: typeof got.session.title_ar === "string" ? got.session.title_ar.trim().slice(0, 120) : null }, names, enNames, L !== "en", L === "ar") || view.title || "MicroMobility";
     view.bikes = !isNonBike(kind);
   }
   return json(view);

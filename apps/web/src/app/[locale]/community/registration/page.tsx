@@ -3,6 +3,8 @@ import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { serverL } from "@/i18n/dicts";
 import FormPage from "@/components/forms/FormPage";
 import CommunitySiteForm from "@/components/forms/CommunitySiteForm";
+import * as form from "@/forms/site/community.markup";
+import { markupIn } from "@/lib/form-markup";
 import { loadSiteContent } from "@/lib/site";
 import { circuitOpen } from "@/lib/xp/circuit-open";
 
@@ -25,7 +27,7 @@ export default async function CommunityRegistrationPage({ params }: { params: Pr
   const night = await circuitOpen(await loadSiteContent());
   return (
     <FormPage locale={locale}>
-      <CommunitySiteForm lang={locale} night={night} />
+      <CommunitySiteForm lang={locale} markup={markupIn(form, locale)} night={night} />
     </FormPage>
   );
 }

@@ -52,13 +52,16 @@ const SHARE_LINE = 80;
 /** `description` is the search result's; `shareDescription` the shorter line of a shared link's card (lib/seo.ts pageMeta). */
 export type XpMeta = { path: string; title: string; description?: string; shareDescription?: string; image?: string; noindex: boolean };
 
+/** A date's place by its name; "" for one named by its meeting point alone, which tells the reader of a shared link nothing. */
+const placeSaid = (s: Pick<XpSession, "place"> | null): string => (s?.place && !s.place.meet ? s.place.name : "");
+
 /** A kind's own address: its name, and its pitch or what its dates say (the usual pattern or the next date, the
  *  place, the price). Where they do not all fit a card's line, the pitch is what gives way: when, where and how much
  *  come first there. */
 export function xpKindMeta(at: XpResolved, o: { name: string; facts: Pick<XpKindFacts, "pitch" | "placeName" | "photos">; locale: string; today: string; every: string; words: MoneyWords }): XpMeta {
   const s = at.next ?? at.dates[0] ?? null;
   const when = (short: boolean) => xpWhen({ picked: null, dates: at.dates, next: at.next, locale: o.locale, today: o.today, every: o.every, short });
-  const where = [s?.place?.name || o.facts.placeName, s ? xpPriceText(s, o.words, o.locale) : ""];
+  const where = [placeSaid(s) || o.facts.placeName, s ? xpPriceText(s, o.words, o.locale) : ""];
   const card = [when(true), ...where], whole = xpFactLine([o.facts.pitch, ...card], Infinity);
   return {
     path: `/experiences/${at.kind.slug}`,
@@ -72,7 +75,7 @@ export function xpKindMeta(at: XpResolved, o: { name: string; facts: Pick<XpKind
 
 /** A date's own address: "<name> · <Sat 5 Dec>", and its time, its place and its price. */
 export function xpDateMeta(s: XpSession, kind: XpKind, o: { locale: string; today: string; words: MoneyWords }): XpMeta {
-  const facts = [xpTime(s, o.locale), s.place?.name, xpPriceText(s, o.words, o.locale)];
+  const facts = [xpTime(s, o.locale), placeSaid(s), xpPriceText(s, o.words, o.locale)];
   return {
     path: s.href,
     title: `${s.name} · ${xpShortDay(s.date, o.locale, o.today)} · ${SITE_NAME}`,

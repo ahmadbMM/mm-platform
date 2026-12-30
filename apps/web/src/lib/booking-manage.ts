@@ -1,4 +1,5 @@
 import { toAsciiDigits } from "./digits";
+import { lastTime } from "./last-time";
 // Changing a booking on the website, as the booking app's Bookings section changes one (the user, 2026-11-19: "make sure
 // all customers can do everything they want in the booking app to do it on the main website"): Cancel with its reasons
 // (showCancelReasonModal, confirmCancelWithReason, cancelBooking), Edit (submitModifyBooking, _modEntries, _modNameLocked),
@@ -73,14 +74,14 @@ export const activeCount = (rows: Row[], sessionId: string) =>
 
 /** Whether the session is over at `now` (Riyadh, "YYYY-MM-DDTHH:MM"), as the booking app's _sessEnded reads it: a day
  *  gone is over; on its day, from the end of its window ("09:00 - 11:00" when it has none); an end written before its start
- *  is on the next day. */
-export function sessionEnded(date: string, times: readonly [string, string] | null, now: string): boolean {
+ *  is on the next day; a Victory Lap with one time alone is over with its day (lastTime). */
+export function sessionEnded(date: string, times: readonly [string, string] | null, now: string, kind?: string | null): boolean {
   const d = date.slice(0, 10), today = now.slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > today) return false;
   const next = new Date(Date.parse(`${d}T12:00:00Z`) + 864e5).toISOString().slice(0, 10);
   if (next < today) return true;
   const hm = (x: string | undefined) => (x && /^\d{1,2}:\d{2}$/.test(x) ? x.padStart(5, "0") : "");
-  const start = hm(times?.[0]) || "09:00", end = hm(times?.[1]) || (times ? start : "11:00");
+  const start = hm(times?.[0]) || "09:00", end = hm(times ? lastTime(kind, times) : "") || (times ? start : "11:00");
   const endDay = end < start ? next : d;
   if (endDay !== today) return endDay < today;
   return now.slice(11, 16) >= end;

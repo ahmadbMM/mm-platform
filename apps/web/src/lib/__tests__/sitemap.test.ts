@@ -69,7 +69,7 @@ const dates = async () => Object.fromEntries((await sitemap()).filter((e) => e.u
 describe("when a page last changed", () => {
   it("is staff's last save, a model's last edit, an article's day, the day a kind's newest public date was added - and nothing on a page whose content is live", async () => {
     expect(await dates()).toEqual({
-      "/": undefined, "/club": undefined, "/events": undefined, "/merch": undefined,
+      "/": undefined, "/club": undefined, "/merch": undefined,
       "/privacy": expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       "/help": "2026-12-20T10:00:00.123Z", "/about": "2026-11-19T08:00:00.000Z",
       // the list under every kind: the members' Saturday date shows on it too, the members' kind (the farm) does not
@@ -79,6 +79,13 @@ describe("when a page last changed", () => {
       "/bikes": "2026-12-15T08:00:00.000Z", "/bikes/road": "2026-12-15T08:00:00.000Z", "/bikes/road/carbon": "2026-12-15T08:00:00.000Z", "/bikes/kids": undefined,
       "/bikes/road/carbon/da54": "2026-12-15T08:00:00.000Z", "/bikes/road/city": "2026-12-05T08:00:00.000Z",
     });
+  });
+  it("lists /events only while it is a page of its own, not the calendar view of Experiences", async () => {
+    expect(await dates()).not.toHaveProperty("/events");
+    state.content = { ...(state.content as object), "experiences.v2.on": false };
+    expect(await dates()).toHaveProperty("/events");
+    state.content = { ...(state.content as object), "experiences.v2.on": true, "page.experiences.visible": false };
+    expect(await dates()).toHaveProperty("/events");
   });
   it("is the same for a page in every language, and is never a date still to come", async () => {
     answers["site_content?select=key,updated_at"] = [{ key: "help.hero.title", updated_at: "2026-12-24T12:00:01+00:00" }, { key: "about.hero.title", updated_at: "2026-12-24T11:59:59+00:00" }];

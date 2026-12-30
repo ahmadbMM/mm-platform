@@ -15,11 +15,11 @@ export const T = {
 
     // the Returns page
     returnsTitle: "Returns & exchanges",
-    returnsDesc: "How to return or exchange something you bought from Micromobility: the days you have, the condition it must be in and how your money comes back.",
+    returnsDesc: "How to return or exchange something you bought from MicroMobility: the days you have, the condition it must be in and how your money comes back.",
     askReturn: "Ask about a return on WhatsApp",
 
     // the Complaints page
-    complaintsDesc: "How to make a complaint to Micromobility, and how soon we answer it.",
+    complaintsDesc: "How to make a complaint to MicroMobility, and how soon we answer it.",
     complaintsLead: "Something not right with an order, a ride or a service? Tell us and we will put it right.",
     answerIn1: "We answer every complaint within 1 working day, in Arabic or English.",
     answerInN: (n: number) => `We answer every complaint within ${n} working days, in Arabic or English.`,

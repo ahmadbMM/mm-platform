@@ -61,8 +61,9 @@ describe("addresses and words", () => {
     expect(askLang(undefined)).toBe("en");
   });
   it("writes a time in Jeddah's time and the reader's language, with Latin digits in every language", () => {
-    expect(askWhen("2026-11-18T21:00:00+03:00", "en")).toBe("Wed 18 Nov, 21:00");
-    expect(askWhen("2026-11-18T18:00:00Z", "en")).toBe("Wed 18 Nov, 21:00"); // the same moment, said in UTC
+    expect(askWhen("2026-11-18T21:00:00+03:00", "en")).toBe("Wed 18 Nov, 9 PM");
+    expect(askWhen("2026-11-18T18:00:00Z", "en")).toBe("Wed 18 Nov, 9 PM"); // the same moment, said in UTC
+    expect(askWhen("2026-11-18T18:30:00Z", "en")).toBe("Wed 18 Nov, 9:30 PM");
     for (const l of ["ar", "ur", "hi", "ne", "bn", "zh", "ja", "ru", "fr"]) {
       const s = askWhen("2026-11-18T21:00:00+03:00", l);
       expect(s, l).toMatch(/18/);

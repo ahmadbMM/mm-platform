@@ -6,7 +6,7 @@ import { faqData } from "@/lib/structured-data";
 import HelpBody, { type HelpTab } from "@/components/help/HelpBody";
 import "@/components/help/help.css";
 import "@/components/site/message-form.css";
-import { HELP_TOPICS, helpSchema } from "@/content/pages/help";
+import { HELP_TOPICS, helpAnswers, helpSchema } from "@/content/pages/help";
 import { siteSchema } from "@/content/pages/site";
 import { asLocale, resolvePage } from "@/lib/content";
 import { pageState } from "@/lib/page-state";
@@ -31,13 +31,16 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
   const { content, previewing, hidden, closed } = await pageState("help");
   const site = resolvePage(siteSchema, content, L);
   const h = resolvePage(helpSchema, content, L);
+  const tx = serverL(locale);
+  const qas = (v: unknown) => list(v).map((x) => ({ q: S(x.q), a: S(x.a) }));
+  const english = resolvePage(helpSchema, content, "en").topics as Sec;
+  const byMessage = hidden.includes("workshop") ? tx("Message us on WhatsApp or call the store with your bike and what it needs, and the team agrees a day with you.", "برسالة واتساب أو اتصال بالمتجر، مع نوع دراجتك وما تحتاجه، ويتفق معك الفريق على اليوم.") : null;
   const tabs: HelpTab[] = HELP_TOPICS.map((id) => ({
     id, label: S(h.topics[`${id}Tab`]),
-    items: list(h.topics[id]).map((x) => ({ q: S(x.q), a: S(x.a) })).filter((x) => x.q && x.a),
+    items: helpAnswers(qas(h.topics[id]), qas(english[id]), byMessage).filter((x) => x.q && x.a),
   })).filter((x) => x.items.length > 0);
   const phone = S(site.contact.phone).replace(/[^\d+]/g, "");
   const wa = S(site.social.whatsapp) || (phone ? `https://wa.me/${phone.replace(/\D/g, "")}` : "");
-  const tx = serverL(locale);
   // the answers for search engines (FAQPage), while the page is open to them
   const faq = closed ? null : faqData(tabs.flatMap((x) => x.items));
   return (

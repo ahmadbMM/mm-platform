@@ -152,4 +152,4 @@ html:is([lang="ar"], [lang="ur"]) .mm-site .xpk-h { letter-spacing: 0; line-heig
 }
 
 /* The Saudi Arabia T100 race's page (2026-12-09; lib/t100.ts, the tokens in xp.css): the name heavy and slanted. */
-.xpk[data-kind="t100r"] .xpk-title { font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: 0; color: var(--t1-navy); }
+.xpk[data-kind="t100r"] .xpk-title { font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: 0; color: inherit; }

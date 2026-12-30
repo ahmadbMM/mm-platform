@@ -55,7 +55,7 @@ export function tradeHref(site: Record<string, Sec>, locale: string): string {
 
 /** `hidden`: the pages staff have not switched on, left out of the header and footer. Whether the site's own
  *  store is open (the header's Store and cart then lead to it) comes from the content every page has read. `plain`: a
- *  registration form's page (the Petromin form) and every page a ride is found and booked on - no cart in the header and a
+ *  registration form's page and every page a ride is found and booked on - no cart in the header and a
  *  footer without the store's payment marks, returns and links (a ride is paid at the booth).
  *  `hours`: the footer's store hours on a page that reads the account (StoreHours.tsx); absent, the everyday ones. */
 export default async function PageShell({ locale, site, preview, hidden = [], plain = false, hours, children }: { locale: string; site: Record<string, Sec>; preview: boolean; hidden?: string[]; plain?: boolean; hours?: ReactNode; children: ReactNode }) {

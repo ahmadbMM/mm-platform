@@ -14,6 +14,7 @@ import { storeLegal } from "@/lib/store-settings";
 import { POLICY } from "@/lib/store-policy";
 import { w4FooterWithRules } from "@/lib/market/w4";
 import { T as MARKET } from "@/components/market/Market.text";
+import { showPhone } from "@/lib/phone-shown";
 import { serverL, serverLocalize } from "@/i18n/dicts";
 import { localeInfo } from "@/i18n/locales";
 import { phrase } from "@/i18n/tx";
@@ -54,11 +55,6 @@ const SOCIAL_ORDER = ["instagram", "x", "snapchat", "tiktok", "youtube", "facebo
 /** The one row of links a page without the store's columns keeps. */
 const SLIM_ROW = ["experiences", "routes", "help", "account", "privacy"];
 
-/** "+966566668818" in international format: "+966 56 666 8818". */
-export function showPhone(p: string): string {
-  const m = /^\+966(5\d)(\d{3})(\d{4})$/.exec(p.replace(/\s/g, ""));
-  return m ? `+966 ${m[1]} ${m[2]} ${m[3]}` : p;
-}
 /** The site page a link opens ("/help#returns" -> "help"), or "" for anything else. */
 const Arrow = () => <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" /></svg>;
 
@@ -91,7 +87,7 @@ export default async function SiteFooter({ locale, c, hidden = [], booking = BOO
       {!slim && (
         <FootShopOnly>
           <div className="mm-foot-pay">
-            <div>{PAY_MARKS.map((m) => <img key={m.id} src={m.src} alt={m.name} width={m.w} height={m.h} className={`pay-${m.id}`} />)}</div>
+            <div>{PAY_MARKS.map((m) => <img key={m.id} src={m.src} alt={m.name} width={m.w} height={m.h} loading="lazy" decoding="async" className={`pay-${m.id}`} />)}</div>
           </div>
         </FootShopOnly>
       )}
@@ -100,7 +96,7 @@ export default async function SiteFooter({ locale, c, hidden = [], booking = BOO
           <div className="mm-foot-brand">
             <span className="mm-foot-mark" role="img" aria-label="micromobility" />
             {c.contact.address && <p><span>{tx("Store", "المتجر")}:</span> {c.contact.address}</p>}
-            {c.contact.jccAddress && <p><span>{c.contact.jccName || tx("Micromobility JCC Pop-up", "متجر JCC المؤقت")}:</span> {c.contact.jccAddress}</p>}
+            {c.contact.jccAddress && <p><span>{c.contact.jccName || tx("MicroMobility JCC Pop-up", "متجر JCC المؤقت")}:</span> {c.contact.jccAddress}</p>}
             {c.contact.email && <p><span>{tx("Email", "البريد")}:</span> <a href={`mailto:${c.contact.email}`}>{c.contact.email}</a></p>}
             {c.contact.phone && <p><span>{tx("Phone", "الجوال")}:</span> <a href={`tel:${c.contact.phone.replace(/\s/g, "")}`} className="mm-lat">{showPhone(c.contact.phone)}</a></p>}
             {c.contact.supportPhone && <p><span>{tx("Tech support", "الدعم الفني")}:</span> <a href={`https://wa.me/${c.contact.supportPhone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="mm-lat">{showPhone(c.contact.supportPhone)}</a></p>}
@@ -127,7 +123,7 @@ export default async function SiteFooter({ locale, c, hidden = [], booking = BOO
             </div>
           ))}
         </div>
-        {row.length > 0 && <nav className="mm-foot-row" aria-label={tx("Sections", "الأقسام")}>{row.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}</nav>}
+        {row.length > 0 && <div className="mm-foot-row">{row.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}</div>}
         <div className="mm-foot-up"><ToTop label={tx("Back to top", "العودة للأعلى")} /></div>
         {!slim && (
           <div className="mm-foot-trust">

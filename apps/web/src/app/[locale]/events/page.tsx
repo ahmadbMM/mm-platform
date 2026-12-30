@@ -178,7 +178,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
                       <strong>{name(s)}</strong>
                       {s.kind === "event" && s.description && <p className="pg-event-desc">{s.description}</p>}
                       <div className="pg-event-meta">
-                        {/* in the rider's clock, as Experiences and the tickets say them ("6 PM", "6:00 م"), each in its own direction */}
+                        {/* in the rider's clock, as Experiences and the tickets say them ("6 PM", "6 م"), each in its own direction */}
                         {/* the Farm House Night's are its arrival and dinner (the booking app's fhArrive, fhDinner) */}
                         {/* the KAUST Triathlon: when to report, never its window (the booking app's _ktReportTxt), and where */}
                         {s.kind === "ktri" && <span>{tx("Report", "الحضور")} <bdi>{clock(KTRI_REPORT)}</bdi></span>}

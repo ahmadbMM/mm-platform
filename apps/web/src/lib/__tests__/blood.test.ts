@@ -214,10 +214,10 @@ describe("the kind (lib/rides.ts)", () => {
   it("is named by the server's words, in the page's language, a title of the English name too", () => {
     const en = { ...kindNames({}), blood: bloodName(EN) }, ar = { ...kindNames({}), blood: bloodName(AR) };
     expect(kindNames({ bldName: "x" }).blood).toBe(""); // no field of the Website editor
-    expect(BLOOD_NAME).toBe("Micromobility Blood Donation");
-    expect(sessionName({ kind: "blood", title: null }, en, en, false)).toBe("Micromobility Blood Donation");
+    expect(BLOOD_NAME).toBe("MicroMobility Blood Donation");
+    expect(sessionName({ kind: "blood", title: null }, en, en, false)).toBe("MicroMobility Blood Donation");
     expect(sessionName({ kind: "blood", title: null }, ar, en, true)).toBe("مايكروموبيليتي التبرع بالدم");
-    expect(sessionName({ kind: "blood", title: "Micromobility Blood Donation" }, ar, en, true)).toBe("مايكروموبيليتي التبرع بالدم");
+    expect(sessionName({ kind: "blood", title: "MicroMobility Blood Donation" }, ar, en, true)).toBe("مايكروموبيليتي التبرع بالدم");
     expect(sessionName({ kind: "blood", title: "Our own title" }, ar, en, true)).toBe("Our own title");
   });
   it("knows a session by its id", () => {
@@ -280,7 +280,7 @@ describe("on Experiences, once a session exists", () => {
     const { steps, html } = await experiences([BD, JCC]);
     expect(steps.props.events.map((e) => e.key)).toEqual(["community", "blood", "jcc"]);
     expect(html).toMatch(/Thu,? 5 Nov/); // as this machine's Intl writes the short day
-    for (const w of ["xs-event ev-blood", "/site/blood-partners.webp", 'width="1503"', 'height="433"', "Micromobility Blood Donation", "5 PM – 11 PM", "Jeddah Corniche Circuit", "Give blood. Ride free.", "xs-about ab-blood"]) expect(html, w).toContain(w);
+    for (const w of ["xs-event ev-blood", "/site/blood-partners.webp", 'width="1503"', 'height="433"', "MicroMobility Blood Donation", "5 PM – 11 PM", "Jeddah Corniche Circuit", "Give blood. Ride free.", "xs-about ab-blood"]) expect(html, w).toContain(w);
     expect(html).toContain('alt="MicroMobility, Health Services at the Ministry of Defense, Jeddah Corniche Circuit, Saudi Motorsport Company, Ministry of Sport"');
     // the owner's picture is the card, before anything on it
     expect(html).toMatch(/xs-event ev-blood"[^>]*><img class="xs-bld-pic" src="\/site\/blood-card\.webp" alt=""/);
@@ -294,8 +294,8 @@ describe("on Experiences, once a session exists", () => {
     const { steps } = await experiences([{ ...BD, capacity: 3 }]);
     const e = steps.props.events.find((x) => x.key === "blood")!;
     expect(bookingAt("https://book.example/", e.key, e.sessions[0].id)).toBe("https://book.example/?ev=blood&session=2099-11-05-bd");
-    expect(e).toMatchObject({ title: "Micromobility Blood Donation", meta: "", logo: "", note: "", about: "" });
-    expect(e.sessions[0]).toMatchObject({ kind: "blood", name: "Micromobility Blood Donation", free: false, paid: false, members: false, event: false, seatPrice: null, meta: [], route: null, breakfast: null });
+    expect(e).toMatchObject({ title: "MicroMobility Blood Donation", meta: "", logo: "", note: "", about: "" });
+    expect(e.sessions[0]).toMatchObject({ kind: "blood", name: "MicroMobility Blood Donation", free: false, paid: false, members: false, event: false, seatPrice: null, meta: [], route: null, breakfast: null });
     expect(e.sessions[0].info).toMatchObject({ text: "", who: "Everyone", price: null, places: null, collect: null, place: "Jeddah Corniche Circuit", map: BD.meet_url, distance: null });
   });
   it("gives its About the hospital's poster in Arabic and English, whatever the page's language", async () => {
@@ -354,7 +354,7 @@ describe("on Experiences, once a session exists", () => {
 describe("on Events, once a session exists", () => {
   it("is listed in its crimson with its line and venue, booked on its own event, never a price or the free word", async () => {
     const { html } = await eventsPage([BD]);
-    for (const w of ["Micromobility Blood Donation", "--kind:#0b1f16", "Give blood. Ride free.", "Jeddah Corniche Circuit", "Open to everyone", "ev=blood&amp;session=2099-11-05-bd", "5 PM – 11 PM"]) expect(html, w).toContain(w);
+    for (const w of ["MicroMobility Blood Donation", "--kind:#0b1f16", "Give blood. Ride free.", "Jeddah Corniche Circuit", "Open to everyone", "ev=blood&amp;session=2099-11-05-bd", "5 PM – 11 PM"]) expect(html, w).toContain(w);
     for (const no of ["Complimentary", "Community event", "SAR"]) expect(html, no).not.toContain(no);
     expect(html).not.toContain("ld+json"); // a list carries no Event data: search engines take one event a page (lib/xp/kind-meta.ts)
   });
@@ -487,7 +487,7 @@ describe("its ticket on Bookings", () => {
       expect(cards).toHaveLength(1);
       const html = renderToStaticMarkup(cards[0]);
       for (const w of ["Donor number", "BD-ABC123", `href="${BD.meet_url}"`]) expect(html, w).toContain(w);
-      expect((cards[0].props as { name: string }).name).toBe("Micromobility Blood Donation"); // as its calendar file calls it
+      expect((cards[0].props as { name: string }).name).toBe("MicroMobility Blood Donation"); // as its calendar file calls it
     });
     it("draws the ticket without a code, and no error, on a database without the function", async () => {
       const { asked, cards } = await account([row()], absent);
@@ -576,7 +576,7 @@ describe("its agreement, never the activity waiver", () => {
   it("the pop-up's route brings its version, its words, its kicker and line, and calls the person a donor", async () => {
     vi.stubGlobal("fetch", db2([row()]));
     expect(await (await get("locale=en")).json()).toEqual({ signedIn: true, pending: {
-      sessionId: BD.id, version: "blood-2026-11-v1", kind: "blood", copy: waiverCopy("blood", EN), name: "Micromobility Blood Donation", when: "Thursday · 5 Nov 2099", time: "5 PM – 11 PM", venue: "Jeddah Corniche Circuit",
+      sessionId: BD.id, version: "blood-2026-11-v1", kind: "blood", copy: waiverCopy("blood", EN), name: "MicroMobility Blood Donation", when: "Thursday · 5 Nov 2099", time: "5 PM – 11 PM", venue: "Jeddah Corniche Circuit",
       ridersLabel: "Donor", riders: [{ name: "Test Donor", num: 7 }], role: "donor",
       kicker: "Agreement needed", sub: "You’re registered for this event. Read this agreement and agree to it to continue.",
     } });
@@ -604,7 +604,7 @@ describe("its agreement, never the activity waiver", () => {
     expect(JSON.parse(String(call[1].body))).toEqual({ p_id: "c1", p_token: TOKEN, p_session_id: BD.id, p_version: "blood-2026-11-v1" });
   });
   it("the pop-up says what the route brings, none of the waiver's own lines", () => {
-    const w: PendingWaiver = { sessionId: BD.id, version: "blood-2026-11-v1", kind: "blood", copy: waiverCopy("blood", EN), name: "Micromobility Blood Donation", when: "Thursday · 5 Nov 2099", time: "5 PM – 11 PM", venue: "Jeddah Corniche Circuit", ridersLabel: "Donor", riders: [{ name: "Test Donor", num: 7 }], kicker: "Agreement needed", sub: bw.gate.sub };
+    const w: PendingWaiver = { sessionId: BD.id, version: "blood-2026-11-v1", kind: "blood", copy: waiverCopy("blood", EN), name: "MicroMobility Blood Donation", when: "Thursday · 5 Nov 2099", time: "5 PM – 11 PM", venue: "Jeddah Corniche Circuit", ridersLabel: "Donor", riders: [{ name: "Test Donor", num: 7 }], kicker: "Agreement needed", sub: bw.gate.sub };
     const html = renderToStaticMarkup(createElement(Tx, { locale: "en", dict: null }, createElement(WaiverGate, { ...w, onDone: () => {} })));
     for (const s of ["Agreement needed", "Donor agreement", bw.gate.sub, "I have read this and I agree", "Donor", "ev-blood"]) expect(html, s).toContain(s.replace(/&/g, "&amp;"));
     for (const no of ["Waiver needed", "Our team booked you", "Riders", "Participants"]) expect(html, no).not.toContain(no);
@@ -639,7 +639,7 @@ describe("sharing the donor's details with the hosts", () => {
   it("the route names the items and the hosts: the pop-up's code does not", async () => {
     vi.stubGlobal("fetch", db2([row()]));
     expect(await (await get("locale=en")).json()).toEqual({ signedIn: true, pending: {
-      sessionId: BD.id, name: "Micromobility Blood Donation", when: "Thursday · 5 Nov 2099", time: "5 PM – 11 PM", venue: "Jeddah Corniche Circuit", distance: null, kind: "blood", items: ITEMS, words: WORDS,
+      sessionId: BD.id, name: "MicroMobility Blood Donation", when: "Thursday · 5 Nov 2099", time: "5 PM – 11 PM", venue: "Jeddah Corniche Circuit", distance: null, kind: "blood", items: ITEMS, words: WORDS,
     } });
     const ar = (await (await get("locale=ar")).json()).pending;
     expect(ar.items).toEqual(["الاسم الكامل", "رقم الجوال", "البريد الإلكتروني", "فصيلة الدم", "تاريخ الميلاد", "الجنسية"]);
@@ -653,11 +653,11 @@ describe("sharing the donor's details with the hosts", () => {
     const call = f.mock.calls.find((c) => String(c[0]).includes("/rpc/customer_accept_share")) as unknown as [string, RequestInit];
     expect(JSON.parse(String(call[1].body))).toEqual({ p_id: "c1", p_token: TOKEN, p_session_id: BD.id });
   });
-  const w: PendingShare = { sessionId: BD.id, name: "Micromobility Blood Donation", when: "Thursday · 5 Nov 2099", time: "5 PM – 11 PM", venue: "Jeddah Corniche Circuit", distance: null, kind: "blood", items: ITEMS, words: WORDS };
+  const w: PendingShare = { sessionId: BD.id, name: "MicroMobility Blood Donation", when: "Thursday · 5 Nov 2099", time: "5 PM – 11 PM", venue: "Jeddah Corniche Circuit", distance: null, kind: "blood", items: ITEMS, words: WORDS };
   const draw = (p: PendingShare = w) => renderToStaticMarkup(createElement(Tx, { locale: "en", dict: null }, createElement(ShareGate, { ...p, onDone: () => {} })));
   it("the pop-up lists them in order, and never says a race, Kamin Sports or Sela", () => {
     const html = draw();
-    const order = [WORDS.kicker, WORDS.title, "Micromobility Blood Donation", WORDS.sub, ...ITEMS, WORDS.note, WORDS.agree, "Agree and continue", "Sign out"];
+    const order = [WORDS.kicker, WORDS.title, "MicroMobility Blood Donation", WORDS.sub, ...ITEMS, WORDS.note, WORDS.agree, "Agree and continue", "Sign out"];
     const at = order.map((s) => html.indexOf(s));
     for (const [i, s] of order.entries()) expect(at[i], s).toBeGreaterThan(-1);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
@@ -689,7 +689,7 @@ describe("its words in every language", () => {
   });
   it("are the booking app's own where it speaks the language", () => {
     const es = serverL("es"), ur = serverL("ur"), tl = serverL("tl");
-    expect(es("Micromobility Blood Donation")).toBe("Micromobility Donación de sangre");
+    expect(es("MicroMobility Blood Donation")).toBe("MicroMobility Donación de sangre");
     expect(es("Give blood. Ride free.")).toBe("Dona sangre. Monta gratis.");
     expect(ur("Donor agreement")).toBe("عطیہ دہندہ کا معاہدہ");
     expect(tl("Blood type")).toBe("Uri ng dugo");
@@ -697,7 +697,7 @@ describe("its words in every language", () => {
   it("are written by hand in the six it does not, with the free ride's date kept", () => {
     for (const l of ["de", "id", "ja", "ms", "ru", "zh"]) {
       const tx = serverL(l);
-      for (const en of ["Micromobility Blood Donation", "Donor number", "I have read this and I agree", "Before you register"]) expect(tx(en), `${l}: ${en}`).not.toBe(en);
+      for (const en of ["MicroMobility Blood Donation", "Donor number", "I have read this and I agree", "Before you register"]) expect(tx(en), `${l}: ${en}`).not.toBe(en);
       expect(tx("Thank you for donating. Enter this code when you book. Valid until {0}."), l).toContain("{0}");
     }
   });

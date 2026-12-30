@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { closed } = await pageState();
   const tx = serverL(locale);
   return pageMeta({ path: "/privacy", locale, title: `${tx("Privacy Notice", "إشعار الخصوصية")} · ${SITE_NAME}`,
-    description: tx("How Micromobility collects, uses and protects your personal data, and the choices you have.", "كيف تجمع مايكروموبيليتي بياناتك الشخصية وتستخدمها وتحميها، والخيارات المتاحة لك."), closed });
+    description: tx("How MicroMobility collects, uses and protects your personal data, and the choices you have.", "كيف تجمع مايكروموبيليتي بياناتك الشخصية وتستخدمها وتحميها، والخيارات المتاحة لك."), closed });
 }
 
 export default async function PrivacyPage({ params }: { params: Promise<{ locale: string }> }) {

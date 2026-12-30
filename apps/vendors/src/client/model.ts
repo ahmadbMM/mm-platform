@@ -209,7 +209,9 @@ export function pickable(entry: CalDay, today: Iso, tier: Tier, limits?: Limits)
 }
 
 /** A closed date's reason: the staff page saves its presets as codes, anything else as typed. */
-const REASON_KEY: Record<string, Key> = { ramadan: "rsRamadan", eid: "rsEid", weather: "rsWeather", holiday: "rsHoliday" };
+// ride_off: MicroMobility called off that Saturday's ride. vendor_calendar answers the date closed, and the venue's own request or
+// booking cancelled by MicroMobility, with it (20261230220000): until then the card went on saying Confirmed.
+const REASON_KEY: Record<string, Key> = { ramadan: "rsRamadan", eid: "rsEid", weather: "rsWeather", holiday: "rsHoliday", ride_off: "rsRideOff" };
 export function reasonText(lang: Lang, raw: string): string {
   const k = REASON_KEY[raw.trim().toLowerCase()];
   return k ? fmt(lang, k) : raw;

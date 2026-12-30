@@ -60,13 +60,14 @@ describe("a date's own address", () => {
 describe("a kind's own address", () => {
   const every = xpKindWords("en").every;
   it("is titled with the kind's name and described by its pitch and what its dates say", () => {
-    const dates = [free({ id: "a", date: "2026-12-05", kind: "saturday", start: "06:30", end: "08:30", place: { name: "Meeting point", map: null, pin: null } }),
-      free({ id: "b", date: "2026-12-12", kind: "saturday", start: "06:30", end: "08:30", place: { name: "Meeting point", map: null, pin: null } })];
+    const dates = [free({ id: "a", date: "2026-12-05", kind: "saturday", start: "06:30", end: "08:30", place: { name: "Meeting point", map: null, pin: null, meet: true } }),
+      free({ id: "b", date: "2026-12-12", kind: "saturday", start: "06:30", end: "08:30", place: { name: "Meeting point", map: null, pin: null, meet: true } })];
     const m = xpKindMeta(at("saturday", dates), { name: "Saturday Social Ride", facts: FACTS, locale: "en", today: TODAY, every, words: EN });
-    const line = "Every Saturday · 6:30 AM – 8:30 AM · Meeting point · Free";
+    const line = "Every Saturday · 6:30 AM – 8:30 AM · Free"; // "Meeting point" is no place to one who reads a shared link
+    expect(xpDateMeta(dates[0], xpKindFor("saturday"), o).description).toBe("6:30 AM – 8:30 AM · Free");
     expect(m).toEqual({ path: "/experiences/saturday-ride", title: "Saturday Social Ride · MicroMobility", description: line, shareDescription: line, image: "/share/xp/saturday-ride.jpg", noindex: false });
-    const pitched = xpKindMeta(at("saturday", dates), { name: "Saturday Social Ride", facts: { ...FACTS, pitch: "A social ride along the Corniche" }, locale: "en", today: TODAY, every, words: EN });
-    expect(pitched.description).toMatch(/^A social ride along the Corniche · Every Saturday/);
+    const pitched = xpKindMeta(at("saturday", dates), { name: "Saturday Social Ride", facts: { ...FACTS, pitch: "A social ride along the Corniche, for every level" }, locale: "en", today: TODAY, every, words: EN });
+    expect(pitched.description).toMatch(/^A social ride along the Corniche, for every level · Every Saturday/);
     expect(pitched.shareDescription).toBe(line); // on a card when, where and how much stay, and the pitch gives way
   });
   it("keeps the day, the place and the price on a shared link's card, the day said short", () => {

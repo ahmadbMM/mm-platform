@@ -15,7 +15,7 @@ export const SFY_DAYS = 7;
 export const SFY_AFTER_MS = SFY_DAYS * 864e5;
 
 /** The entry the link names, or null for none: the session ended, under 7 days ago, a row that held a place. */
-export function safetyEntry(rows: Pick<TicketRow, "id" | "status">[], s: Pick<TicketSession, "date" | "times"> | undefined, now: number): string | null {
+export function safetyEntry(rows: Pick<TicketRow, "id" | "status">[], s: (Pick<TicketSession, "date" | "times"> & Partial<Pick<TicketSession, "kind">>) | undefined, now: number): string | null {
   if (!s) return null;
   const end = reportEnd(s);
   if (!Number.isFinite(end) || !(now >= end && now < end + SFY_AFTER_MS)) return null;

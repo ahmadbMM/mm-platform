@@ -252,6 +252,17 @@ describe("the booking steps' address (app/[locale]/experiences/[kind]/[date]/boo
   });
 });
 
+describe("a race paid on the organiser's website", () => {
+  const vl = (o: Record<string, unknown> = {}) => sess({ id: "2027-01-02-vl", date: "2027-01-02", kind: "vlap", time: "16:00", open_to_all: false, paid_ride: true, price: 150, vl: { ed: 2, pay_url: "https://www.kaminsports.sa/register", ...o } });
+  it("says how it is paid to those who can book it, in staff's words where they wrote them", () => {
+    expect(one(vl(), { viewer: MEMBER, payThere: "Paid there." }).pay).toBe("Paid there.");
+    expect(one(vl({ pay: { en: "Pay at the gate.", ar: "" } }), { viewer: MEMBER, payThere: "Paid there." }).pay).toBe("Pay at the gate.");
+    expect(one(vl(), { viewer: MEMBER }).pay).toBeUndefined(); // no words given
+    expect(one(vl({ pay_url: "" }), { viewer: MEMBER, payThere: "Paid there." }).pay).toBeUndefined(); // paid at the booth, as any ride
+    expect(one(sess({ id: "j", date: "2026-12-08" }), { viewer: MEMBER, payThere: "Paid there." }).pay).toBeUndefined();
+  });
+});
+
 describe("who is listed a date (as today's page decides)", () => {
   const rows = [
     sess({ id: "sat", date: "2026-12-05", kind: "saturday", time: "06:00 - 06:30", open_to_all: false, needs_approval: true }),
@@ -480,7 +491,7 @@ describe("the rest of the record", () => {
     expect(moved.place).toEqual({ name: "Sharafeyah Branch", map: null, pin: null });
     expect(one(sess({ id: "k", date: "2026-12-04", kind: "ktri", time: "06:00 - 11:00" }), { facts }).place?.name).toBe("KAUST Urban Beach (ar)");
     const sat = one(sess({ id: "s", date: "2026-12-05", kind: "saturday", time: "06:00 - 06:30", needs_approval: true, meet_url: "https://maps.app.goo.gl/x" }), { facts: { saturday: { minutes: 0, placeName: "", pin: "21.5,39.1", host: "", photos: [] } } });
-    expect(sat.place).toEqual({ name: "Meeting point", map: "https://maps.app.goo.gl/x", pin: null }); // its own map link, never the kind's pin
+    expect(sat.place).toEqual({ name: "Meeting point", map: "https://maps.app.goo.gl/x", pin: null, meet: true }); // its own map link, never the kind's pin
     // its city, when it says one: from the place staff wrote, though a ride that meets at a map link is not named by it
     const riyadh = one(sess({ id: "r", date: "2026-12-05", kind: "saturday", time: "06:00 - 06:30", needs_approval: true, meet_url: "https://maps.app.goo.gl/x", location: "Wadi Hanifa, Riyadh" }));
     expect(riyadh.place).toMatchObject({ name: "Meeting point", city: "Riyadh" });

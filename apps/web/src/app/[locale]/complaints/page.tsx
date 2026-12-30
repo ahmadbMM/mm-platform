@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
-import { showPhone } from "@/components/site/SiteFooter";
+import { showPhone } from "@/lib/phone-shown";
 import { PolicyIcon } from "@/components/site/PolicyIcons";
 import LearnAlone from "@/components/learn/LearnAlone";
 import { WhatsAppMark } from "@/components/store/bits";

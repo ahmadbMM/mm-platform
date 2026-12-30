@@ -7,7 +7,7 @@
 /* The page's frame: a phone's one column, and from 768 px the whole width (never a narrow column with empty sides). */
 .xpl-col.xp-col { max-width: 1240px; padding: 20px 16px 64px; }
 .xpl-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 14px; }
-.xpl-col .xpl-top h1 { margin: 0; }
+.xpl-col .xpl-top h1 { margin: 0; font-size: var(--mm-fs-26); letter-spacing: -.4px; line-height: 1.2; } /* the size of the first page's (.xh-greet): it was 38px on the calendar and 26 on the list it is reached from */
 .xpl-empty { margin: 8px 0 0; }
 
 /* A signed-in visitor's next booking (XF06): one row, to /bookings. */

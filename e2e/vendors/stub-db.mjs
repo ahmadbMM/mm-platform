@@ -107,7 +107,7 @@ createServer((req, res) => {
       tier.modes = ["single", "multi"];
       tier.horizon_days = 120;
       for (const day of [...dates.keys()]) if (day > add(today, 200)) dates.delete(day);
-      for (const d of dates.values()) d.others = 0;
+      for (const d of dates.values()) Object.assign(d, { others: 0, off: false });
       Object.assign(venue, { contact_name: "", contact_phone: "", contact_email: "", offer_en: "", offer_ar: "" });
       return ok(res, { ok: true });
     }
@@ -126,6 +126,8 @@ createServer((req, res) => {
       bookings.push({ id: nextId++, day: booked, status: "confirmed", kind: "single", series_id: null, note: "", staff_note: "" });
       return ok(res, { booked, open });
     }
+    // MicroMobility calls off the ride of the last booking's day: the rows stay, vendor_calendar answers otherwise.
+    if (req.url === "/__calloff") { const b = bookings.at(-1); dates.get(b.day).off = true; return ok(res, b); }
     if (req.url === "/__sessions") return ok(res, { n: sessions.size });
     if (req.url === "/__bookings") return ok(res, bookings);
     if (req.url === "/__past") {
@@ -204,9 +206,10 @@ createServer((req, res) => {
           const own = bookings.filter((x) => x.day === day);
           const b = own.find((x) => ["pending", "confirmed"].includes(x.status)) || own.at(-1);
           const mine = b ? { ...b, feedback: feedback.get(b.id) || null, feedback_open: feedbackOpen(b) } : null;
+          if (d.off && mine && ["pending", "confirmed"].includes(mine.status)) Object.assign(mine, { status: "cancelled", cancelled_by: "mm", cancel_reason: "ride_off", feedback_open: false });
           const live = mine && ["pending", "confirmed"].includes(mine.status);
           out.push({
-            day, state: d.state, reason: d.state === "closed" ? d.reason : "", mine, taken: d.taken,
+            day, state: d.off ? "closed" : d.state, reason: d.off ? "ride_off" : d.state === "closed" ? d.reason : "", mine, taken: d.taken,
             riders: live ? 12 : null, ride_time: live ? "05:45 - 06:15" : null,
             decide_by: mine?.status === "pending" ? add(day, -tier.min_lead_days) : null,
             others_pending: mine?.status === "pending" ? d.others : null,

@@ -197,6 +197,7 @@ new Function(siteJs); // syntax check
 const siteCss = css.replace(/@font-face \{ font-family: "(Space Grotesk|IBM Plex Sans Arabic)";[^}]*\}\n/g, '')
   .replace(/"Space Grotesk"/g, 'var(--cs-font-en)').replace(/"IBM Plex Sans Arabic"/g, 'var(--cs-font-ar)');
 if (/@font-face \{ font-family: "Space Grotesk"/.test(siteCss)) { console.error('the site copy still declares Space Grotesk'); process.exit(1); }
-emitSite({ name: 'petromin', design: resolve(root, 'design'), body: siteBody, css: siteCss, scripts: [qrSite, KEY_JS, ACCOUNT_JS, siteJs], images: siteImages });
+emitSite({ name: 'petromin', design: resolve(root, 'design'), body: siteBody, css: siteCss, scripts: [qrSite, KEY_JS, ACCOUNT_JS, siteJs], images: siteImages,
+  langs: ['en', ...Object.keys(T)], say: (code, kind, key) => (code === 'en' ? key : T[code]?.[key]) });
 for (const f of siteImages) writeFileSync(resolve(root, '../../apps/web/public/forms/petromin', basename(f)), pngBare(readFileSync(d(f))));
 console.log(`src/page.html written (${(html.length / 1024).toFixed(0)} KB, ${keys.size} strings x ${Object.keys(LANGS).length} languages), and the website's page for the form (apps/web/src/forms/site/petromin.*). Commit them all; the website serves them from its next deploy.`);

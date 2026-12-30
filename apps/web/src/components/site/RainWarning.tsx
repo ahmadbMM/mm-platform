@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useL } from "@/i18n/TxProvider";
-import { rainAny, rainWatch, type RainWindow } from "@/lib/rain-warning";
+import { rainAny, rainList, rainStale, rainWatch, type RainWindow } from "@/lib/rain-warning";
 
 // The rain warning (lib/rain-warning.ts): amber with black words and a drawn warning sign, at the top of every page under
 // the header (RainBand, in PageShell and HomePage) while any session's warning is on and, as a box, on a booking's ticket
@@ -10,7 +10,13 @@ import { rainAny, rainWatch, type RainWindow } from "@/lib/rain-warning";
 // which every page that draws it has from its first download. The server hands it the warnings' moments (`windows`: the
 // ones on or still to come) and whether it drew the warning itself (`drawn`), so the browser first draws what the server
 // drew; from then on the browser's own clock brings it at the moment a warning starts and takes it away at the moment
-// the last one ends, on a page left open as on one kept at the edge since before either.
+// the last one ends, on a page left open as on one kept at the edge since before either. A warning staff set or end
+// after the drawing is no part of it: the band (`at`: when it was drawn) asks /api/rain for the warnings as they are now
+// once what it holds is over two minutes old - as the page opens, as it comes back to the front, and every five
+// minutes while it is looked at (the full hunt of 2026-12-30: a page the edge had kept for hours never showed one).
+
+/** How often a page that stays in front asks again. */
+const AGAIN_MS = 300_000;
 
 const Sign = ({ size }: { size: number }) => (
   <svg className="mm-rain-sign" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
@@ -20,12 +26,34 @@ const Sign = ({ size }: { size: number }) => (
   </svg>
 );
 
-/** `card`: the box on a ticket, in place of the band across the page. */
-export default function RainWarning({ windows, drawn, card = false }: { windows: readonly RainWindow[]; drawn: boolean; card?: boolean }) {
+/** `card`: the box on a ticket, in place of the band across the page. `at`: when the band was drawn (ms); a ticket's box,
+ *  which comes with its own session, has none and never asks. */
+export default function RainWarning({ windows, drawn, at, card = false }: { windows: readonly RainWindow[]; drawn: boolean; at?: number; card?: boolean }) {
   const tx = useL();
+  // what the browser was answered, used in place of an older drawing's; a page drawn after it is newer again
+  const [asked, setAsked] = useState<{ at: number; w: RainWindow[] } | null>(null);
+  const held = asked && at !== undefined && asked.at > at ? asked.w : windows;
+  useEffect(() => {
+    if (at === undefined) return;
+    let last = at, busy = false, gone = false;
+    const ask = async () => {
+      if (busy || document.visibilityState === "hidden" || !rainStale(last, Date.now())) return;
+      busy = true;
+      try {
+        const r = await fetch("/api/rain", { headers: { accept: "application/json" } });
+        const w = r.ok ? rainList(await r.json()) : null;
+        if (w && !gone) { last = Date.now(); setAsked({ at: last, w }); }
+      } catch { /* no answer: what the page holds stays, and the next look asks again */ } finally { busy = false; }
+    };
+    void ask();
+    const timer = setInterval(ask, AGAIN_MS);
+    document.addEventListener("visibilitychange", ask);
+    window.addEventListener("pageshow", ask);
+    return () => { gone = true; clearInterval(timer); document.removeEventListener("visibilitychange", ask); window.removeEventListener("pageshow", ask); };
+  }, [at]);
   // the moments as one word: the same warnings in a new list (every drawing hands one) keep the same timer
-  const at = windows.map((w) => `${w.f}:${w.u}`).join(",");
-  const ws = useMemo<RainWindow[]>(() => (at ? at.split(",").map((p) => { const [f, u] = p.split(":").map(Number); return { f, u }; }) : []), [at]);
+  const key = held.map((w) => `${w.f}:${w.u}`).join(",");
+  const ws = useMemo<RainWindow[]>(() => (key ? key.split(",").map((p) => { const [f, u] = p.split(":").map(Number); return { f, u }; }) : []), [key]);
   // hears each start and each end, and the page coming back to the front (a phone's timers sleep with its screen)
   const hear = useCallback((fn: () => void) => {
     const stop = rainWatch(ws, fn);

@@ -96,6 +96,9 @@ html:is([lang="ar"], [lang="ur"]) .pg-month { letter-spacing: 0; }
 .pg-notice a { color: #077a4b; font-weight: 600; text-decoration: underline; }
 .pg-notice .pv-tw { overflow-x: auto; margin: 0 0 14px; }
 .pg-notice table { width: 100%; border-collapse: collapse; font-size: 14px; }
+/* of three, the last says the most (what the data is used for): it was the narrowest, eight lines where the others had two */
+.pg-notice th:nth-child(2):nth-last-child(2) { width: 24%; }
+.pg-notice th:nth-child(3):last-child { width: 42%; }
 .pg-notice th, .pg-notice td { text-align: start; padding: 10px 12px; border-bottom: 1px solid rgba(0, 0, 0, .1); vertical-align: top; }
 .pg-notice th { background: #eef2ee; font-size: 12.5px; }
 

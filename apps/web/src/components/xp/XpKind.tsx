@@ -33,6 +33,7 @@ import { ticketRow } from "@/lib/tickets";
 import { weeklyLine } from "./weekly-line";
 import { cookies } from "next/headers";
 import { xpKindRating, xpQuotes } from "@/lib/xp/kind-proof";
+import { xpCalItems } from "@/lib/xp/kind-cal";
 import { loadXp } from "@/lib/xp/load";
 import { severalDates } from "@/lib/pay/several";
 import { PART_MS, inTime } from "@/lib/soon";
@@ -167,8 +168,9 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
       beg: fill(kw.km, kmText(km.beg)), int: fill(kw.km, kmText(km.int)),
       start: tx("Meeting point", "نقطة التجمع"), begPlace: tx("Jeddah Yacht Club", "نادي جدة لليخوت"), intPlace: kindThemeWords(locale).intPlace,
     } : null,
-    // a calendar to follow only for a kind every visitor sees and the public texts name
-    calHref: at.kind.public && at.kind.nameKey ? `/api/xp/cal/${at.kind.slug}${locale === "en" ? "" : `?lang=${locale}`}` : null,
+    // a calendar to follow only for a kind every visitor sees and the public texts name, and only while it has a date in it: it
+    // lists the dates open to everyone, so the members' rides' was an empty one (the full hunt of 2026-12-30)
+    calHref: at.kind.public && at.kind.nameKey && xpCalItems(at.dates).length > 0 ? `/api/xp/cal/${at.kind.slug}${locale === "en" ? "" : `?lang=${locale}`}` : null,
     own: friKmV?.length ? [{ k: "distance", label: xpKindsWords(locale).distance, value: friKmV.map((n) => serverLocalize(TICKET, locale).rtKm(kmText(n))).join(" · ") }] : ownFacts(kind, locale),
   };
 }

@@ -274,13 +274,17 @@ test("My results on My Account: personal bests, a card per result opening its ro
   await expect(page.locator(".rs-ask")).toHaveCount(0);
 });
 
-test("This is me: a row of the rider's name is offered and waits for staff; a relay asks for the legs; a refusal says why", async ({ page }) => {
+test("This is me: a row of the rider's name is offered and waits for staff; a relay asks for the legs; a refusal says why", async ({ page, isMobile }) => {
   await visit(page, { signedIn: true });
   await page.goto("/results?id=7");
   await expect(page.locator(".rs-mine-list:not(.rs-ask)")).toHaveCount(0);
   const ask = page.locator(".rs-ask");
   await expect(ask.locator(".rs-you-k")).toHaveText("Is this you?");
   await expect(ask).toContainText("Sara Khalid");
+  // under the row on a phone, where beside it the name and the race were squeezed into five lines; beside it on a wide screen
+  const [who, btn] = await Promise.all([ask.locator(".rs-mine").boundingBox(), ask.getByRole("button", { name: "This is me" }).boundingBox()]);
+  if (isMobile) expect(btn!.y).toBeGreaterThanOrEqual(who!.y + who!.height);
+  else expect(btn!.x).toBeGreaterThanOrEqual(who!.x + who!.width);
   await ask.getByRole("button", { name: "This is me" }).click();
   await expect(page.locator(".rs-ask")).toHaveCount(0);
   await expect(page.locator(".rs-mine-list .rs-wait")).toHaveText("Waiting for approval");

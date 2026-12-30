@@ -36,7 +36,7 @@ export default function VolunteerCard({ me, locale }: { me: VolunteerMe; locale:
         <>
           <p className="ac-text">{t.recent}</p>
           <ul className="ac-wal-rows">
-            {/* The event, its day, then the hours with their word ("Micromobility Blood Donation · 5 Nov 2026 · 6 hours"), as
+            {/* The event, its day, then the hours with their word ("MicroMobility Blood Donation · 5 Nov 2026 · 6 hours"), as
                 the booking app's _accVolRecLi: a bare number first read as anything but hours (the owner, 2026-11-09). */}
             {rec.map((x) => <li key={x.id}><span>{x.title ? <><bdi>{x.title}</bdi> · </> : null}{recDate(x.on, locale)}</span><strong>{hoursText(x.hours, locale)}</strong></li>)}
           </ul>

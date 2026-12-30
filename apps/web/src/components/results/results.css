@@ -236,6 +236,7 @@ html:is([lang="ar"], [lang="ur"]) .rs-you-k { letter-spacing: 0; font-size: 13.5
 .rs-mine .rs-wait { justify-self: start; margin-block-start: 2px; background: rgba(255, 255, 255, .2); color: #fbf9f4; opacity: 1; }
 .rs-mine-legs { font-variant-numeric: tabular-nums; }
 .rs-ask-w { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+@media (max-width: 560px) { .rs-ask-w { grid-template-columns: minmax(0, 1fr); } } /* beside it, the button left a phone's name and race five lines tall */
 .rs-mine.rs-mine-plain { background: #fff; color: #1a1919 !important; border: 1px solid rgba(0, 0, 0, .12); }
 .rs-mine.rs-mine-plain:hover { background: #fff; border-color: rgba(7, 122, 75, .45); }
 .rs-mine-plain .rs-mine-place { background: #f1eee6; }

@@ -8,7 +8,7 @@ export const T = {
     attendance: "Your rides", rides: (n: string) => `${n} ${n === "1" ? "ride" : "rides"}`, groupRides: (n: string) => `${n} ${n === "1" ? "community ride" : "community rides"}`,
     last: "Last rides", noLast: "No completed rides yet.", rated: "Rated", rate: "Rate it",
     upcoming: "Upcoming members' sessions", booked: "Booked", waitlist: "On the waitlist", book: "Book",
-    birthday: (name: string) => `Happy birthday, ${name}!`, birthdayText: "Wishing you a great year of riding, from all of us at Micromobility.",
+    birthday: (name: string) => `Happy birthday, ${name}!`, birthdayText: "Wishing you a great year of riding, from all of us at MicroMobility.",
     announcements: "Announcements",
     community: "Community", yourTitle: "Your title", noTitle: "You do not have a title yet.", seeMembers: "Open Community", manageTitle: "Choose your title",
   },

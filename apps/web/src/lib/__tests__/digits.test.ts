@@ -4,7 +4,7 @@ import { toAsciiDigits as fromRpc, normalizePhone } from "../rpc-client";
 import { latinDigits } from "../ask";
 import { digits } from "../booking-manage";
 import { isoDay } from "../journal";
-import { fold } from "../results";
+import { fold } from "../fold";
 import { readKm } from "../distance-board";
 
 describe("toAsciiDigits: the one digits helper", () => {

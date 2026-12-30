@@ -55,7 +55,7 @@ export const experiencesSchema = {
         // Each card's *About (2026-10-05), right after its rules: what the event is, in its About on
         // Experiences and in the booking app (lib/event-info.ts).
         long("jccAbout", 420,"Circuit: about this event", "الحلبة: عن هذه الفعالية", "Ride the Jeddah Corniche Circuit, the Formula 1 track, on Sunday and Tuesday evenings. Choose your bike type when you book, collect it at the booth and pay there. Every bike comes with a helmet. Up to 3 riders per account each evening; bikes go first come, first served.", "ركوب الدراجة على حلبة كورنيش جدة، مضمار الفورمولا 1، مساء الأحد والثلاثاء. يُختار نوع الدراجة عند الحجز، والاستلام والدفع عند الكشك. ونوفّر خوذة مع كل دراجة. حتى 3 مشاركين لكل حساب في الأمسية، والدراجات بأسبقية الحضور."),
-        txt("commTitle", 40, "Community: title", "المجتمع: العنوان", "Micromobility Experiences", "تجارب مايكروموبيليتي"),
+        txt("commTitle", 40, "Community: title", "المجتمع: العنوان", "MicroMobility Experiences", "تجارب مايكروموبيليتي"),
         txt("commMeta", 60, "Community: line", "المجتمع: السطر", "Community rides for Club members", "جولات مجتمعية لأعضاء النادي"),
         { id: "commLogo", type: "image", label: bi("Community: logo", "المجتمع: الشعار"), def: "/site/logo-dark.png" },
         long("commNote", 240, "Community: rules", "المجتمع: القواعد", "Members only, one rider per booking. The team approves the rider list before the ride.", "للأعضاء فقط، مشارك واحد لكل حجز. يعتمد الفريق قائمة المشاركين قبل الجولة."),
@@ -227,7 +227,7 @@ export const experiencesSchema = {
           id: "items", type: "list", maxItems: 8, label: bi("Points", "النقاط"),
           item: [txt("title", 60, "Title", "العنوان", "", ""), long("text", 240, "Text", "النص", "", "")],
           def: [
-            { title: bi("Your account", "حسابك"), text: bi("Book with your Micromobility account. New here? Create one as you book - it takes a minute.", "الحجز بحساب مايكروموبيليتي. ولمن ليس لديه حساب، يُنشأ أثناء الحجز خلال دقيقة.") },
+            { title: bi("Your account", "حسابك"), text: bi("Book with your MicroMobility account. New here? Create one as you book - it takes a minute.", "الحجز بحساب مايكروموبيليتي. ولمن ليس لديه حساب، يُنشأ أثناء الحجز خلال دقيقة.") },
             { title: bi("Pay at the booth", "الدفع عند الكشك"), text: bi("Payment is collected at the booth at the Corniche Circuit. Have your queue number ready when you arrive.", "الدفع يتم عند الكشك في حلبة الكورنيش. جهّز رقم طابورك عند وصولك.") },
             { title: bi("Your height, your size", "طولك يحدد مقاسك"), text: bi("Enter each rider's height when you book and the bike size is set for you. Kids' bikes too.", "يُكتب طول كل مشارك عند الحجز ويُحدَّد مقاس الدراجة تلقائيًا. ودراجات الأطفال متوفرة أيضًا.") },
             { title: bi("Come early", "الحضور المبكر"), text: bi("Bikes are handed out first come, first served, so the earlier you arrive, the more likely you ride the type you chose.", "تُوزَّع الدراجات على أساس الأول فالأول، فكلما وصلت أبكر زادت فرصتك في نوع الدراجة الذي اخترته.") },

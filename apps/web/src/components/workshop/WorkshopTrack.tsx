@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { normalizePhone, rpc, toAsciiDigits } from "@/lib/rpc-client";
 import { fmtPattern, type DatePattern } from "@/lib/date-pattern";
+import { dayClock } from "@/lib/clock";
 import { fmtSar } from "@/lib/fill";
 import { useLocalize } from "@/i18n/TxProvider";
 import { T } from "./WorkshopTrack.text";
@@ -14,8 +15,8 @@ import { TickIcon } from "@/components/site/Icons";
 const STAGES = ["new", "confirmed", "in_workshop", "awaiting_parts", "ready", "completed"] as const;
 type Res = { ok: boolean; error?: string; ref?: string; status?: string; service?: string | null; scheduled_for?: string | null; preferred_date?: string | null; preferred_time?: string | null; price?: number | null; paid?: boolean };
 
-// whenFmt: how the page's language writes the booked day and time ("Mon 5 Oct, 17:00"), described
-// by the server (lib/date-pattern), since a browser may not know the language.
+// whenFmt: how the page's language writes the booked day and time, described by the server
+// (lib/date-pattern), since a browser may not know the language. English is written here ("Mon 5 Oct, 5 PM").
 export default function WorkshopTrack({ locale, whenFmt, payOpen = false }: { locale: string; whenFmt: DatePattern; payOpen?: boolean }) {
   const t = useLocalize(T);
   const pt = useLocalize(PT);
@@ -61,7 +62,7 @@ export default function WorkshopTrack({ locale, whenFmt, payOpen = false }: { lo
     setBusy(false);
   }
   const idx = res?.status ? STAGES.indexOf(res.status as (typeof STAGES)[number]) : -1;
-  const when = res?.scheduled_for ? fmtPattern(whenFmt, res.scheduled_for) : "";
+  const when = !res?.scheduled_for ? "" : locale === "en" ? dayClock(res.scheduled_for, locale, { weekday: "short", day: "numeric", month: "short" }) : fmtPattern(whenFmt, res.scheduled_for);
   return (
     <div className="ws-track">
       <strong className="ws-track-title">{t.title}</strong>

@@ -116,6 +116,36 @@ Cloudflare's own test keys answer for example.com, so they are refused too.
 
 To turn it off again, delete the secret first, then the variable.
 
+### Each visitor counted on their own by the database (10 minutes, once; not done yet)
+
+The database limits sign-in tries per visitor as well as per account. The site's calls come from its Worker, so the Workers
+share a key with the database: with it, the Worker names the visitor's address and the database counts that one
+(`forVisitor` in `apps/web/src/lib/account.ts`, `_client_ip()`). In this order, because the Worker allows a connection more
+tries as soon as it has the secret:
+
+1. A key: `openssl rand -hex 32`. Keep it out of every file.
+2. Supabase > production > SQL editor:
+   `insert into public.site_keys (name, sha256) values ('web', encode(sha256(convert_to('<the key>', 'UTF8')), 'hex')) on conflict (name) do update set sha256 = excluded.sha256;`
+3. The same key as a secret of the three Workers:
+   `cd apps/web && npx wrangler secret put MM_SITE_KEY --env production`, then `npx wrangler secret put MM_SITE_KEY` in
+   `apps/vendors` and in `apps/volunteers`.
+4. Check, after a wrong password typed on the site: `select identifier, fails from login_throttle where identifier like 'loginip:%' order by updated_at desc limit 3;`
+   names your own address.
+
+Off again: delete the secrets first, then the row.
+
+### The session cookies
+
+A browser holds a rider's session as `__Host-mm_acct` (and `__Host-mm_acct_next`, `__Secure-mm_pwd`,
+`__Secure-mm_ho_go`): with these names it takes them from micromobility.sa alone, over HTTPS, so no other host under
+the domain can put a rider into someone else's account. The site's own code knows them without the prefix; the front
+Worker changes the names on the way in and out (`apps/web/src/lib/cookie-names.ts`) and drops a plain one. The portals'
+are `__Host-mm_volunteer` and `__Host-mm_vendor` (`src/worker/session.ts`).
+
+The names changed on 2026-12-25. Until 2027-02-01 a plain one is still read, so nobody is signed out by the change; from
+then on it is not, and what is left of the change (`OLD_NAMES_UNTIL`, `OLD_COOKIE_UNTIL`) can be taken out. A front or a
+portal from before the change, put back, signs people out once.
+
 ## Notifications
 
 Web Push to riders, off until its public key is set. The website only subscribes: the Account
@@ -132,18 +162,6 @@ pair serves both sites and the website keeps no private key.
 
 To turn it off, delete the variable and rebuild: the switch disappears (existing subscriptions
 stay until the booking app's key changes).
-
-### The session cookies
-
-A browser holds a rider's session as `__Host-mm_acct` (and `__Host-mm_acct_next`, `__Secure-mm_pwd`,
-`__Secure-mm_ho_go`): with these names it takes them from micromobility.sa alone, over HTTPS, so no other host under
-the domain can put a rider into someone else's account. The site's own code knows them without the prefix; the front
-Worker changes the names on the way in and out (`apps/web/src/lib/cookie-names.ts`) and drops a plain one. The portals'
-are `__Host-mm_volunteer` and `__Host-mm_vendor` (`src/worker/session.ts`).
-
-The names changed on 2026-12-25. Until 2027-02-01 a plain one is still read, so nobody is signed out by the change; from
-then on it is not, and what is left of the change (`OLD_NAMES_UNTIL`, `OLD_COOKIE_UNTIL`) can be taken out. A front or a
-portal from before the change, put back, signs people out once.
 
 ## Content Security Policy
 
@@ -334,6 +352,21 @@ What the code does to keep the CPU down:
   (`src/lib/page-cache.ts`), a move inside the site as well as a page opened anew, and what the pages read from the
   database is kept for a minute per Worker instance (`src/lib/memo.ts`).
 - Formatters and the like are made once, not on every request (`riyadhClock`, next-intl's time zone).
+
+**What a visitor saw, and what hides it (2026-12-30).** A Worker stopped over a limit answers a 503 with no body at all: a
+blank page. Measured that day on production, 8 of 72 page loads in a browser were blank, and with two pages asked for at a time
+40% of the answers were refused. The front Worker now asks the site's Worker again when it gets such an answer
+(`src/lib/ask-again.ts`), and marks the page it then gives with `x-mm-asked: <times asked>`; the same measure afterwards was 170 answers,
+none refused, half of them within 232 ms. That is a second try, not a cure: a page is still drawn twice when it happens, and one
+refused each time is refused to the visitor. To see how often it does: `curl -sD- -o /dev/null https://micromobility.sa/club | grep -i x-mm-asked`,
+and Metrics > Errors ("Exceeded CPU Limits", "Exceeded Memory") of `micromobility-web-site` in Cloudflare. The cure is the Workers Paid
+plan above.
+
+**Memory.** A Worker instance has 128 MB. The site's script is some 40 million characters, and V8 keeps a script at one byte a
+character only while every character of it is in Latin-1: 2,400 Arabic letters inside regular expressions (the build escapes those in
+strings itself) made it hold all of them at two, some 80 MB. `apps/web/scripts/plain-bundle.mjs` writes them as escapes after the
+build and before the deploy (the CI step after `opennextjs-cloudflare build`); a build deployed by hand needs it run too:
+`node apps/web/scripts/plain-bundle.mjs apps/web/.open-next`.
 
 **Time.** Every read from the database or storage has its own timeout: 2.5 s for the site's content,
 the catalogue, the rides and the staff check; 4 s for the account calls, GPX tracks and `/api/health`;

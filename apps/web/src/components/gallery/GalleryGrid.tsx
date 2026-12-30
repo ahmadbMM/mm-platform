@@ -47,7 +47,7 @@ export default function GalleryGrid({ photos, allLabel, closeLabel, photoLabel, 
         {shown.map((p, i) => (
           <figure key={p.src + i}>
             <button type="button" style={{ aspectRatio: RATIOS[i % RATIOS.length] }} onClick={(e) => { opener.current = e.currentTarget; setOpen(p); }} aria-label={nameOf(p)}>
-              <img src={sized(p.src, 640)} srcSet={srcSet(p.src)} sizes="(max-width: 700px) 50vw, 33vw" alt={p.caption} loading="lazy" />
+              <img src={sized(p.src, 640)} srcSet={srcSet(p.src)} sizes="(max-width: 640px) 100vw, (max-width: 960px) 50vw, 33vw" alt={p.caption} loading="lazy" />
             </button>
             {(p.caption || p.tag) && <figcaption>{p.tag && <span>{p.tag}</span>}{p.caption}</figcaption>}
           </figure>

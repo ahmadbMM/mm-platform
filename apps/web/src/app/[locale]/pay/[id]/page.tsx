@@ -152,7 +152,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
     const leftMs = Date.parse(v.expires_at) - new Date().getTime();
     // Who is paid and where (the card schemes ask for the merchant's name and country on the screen that takes the
     // card, not behind a link): the registered name staff keep in Website > Whole site > Legal line.
-    const merchant = S(site.legal?.legalName) || "Micromobility Company Ltd.";
+    const merchant = S(site.legal?.legalName) || "MicroMobility Company Ltd.";
     body = (
       <>
         <h1 className="py-title">{t.title}</h1>

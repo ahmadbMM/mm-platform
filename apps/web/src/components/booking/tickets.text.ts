@@ -141,6 +141,10 @@ export const T = {
     // starts, and the race question in its words, with no discount code (the booking app's venueProm, buKitLabel, buKitTxt, buRaceTxt,
     // buRegQ, buRegSub, buRegNoNote, buRegYesNote, infoMap)
     venueProm: "Jeddah Promenade",
+    // the places staff write in English, in the reader's language (the booking app's venueJed, venueAlu, venueKub, 2026-12-30)
+    venueJed: "Jeddah",
+    venueAlu: "AlUla",
+    venueKub: "KAUST Urban Beach",
     buKitLabel: "Bib and kit collection",
     buKitTxt: "Race Village, Jeddah Promenade · Fri 25 Dec · 2–10 PM",
     buRaceTxt: "Jeddah Promenade · Sat 26 Dec · waves from 6:00 to 6:40 AM",
@@ -434,6 +438,9 @@ export const T = {
     defeRegLink: "التسجيل في السباق",
     defeRegYesNote: "سبق أن أكّدت تسجيلك في السباق عبر موقع دفء.",
     venueProm: "بروميناد جدة",
+    venueJed: "جدة",
+    venueAlu: "العلا",
+    venueKub: "الشاطئ الحضري في كاوست",
     buKitLabel: "استلام رقم السباق والعُدّة",
     buKitTxt: "قرية السباق، بروميناد جدة · الجمعة 25 ديسمبر · 2–10 م",
     buRaceTxt: "بروميناد جدة · السبت 26 ديسمبر · الانطلاق على دفعات من 6:00 إلى 6:40 ص",

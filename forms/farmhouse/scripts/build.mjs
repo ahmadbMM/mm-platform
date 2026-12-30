@@ -108,5 +108,5 @@ const siteImages = [...new Set([...siteBody.matchAll(/(?:src|href)="([^":#]+\.(?
 // The website's page carries English only; every other language is a file of its own, fetched by the page that needs
 // it, as the Community form's (full review 2026-12-24: this page shipped all sixteen in its script).
 const lang = langPacks({ name: 'farmhouse', SHARED, FORM_T });
-emitSite({ name: 'farmhouse', design: resolve(root, 'design'), body: siteBody, css, scripts: [lang.shared, 'var FORM_T = {};\n', KEY_JS, ACCOUNT_JS, js], images: siteImages, packs: lang.packs });
+emitSite({ name: 'farmhouse', design: resolve(root, 'design'), body: siteBody, css, scripts: [lang.shared, 'var FORM_T = {};\n', KEY_JS, ACCOUNT_JS, js], images: siteImages, packs: lang.packs, langs: lang.langs, say: lang.say });
 console.log(`src/page.html written (${(html.length / 1024).toFixed(0)} KB, ${keys.size} strings x ${SHARED.LANGS.length} languages), and the website's page for it (apps/web/src/forms/site/farmhouse.*). Commit them all; the website serves them from its next deploy.`);

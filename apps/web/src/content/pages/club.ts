@@ -1,7 +1,7 @@
 import { bi, type PageSchema } from "@/content/types";
 import { BOOKING_URL } from "@/lib/links";
 
-// The Micromobility Club (Club.dc.html). The Club is the existing Community membership: joining
+// The MicroMobility Club (Club.dc.html). The Club is the existing Community membership: joining
 // is the community application (micromobility.sa/community/registration) that the staff page
 // already approves, and a signed-in member's card reads their real rides (member_area, which applies
 // the numbers in the rules section; the email-and-mobile lookup, club_card, is closed since
@@ -34,7 +34,7 @@ export const clubSchema = {
       id: "hero",
       label: bi("Top of the page", "أعلى الصفحة"),
       fields: [
-        txt("eyebrow", 40, "Small label", "العبارة الصغيرة", "The Micromobility Club", "نادي مايكروموبيليتي"),
+        txt("eyebrow", 40, "Small label", "العبارة الصغيرة", "The MicroMobility Club", "نادي مايكروموبيليتي"),
         txt("title", 50, "Title", "العنوان", "Ride with us.", "الركوب معنا."),
         long("text", 320, "Text", "النص",
           "Membership by application. Member rides from the store, priority in the workshop, early access to ALVAS drops, and ride credits on every ride. It's about belonging - not discounts.",

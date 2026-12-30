@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useDialogFocus } from "@/components/site/use-dialog-focus";
+import { askedFor, bestOf, fold, foundAt, matchScore, type Asked } from "@/lib/fold";
 import { NAV_LINKS } from "@/lib/links";
 import { useL, useLocalize } from "@/i18n/TxProvider";
 import { localeInfo } from "@/i18n/locales";
@@ -11,7 +12,7 @@ import { ArrowIcon, BackIcon, CloseIcon } from "@/components/site/Icons";
 import { Amt } from "@/components/store/bits";
 import BidiText from "@/components/store/BidiText";
 import { T as W1 } from "@/components/store/w1.text";
-import { findProducts, holds } from "@/lib/sx-B1-search";
+import { findProducts } from "@/lib/sx-B1-search";
 import AlsoLine from "@/components/site/AlsoLine";
 import { T as SHOP } from "@/components/site/shop.text";
 import { alsoCount, alsoShown } from "@/lib/shell-r2";
@@ -25,7 +26,8 @@ import { alsoCount, alsoShown } from "@/lib/shell-r2";
 // On every screen (the user, 2026-11-18: "do all", SM11-B, P23, N26): on a phone the search is a page of its own over the
 // whole screen, with its own Back at the start (a computer keeps the panel under the header with its close button); the
 // products are found the way a shopper types (lib/sx-B1-search.ts: Arabic written any of its ways, Arabic and English
-// words for one thing, a slip of the finger), the pages and the answers by their letters read the same forgiving way.
+// words for one thing, a slip of the finger), the pages and the answers as lib/fold.ts reads them: the words in any
+// order, Arabic however it is spelled, best first.
 const EXTRA = [
   { key: "privacy", href: "/privacy", ...phrase("Privacy Notice", "إشعار الخصوصية") },
   { key: "account", href: "/account", ...phrase("Account", "الحساب") },
@@ -59,12 +61,15 @@ const WORDS: Record<string, string> = {
 const MAX_PRODUCTS = 6;
 const inStore = (x: SearchItem) => x.href === "/store" || x.href.startsWith("/store/");
 const MAX_ITEMS = 8;
-const snippet = (text: string, needle: string) => {
+/** Some 120 letters of an answer around what was typed, cut between words. */
+const snippet = (text: string, asked: Asked) => {
   const t = text.replace(/\s+/g, " ").trim();
-  const i = needle ? t.toLowerCase().indexOf(needle) : -1;
-  const start = i > 40 ? i - 40 : 0;
-  const s = t.slice(start, start + 120);
-  return (start ? "…" : "") + s + (start + 120 < t.length ? "…" : "");
+  const i = foundAt(t, asked);
+  const gap = i > 40 ? t.indexOf(" ", i - 40) + 1 : 0;
+  const start = i <= 40 ? 0 : gap > 0 && gap <= i ? gap : i - 40;
+  const cut = t.lastIndexOf(" ", start + 120);
+  const end = start + 120 >= t.length ? t.length : cut > Math.max(i, start) ? cut : start + 120;
+  return (start ? "…" : "") + t.slice(start, end) + (end < t.length ? "…" : "");
 };
 
 // back: the button that opened the search, which takes the focus again when it closes.
@@ -74,13 +79,13 @@ export default function SiteSearch({ locale, hidden, labels = {}, onClose, back 
   const w = useLocalize(W1);
   const info = localeInfo(locale);
   const [q, setQ] = useState("");
-  const [items, setItems] = useState<SearchItem[]>([]);
+  const [items, setItems] = useState<(SearchItem & { t: string; rest: string })[]>([]);
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
   useDialogFocus(box, true, { first: input, back });
   useEffect(() => {
     let gone = false;
-    searchIndex(locale).then((x) => { if (!gone) setItems(x); }).catch(() => {});
+    searchIndex(locale).then((x) => { if (!gone) setItems(x.map((i) => ({ ...i, t: fold(i.title), rest: fold(`${i.text} ${i.words ?? ""}`) }))); }).catch(() => {});
     return () => { gone = true; };
   }, [locale]);
   useEffect(() => {
@@ -89,8 +94,8 @@ export default function SiteSearch({ locale, hidden, labels = {}, onClose, back 
     return () => document.removeEventListener("keydown", esc);
   }, [onClose]);
   const pages = [...NAV_LINKS, ...EXTRA].filter((p) => !hidden.includes(p.key));
-  const needle = q.trim().toLowerCase();
-  const found = needle ? pages.filter((p) => holds(`${labels[p.key] ?? ""} ${p.en} ${p.ar} ${tx(p.en, p.ar)} ${WORDS[p.key] ?? ""}`, needle)) : pages;
+  const asked = askedFor(q);
+  const found = q.trim() ? bestOf(pages, (p) => matchScore(asked, fold(`${labels[p.key] ?? ""} ${p.en} ${p.ar} ${tx(p.en, p.ar)}`), fold(WORDS[p.key] ?? ""))) : pages;
   const products = useMemo(() => findProducts(items.filter(inStore), q).slice(0, MAX_PRODUCTS), [items, q]);
   // B09-A (staging): the Marketplace's count for the same words, under the store's products (api/also), asked once the
   // typing pauses; only while the Marketplace's switch is on and the site's own store lists products here
@@ -108,7 +113,7 @@ export default function SiteSearch({ locale, hidden, labels = {}, onClose, back 
     return () => { gone = true; clearTimeout(t); };
   }, [mkOn, typed]);
   const alsoN = also && also.q === typed ? also.n : null;
-  const answers = needle.length > 1 ? items.filter((x) => !inStore(x) && holds(`${x.title} ${x.text} ${x.words ?? ""}`, needle)).slice(0, MAX_ITEMS) : [];
+  const answers = asked.all.length > 1 ? bestOf(items.filter((x) => !inStore(x)), (x) => matchScore(asked, x.t, x.rest)).slice(0, MAX_ITEMS) : [];
   return (
     <div ref={box} className="mm-search" role="dialog" aria-modal="true" aria-label={tx("Search", "بحث")} dir={info.dir}>
       <div className="mm-search-box">
@@ -144,7 +149,7 @@ export default function SiteSearch({ locale, hidden, labels = {}, onClose, back 
               <p className="mm-search-h">{tx("Answers and articles", "إجابات ومقالات")}</p>
               {answers.map((x, i) => (
                 <a key={x.href + i} href={x.href} onClick={onClose} className="mm-search-item">
-                  <span><strong>{x.title}</strong>{x.text && <small>{snippet(x.text, needle)}</small>}</span>
+                  <span><strong>{x.title}</strong>{x.text && <small>{snippet(x.text, asked)}</small>}</span>
                   <ArrowIcon size={16} />
                 </a>
               ))}

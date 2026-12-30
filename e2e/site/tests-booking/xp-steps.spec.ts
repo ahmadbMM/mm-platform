@@ -83,26 +83,20 @@ test("the bikes compared in one pop-up, one chosen from it", async ({ page }) =>
   await expect(page.locator(".xpb-tile[data-ty=Road]")).toHaveAttribute("aria-checked", "true");
 });
 
-test("a rider who waits for a full type names the other full one, saved with the booking; a database without it is never asked", async ({ page }) => {
+test("a rider who waits for a full type names that one type: nothing asks what else they would take", async ({ page }) => {
   await scene(page, { fullTypes: ["Road", "Hybrid"] });
-  await page.goto(JCC());
-  await page.locator(".xpb-tile[data-ty=Mountain]").click();
-  await expect(page.locator("[data-also]")).toHaveCount(0);
-  await page.locator(".xpb-tile[data-ty=Road]").click();
-  await expect(page.locator("[data-also]")).toHaveCount(1);
-  await page.locator("[data-also=Hybrid]").click();
-  await go(page);
-  await expect(page.locator(".bk-rv-rider")).toContainText("I would also take: Hybrid");
-  await page.locator("#bk-wv-cb").check();
-  await go(page);
-  await expect(page.locator("h1")).toHaveText("Added to the waitlist");
-  expect((await state(page)).bookings[0]).toMatchObject({ status: "waitlist", type_preference: "Road", wl_also: { Hybrid: "S" } });
-
-  await scene(page, { fullTypes: ["Road", "Hybrid"], alsoOff: true, extra: OLD, bookings: [row(1, "Sara Khalid", 168, "Own")] });
   await page.goto(JCC());
   await page.locator(".xpb-tile[data-ty=Road]").click();
   await expect(page.locator(".xpb-tile[data-ty=Road]")).toHaveAttribute("aria-checked", "true");
-  await expect(page.locator("[data-also]")).toHaveCount(0);
+  await expect(page.locator("[data-also]")).toHaveCount(0); // gone on 2026-12-29, as from the booking app
+  await go(page);
+  await expect(page.locator(".bk-rv-rider")).not.toContainText("I would also take");
+  await page.locator("#bk-wv-cb").check();
+  await go(page);
+  await expect(page.locator("h1")).toHaveText("Added to the waitlist");
+  const b = (await state(page)).bookings[0];
+  expect(b).toMatchObject({ status: "waitlist", type_preference: "Road" });
+  expect(b.wl_also ?? null).toBeNull();
 });
 
 test("a booking for today opens with its pass: the number and its code first", async ({ page }) => {

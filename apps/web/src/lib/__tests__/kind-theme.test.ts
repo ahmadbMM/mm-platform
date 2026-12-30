@@ -196,7 +196,7 @@ describe.skip("Experiences' card, list and Saturday ride", () => {
     expect(card).not.toContain("<img");
     expect(card).toContain('<span class="xs-marks" role="img" aria-label="Saturday Social Ride · Triathlon Pool Session">');
     expect(card.match(/class="xs-mk ev-(\w+)"/g)).toEqual(['class="xs-mk ev-saturday"', 'class="xs-mk ev-swim"']);
-    expect(html).toContain('aria-label="About · Micromobility Experiences">About</button>');
+    expect(html).toContain('aria-label="About · MicroMobility Experiences">About</button>');
     expect(html).toContain(">About this event</button>"); // the circuit's card keeps its words
     expect(html.indexOf("ev-community")).toBeLessThan(html.indexOf("ev-jcc"));
   });

@@ -15,6 +15,7 @@ import { loadRides } from "@/lib/rides";
 import { loadSitemapDates, newestOf, savedAt } from "@/lib/sitemap-dates";
 import { riyadhClock } from "@/lib/workshop-days";
 import { xpSitemapChanged, xpSitemapPaths } from "@/lib/xp/kind-sitemap";
+import { xpV2Set } from "@/lib/xp/switch";
 import { loadCatalog, modelPath, modelsIn, subtypesOf, topCategories, type CatalogModel } from "@/lib/catalog";
 import { loadCats, loadColls, loadStore, storeOpen } from "@/lib/store";
 import { riyadhToday } from "@/lib/store-delivery";
@@ -33,6 +34,9 @@ import { storePaths } from "@/lib/store-site";
 // addresses forward to the Salla shop and are none of this site's pages. The Marketplace's own pages once its launch switch is on
 // (lib/market/hooks.ts marketPaths).
 const PRIVATE = new Set(["account"]);
+// Once the rebuilt Experiences are on, /events is their list's calendar view and names /experiences?view=calendar as its own
+// address (app/[locale]/events), so it is listed only while it is a page of its own.
+const twin = (p: string, content: Parameters<typeof pageOn>[0]) => p === "events" && pageOn(content, "experiences") && xpV2Set(content);
 // The pages whose words are staff's own, each dated by its last save (lib/sitemap-dates.ts). The rest say no date: what
 // Home, the Club and the Events page show is live, and no one date says when they last changed.
 const STAFF_WRITTEN = ["about", "ambassadors", "business", "gallery", "help", "journal", "routes", "terms", "workshop"];
@@ -46,7 +50,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await loadSiteContent(fetch, Date.now(), true); // the copy pageState reads
   const { content, closed } = await pageState();
   if (closed) return [];
-  const paths = ["/", "/privacy", "/returns", "/complaints", ...SWITCHED_PAGES.filter((p) => !PRIVATE.has(p) && pageOn(content, p)).map((p) => `/${p}`)];
+  const paths = ["/", "/privacy", "/returns", "/complaints", ...SWITCHED_PAGES.filter((p) => !PRIVATE.has(p) && pageOn(content, p) && !twin(p, content)).map((p) => `/${p}`)];
   // When each address last changed, for its <lastmod>: none where no true date is known (lib/sitemap-dates.ts)
   const dates = await loadSitemapDates();
   const now = riyadhClock(new Date());

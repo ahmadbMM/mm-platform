@@ -4,7 +4,7 @@
 import { edgeStore, memo, resetMemo } from "./memo";
 import { missingColumn, readSessions } from "./rides";
 import { riyadhClock } from "./workshop-days";
-import { rainAhead, rainOf, type RainWindow } from "./rain-warning";
+import { rainAhead, rainList, rainOf, type RainWindow } from "./rain-warning";
 
 const TTL_MS = 60_000; // a warning staff save is on a page drawn within a minute of it
 const KEY = "rain-warnings";
@@ -12,6 +12,8 @@ const KEY = "rain-warnings";
 const MAX = 40;
 /** How long a page with no copy yet waits for the read: the band is never what a slow database holds a page for. */
 const WAIT_MS = 800;
+/** How long a browser's own question waits for it: nothing on its page waits with it. */
+const ASKED_MS = 3_000;
 type Kept = { w: RainWindow[] };
 
 /** The sessions asked for: the ones whose settings name a warning (bike_slots is text, so the word is looked for in it
@@ -31,10 +33,19 @@ export const rainQuery = (cols: string, from: string): string =>
  * the live database, and their pages must be the same at any hour, in any weather.
  */
 export async function loadRainWindows(fetchImpl: typeof fetch = fetch, now: number = Date.now()): Promise<RainWindow[]> {
+  return (await readRainWindows(fetchImpl, now)) ?? [];
+}
+
+/** Whether this site reads the warnings at all: what the band draws for, and what its browser may ask about. */
+export const rainRead = (): boolean => process.env.MM_TEST_SITE_OPEN !== "1" && !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+/** The same read, null when nothing could be read. `settled` waits for a copy past its minute to be read again in place of
+ *  being handed it: what a browser asks for (app/api/rain/route.ts) is as the sessions are now. */
+export async function readRainWindows(fetchImpl: typeof fetch = fetch, now: number = Date.now(), settled = false): Promise<RainWindow[] | null> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (process.env.MM_TEST_SITE_OPEN === "1" || !url || !key) return [];
+  if (!rainRead() || !url || !key) return [];
   const data = await memo<Kept>(KEY, {
-    ttl: TTL_MS, now, wait: WAIT_MS, keep: edgeStore<Kept>("rain"),
+    ttl: TTL_MS, now, wait: settled ? ASKED_MS : WAIT_MS, settled, keep: edgeStore<Kept>("rain"),
     read: async () => {
       const from = riyadhClock(new Date(now - 864e5)).slice(0, 10);
       const ask = (cols: string) => readSessions(fetchImpl, url, key, rainQuery(cols, from));
@@ -45,8 +56,8 @@ export async function loadRainWindows(fetchImpl: typeof fetch = fetch, now: numb
     },
   }).catch(() => null);
   // an edge copy is only what was written there; one that is not a list of moments counts as none
-  const held = Array.isArray(data?.w) ? data.w.filter((w) => !!w && Number.isFinite(w.f) && Number.isFinite(w.u) && w.u > w.f) : [];
-  return rainAhead(held, now);
+  const held = rainList(data);
+  return held && rainAhead(held, now);
 }
 
 /** For tests: forget the copy held. */

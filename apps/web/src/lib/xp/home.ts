@@ -1,4 +1,5 @@
 import { heldState } from "@/lib/held";
+import { lastTime } from "@/lib/last-time";
 import type { RideKind, RideOther } from "@/lib/rides";
 import type { TicketRow } from "@/lib/tickets";
 import { seasonNow, type Season } from "@/lib/season";
@@ -54,7 +55,7 @@ export function xpOwnNext(sessions: readonly XpSession[], others: readonly RideO
     if (s) { if (s.held) out.push({ id, kind: s.kind, date: s.date, start: s.gather ?? s.start, name: s.name, held: s.held, place: s.place?.name ?? "" }); continue; }
     const o = (others ?? []).find((x) => x.id === id && !x.off);
     const st = o ? heldState(rows, { approval: !!rows[0]?.approval }) : null;
-    if (!o || !st || o.date < today || (o.date === today && o.times && o.times[1] >= o.times[0] && o.times[1] <= hm)) continue;
+    if (!o || !st || o.date < today || (o.date === today && o.times && o.times[1] >= o.times[0] && lastTime(o.kind, o.times) <= hm)) continue;
     out.push({ id, kind: o.kind, date: o.date, start: o.times?.[0] ?? null, name: names[o.kind] ?? "", held: HELD[st], place: "" });
   }
   return out.filter((x) => x.name).sort((a, b) => a.date.localeCompare(b.date) || (a.start ?? "").localeCompare(b.start ?? ""))[0] ?? null;

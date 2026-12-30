@@ -81,7 +81,7 @@ export const homeSchema = {
       label: bi("How a bike comes to life", "كيف تولد الدراجة"),
       fields: [
         txt("eyebrow", 60, "Small label", "العبارة الصغيرة", "From frame to first ride", "من الإطار إلى أول جولة"),
-        txt("title", 80, "Title (read by screen readers)", "العنوان (لقارئ الشاشة)", "How a Micromobility bike comes to life.", "كيف تولد دراجة مايكروموبيليتي."),
+        txt("title", 80, "Title (read by screen readers)", "العنوان (لقارئ الشاشة)", "How a MicroMobility bike comes to life.", "كيف تولد دراجة مايكروموبيليتي."),
         {
           id: "steps", type: "list", maxItems: 4, label: bi("Steps", "الخطوات"),
           item: [txt("title", 50, "Step title", "عنوان الخطوة", "", ""), long("text", 200, "Step text", "نص الخطوة", "", ""), img("image", "Step photo", "صورة الخطوة", "/site/home/story-1.jpg")],
@@ -171,7 +171,7 @@ export const homeSchema = {
       label: bi("Experiences and business", "التجارب والشركات"),
       fields: [
         txt("rentTitle", 50, "Experiences: title", "التجارب: العنوان", "Ride with us.", "اركب معنا."),
-        long("rentText", 160, "Experiences: text", "التجارب: النص", "Book a bike on the Jeddah Corniche Circuit, or join a Micromobility experience.", "احجز دراجة في حلبة كورنيش جدة، أو انضم لإحدى تجارب مايكروموبيليتي."),
+        long("rentText", 160, "Experiences: text", "التجارب: النص", "Book a bike on the Jeddah Corniche Circuit, or join a MicroMobility experience.", "احجز دراجة في حلبة كورنيش جدة، أو انضم لإحدى تجارب مايكروموبيليتي."),
         txt("rentBtn", 30, "Experiences: button", "التجارب: الزر", "Book a ride", "حجز جولة"),
         link("rentHref", "Experiences: link", "التجارب: الرابط", "/experiences"),
         img("rentImage", "Experiences: photo", "التجارب: الصورة", "/site/home/split-rides.jpg"),

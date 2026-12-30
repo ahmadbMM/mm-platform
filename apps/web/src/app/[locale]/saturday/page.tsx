@@ -3,6 +3,8 @@ import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { serverL } from "@/i18n/dicts";
 import FormPage from "@/components/forms/FormPage";
 import SaturdaySiteForm from "@/components/forms/SaturdaySiteForm";
+import * as form from "@/forms/site/saturday.markup";
+import { markupIn } from "@/lib/form-markup";
 
 // micromobility.sa/saturday - the Saturday Social Ride's booking, with a ride code staff give out, as a page of the
 // website (the user, 2026-11-09): the site's header, footer and languages around the page forms/saturday builds, which
@@ -21,7 +23,7 @@ export default async function SaturdayPage({ params }: { params: Promise<{ local
   const { locale } = await params;
   return (
     <FormPage locale={locale}>
-      <SaturdaySiteForm lang={locale} />
+      <SaturdaySiteForm lang={locale} markup={markupIn(form, locale)} />
     </FormPage>
   );
 }

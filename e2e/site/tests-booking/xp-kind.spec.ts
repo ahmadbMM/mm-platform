@@ -45,14 +45,15 @@ test("a date's own page: the kind's card, short facts, its card picked with Cont
   page.on("request", (r) => asked.push(r.url()));
   await scene(page);
   const addr = `/experiences/open-sports-day/${day(3)}`;
+  const Y = day(3).slice(0, 4) === day(0).slice(0, 4) ? "" : ` ${day(3).slice(0, 4)}`; // the year is said only when it is not this one
   const res = await page.goto(`${addr}?lang=en`);
   expect(res?.status()).toBe(200);
 
   // its own title, its line of facts, its picture, and its own address as the one search engines keep
-  await expect(page).toHaveTitle(/^Open Sports Day · \w{3} \d{1,2} \w{3,4} · MicroMobility$/);
+  await expect(page).toHaveTitle(new RegExp(`^Open Sports Day · \\w{3} \\d{1,2} \\w{3,4}${Y} · MicroMobility$`));
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", "8 PM – 10 PM · Jeddah Corniche Circuit · from SAR 57.50 per bike");
   // a shared link's card: the name and the day without the company's name (that is og:site_name), a line of facts that fits it, the page's other languages
-  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /^Open Sports Day · \w{3} \d{1,2} \w{3,4}$/);
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", new RegExp(`^Open Sports Day · \\w{3} \\d{1,2} \\w{3,4}${Y}$`));
   await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", "8 PM – 10 PM · Jeddah Corniche Circuit · from SAR 57.50 per bike");
   await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "MicroMobility");
   await expect(page.locator('meta[property="og:locale:alternate"][content="ar_SA"]')).toHaveCount(1);
@@ -239,6 +240,9 @@ test("a members' date for a signed-out visitor: the Members mark and Join the Co
   const row = page.locator('.xa-card[data-id="t-sat"]');
   await expect(row.locator(".xa-tag.members")).toHaveText("Community members");
   expect(await row.locator(".xa-tag.members").evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(12);
+  // the tick stands on the card's drawing and the (i) under it beside the time, neither on the other (2026-12-30: a ring in a ring)
+  const [tick, info] = [(await row.locator(".xa-tick").boundingBox())!, (await page.locator('.xa-wrap[data-session="t-sat"] .xa-i svg').boundingBox())!];
+  expect(tick.y + tick.height).toBeLessThan(info.y);
   // the date's own address picks it, and the bar says Join the Community, on the first tap (XG19)
   await expect(row).toHaveAttribute("aria-checked", "true");
   const join = page.locator('[data-bar="continue"] a.xa-go');

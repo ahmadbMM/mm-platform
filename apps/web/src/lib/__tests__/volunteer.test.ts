@@ -36,7 +36,7 @@ describe("the volunteering card", () => {
       expect(w.hrs.other, l.code).toContain("{0}");
     }
   });
-  // The owner, 2026-11-09: "6 · 5 Nov 2026 · Micromobility Blood Donation" read as anything but hours; the event, its
+  // The owner, 2026-11-09: "6 · 5 Nov 2026 · MicroMobility Blood Donation" read as anything but hours; the event, its
   // day, then the hours with their word, as the booking app's _accVolRecLi.
   it("says the hours with their word, by the language's plural", () => {
     expect([1, 6, 2.5, 2.555].map((n) => hoursText(n, "en"))).toEqual(["1 hour", "6 hours", "2.5 hours", "2.56 hours"]);
@@ -49,9 +49,9 @@ describe("the volunteering card", () => {
   it("lists a record as the event, its day, then the hours", () => {
     const render = (el: ReactElement) => renderUntyped(el) as string;
     const html = render(createElement(VolunteerCard, { locale: "en", me: { hours: 7, record: [
-      { id: 1, hours: 6, on: "2026-11-05", title: "Micromobility Blood Donation" }, { id: 2, hours: 1, on: "2026-10-31", title: null }] } }));
+      { id: 1, hours: 6, on: "2026-11-05", title: "MicroMobility Blood Donation" }, { id: 2, hours: 1, on: "2026-10-31", title: null }] } }));
     const rows = [...html.matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""));
-    expect(rows).toEqual(["Micromobility Blood Donation · 5 Nov 20266 hours", "31 Oct 20261 hour"]); // the hours stand at the row's end
+    expect(rows).toEqual(["MicroMobility Blood Donation · 5 Nov 20266 hours", "31 Oct 20261 hour"]); // the hours stand at the row's end
     expect(html).toContain("<strong>6 hours</strong>");
   });
 });

@@ -1,5 +1,6 @@
 import { intlOf } from "../i18n/locales";
 import { toAsciiDigits } from "./digits";
+import { fold, plain, wordsOf } from "./fold";
 
 // Race results (the user, 2026-12-01: "Add a feature to share race/competition results Like announce race arabia or
 // victory lap results or masafat maybe as an announcement when they enter the website or login and they can find it in
@@ -487,15 +488,6 @@ export function podiumSteps(shown: ShownRow[], asTeams: boolean): ShownRow[][] {
   const keys = [...new Set(ranked.map((x) => teamKey(x.row)))].slice(0, 3);
   return keys.length < 3 ? [] : keys.map((k) => ranked.filter((x) => teamKey(x.row) === k));
 }
-
-/** Text as a search reads it: lower case, no accents, the digits of any keyboard (Arabic, Persian, Hindi, Nepali, Bengali) as Latin ones. */
-const plain = (s: string): string => toAsciiDigits(s.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase());
-/** `plain`, and Arabic whichever way it is spelled (the booking app's _dkXF, 2026-12-25): the alefs are one letter, a ta
- *  marbuta reads as a ha, an alef maqsura (and a hamza's seat) as a ya, and the tatweel is gone. "احمد" finds "أحمد". */
-export function fold(s: string): string {
-  return plain(s).replace(/ـ/g, "").replace(/ٱ/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
-}
-const wordsOf = (s: string) => fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
 /** Does a finisher answer a search? Every word typed starts a word of the name ("feh mou" finds "Feher Moussa"), or the
  *  search is the bib or its start ("5" finds 5 and 57). */

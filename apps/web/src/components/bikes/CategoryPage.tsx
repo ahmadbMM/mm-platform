@@ -21,7 +21,7 @@ export function modelCount(n: number, locale: string, tx: BikesState["tx"]): str
  *  the Bikes page's own text, which every category would then share. */
 export function categoryDescription(here: CatalogCategory, locale: string, tx: BikesState["tx"]): string {
   return pick(locale, here.blurb_en, here.blurb_ar)
-    || fill(tx("{category} bikes in the Micromobility catalogue: models, photos and specifications.", "دراجات {category} في كتالوج مايكروموبيليتي: الموديلات والصور والمواصفات."), { category: pick(locale, here.name_en, here.name_ar) });
+    || fill(tx("{category} bikes in the MicroMobility catalogue: models, photos and specifications.", "دراجات {category} في كتالوج مايكروموبيليتي: الموديلات والصور والمواصفات."), { category: pick(locale, here.name_en, here.name_ar) });
 }
 
 /** The sentence the catalogue shows where it has nothing to show yet. */

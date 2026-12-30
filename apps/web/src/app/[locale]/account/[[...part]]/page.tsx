@@ -144,7 +144,7 @@ import { rsecWords } from "@/components/results/ResultsSection.words";
 import { readBoardPlaces } from "@/lib/distance-board-server";
 import { readMyResultsFor } from "@/lib/results-server";
 
-// micromobility.sa/account - sign in with the Micromobility account riders book with; signed in, the booking app's own
+// micromobility.sa/account - sign in with the MicroMobility account riders book with; signed in, the booking app's own
 // Account (the user, 2026-11-19: "i want the account page to be very similar on main for it on booking app"): the profile
 // card above the Account | Stats | Badges switch, then on Account the Wallet and Invite friends tiles and the menu, whose
 // rows open small pages at their own addresses (/account/personal, /account/contact ...; lib/account-menu.ts), each with

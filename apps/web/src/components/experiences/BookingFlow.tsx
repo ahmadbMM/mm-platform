@@ -8,12 +8,13 @@ import dynamic from "next/dynamic";
 import { useLocalize } from "@/i18n/TxProvider";
 import { fill } from "@/i18n/tx";
 import { intlOf, isRtl } from "@/i18n/locales";
+import { dayClock } from "@/lib/clock";
 import type SignInForm from "@/components/account/SignIn";
 import type Ticket from "@/components/booking/TicketCard";
 import { T as TICKET } from "@/components/booking/tickets.text";
 import {
   EVENT_SEAT_MAX, JCC_ACCOUNT_CAP, MDT_STOPS, addonCap, addonCatRank, addonsCost, asciiDigits, codeOne, eventSteps, fromPrice, genderRefused, hasDetailsStep, hasFriGroupStep, hasRideGroups, holderIndex, kidsHeight, maxRiders, mdtDue, needsBike, needsWaiver, nextStep, partyOf, partyRide, pgDue, prevStep, promoDiscount, topPrices,
-  ownQ, OWN_Q_TYPES, refCodeKind, refCodeSessOk, regSteps, rentalTotal, riderDone, riderPrices, rideGroupsOf, rgOk, groupKmOf, sessionAddons, setParty, typeOptions, unnamedPlace, validateRiders, waiverKind, datesLive,
+  ownQ, OWN_Q_TYPES, refCodeKind, refCodeSessOk, freeCodeSessOk, workCodeSessOk, regSteps, rentalTotal, riderDone, riderPrices, rideGroupsOf, rgOk, groupKmOf, sessionAddons, setParty, typeOptions, unnamedPlace, validateRiders, waiverKind, datesLive,
   type AddonItem, type AddonPick, type BikeType, type BookAccount, type BookSession, type PgField, type PriceLine, type Prices, type Promo, type Refusal, type Rider, type RiderError, type RideGroup, type Step, typeTaken, typeWaits, waitPlan,
 } from "@/lib/booking";
 import { funnel, funnelDone, visitIn } from "@/lib/funnel";
@@ -38,7 +39,7 @@ import type Lockers from "@/components/booking/LockerPick";
 import type { LockerState } from "@/components/booking/LockerPick";
 import type * as LockerFileNs from "@/components/booking/LockerPick";
 import { barFixed, orderRiders, payDue, riderOfSaved, ridersToSave, ticksRiders, xpSteps, NOTE_MAX, PAY_SAID, type SavedRider, type XpPartyRider, type XpStep } from "@/lib/booking-xp";
-import { BOOTH_APPLE, BOOTH_DIR, codeReady, fmtClock, icsFor, icsPin, icsPlace, meetHeld, meetsAt, placeLink, wlCollectTime } from "@/lib/tickets";
+import { BOOTH_APPLE, BOOTH_DIR, codeKindOf, codeReady, fmtClock, icsFor, icsPin, icsPlace, meetHeld, meetsAt, placeLink, wlCollectTime } from "@/lib/tickets";
 import XpStepHead from "@/components/xp/XpStepHead";
 import XpStrip, { XpStepsSaid, hasStrip } from "@/components/xp/XpStrip";
 import { BikeCompare, BikeTiles, bikeSrc, type BikeOption } from "@/components/xp/XpBikes";
@@ -859,6 +860,10 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     // A personal one-use code pays for rider 1's own bike, never Carbon; a referral code only on a circuit ride or a
     // Petromin night (_ref_code_guard, _blood_code_guard).
     if (refCodeKind(code) && sel && !refCodeSessOk(sel)) { refuse(t.err.ref_code_session); return; }
+    // the app's two other rules, which this page left to Confirm (work points, a donor's or a volunteer's free ride; 2026-12-30)
+    const ck = codeKindOf(code);
+    if ((ck === "bd" || ck === "vl") && sel && !freeCodeSessOk(sel)) { refuse(t.err.blood_code_session); return; }
+    if (ck === "wp" && sel && !workCodeSessOk(sel)) { refuse(t.err.work_code_bike); return; }
     if (codeOne(code) && /carbon/i.test(riders[0]?.type ?? "")) { refuse(refCodeKind(code) ? t.err.ref_code_carbon : code.toUpperCase().startsWith("WP-") ? t.err.work_code_bike : t.err.blood_code_carbon); return; }
     setPromo({ code, kind: String(d.kind ?? "pct"), value: Number(d.value) || 0, appliesTo, one: codeOne(code) });
     setPromoMsg("");
@@ -1983,11 +1988,7 @@ function errWords(e: string, detail: string | undefined, t: BookingText, m: Book
   if (e === "member_bikes_full") return m.mbFull;
   if (e === "waiver_outdated") return m.waiverOutdated;
   if (e === "members_first") {
-    const at = Date.parse(detail ?? "");
-    let when = "";
-    if (Number.isFinite(at)) {
-      try { when = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Riyadh" }).format(new Date(at)); } catch { /* none */ }
-    }
+    const when = dayClock(detail, locale, { weekday: "short", day: "numeric", month: "short" });
     return when ? fill(m.mfRefused, when) : t.err.not_open;
   }
   if (e === "cap") return fill(t.err.cap, String(cap));

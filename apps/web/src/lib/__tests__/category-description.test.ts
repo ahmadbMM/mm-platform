@@ -11,7 +11,7 @@ describe("categoryDescription", () => {
     expect(categoryDescription(cat({ blurb_en: "Fast on tarmac." }), "en", serverL("en"))).toBe("Fast on tarmac.");
   });
   it("otherwise names the category, so each page has its own", () => {
-    expect(categoryDescription(cat({}), "en", serverL("en"))).toBe("Road bikes in the Micromobility catalogue: models, photos and specifications.");
+    expect(categoryDescription(cat({}), "en", serverL("en"))).toBe("Road bikes in the MicroMobility catalogue: models, photos and specifications.");
     expect(categoryDescription(cat({ name_en: "Kids", name_ar: "أطفال" }), "ar", serverL("ar"))).toBe("دراجات أطفال في كتالوج مايكروموبيليتي: الموديلات والصور والمواصفات.");
     expect(categoryDescription(cat({}), "ru", serverL("ru"))).toContain("«Road»");
   });

@@ -116,9 +116,11 @@ async function read(locale: string): Promise<XpPage | null> {
   const viewer: XpPage["viewer"] = { member, petromin, vlap, held, signedIn, ...(applied ? { applied } : {}) };
   const input: XpBuildInput = {
     sessions: all, others: rides?.others, prices: rides?.prices ?? [], facts: facts.kinds, locale: L, now, nowMs: drawn.getTime(), viewer, window: siteBookingWindow(content), satLink, names, enNames,
-    venue: { meetingPoint: tx("Meeting point", "نقطة التجمع"), venueCircuit: tx("Jeddah Corniche Circuit", "حلبة كورنيش جدة"), venueJyc: tx("Jeddah Yacht Club", "نادي جدة لليخوت"), venueGymnation: tx("Gymnation, Tahlia Street", "Gymnation، شارع التحلية"), venueProm: tx("Jeddah Promenade", "بروميناد جدة") },
+    venue: { meetingPoint: tx("Meeting point", "نقطة التجمع"), venueCircuit: tx("Jeddah Corniche Circuit", "حلبة كورنيش جدة"), venueJyc: tx("Jeddah Yacht Club", "نادي جدة لليخوت"), venueGymnation: tx("Gymnation, Tahlia Street", "Gymnation، شارع التحلية"), venueProm: tx("Jeddah Promenade", "بروميناد جدة"),
+      venueJed: tx("Jeddah", "جدة"), venueAlu: tx("AlUla", "العلا"), venueKub: tx("KAUST Urban Beach", "الشاطئ الحضري في كاوست") },
     circuitMap: site.contact.jccHref,
     stay: stayWords(tx),
+    payThere: tx("Registration and payment are completed on Kamin Sports’ website, as the last step.", "التسجيل والدفع يتمّان في موقع كامن سبورتس، كخطوة أخيرة."),
   };
   const sessions = buildXpSessions(input);
   const weekly = ran.filter((w) => !sessions.some((s) => s.kind === w.kind));

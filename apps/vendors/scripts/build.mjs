@@ -27,7 +27,7 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(join(dist, "fonts"), { recursive: true });
 mkdirSync(join(dist, "site"), { recursive: true });
 
-for (const f of ["index.html", "404.html", "robots.txt", "favicon.png"]) copyFileSync(join(root, "static", f), join(dist, f));
+for (const f of ["index.html", "404.html", "robots.txt", "favicon.png", "favicon.ico"]) copyFileSync(join(root, "static", f), join(dist, f));
 for (const f of ["logo-mark-dark.png", "logo-dark.png", "brand-wordmark.png"]) copyFileSync(join(root, "static", "site", f), join(dist, "site", f));
 mkdirSync(join(dist, ".well-known"), { recursive: true });
 copyFileSync(join(root, "static", ".well-known", "security.txt"), join(dist, ".well-known", "security.txt"));

@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { cleanName, nameOk, namePartsOk, normalizePhone, rpc, toAsciiDigits } from "@/lib/rpc-client";
 import { dayOptions, riyadhClock, timesFor } from "@/lib/workshop-days";
 import { fmtPattern, type DatePattern } from "@/lib/date-pattern";
+import { fmtClock } from "@/lib/clock";
 import { fmtSar } from "@/lib/fill";
 import { useLocalize } from "@/i18n/TxProvider";
 import { T } from "./WorkshopForm.text";
@@ -281,7 +282,7 @@ export default function WorkshopForm(p: WorkshopFormProps) {
         <>
           <span className="ws-label">{t.time}</span>
           <div className="ws-days">
-            {timeList.map((x) => <button key={x} type="button" className="mm-lat" aria-pressed={time === x} onClick={() => setTime(time === x ? "" : x)}>{x}</button>)}
+            {timeList.map((x) => <button key={x} type="button" aria-pressed={time === x} onClick={() => setTime(time === x ? "" : x)}>{fmtClock(x, p.locale)}</button>)}
           </div>
         </>
       )}

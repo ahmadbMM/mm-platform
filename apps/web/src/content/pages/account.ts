@@ -1,6 +1,6 @@
 import { bi, type PageSchema } from "@/content/types";
 
-// Account (Account.dc.html): sign in with the Micromobility account riders already book with.
+// Account (Account.dc.html): sign in with the MicroMobility account riders already book with.
 // The design's WhatsApp codes, Strava, returns and pickups do not exist, so only the sign-in,
 // the next rides, the Club card and shortcuts are here; everything else stays in the booking app.
 const txt = <I extends string>(id: I, max: number, en: string, ar: string, dEn: string, dAr: string) => ({ id, type: "text" as const, max, label: bi(en, ar), def: bi(dEn, dAr) });
@@ -16,7 +16,7 @@ export const accountSchema = {
       fields: [
         txt("eyebrow", 40, "Small label", "العبارة الصغيرة", "One account for everything", "حساب واحد لكل شيء"),
         txt("title", 40, "Title", "العنوان", "Welcome back", "أهلاً بعودتك"),
-        long("text", 200, "Text", "النص", "Sign in with your Micromobility account - the one you book rides with.", "تسجيل الدخول بحساب مايكروموبيليتي، الحساب نفسه المستخدم لحجز الجولات."),
+        long("text", 200, "Text", "النص", "Sign in with your MicroMobility account - the one you book rides with.", "تسجيل الدخول بحساب مايكروموبيليتي، الحساب نفسه المستخدم لحجز الجولات."),
         long("create", 160, "New here", "جديد هنا", "New here? Create your account in the booking app - it takes a minute, and you come back here signed in.", "جديد هنا؟ أنشئ حسابك في تطبيق الحجز خلال دقيقة، وستعود إلى هنا مسجّلاً دخولك."),
         long("forgot", 200, "Forgot your password", "نسيت كلمة المرور", "Forgot your password? Message us on WhatsApp from the phone number on your account. We will send you a temporary password, and you choose your own when you sign in.", "نسيت كلمة المرور؟ يُرجى مراسلتنا عبر واتساب من رقم الجوال المسجّل في حسابك. سنرسل لك كلمة مرور مؤقتة، وتختار كلمة مرورك عند تسجيل الدخول."),
       ],

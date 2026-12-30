@@ -56,7 +56,7 @@ describe("the cancelled bookings (the booking app's _mrCancelled)", () => {
     expect(draw("staff")).toContain(">Cancelled by us<");
     // when it was cancelled, in Riyadh time (2026-11-20); nothing when the row carries no stamp
     const at = (x: string | undefined, t = TICKET.en, locale = "en") => renderToStaticMarkup(createElement(TicketCancelled, { locale, date: "2099-03-01", session: jcc, name: "Open Sports Day", by: "customer", at: x, t, gather: "Gathering", start: "Start" }));
-    expect(at("2099-02-28T11:32:00+00:00")).toContain('<p class="tk-cx-at">Cancelled: <bdi>28 Feb 2099, 14:32</bdi></p>');
+    expect(at("2099-02-28T11:32:00+00:00")).toContain('<p class="tk-cx-at">Cancelled: <bdi>28 Feb 2099, 2:32 PM</bdi></p>');
     expect(at("2099-02-28T11:32:00+00:00", TICKET.ar, "ar")).toContain('<p class="tk-cx-at">ملغي: <bdi>');
     expect(html).not.toContain("tk-cx-at");
     expect(at("")).not.toContain("tk-cx-at");
@@ -71,8 +71,8 @@ describe("the cancelled bookings (the booking app's _mrCancelled)", () => {
 describe("the ticket's date and code", () => {
   it("says the date on one line and the place on one more, start-aligned under the number", () => {
     const html = card([row({})]);
-    expect(html).toContain('<p class="tk-when-d"><strong class="tk-dw">Today</strong><span class="tk-sep" aria-hidden="true">·</span><bdi class="tk-seg">Sunday 1 Mar 2099</bdi><span class="tk-sep" aria-hidden="true">·</span><bdi dir="ltr" translate="no">9 PM - 11 PM</bdi></p>'); // the range as the booking app writes it on its ticket
-    expect(html).toContain('<p class="tk-when-p"><span class="tk-venue">Jeddah Corniche Circuit</span><span class="tk-sep" aria-hidden="true">·</span><span class="go tk-seg">Collect bikes from 8:15 PM</span></p>');
+    expect(html).toContain('<p class="tk-when-d"><strong class="tk-dw">Today</strong><span class="tk-sep" aria-hidden="true">·</span><bdi class="tk-seg">Sunday 1 Mar 2099</bdi><span class="tk-cw"><span class="tk-sep" aria-hidden="true">·</span><bdi dir="ltr" translate="no">9 PM - 11 PM</bdi></span></p>'); // the range as the booking app writes it on its ticket; its dot goes to the next line with it
+    expect(html).toContain('<p class="tk-when-p"><span class="tk-venue">Jeddah Corniche Circuit</span><span class="tk-cw"><span class="tk-sep" aria-hidden="true">·</span><span class="go tk-seg">Collect bikes from 8:15 PM</span></span></p>');
     expect(html).not.toContain("<br");
     expect(card([row({})], { today: "2099-02-28" })).toContain('<strong class="tk-dw">Tomorrow</strong>');
     expect(card([row({})], { today: "2099-02-20" })).not.toContain("tk-dw");

@@ -3,6 +3,8 @@ import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { serverL } from "@/i18n/dicts";
 import FormPage from "@/components/forms/FormPage";
 import FarmhouseSiteForm from "@/components/forms/FarmhouseSiteForm";
+import * as form from "@/forms/site/farmhouse.markup";
+import { markupIn } from "@/lib/form-markup";
 
 // micromobility.sa/farmhouse - the Farmhouse Night's booking, with the code MicroMobility gives out, as a page of the
 // website (the user, 2026-11-15: "make it through a new url and only allow reservations through a code"): the site's
@@ -21,7 +23,7 @@ export default async function FarmhousePage({ params }: { params: Promise<{ loca
   const { locale } = await params;
   return (
     <FormPage locale={locale}>
-      <FarmhouseSiteForm lang={locale} />
+      <FarmhouseSiteForm lang={locale} markup={markupIn(form, locale)} />
     </FormPage>
   );
 }

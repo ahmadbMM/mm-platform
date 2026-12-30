@@ -19,9 +19,10 @@
 /sw.js
   Cache-Control: no-cache
 
-# The registration forms' fonts (forms/*/design/styles.css): plain names that stay across builds,
-# so a week rather than a year.
-/fonts/forms/*
+# The site's own fonts and the registration forms' (forms/*/design/styles.css): plain names that stay across
+# builds, so a week rather than a year. (The rule covered the forms' folder alone until 2026-12-30: the riyal
+# sign and the headings' face were asked for again on every page.)
+/fonts/*
   Cache-Control: public, max-age=604800
 
 # The registration forms' pictures (forms/*/design): plain names that stay across builds, so a day.

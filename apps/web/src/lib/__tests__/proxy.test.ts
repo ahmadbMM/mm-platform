@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import proxy, { askLower, config, formAddress, SITE_FORMS } from "../../proxy";
+import proxy, { askLower, communityTarget, config, formAddress, lowerAddress, SITE_FORMS } from "../../proxy";
 import { resetSiteContent } from "../site";
 
 // The addresses carry no language (i18n/routing.ts). These run the real proxy on requests as a
@@ -292,7 +292,8 @@ describe("the registration forms' addresses", () => {
   // are no page at all. They answer as any address the site does not have, and never send anyone to /petromin.
   it("has no page at /dukan or /petromin-invite any more: they are treated as any unknown address", async () => {
     const unknown = await call("/no-such-page");
-    for (const p of ["/dukan", "/Dukan", "/dukan?lang=ar", "/dukan?classic=1", "/petromin-invite", "/Petromin-Invite/", "/petromin-invite?classic=1&lang=ar"]) {
+    for (const p of ["/Dukan", "/Petromin-Invite/"]) expect(redirectedTo(await call(p)), p).toBe(p.toLowerCase());
+    for (const p of ["/dukan", "/dukan?lang=ar", "/dukan?classic=1", "/petromin-invite", "/petromin-invite/", "/petromin-invite?classic=1&lang=ar"]) {
       expect(formAddress(new URL(SITE + p).pathname), p).toBeNull();
       const res = await call(p);
       expect(res.status, p).toBe(unknown.status);
@@ -344,6 +345,34 @@ describe("/store", () => {
     expect(await to("/store?lang=hi")).toBe("https://stepdragon.com.sa/en");
     expect(await to("/store", { cookie: "NEXT_LOCALE=ar" })).toBe("https://stepdragon.com.sa/ar");
     expect(await to("/store", { cookie: "NEXT_LOCALE=xx" })).toBe("https://stepdragon.com.sa/ar");
+    // a first visit follows the browser, as every page of the site does; the language picked here comes first
+    expect(await to("/store", { "accept-language": "en-GB,en;q=0.9,ar;q=0.8" })).toBe("https://stepdragon.com.sa/en");
+    expect(await to("/store", { "accept-language": "ar-SA,ar;q=0.9,en;q=0.8" })).toBe("https://stepdragon.com.sa/ar");
+    expect(await to("/store", { "accept-language": "fr" })).toBe("https://stepdragon.com.sa/en");
+    expect(await to("/store", { "accept-language": "*" })).toBe("https://stepdragon.com.sa/ar");
+    expect(await to("/store", { "accept-language": "en", cookie: "NEXT_LOCALE=ar" })).toBe("https://stepdragon.com.sa/ar");
+  });
+});
+
+describe("an address typed with capitals", () => {
+  it("is the same page in lower case, its questions as written", async () => {
+    const res = await call("/Experiences/Open-Sports-Day?ref=AbC");
+    expect([res.status, redirectedTo(res)]).toEqual([308, "/experiences/open-sports-day?ref=AbC"]);
+    expect(redirectedTo(await call("/CLUB"))).toBe("/club");
+    expect(redirectedTo(await call("/B/42"))).toBe("/b/42"); // the tags' old address, which next.config sends on
+  });
+  it("leaves everything else alone: lower case, and what is written as %D8", () => {
+    for (const p of ["/", "/experiences/yoga/2026-12-27", "/%D8%A7", "/%d8%a7"]) expect(lowerAddress(p), p).toBeNull();
+    expect(lowerAddress("/%D8A")).toBe("/%D8a");
+  });
+});
+
+describe("/community, the start of the form's address", () => {
+  it("opens the Club, or the form while the Club is off or the site is closed", async () => {
+    for (const p of ["/community", "/community/", "/en/community", "/ar/community"]) expect([communityTarget(p, true), communityTarget(p, false)], p).toEqual(["/club", "/community/registration"]);
+    for (const p of ["/community/registration", "/communityx", "/club"]) expect(communityTarget(p, true), p).toBeNull();
+    const res = await call("/community?lang=ar"); // Coming Soon here: the form opens whatever the site's state
+    expect([res.status, redirectedTo(res), langCookie(res)]).toEqual([307, "/community/registration", "ar"]);
   });
   it("sends the site's own shopping pages to the shop while the store is closed, but never an order or Track order", async () => {
     for (const p of ["/store/", "/store/cart", "/store/checkout", "/store/da54"]) {

@@ -111,7 +111,7 @@ export function complaintsDays(c: SiteContent | null | undefined): number | null
 // The legal identity (L01, L02): the site's own Legal line (content/pages/site.ts, keys site.legal.*), which staff edit
 // in Payments > Settings and in the Website editor. The schema's defaults are the company's certificates (a test keeps
 // these the same as site.ts's).
-export const LEGAL_DEFAULTS = { legalName: { en: "Micromobility Company Ltd.", ar: "شركة التنقل الدقيق المحدودة" }, cr: "1009107240", vat: "312555068900003" };
+export const LEGAL_DEFAULTS = { legalName: { en: "MicroMobility Company Ltd.", ar: "شركة التنقل الدقيق المحدودة" }, cr: "1009107240", vat: "312555068900003" };
 const biText = (v: unknown, locale: string): string | null => {
   const o = obj(v);
   if (typeof o.en !== "string" || typeof o.ar !== "string") return null;

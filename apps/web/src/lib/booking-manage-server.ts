@@ -135,7 +135,7 @@ const soldItem = (r: Row, sold: boolean): SoldItem => ({
 function sessOf(r: Row, today: string, now: string): (LiveSession & { closed: string[]; ended: boolean; live: boolean; publicAt: string | null }) | null {
   const s = liveSession(r, "0000-00-00"); // a past date still reads: whether it is over is said below
   if (!s) return null;
-  const done = sessionEnded(s.date, slotTimes(r.bike_slots), now);
+  const done = sessionEnded(s.date, slotTimes(r.bike_slots), now, s.kind);
   return { ...s, closed: closedOf(r), ended: done, live: (r.status === "open" || r.status === "full") && !done && s.date >= today, publicAt: S(r.public_at) || null };
 }
 
@@ -226,7 +226,7 @@ export async function cancelBooking(acct: Session, body: { booking: string; reas
   if (body.reason !== CANT_COME && !cancelReasons(biz.cancelOff, biz.cancelCustom).some((r) => r.code === body.reason)) return fail("invalid");
   if (group.some((r) => r.paid || r.walletPaid > 0)) {
     const sr = await sessionRow(acct, one.sessionId, f);
-    const over = sessionEnded(sr ? S(sr.session_date) : one.date, sr ? slotTimes(sr.bike_slots) : null, now);
+    const over = sessionEnded(sr ? S(sr.session_date) : one.date, sr ? slotTimes(sr.bike_slots) : null, now, S(sr?.ride_kind));
     if (paidOver(group, over)) return fail("over");
   }
   const patch = cancelPatch(body.reason, body.note);

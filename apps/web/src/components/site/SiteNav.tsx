@@ -188,8 +188,8 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
     <>
       <a href="#mm-main" className="mm-skip">{tx("Skip to content", "الانتقال إلى المحتوى")}</a>
       <header className={`mm-nav${sections >= 8 ? " mm-nav-8" : ""}`} dir={here.dir} ref={bar}>
-        <Link href="/" className="mm-nav-logo" aria-label="Micromobility">
-          <img src="/site/logo-mark-dark.png" alt="Micromobility" width={40} height={26} />
+        <Link href="/" className="mm-nav-logo" aria-label="MicroMobility">
+          <img src="/site/logo-mark-dark.png" alt="MicroMobility" width={40} height={26} />
         </Link>
         {/* staging: with the site's own store open, Store and the Marketplace are one Shop section; a bar of eight or more
             sections opens as the sheet up to 1319px and sits between the logo and the icons up to 1599px (site.css), with

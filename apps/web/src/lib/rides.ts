@@ -17,6 +17,7 @@ import { isT100Row, t100On, withoutT100, withoutT100Rows } from "./t100";
 import type { Rpcs } from "./rpc-names";
 import { publicKeyHeaders } from "./public-key";
 import { vlKamin } from "./vlap";
+import { lastTime, oneTime } from "./last-time";
 
 // The rides a visitor can book, read from the booking system itself: the bike prices
 // (ride_prices) and the sessions still ahead (sessions). Both are tables the booking app reads
@@ -423,8 +424,7 @@ export function fewAtOf(slots: unknown): number {
   return Number.isInteger(n) && n >= 1 && n <= 999 ? n : 0;
 }
 
-/** A session with a start time alone (slotTimes gave the one time twice): "7 PM", never "7 PM – 7 PM". */
-export const oneTime = (t: readonly [string, string] | null | undefined): boolean => !!t && t[0] === t[1];
+export { lastTime, oneTime };
 
 /** A session's times as a page writes them: "gathering a · start b" on a ride that gathers, the start
  *  alone on a session with one time, else the window "a – b". `clock` writes a time in the page's clock. */
@@ -673,7 +673,7 @@ export function toSession(r: Row, keepAll = false, petromin = false): RideSessio
 export function upcoming(sessions: RideSession[], now: string): RideSession[] {
   const today = now.slice(0, 10), hm = now.slice(11, 16);
   return sessions
-    .filter((s) => s.date > today || (s.date === today && (!s.times || s.times[1] < s.times[0] || s.times[1] > hm)))
+    .filter((s) => s.date > today || (s.date === today && (!s.times || s.times[1] < s.times[0] || lastTime(s.kind, s.times) > hm)))
     .sort((a, b) => a.date.localeCompare(b.date) || (a.times?.[0] ?? "").localeCompare(b.times?.[0] ?? ""));
 }
 
@@ -815,22 +815,25 @@ export async function readSessions(fetchImpl: typeof fetch, url: string, key: st
 /** The rows of a sessions read with the T100 race's left out while staff have not switched it on (lib/t100.ts; site_content
  *  't100.on', read with the site's content and kept a minute, lib/site.ts): every read of the sessions passes here, so
  *  no page, list, feed or pop-up holds one before then, whoever asks. The switch is asked only when a row of the kind
- *  came back; a content that cannot be read counts as off. */
-async function t100Gated(rows: unknown, fetchImpl: typeof fetch, now: number): Promise<unknown> {
+ *  came back; a content that cannot be read says neither, so the rows stay out and `unsure` is told: the list without
+ *  them is not the whole one. */
+async function t100Gated(rows: unknown, fetchImpl: typeof fetch, now: number, unsure?: () => void): Promise<unknown> {
   if (!Array.isArray(rows) || !rows.some(isT100Row)) return rows;
-  return t100On(await loadSiteContent(fetchImpl, now)) ? rows : withoutT100Rows(rows);
+  const content = await loadSiteContent(fetchImpl, now);
+  if (content === null) unsure?.();
+  return t100On(content) ? rows : withoutT100Rows(rows);
 }
 
 /** Rows of `sessions` matching `filter` (a PostgREST query string), with `cols` and every optional
  *  group of columns (SESSION_COLS_NEW, then `opts.optional`) the database has; for `opts.account`
  *  when one is given (readSessions). Throws when no read answers. */
 export async function sessionRows(fetchImpl: typeof fetch, url: string, key: string, filter: string, cols: string = SESSION_COLS, now: number = Date.now(),
-  opts: { optional?: string[]; account?: SessionReader | null } = {}): Promise<unknown> {
+  opts: { optional?: string[]; account?: SessionReader | null; unsure?: () => void } = {}): Promise<unknown> {
   const left = missing();
   const groups = [SESSION_COLS_NEW, ...(opts.optional ?? [])].filter((g) => !(now < (left[g] ?? 0)));
   for (let bare = false; ;) {
     try {
-      return await t100Gated(await readSessions(fetchImpl, url, key, `select=${[cols, ...(bare ? [] : groups)].join(",")}&${filter}`, opts.account), fetchImpl, now);
+      return await t100Gated(await readSessions(fetchImpl, url, key, `select=${[cols, ...(bare ? [] : groups)].join(",")}&${filter}`, opts.account), fetchImpl, now, opts.unsure);
     } catch (e) {
       const col = missingColumn(e);
       const g = col && !bare ? groups.find((x) => x.split(",").includes(col)) : undefined;
@@ -869,6 +872,8 @@ export async function loadSessionsById(ids: string[], fetchImpl: typeof fetch = 
 }
 
 const TTL_MS = 60_000;
+/** A list read while the T100 switch could not be asked (t100Gated) is read again after this long. */
+const UNSURE_MS = 10_000;
 const KEY = "rides";
 
 /** A PostgREST read with the public key: a GET, or a POST of `body` (a function's arguments). A
@@ -1039,13 +1044,13 @@ export async function sessionGenders(ids: string[], account: SessionReader, fetc
 // fails fails the whole read, so a half list never stands for the whole.
 const AHEAD_PAGE = 200;
 const AHEAD_PAGES = 10;
-async function sessionsAhead(fetchImpl: typeof fetch, url: string, key: string, today: string, now: number): Promise<Row[]> {
+async function sessionsAhead(fetchImpl: typeof fetch, url: string, key: string, today: string, now: number, unsure: () => void): Promise<Row[]> {
   const out: Row[] = [];
   for (let i = 0; i < AHEAD_PAGES; i++) {
     // and the bikes out of service, which the places left count (withPlacesLeft), and whether each rider list is out;
     // the closed sessions marked Full, no waitlist too, with what tells one from a night called off (SESSION_COLS_FBK)
     const page = await sessionRows(fetchImpl, url, key, `session_date=gte.${today}&${SESSION_STATUS_SHOWN}&order=session_date.asc,id.asc&limit=${AHEAD_PAGE}&offset=${i * AHEAD_PAGE}`, SESSION_COLS, now,
-      { optional: [...SESSION_GROUPS, SESSION_COLS_OUT, SESSION_COLS_SVC, SESSION_COLS_PUBLISHED, SESSION_COLS_FBK, SESSION_COLS_SPOTS, SESSION_COLS_PUBLIC_AT, SESSION_COLS_ADDONS, SESSION_COLS_SHIRT] });
+      { optional: [...SESSION_GROUPS, SESSION_COLS_OUT, SESSION_COLS_SVC, SESSION_COLS_PUBLISHED, SESSION_COLS_FBK, SESSION_COLS_SPOTS, SESSION_COLS_PUBLIC_AT, SESSION_COLS_ADDONS, SESSION_COLS_SHIRT], unsure });
     if (!Array.isArray(page)) throw new Error("sessions");
     out.push(...(page as Row[]));
     if (page.length < AHEAD_PAGE) break;
@@ -1083,7 +1088,7 @@ async function sessionsNotShown(fetchImpl: typeof fetch, url: string, key: strin
 /** One read of both: the prices and the sessions from today (Riyadh) on. Each keeps the copy it
  *  replaces when its own read fails; null when neither has ever been read. `missed` is called when any part of the read
  *  did not work this time, so what comes back is partly older, or partly nothing. */
-async function readRides(prev: RideData | null, fetchImpl: typeof fetch, now: number, missed: () => void): Promise<RideData | null> {
+async function readRides(prev: RideData | null, fetchImpl: typeof fetch, now: number, missed: () => void, unsure: () => void): Promise<RideData | null> {
   let prices = prev?.prices ?? null;
   let sessions = prev?.sessions ?? null;
   let others = prev?.others ?? null;
@@ -1091,9 +1096,10 @@ async function readRides(prev: RideData | null, fetchImpl: typeof fetch, now: nu
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (url && key) {
     const today = riyadhClock(new Date(now)).slice(0, 10);
+    let race = true; // whether the T100 switch could be asked (t100Gated)
     const [p, s, o] = await Promise.allSettled([
       getJson(fetchImpl, `${url}/rest/v1/ride_prices?select=*`, key), // every column: max_price and employee_price too (lib/biz.ts)
-      sessionsAhead(fetchImpl, url, key, today, now),
+      sessionsAhead(fetchImpl, url, key, today, now, () => { race = false; }),
       sessionsNotShown(fetchImpl, url, key, today),
     ]);
     if (p.status !== "fulfilled" || !Array.isArray(p.value) || s.status !== "fulfilled" || o.status !== "fulfilled") missed();
@@ -1108,6 +1114,15 @@ async function readRides(prev: RideData | null, fetchImpl: typeof fetch, now: nu
       // a tyouth row the public read does give (one saved without its tag) is shown to nobody rather than to everyone;
       // nor a test ride, which no list names (UNLISTED_KINDS)
       sessions = await withPlacesLeft(ktbOneEntry(withoutTagged((s.value as Row[]).map((r) => toSession(r, false, true)).filter((x): x is RideSession => x !== null && listedKind(x)))), fetchImpl, url, key, missed);
+      // The staff's content did not answer, so nothing said whether the race may be told: its dates from the copy held
+      // stay (they were read while it was on), the list is no whole one for the edge, and it is asked again soon. Without
+      // this one slow read took the race off the site for the next minute: its page answered "not found" (2026-12-30).
+      if (!race) {
+        const held = (prev?.sessions ?? []).filter((x) => x.kind === "t100r" && x.date >= today);
+        if (held.length) sessions = [...sessions, ...held].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : 1));
+        missed();
+        unsure();
+      }
     }
   }
   // the sessions never read here (a cold instance whose sessions read failed while the prices answered): nothing to
@@ -1128,17 +1143,20 @@ async function readRides(prev: RideData | null, fetchImpl: typeof fetch, now: nu
  * the good copy of every neighbour that came due within the minute (lib/memo.ts run).
  */
 export async function loadRides(fetchImpl: typeof fetch = fetch, now: number = Date.now(), settled = false): Promise<RideData | null> {
-  let whole = true;
+  let whole = true, soon = false;
   const edge = edgeStore<RideData>("rides");
   const data = await memo<RideData>(KEY, {
     ttl: TTL_MS, now, settled,
-    read: (prev) => readRides(prev, fetchImpl, now, () => { whole = false; }),
+    read: (prev) => readRides(prev, fetchImpl, now, () => { whole = false; }, () => { soon = true; }),
+    partTtl: () => (soon ? UNSURE_MS : null),
     keep: { ...edge, write: async (v, at) => { if (whole) await edge.write(v, at); } },
   });
   // the T100 race's dates leave a copy read while it was on as soon as staff switch it off (lib/t100.ts): the copy is
-  // kept a minute and stands in for a failed read, the switch is asked each time (itself kept a minute, lib/site.ts)
+  // kept a minute and stands in for a failed read, the switch is asked each time (itself kept a minute, lib/site.ts);
+  // a content that cannot be read switches nothing off
   if (!data?.sessions.some((s) => s.kind === "t100r")) return data;
-  return t100On(await loadSiteContent(fetchImpl, now)) ? data : { ...data, sessions: withoutT100(data.sessions) };
+  const content = await loadSiteContent(fetchImpl, now);
+  return content === null || t100On(content) ? data : { ...data, sessions: withoutT100(data.sessions) };
 }
 
 // ── The Experiences dates of the last seven weeks, for the weekly rides (lib/xp/weekly.ts; the owner, 2026-12-25) ──────────

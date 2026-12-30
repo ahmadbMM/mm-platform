@@ -560,7 +560,7 @@
   var PV_EMP = {
     en: '<p class="pv-upd">Last updated: 22 September 2026</p>' +
       "<h3>Who we are</h3>" +
-      "<p><b>شركة التنقل الدقيق المحدودة</b> (Micromobility Company Ltd.), unified number 7041881512, Building 7933, Ibn Anuq Al Fedha Street, Al Mansurah District, Riyadh 12692. We run the bike rides your employer arranges. Contact: " + PV_MAIL + ".</p>" +
+      "<p><b>شركة التنقل الدقيق المحدودة</b> (MicroMobility Company Ltd.), unified number 7041881512, Building 7933, Ibn Anuq Al Fedha Street, Al Mansurah District, Riyadh 12692. We run the bike rides your employer arranges. Contact: " + PV_MAIL + ".</p>" +
       "<h3>What this form collects, and why</h3>" +
       pvTable(["Data", "Required?", "Why"], [
         ["Badge number, company", "Required", "To confirm you work for Petromin or Petrolube, and to bill the right company"],
@@ -615,7 +615,7 @@
   var PV_DUKAN = {
     en: '<p class="pv-upd">Last updated: 13 November 2026</p>' +
       "<h3>Who we are</h3>" +
-      "<p><b>شركة التنقل الدقيق المحدودة</b> (Micromobility Company Ltd.), unified number 7041881512, Building 7933, Ibn Anuq Al Fedha Street, Al Mansurah District, Riyadh 12692. We run the bike rides your employer, Dukan, arranges. Contact: " + PV_MAIL + ".</p>" +
+      "<p><b>شركة التنقل الدقيق المحدودة</b> (MicroMobility Company Ltd.), unified number 7041881512, Building 7933, Ibn Anuq Al Fedha Street, Al Mansurah District, Riyadh 12692. We run the bike rides your employer, Dukan, arranges. Contact: " + PV_MAIL + ".</p>" +
       "<h3>What this form collects, and why</h3>" +
       pvTable(["Data", "Required?", "Why"], [
         ["Full name, mobile number", "Required", "To book your place, find your booking, reach you at the desk and bill Dukan for your ride"],

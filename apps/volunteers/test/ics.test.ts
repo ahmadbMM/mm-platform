@@ -6,7 +6,7 @@ const now = new Date("2026-11-09T10:00:00Z");
 
 describe("the calendar file", () => {
   it("turns a session's Riyadh times into UTC, and says what and where", () => {
-    const ics = icsText({ id: "2099-11-05-bd", title: "Micromobility Blood Donation", date: "2099-11-05", time: "17:00 - 23:00", location: "JCC, Gate 3; north", note: "Guide" }, now);
+    const ics = icsText({ id: "2099-11-05-bd", title: "MicroMobility Blood Donation", date: "2099-11-05", time: "17:00 - 23:00", location: "JCC, Gate 3; north", note: "Guide" }, now);
     expect(ics).toContain("DTSTART:20991105T140000Z");
     expect(ics).toContain("DTEND:20991105T200000Z");
     expect(ics).toContain("DTSTAMP:20261109T100000Z");

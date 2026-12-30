@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { intlOf } from "@/i18n/locales";
+import { dayClock } from "@/lib/clock";
 import { changeSay, type ChangeFacts, type ChangeLine } from "@/lib/booking-manage";
 import type { ManageWords } from "./Manage.words";
 import { fillN, type Answer } from "./manage-client";
@@ -129,9 +129,5 @@ export function sayError(w: ManageWords, a: Extract<Answer, { ok: false }>, extr
 
 /** The moment members book first until, in the page's language ("Sun 23 Nov, 6 PM"), from a refusal's detail. */
 export function mfWhen(iso: string | undefined, locale: string): string {
-  const ms = iso ? Date.parse(iso) : NaN;
-  if (!Number.isFinite(ms)) return "";
-  try {
-    return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Riyadh", numberingSystem: "latn" }).format(new Date(ms));
-  } catch { return ""; }
+  return dayClock(iso, locale, { weekday: "short", day: "numeric", month: "short" });
 }

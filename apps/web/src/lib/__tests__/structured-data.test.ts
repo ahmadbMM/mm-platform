@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { siteSchema } from "@/content/pages/site";
 import { resolvePage, type Locale } from "../content";
-import { breadcrumbData, companyData, eventCity, faqData, geoData, productData } from "../structured-data";
+import { breadcrumbData, companyData, eventCity, faqData, geoData, productData, storeMap } from "../structured-data";
 import type { CatalogModel } from "../catalog";
 
 type Node = Record<string, unknown>;
@@ -21,7 +21,7 @@ describe("companyData", () => {
       "@context": "https://schema.org", "@type": "WebSite", "@id": "https://micromobility.sa/#website", url: "https://micromobility.sa/",
       name: "MicroMobility", alternateName: ["Micromobility", "مايكروموبيليتي", "MMC"], publisher: { "@id": "https://micromobility.sa/#organization" },
     });
-    expect(organization).toMatchObject({ "@type": "Organization", name: website.name, alternateName: website.alternateName, legalName: "Micromobility Company Ltd." });
+    expect(organization).toMatchObject({ "@type": "Organization", name: website.name, alternateName: website.alternateName, legalName: "MicroMobility Company Ltd." });
     expect(home("ar").website).toEqual(website); // one name in every language
   });
   it("gives the store as a BikeStore: its address in parts, its pin and its hours", () => {
@@ -58,6 +58,15 @@ describe("companyData", () => {
     expect(home("en", { "site.contact.jccHref": at }).jcc).not.toHaveProperty("geo");
     expect(home("en", { "site.contact.mapsHref": at }).store).not.toHaveProperty("geo");
     expect(home("en", { "site.contact.mapsHref": at, "site.contact.mapsPin": { en: "21.5,39.2", ar: "" } }).store.geo).toEqual({ "@type": "GeoCoordinates", latitude: 21.5, longitude: 39.2 });
+  });
+  it("shows the store on Home's map by its pin, in the page's language, and by its name once the address moved without one", () => {
+    const at = { href: "https://maps.app.goo.gl/elsewhere" };
+    const map = (locale: Locale, content: Record<string, unknown> = {}) => storeMap(resolvePage(siteSchema, content, locale).contact, locale);
+    expect(map("en")).toBe("https://www.google.com/maps?q=21.5242616,39.1902854&z=16&hl=en&output=embed");
+    expect(map("zh")).toContain("&hl=zh-CN&");
+    expect(map("tl")).toContain("&hl=fil&");
+    expect(map("ar", { "site.contact.mapsHref": at })).toBe("https://www.google.com/maps?q=Micromobility+Jeddah+Saudi+Arabia&hl=ar&output=embed");
+    expect(map("ar", { "site.contact.mapsPin": { en: "javascript:1", ar: "" } })).toContain("q=Micromobility+Jeddah");
   });
   it("keeps a street as staff wrote it, taking off only a postcode at its end and the town that closes the line", () => {
     const at = (line: string) => home("en", { "site.contact.address": { en: line, ar: line } }).store.address as Node;

@@ -18,7 +18,7 @@ export const SITE_NAME_AR = "مايكروموبيليتي";
 export const SITE_ALT_NAMES: readonly string[] = ["Micromobility", SITE_NAME_AR, "MMC"];
 /** The picture every shared link shows (WhatsApp, X, iMessage): the green mark on white, the same file as the booking app's
  *  own og-image.png, so a link to any MicroMobility address looks the same (the user, 2026-12-25). */
-export const SHARE_LOGO = { url: "/share/logo.png", width: 1200, height: 630, type: "image/png" };
+export const SHARE_LOGO = { url: "/share/logo.png", width: 1200, height: 630, type: "image/png", alt: SITE_NAME };
 /** The photo search engines are given for a page that has none of its own (1200 x 630, lib/structured-data.ts). */
 export const DEFAULT_SHARE_IMAGE = "/site/og.jpg";
 

@@ -40,7 +40,7 @@ export const termsSchema = {
           ],
           def: [
             clause(["Who we are", "من نحن"], [
-              "Micromobility is operated by Micromobility Company Ltd., a company registered in the Kingdom of Saudi Arabia, with its store in Jeddah. Our registration details and contact details are on the About page.",
+              "MicroMobility is operated by MicroMobility Company Ltd., a company registered in the Kingdom of Saudi Arabia, with its store in Jeddah. Our registration details and contact details are on the About page.",
               "تُدار مايكروموبيليتي من قِبل شركة التنقل الدقيق المحدودة، وهي شركة مسجلة في المملكة العربية السعودية، ومتجرها في جدة. تجد بيانات تسجيلنا وطرق التواصل معنا في صفحة \"من نحن\".",
             ]),
             clause(["Rides and rentals", "الرحلات والتأجير"], [

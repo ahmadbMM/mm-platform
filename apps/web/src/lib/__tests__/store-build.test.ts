@@ -332,7 +332,7 @@ describe("the store build's settings", () => {
     const legal = siteSchema.sections.find((s) => s.id === "legal")!.fields;
     const def = (id: string) => (legal.find((f) => f.id === id) as { def: { en: string; ar: string } }).def;
     expect(LEGAL_DEFAULTS).toEqual({ legalName: def("legalName"), cr: def("cr").en, vat: def("vat").en });
-    expect(storeLegal({}, "en")).toEqual({ legalName: "Micromobility Company Ltd.", cr: "1009107240", ecr: "", vat: "312555068900003", sbc: "" });
+    expect(storeLegal({}, "en")).toEqual({ legalName: "MicroMobility Company Ltd.", cr: "1009107240", ecr: "", vat: "312555068900003", sbc: "" });
     expect(storeLegal({}, "ar").legalName).toBe(def("legalName").ar);
     const c = {
       "site.legal.cr": { en: "", ar: "" }, "site.legal.ecr": { en: "4030000000", ar: "4030000000" }, "site.legal.sbc": { href: "https://eauthenticate.saudibusiness.gov.sa/x" },

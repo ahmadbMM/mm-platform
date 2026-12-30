@@ -33,7 +33,7 @@ import { ArrowIcon, TickIcon } from "@/components/site/Icons";
 // The Learn to ride sign-up card (/experiences/learn, right column), in two steps (the owner,
 // 2026-09-30: "apply the 2 steps registration on learn to ride too and add a question asking if the
 // learner has an account or not, if he has skip the sign up procedure"):
-//   1. the account. "Do you already have a Micromobility account?" - No: the booking app's own
+//   1. the account. "Do you already have a MicroMobility account?" - No: the booking app's own
 //      sign-up (first and last name, gender, email, mobile, password with show/hide, height, the Privacy
 //      Notice and ride news; customer_exists, customer_signup, customer_consents), after which the
 //      card says the account has been created. Yes: sign in with the email or mobile and password,

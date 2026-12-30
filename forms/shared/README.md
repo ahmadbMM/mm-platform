@@ -63,3 +63,13 @@ A select opts out with `data-no-search`.
 `setLoading`), keeps its label and draws a ring after it without changing width; `.mm-ring` is the ring of a wait. The static
 pages inline it before their own styles (`BUSY_CSS` in `emit.mjs`); on the website the site has it already. After a change
 of it, build the five forms and commit what they write.
+
+# The first words are the page's own (server-drawn)
+
+`forms/shared/site-form.mjs` writes `apps/web/src/forms/site/<name>.markup.ts`: the form's markup in English, plus `slots`
+(where each word of it stands, `wordSlots`) and `words` (that word in the form's 16 languages). The website draws the form
+through `apps/web/src/lib/form-markup.ts` (`markupIn(form, lang)`), so a visitor who reads Arabic gets the form in Arabic in
+the HTML itself. Until 2026-12-30 the markup was always English and the script put the words in once it had run, so an
+Arabic visitor saw an English form for about a second on a phone. The script still sets every word again when the language
+changes. A word that must be there from the start needs its `data-t` (or `data-t-aria`, `data-t-label`, `data-t-placeholder`) in
+`design/index.html` and its line in `design/i18n.js`; nothing else.

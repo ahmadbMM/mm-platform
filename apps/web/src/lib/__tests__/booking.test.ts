@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  addonCap, addonCatRank, addonsCost, asciiDigits, birthOk, codeOne, eventSteps, fromPrice, genderRefused, heightToSize, maxRiders, nextStep, pgDue, prevStep, priceMap, promoDiscount, promoRows, refusalOf,
-  needsWaiver, regSteps, rentalTotal, riderPrices, sessionAddons, typeOptions, validateRiders, waiverKind, type AddonItem, type BookSession, type Rider,
+  addonCap, addonCatRank, addonsCost, asciiDigits, birthOk, codeOne, eventSteps, fromPrice, freeCodeSessOk, genderRefused, heightToSize, maxRiders, nextStep, pgDue, prevStep, priceMap, promoDiscount, promoRows, refusalOf,
+  needsWaiver, regSteps, rentalTotal, riderPrices, sessionAddons, typeOptions, validateRiders, waiverKind, workCodeSessOk, type AddonItem, type BookSession, type Rider,
 } from "../booking";
 import { accountFrom, asksOf, bookingEntries, checkBooking, liveSession, readInput, waitlistRefused, waiverVersionFor } from "../booking-server";
 import { waitlistCap, addonIds, type RideKind } from "../rides";
@@ -244,6 +244,18 @@ describe("the session's settings", () => {
     expect(waitlistCap("{}", 40)).toBeNull();
     expect(groupKm('{"_km":{"beg":18}}')).toEqual({ beg: 18, int: 40 });
     expect(addonIds('["a","b","a","x y"]')).toEqual(["a", "b"]);
+  });
+});
+
+describe("codes a session does not take", () => {
+  it("a thank-you code is for the circuit, the National Day ride and a Petromin night; work points for any paid ride on our bikes", () => {
+    for (const kind of ["jcc", "snd96", "petromin"] as RideKind[]) expect(freeCodeSessOk({ kind }), kind).toBe(true);
+    for (const kind of ["saturday", "swim", "yoga", "vlap", "ktbus"] as RideKind[]) expect(freeCodeSessOk({ kind }), kind).toBe(false);
+    const s = (o: Record<string, unknown>) => ({ id: "2026-12-08", kind: "jcc" as RideKind, free: false, seat: null, ...o });
+    expect(workCodeSessOk(s({}))).toBe(true);
+    expect(workCodeSessOk(s({ free: true }))).toBe(false);
+    expect(workCodeSessOk(s({ seat: 40 }))).toBe(false);
+    expect(workCodeSessOk(s({ id: "2026-12-11-ya", kind: "yoga" }))).toBe(false);
   });
 });
 

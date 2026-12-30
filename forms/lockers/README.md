@@ -37,7 +37,7 @@ for the specs, has a menu of the sixteen languages (the user, 2026-11-09).
    `LOCKER_NOT_OPEN`, `LOCKER_OUT: n`, `LOCKER_UNKNOWN: n`, `LOCKER_PICK`, `LOCKER_PAY`, `WALLET_SHORT`,
    `WALLET_NOT_OPEN`, `NOT_AUTHORIZED` (sign in again).
 4. **Reserved**: the numbers, the evening, the time, the total and how it is paid ("Paid from your wallet" / "Pay at
-   the desk when you collect the key"), then **Your lockers** (`customer_lockers`: from today on, reserved or in use).
+   the desk", our team opens the locker: the key stays with staff), then **Your lockers** (`customer_lockers`: from today on, reserved or in use).
    One with no booking behind it and not yet collected has **Remove**, which asks first in a pop-up centred on the
    screen (saying the wallet payment comes back, when there was one) and calls `customer_locker_drop`. **Reserve
    another** goes back to the cabinet. Your lockers shows on the cabinet's page too while signed in.
