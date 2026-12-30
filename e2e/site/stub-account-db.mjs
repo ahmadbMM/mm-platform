@@ -786,7 +786,12 @@ createServer((req, res) => {
       let a = {};
       try { a = raw ? JSON.parse(raw) : {}; } catch { a = {}; }
       const fn = m[1];
-      if (st.fn && fn in st.fn) { st.writes.push({ fn, a }); return send(res, 200, st.fn[fn]); }
+      if (st.fn && fn in st.fn) { st.writes.push({ fn, a });
+        const v = st.fn[fn];
+        // sessions a spec gives, by the status the site asks for: the listed ones, or the rest (one called off is closed)
+        if (fn === "list_sessions" && Array.isArray(v)) return send(res, 200, v.filter((s) => !/status=(?:not\.)?in\./.test(url.search) || /status=not\.in\./.test(url.search) === !["open", "full"].includes(s.status)));
+        return send(res, 200, v);
+      }
       if (fn in WRITES) { st.writes.push({ fn, a }); return send(res, 200, WRITES[fn](a)); }
       if (fn in RR_WRITES) { st.writes.push({ fn, a }); return send(res, 200, RR_WRITES[fn](a)); }
       if (fn in MERCH) { if (fn.includes("_order") || fn.includes("_cancel")) st.writes.push({ fn, a: { ...a, p_proof: a.p_proof ? "<proof>" : a.p_proof } }); return send(res, 200, MERCH[fn](a)); }

@@ -50,7 +50,7 @@ test.describe("the list, with the switch on", () => {
     await scene(page);
     await page.goto("/experiences?lang=en");
     await expect(page.locator("h1.xh-greet")).toHaveText("Experiences");
-    await expect(page).toHaveTitle("Experiences · MicroMobility");
+    await expect(page).toHaveTitle("Cycling rides and events in Jeddah · MicroMobility");
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Experiences"); // a shared link's card, without the company's name
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/experiences\?lang=en$/);
     await expect(page.locator("#mm-main")).not.toContainText(/booking app/i);
