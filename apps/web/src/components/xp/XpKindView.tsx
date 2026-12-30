@@ -23,8 +23,12 @@ import type { XpQuote } from "@/lib/xp/kind-proof";
 import { appliedWords } from "./Applied.words";
 import { xpDateAct, xpDayHead, xpDayTile, xpDuration, xpRides, xpShortDay, xpWho } from "@/lib/xp/kind-view";
 import { xpDayLabel, xpFill, xpTime, xpWithOff, type XpResolved, type XpSession, type XpWeather } from "@/lib/xp/session";
+import { announceKind } from "@/lib/announce-ask";
+import { withNext } from "@/lib/signup";
+import { announceWords } from "./Announce.words";
 import Price from "./Price";
 import StatusWord from "./StatusWord";
+import XpAnnounce from "./XpAnnounce";
 import XpFacts, { type XpFact } from "./XpFacts";
 import XpFaq from "./XpFaq";
 import XpFoldOpen from "./XpFoldOpen";
@@ -326,7 +330,10 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
         <XpStepHead names={steps} at={0} of={t.stepOf} />
         <h2 className="xa-h1" id="xa-pick-h">{title}</h2>
         {items.length === 0
-          ? <p className="xa-none">{x.weekly || kw.noDates}</p>
+          ? <>
+            <p className="xa-none">{x.weekly || kw.noDates}</p>
+            {announceKind(kind) && <XpAnnounce kind={kind} words={announceWords(locale)} failed={rem.failed} {...(x.viewer.signedIn ? {} : { signIn: withNext("/account", `/experiences/${at.kind.slug}`, locale) })} />}
+          </>
           : <>
             {meta.length > 0 && <p className="xa-meta">{meta.map((m, i) => <span key={i}>{i > 0 && " · "}{m}</span>)}</p>}
             <XpPick key={`${kind}:${pickedId ?? ""}`} items={items} picked={pickedId} kind={kind} labelledBy="xa-pick-h" rtl={rtl}
