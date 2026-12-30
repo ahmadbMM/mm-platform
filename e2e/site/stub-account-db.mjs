@@ -47,6 +47,9 @@
 // The rest of the Experiences enhancements (rentals 20261227*; tests-rest/xp-rest.spec.ts): POST /__fn {name: answer} makes a
 // function the database may not have yet answer this, and notes each call in st.writes; none answers until a spec says so, as
 // a database before those migrations. With CONTENT in the environment (JSON {key: value}) the site's content answers it.
+// The rider's own goal on Stats (rentals 20261231110000; tests-account/goal.spec.ts): customer_goal, customer_goal_set and
+// customer_goal_clear keep one goal in st.goal; POST /__goal {goal: {target, done, starts_on, ends_on, reached}, season} sets it
+// and the season's last day.
 // Nothing here reaches a real database.
 import { createServer } from "node:http";
 
@@ -680,11 +683,21 @@ const READS = {
   },
   community_member: () => false,
   customer_helper_path: () => ({ ok: true, member: false }),
-  customer_my_badges: () => (st.scene.freshBadge ? [{ slug: "spirit", at: st.badgeAt, note: "For helping a new rider all evening." }] : []),
+  customer_my_badges: () => [...(st.scene.freshBadge ? [{ slug: "spirit", at: st.badgeAt, note: "For helping a new rider all evening." }] : []),
+    ...(st.goal?.reached ? [{ slug: "goal_reached", icon: "target", color: "green", system: true, at: `${day(0)}T00:30:00Z`, note: null }] : [])],
   customer_badge_requests: () => [],
   customer_vl_teams: () => [],
+  customer_goal: () => goalNow(),
 };
+const goalNow = () => ({ ok: true, goal: st.goal && (st.goal.reached || st.goal.ends_on >= day(0)) ? st.goal : null, season_end: st.season ?? null, today: day(0), new_badge: false });
 const WRITES = {
+  customer_goal_set: (a) => {
+    const run = goalNow().goal?.reached === false ? st.goal : null, done = run?.done ?? 0;
+    if (a.p_target <= done) return { ok: false, error: "low", done };
+    st.goal = { target: a.p_target, done, starts_on: run?.starts_on ?? day(0), ends_on: a.p_ends, reached: false };
+    return goalNow();
+  },
+  customer_goal_clear: () => { st.goal = null; return goalNow(); },
   public_feedback_send: () => st.care.fb,
   customer_distance_claim: (a) => {
     if (st.claims.filter((c) => c.status === "pending").length >= 3) return { ok: false, error: "limit" };
@@ -755,6 +768,7 @@ createServer((req, res) => {
       try { const o = JSON.parse(raw || "{}"); st = fresh(); st.tix = o.sessions || []; st.bookings = o.bookings || []; st.lockers = []; } catch { /* as it was */ }
       return send(res, 200, { ok: true });
     }
+    if (url.pathname === "/__goal") { try { const o = JSON.parse(raw || "{}"); st.goal = o.goal ?? null; st.season = o.season ?? null; } catch { /* as it was */ } return send(res, 200, goalNow()); }
     if (url.pathname === "/__scene") { try { Object.assign(st.scene, JSON.parse(raw || "{}")); } catch { /* the scene as it was */ } return send(res, 200, st.scene); }
     if (url.pathname === "/__state") return send(res, 200, st);
     if (url.pathname === "/__fn") { try { st.fn = { ...st.fn, ...JSON.parse(raw || "{}") }; } catch { /* as it was */ } return send(res, 200, { ok: true }); }

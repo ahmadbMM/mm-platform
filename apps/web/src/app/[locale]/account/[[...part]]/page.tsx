@@ -67,6 +67,9 @@ import { loadBadgeData, loadBikeTypes, loadOpenKinds, loadRecordSessions } from 
 import { badgeRaces } from "@/lib/badge-times";
 import { myRecords } from "@/lib/my-records";
 import MyRecords from "@/components/account/MyRecords";
+import GoalCard from "@/components/account/GoalCard";
+import { goalWords } from "@/components/account/Goal.words";
+import { GOAL_BADGE, goalOf } from "@/lib/goal";
 import { anniversaryOf, annivLine, triedKinds } from "@/lib/landmarks";
 import { helperPathOf } from "@/lib/helper-path";
 import { shareDays } from "@/lib/share-days";
@@ -506,12 +509,17 @@ async function drawAccount({ params, searchParams }: Props) {
   // rentals 20261114082300; the booking app's F23): the card on Badges, the helper days under Rides led on Stats. Stats'
   // personal landmarks (F16): the first ride's anniversary card leads it for that week, and the kinds tried sit under By
   // event. My records (the booking app's _recHtml, 2026-11-18; lib/my-records.ts) follow Your rides on Stats.
+  // My goal (lib/goal.ts, 2026-12-30) comes before Your rides, as in the app: the rider's own, read for Stats alone.
   // The nights booked, their sessions and every badge, read once for the strip on the card above and for these two pages
   let recordP: Promise<Awaited<ReturnType<typeof readRecord>>> | null = null;
   const recordRead = () => (recordP ??= readRecord());
   async function readRecord() {
-    const [rows, badges, referralRaw] = await Promise.all([readBookings(acct!), loadBadgeData(acct!), referralP]);
+    const [rows, badges, referralRaw, goalRaw] = await Promise.all([readBookings(acct!), loadBadgeData(acct!), referralP,
+      view === "stats" ? rpcServer<unknown>("customer_goal", a) : Promise.resolve(null)]);
     if (rows === null) return null;
+    // a goal reached gives its badge as it is read, which the badges asked for at the same moment may not have yet
+    const goal = goalOf(goalRaw, today);
+    if (goal?.fresh && !badges.mine.some((b) => b.slug === GOAL_BADGE)) badges.mine.push({ slug: GOAL_BADGE, at: today });
     const record = recordRows(rows);
     const recSessions = await loadRecordSessions(record.map((r) => r.sessionId), acct!);
     badges.referralRode = referralRodeOf(referralRaw); // the Recruiter badge counts these friends
@@ -527,7 +535,7 @@ async function drawAccount({ params, searchParams }: Props) {
       ...(allBadges.some((x) => x.slug === "rm_buildup" && x.on) ? { rm_buildup: buBadge(tx) } : {}),
       // the AlUla Trail Race Trip's too (content/alula-words.ts, 2026-12-28): for community members' eyes alone
       ...(allBadges.some((x) => x.slug === "alula_trip" && x.on) ? { alula_trip: alulaBadge(tx) } : {}) } };
-    return { rows, record, recSessions, badges, allBadges, recordText };
+    return { rows, record, recSessions, badges, allBadges, recordText, goal };
   }
   // The three newest badges and how many are held, along the foot of the profile card (card 65, lib/badge-strip.ts): a tap
   // opens Badges, whose page leaves it out. No badge, or a record that could not be read: the card as it was.
@@ -550,7 +558,7 @@ async function drawAccount({ params, searchParams }: Props) {
     const got = await recordRead();
     // no record from bookings that could not be read: every ride badge would read as not earned
     if (got === null) return <section className="ac-sec" aria-label={p === "stats" ? recordBase.stats : recordBase.badges}>{failed}</section>;
-    const { record, recSessions, badges, allBadges, recordText } = got;
+    const { record, recSessions, badges, allBadges, recordText, goal } = got;
     const d = resolvePage(experiencesSchema, content, L).dates;
     const names = { ...kindNames(d), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx), tyouth: tyouthName(tx), testride: testrideName(tx), t100r: t100Name(tx) };
     const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, testride: TESTRIDE_NAME, t100r: T100_NAME };
@@ -584,6 +592,8 @@ async function drawAccount({ params, searchParams }: Props) {
       <section className="ac-sec" aria-label={recordText.stats}>
         {anniv && <Anniversary locale={locale} years={anniv.years} first={anniv.first} firstLabel={recordText.first} line={annivLine(content, locale)} />}
         {!stats && !led && <p className="ac-none">{recordText.none}</p>}
+        {goal && <GoalCard locale={locale} first={goal.goal} season={goal.season} today={today}
+          w={{ ...goalWords(locale), change: w.change, save: w.save, saved: w.saved, cancel: w.cancel, errBusy: w.errBusy, errConn: w.errConn }} />}
         <RideRecord part="stats" locale={locale} stats={stats} led={led} badges={[]} t={recordText} typeName={typeName} dur={dur} helper={helperLine(locale, helper)} />
         {recs && <MyRecords locale={locale} recs={recs} />}
         <RideMore locale={locale} more={more} t={recordText} typeName={typeName} kindName={kindName}

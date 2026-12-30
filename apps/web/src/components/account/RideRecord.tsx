@@ -4,7 +4,7 @@ import Medal from "./Medal";
 import type { T } from "./RideRecord.text";
 import { fill } from "@/lib/fill";
 import { fill as fillAt } from "@/i18n/tx";
-import { closestBadges, ladderLevel, type BadgeItem, type RideStats } from "@/lib/ride-record";
+import { OWN_DOING, closestBadges, ladderLevel, type BadgeItem, type RideStats } from "@/lib/ride-record";
 import { intlOf } from "@/i18n/locales";
 import type { BadgeRace } from "@/lib/badge-times";
 
@@ -59,7 +59,7 @@ export default function RideRecord({ locale, stats, led, badges, t, typeName, du
       slug: x.slug, icon: x.icon, color: x.color, on: x.on, name, how, about, prog: x.p,
       levels: x.lv ? x.lv.map((y) => { const [nm, hw] = words(y); return { slug: y.slug, icon: y.icon, color: y.color, on: y.on, name: nm, how: hw, prog: y.p }; }) : null,
       lvN: x.lvN,
-      given: x.given ? { line: fillAt(t.givenBy, day(x.given.at)), note: x.given.note || null } : null,
+      given: x.given && !OWN_DOING.has(x.slug) ? { line: fillAt(t.givenBy, day(x.given.at)), note: x.given.note || null } : null,
       season: x.season?.curTo ? fillAt(t.seasonOpen, day(x.season.curTo)) : x.season?.next ? fillAt(t.seasonSoon, day(x.season.next)) : null,
       ask: reqs ? askTarget(x)?.slug ?? null : null,
       askSlugs: reqs ? (x.lv ?? [x]).filter(canAsk).map((y) => y.slug) : [],
