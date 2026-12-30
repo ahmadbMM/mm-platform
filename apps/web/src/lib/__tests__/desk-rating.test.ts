@@ -77,16 +77,16 @@ describe("the routes", () => {
   afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
   const today = riyadhClock(new Date()).slice(0, 10);
   const S = { id: "s1", session_date: today, event_kind: null, ride_kind: null, status: "open", bike_slots: '{"_time":"20:00-23:00"}', title: null };
-  const pending = async (q = "") => (await (await pendingGet(new Request(`https://micromobility.sa/api/account/pending-rating?locale=en${q}`, { headers: HEADERS }))).json()) as { signedIn: boolean; pending: { entryId: string } | null };
+  const pending = async (q = "") => (await (await pendingGet(new Request(`https://micromobility.sa/api/account/pending-rating?locale=en${q}`, { headers: HEADERS }))).json()) as { signedIn: boolean; pending: { entryId: string; later: string | null } | null };
 
   it("pending-rating hands over tonight's ride only when the desk's code asks, and an older one that waits before it", async () => {
     vi.stubGlobal("fetch", db({ "/rpc/my_bookings": [row({ session_date: today })], "/rpc/list_sessions": [S] }));
     expect((await pending()).pending).toBeNull();
-    expect((await pending("&rate=tonight")).pending).toMatchObject({ entryId: "q1", form: "rental", askBooked: true });
+    expect((await pending("&rate=tonight")).pending).toMatchObject({ entryId: "q1", form: "rental", askBooked: true, later: "Cancel" }); // still going on: not forced
     vi.stubGlobal("fetch", db({ "/rpc/my_bookings": [row({ session_date: today, rating_detail: { form: "rental" } })], "/rpc/list_sessions": [S] }));
     expect((await pending("&rate=tonight")).pending).toBeNull();
     vi.stubGlobal("fetch", db({ "/rpc/my_bookings": [row({ session_date: today }), row({ id: "q0", session_id: "s0", session_date: "2026-11-30", status: "done" })], "/rpc/list_sessions": [S, { ...S, id: "s0", session_date: "2026-11-30" }] }));
-    expect((await pending("&rate=tonight")).pending).toMatchObject({ entryId: "q0" });
+    expect((await pending("&rate=tonight")).pending).toMatchObject({ entryId: "q0", later: null }); // closed: forced, as ever
   });
 
   const send = async (o: object) => (await rate(new Request("https://micromobility.sa/api/account/rate", { method: "POST", headers: HEADERS,

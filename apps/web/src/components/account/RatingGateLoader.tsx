@@ -31,10 +31,11 @@ import type { RatingForm as Form, RatingPart } from "@/lib/rating";
 // the message to the team after a low score.
 // The return desk's code (2026-12-30, lib/desk-rating.ts) opens /bookings?rate=tonight: tonight's ride is asked for at
 // once, quiet window or not, and the address keeps the question until nothing waits, so a reload on the way asks again.
+// `later`: that ride is still going on, so its pop-up has Cancel, which ends the question; the code asks again.
 type Pending = {
   part?: RatingPart | null; // the Saturday ride alone or its restaurant alone (2026-12-15)
   entryId: string; name: string; when: string; form: Form; noBike: boolean; restaurant?: string | null; rgLow?: number; run?: boolean; session?: boolean; about?: string;
-  careLow?: number; askBooked?: boolean; googleReviewUrl?: string | null; bookingNo?: string;
+  careLow?: number; askBooked?: boolean; googleReviewUrl?: string | null; bookingNo?: string; later?: string | null;
 };
 // The pop-up's own code, words and styles are fetched only when it must show (EmergencyGateLoader.tsx says why).
 const loadGate = () => import("./RatingGate");
@@ -97,5 +98,5 @@ export default function RatingGateLoader({ locale }: { locale: string }) {
   const done = () => { try { sessionStorage.removeItem(KEY); } catch { /* */ } setPending(null); setRound((n) => n + 1); };
 
   if (!pending) return clear ? <FixGateLoader locale={locale} /> : null;
-  return gate && <gate.default key={rideKey(pending)} {...pending} onDone={done} onStale={() => { refused.add(rideKey(pending)); done(); }} />;
+  return gate && <gate.default key={rideKey(pending)} {...pending} onDone={done} onLater={() => { deskAnswered(); done(); }} onStale={() => { refused.add(rideKey(pending)); done(); }} />;
 }

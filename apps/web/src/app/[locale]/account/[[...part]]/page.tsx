@@ -98,7 +98,7 @@ import { AccAmbassador, AccCompany, AccDelete, AccEmergency, AccPassword, type A
 import AccRiders from "@/components/account/AccRiders";
 import { ridersWords } from "@/components/account/Riders.words";
 import { savedRidersOf } from "@/lib/booking-xp";
-import { ridersPageOn } from "@/lib/xp/riders-on";
+import { ridersPageOn, savedRidersOn } from "@/lib/xp/riders-on";
 import { AccPurchases, AccWorkshop } from "@/components/account/AccLists";
 import { AccUpdates, RideNews, UpdatesRow, type UpdView } from "@/components/account/AccNotify";
 import UnreadSeen from "@/components/account/UnreadSeen";
@@ -393,7 +393,8 @@ async function drawAccount({ params, searchParams }: Props) {
           );
         }
         case "riders":
-          return riders ? <AccRiders key="riders" w={w} rw={ridersWords(locale)} initial={riders.map((r) => ({ id: r.id, name: r.name,
+          // a booking made here keeps its riders only while the website's own switch is on: the empty page says so only then
+          return riders ? <AccRiders key="riders" w={w} rw={(await savedRidersOn()) ? ridersWords(locale) : { ...ridersWords(locale), none: walletWords(locale).empty }} initial={riders.map((r) => ({ id: r.id, name: r.name,
             what: [r.bikeType ? typeName(r.bikeType) : "", r.heightCm ? `${r.heightCm} ${w.cm}` : ""].filter(Boolean).join(" · ") }))} /> : down(rdR) ? failed : empty;
         case "sport": {
           if (!sp) return down(spR) ? failed : empty;

@@ -53,6 +53,32 @@ test("the desk's code opens tonight's rating; a bike problem ends on the safety 
   await expect(page.locator("form.fb-card")).toHaveCount(0);
 });
 
+test("a ride still going on is not forced: Cancel closes it and it is not asked again; a closed one has Sign out", async ({ page }) => {
+  await signIn(page);
+  await tonight(page);
+  await page.goto("/feedback");
+  const dlg = page.getByRole("dialog");
+  await expect(dlg.getByText("Did you get the bike you booked?")).toBeVisible();
+  await expect(dlg.getByRole("button", { name: "Sign out" })).toHaveCount(0);
+  await dlg.getByRole("button", { name: "Cancel" }).click();
+  await expect(dlg).toHaveCount(0);
+  await expect(page).toHaveURL(/\/bookings$/);
+  // the ordinary question every page asks, its quiet windows forgotten, does not bring it back
+  await page.evaluate(() => sessionStorage.clear());
+  const asked = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/account/pending");
+  await page.reload();
+  await asked;
+  await expect(dlg).toHaveCount(0);
+  expect(await writes(page, "customer_booking_update")).toEqual([]);
+  // the code scanned again asks again; closed by staff, it is the rating every page asks for
+  await page.goto("/feedback");
+  await expect(dlg.getByRole("button", { name: "Cancel" })).toBeVisible();
+  await tonight(page, { status: "done" });
+  await page.goto("/feedback");
+  await expect(dlg.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(dlg.getByRole("button", { name: "Cancel" })).toHaveCount(0);
+});
+
 test("another cause offers no safety form", async ({ page }) => {
   await signIn(page);
   await tonight(page);

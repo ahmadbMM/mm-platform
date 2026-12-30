@@ -44,10 +44,13 @@ import CareEnd from "@/components/care/CareEnd";
 // pop-up would simply close after the thank-you - the thank-you staying up with the line and Done.
 // `part` (2026-12-15): the Saturday ride alone, or its restaurant alone once its time has come; the restaurant's ends on the
 // thank-you, as the ride's own rating already had the testimonial ask and the last screen.
+// `later` (2026-12-30): opened by the return desk's code on a ride still going on (lib/desk-rating.ts), it is not forced:
+// this word, Cancel, stands in place of Sign out and closes it, as in the booking app.
 export type RatingGateProps = {
   part?: RatingPart | null;
   entryId: string; name: string; when: string; form: Form; noBike: boolean; restaurant?: string | null; rgLow?: number; run?: boolean; session?: boolean; about?: string;
   careLow?: number; askBooked?: boolean; googleReviewUrl?: string | null; bookingNo?: string; onDone?: () => void;
+  later?: string | null; onLater?: () => void;
   /** The server refused this rating (RatingForm's onStale), so nothing was saved; left out, as onDone. */
   onStale?: () => void;
 };
@@ -79,7 +82,7 @@ function FinProgress({ n, tg, labelledBy, of }: { n: number; tg: number; labelle
   );
 }
 
-export default function RatingGate({ part, entryId, name, when, form, noBike, restaurant, rgLow, run, session, about, careLow, askBooked, googleReviewUrl, bookingNo, onDone, onStale }: RatingGateProps) {
+export default function RatingGate({ part, entryId, name, when, form, noBike, restaurant, rgLow, run, session, about, careLow, askBooked, googleReviewUrl, bookingNo, later: cancel, onLater, onDone, onStale }: RatingGateProps) {
   const locale = useTxLocale();
   const t = ratingWords(locale), fw = ratingFinWords(locale);
   // a run says run, a session without a bike says session, a ride says ride (lib/rating.ts rideWord)
@@ -184,7 +187,7 @@ export default function RatingGate({ part, entryId, name, when, form, noBike, re
         ) : (
           <RatingForm entryId={entryId} part={part} form={form} noBike={noBike} restaurant={restaurant} rgLow={rgLow} careLow={careLow} askBooked={askBooked} run={run} session={session}
             onRated={(w, sent) => rated(w.thanks, sent)} onStale={onStale ?? finish}
-            footer={<button type="button" className="rg-out" onClick={leave} disabled={out}>{t.signOut}</button>} />
+            footer={cancel && onLater ? <button type="button" className="rg-out" onClick={onLater}>{cancel}</button> : <button type="button" className="rg-out" onClick={leave} disabled={out}>{t.signOut}</button>} />
         )}
       </div>
     </div>
