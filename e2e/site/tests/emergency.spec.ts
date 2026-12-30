@@ -142,12 +142,10 @@ test("the learn form will not make the account without an emergency contact, and
   await card.getByRole("button", { name: "No, I'm new" }).click();
   await card.getByLabel("First name").fill("Karim");
   await card.getByLabel("Last name").fill("Mansour");
-  await card.getByRole("radio", { name: "Male", exact: true }).click();
   await card.getByLabel("Email", { exact: true }).fill("karim.mansour@gmail.com");
   await card.getByLabel(/^Mobile number/).fill("0552468013");
   await expect(card.locator("input[autocomplete='new-password']")).toHaveCount(1); // one box, with show/hide (2026-11-11)
   await card.locator("input[autocomplete='new-password']").fill("Ride2Work");
-  await card.getByLabel("Height (cm)").fill("178");
   await card.locator(".ln-check input").first().check();
   await card.getByRole("button", { name: "Create account" }).click();
   await expect(card.getByRole("alert")).toHaveText("Enter your contact’s name.");
@@ -199,6 +197,9 @@ test("signed in on the learn form: the account's answers are not asked again unl
   await card.getByLabel("Email or mobile number").fill("0552468013");
   await card.getByLabel("Password", { exact: true }).fill("Ride2Work");
   await card.getByRole("button", { name: "Sign in", exact: true }).click();
+  // the questions about the person are an adult learner's: none of them before "Me" is chosen
+  await expect(card.getByLabel("LinkedIn")).toHaveCount(0);
+  await card.getByRole("radio", { name: "Me", exact: true }).click();
   await expect(card.locator(".ln-skip")).toBeVisible();
   await expect(card.locator(".ln-skip")).toContainText("Already on your account, so we do not ask again:");
   await expect(card.locator(".ln-skip")).toContainText("Nationality");

@@ -127,7 +127,6 @@ export type LearnPayload = {
 export type AccountFields = {
   first: string;
   last: string;
-  gender: Gender | "";
   email: string;
   /** The dial code picked beside the mobile ("+966"), as on /signup; none: the number as typed. */
   cc?: string;
@@ -140,10 +139,10 @@ export type AccountFields = {
  *  own + or 00 keeping its code: /signup's signupPhone), or with no picker as typed. */
 export const typedPhone = (cc: string | undefined, raw: string) => (cc ? emPhone(cc, raw) : normalizePhone(raw));
 /** What is wrong with step 1, in the form's order. */
-export type AccountError = "first" | "last" | "gender" | "email" | "phone" | "password" | "password_common" | "privacy";
+export type AccountError = "first" | "last" | "email" | "phone" | "password" | "password_common" | "privacy";
 /** customer_signup()'s argument, less the id the form makes. The height is asked on step 2, and only of an adult who is
  *  learning: the account is made without one. */
-export type SignupArgs = { p_name: string; p_email: string; p_phone: string; p_pwd: string; p_height: null; p_type_preference: "Any"; p_gender: Gender };
+export type SignupArgs = { p_name: string; p_email: string; p_phone: string; p_pwd: string; p_height: null; p_type_preference: "Any"; p_gender: null };
 /** The account's height rule where one is asked (/signup): the booking app's sign-up takes 80 to 250 cm. */
 export const ACCOUNT_HEIGHT = [80, 250] as const;
 /** Passwords too easy to guess, in lower case: the database's _pwd_common (migration 20261111130000 in the booking
@@ -369,8 +368,8 @@ export function learnPayload(f: LearnFields, lang: string, today: string = riyad
 
 /**
  * Step 1 checked in the form's order, as the booking app's sign-up checks it (first and last name
- * with the site's letters rule, gender, email, mobile, the password rule, the Privacy
- * Notice box); when all is well, customer_signup()'s argument.
+ * with the site's letters rule, email, mobile, the password rule, the Privacy
+ * Notice box; the gender is asked with the lesson, of an adult who is learning, never of a parent); when all is well, customer_signup()'s argument.
  */
 /** The form pages' two extra name rules (lib/signup.ts nameOddity has them for /signup; this file cannot import that
  *  one, which imports this): Latin and Arabic letters in one name, or a placeholder word for a name. */
@@ -384,7 +383,7 @@ export function accountArgs(a: AccountFields): { error: AccountError } | { args:
   const all = accountProblems(a);
   if (all.length) return { error: all[0] };
   const name = accountName(a);
-  return { args: { p_name: name, p_email: a.email.trim().toLowerCase(), p_phone: typedPhone(a.cc, a.phone), p_pwd: a.password, p_height: null, p_type_preference: "Any", p_gender: a.gender as Gender } };
+  return { args: { p_name: name, p_email: a.email.trim().toLowerCase(), p_phone: typedPhone(a.cc, a.phone), p_pwd: a.password, p_height: null, p_type_preference: "Any", p_gender: null } };
 }
 const accountName = (a: AccountFields) =>
   `${cleanName(a.first)} ${cleanName(a.last)}`.replace(/(^|[\s.])(\p{L})/gu, (_, sep: string, ch: string) => sep + ch.toLocaleUpperCase());
@@ -397,7 +396,6 @@ export function accountProblems(a: AccountFields): AccountError[] {
   if (!firstOk) out.push("first");
   if (!last || !nameOk(last) || !namePartsOk(last) || nameOdd(`${first} ${last}`)) out.push("last");
   else if (firstOk && chars(accountName(a)) > 120) out.push("last");
-  if (!oneOf(GENDERS, a.gender)) out.push("gender");
   const email = a.email.trim().toLowerCase();
   if (!emailOk(email) || /@privaterelay\.appleid\.com$/.test(email)) out.push("email");
   if (!phoneOk(typedPhone(a.cc, a.phone))) out.push("phone");

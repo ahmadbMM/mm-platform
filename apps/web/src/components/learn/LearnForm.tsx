@@ -36,7 +36,7 @@ import { ArrowIcon, TickIcon } from "@/components/site/Icons";
 // 2026-09-30: "apply the 2 steps registration on learn to ride too and add a question asking if the
 // learner has an account or not, if he has skip the sign up procedure"):
 //   1. the account. "Do you already have a MicroMobility account?" - No: the booking app's own
-//      sign-up (first and last name, gender, email, mobile, password with show/hide, the Privacy
+//      sign-up (first and last name, email, mobile, password with show/hide, the Privacy
 //      Notice and ride news; customer_exists, customer_signup, customer_consents), after which the
 //      card says the account has been created. Yes: sign in with the email or mobile and password,
 //      through the site's own sign-in (api/account: its tries a minute and its Turnstile check,
@@ -107,7 +107,7 @@ const FIELD_OF: Record<string, string> = { learner_who: "who", learner_name: "na
   level: "level", whatsapp: "whatsapp", birth_date: "birth", birth_real: "birth", birth_young: "birth", gender: "gender", nationality: "nationality", height: "height",
   instagram: "instagram", linkedin: "linkedin", work: "work", profession: "profession", workplace: "workplace", heard_from: "heard", notes: "notes" };
 const EMPTY: LearnerFields = { who: "", name: "", age: "", gender: "", height: "", level: "" };
-const NO_ACCOUNT: AccountFields = { first: "", last: "", gender: "", email: "", cc: "+966", phone: "", password: "", privacy: false, news: false };
+const NO_ACCOUNT: AccountFields = { first: "", last: "", email: "", cc: "+966", phone: "", password: "", privacy: false, news: false };
 const NO_FORM: Form = { learners: [{ key: 0, ...EMPTY }], birth: "", gender: "", nationality: "", height: "", instagram: "", linkedin: "", profession: "", workplace: "", work: "", heard: "", notes: "", waSame: "", whatsapp: "", waCc: "+966" };
 // The box each of the sign-up step's problems sits under.
 const ACCT_BOX = (e: AccountError) => (e === "password_common" ? "password" : e);
@@ -139,7 +139,7 @@ export default function LearnForm(p: LearnFormProps) {
   // An account made here whose Privacy Notice and ride-news answers could not be saved yet: the
   // next press of Create account saves only those (the account exists - making it again would only
   // say the email is taken).
-  const made = useRef<{ id: string; token: string; name: string; email: string; phone: string; gender: Gender } | null>(null);
+  const made = useRef<{ id: string; token: string; name: string; email: string; phone: string } | null>(null);
   // While it waits, the account's own boxes are kept as they were sent: an edit there would change nothing on the
   // account that exists (the emergency contact, the notice and ride news are still to be saved, and stay open).
   const [kept, setKept] = useState(false);
@@ -174,7 +174,7 @@ export default function LearnForm(p: LearnFormProps) {
   const [bd, setBd] = useState({ d: "", m: "", y: "" });
   // The Arabic speaks to no one gender until the person's own is known (neutral wording), then to a woman in the
   // feminine (2026-11-10: nearly every learner is a woman; AR_F): her answer on the sign-up, or her account's.
-  const fem = p.locale === "ar" && (stage === "lesson" ? f.gender : a.gender) === "female";
+  const fem = p.locale === "ar" && stage === "lesson" && f.gender === "female";
   const t = useMemo(() => (fem ? { ...t0, ...AR_F, errors: { ...t0.errors, ...AR_F.errors } } : t0), [t0, fem]);
   // The names of the countries are the browser's (see lib/nationality.ts): drawn
   // once the page is up, so the server's first draw and the browser's agree.
@@ -510,7 +510,7 @@ export default function LearnForm(p: LearnFormProps) {
       }
       const tok = Array.isArray(s.data) ? s.data[0]?.session_token : "";
       if (!tok) return setErr({ text: t.errors.generic });
-      await consent({ id: newId, token: tok, name: r.args.p_name, email: r.args.p_email, phone: r.args.p_phone, gender: r.args.p_gender });
+      await consent({ id: newId, token: tok, name: r.args.p_name, email: r.args.p_email, phone: r.args.p_phone });
     } finally { setBusy(false); }
   }
 
@@ -531,7 +531,7 @@ export default function LearnForm(p: LearnFormProps) {
     // step 2 asks for it again, with what was typed and why, and saves it before the lesson is sent.
     const ec = emReadBoth(em1, em2, acc.phone);
     const saved = "error" in ec ? { problem: ec } : await saveEm(acc, ec.first, ec.second);
-    toLesson({ id: acc.id, token: acc.token, name: acc.name, email: acc.email, phone: acc.phone, made: true }, { gender: acc.gender }, false, { need: saved !== true, two: true });
+    toLesson({ id: acc.id, token: acc.token, name: acc.name, email: acc.email, phone: acc.phone, made: true }, {}, false, { need: saved !== true, two: true });
     if (saved !== true) {
       if ("problem" in saved) emShow(saved.problem);
       else setErr({ text: saved.text });
@@ -774,11 +774,6 @@ export default function LearnForm(p: LearnFormProps) {
             {under("last")}
           </label>
         </div>
-        <span className="ln-label" id={`${id}ag`}>{t.gender}</span>
-        <div className="ln-pills" role="radiogroup" aria-labelledby={`${id}ag`} {...bad("gender")}>
-          {(["male", "female"] as Gender[]).map((g) => radio(`${id}ag`, a.gender === g, () => setAcc("gender", g), t[g], "ln-pill", kept && a.gender !== g))}
-        </div>
-        {under("gender")}
         <label className="ln-field">
           <span>{t.email}</span>
           <input className="ln-input" value={a.email} onChange={(e) => setAcc("email", e.target.value)} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} dir="ltr" maxLength={254} readOnly={kept} enterKeyHint="next" {...bad("email")} />

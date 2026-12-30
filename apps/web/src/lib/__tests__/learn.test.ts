@@ -229,17 +229,17 @@ describe("learnPayload", () => {
 
 // Step 1 for someone new: the booking app's own sign-up, its questions and rules (the owner, 2026-09-30).
 describe("accountArgs", () => {
-  const acc: AccountFields = { first: "sara", last: "al harbi", gender: "female", email: " Sara@Example.com ", phone: "0551234567", password: "Ride2Work", privacy: true, news: true };
+  const acc: AccountFields = { first: "sara", last: "al harbi", email: " Sara@Example.com ", phone: "0551234567", password: "Ride2Work", privacy: true, news: true };
   const aerr = (x: Partial<AccountFields>) => { const r = accountArgs({ ...acc, ...x }); return "error" in r ? r.error : null; };
 
   it("sends customer_signup's argument: the name in capitals, a lower-cased email, the mobile as stored, the account's type Any", () => {
-    expect(accountArgs(acc)).toEqual({ args: { p_name: "Sara Al Harbi", p_email: "sara@example.com", p_phone: "+966551234567", p_pwd: "Ride2Work", p_height: null, p_type_preference: "Any", p_gender: "female" } });
+    expect(accountArgs(acc)).toEqual({ args: { p_name: "Sara Al Harbi", p_email: "sara@example.com", p_phone: "+966551234567", p_pwd: "Ride2Work", p_height: null, p_type_preference: "Any", p_gender: null } });
   });
 
-  it("checks in the form's order: names, gender, email, mobile, password, the Privacy Notice", () => {
-    const blank: AccountFields = { first: "", last: "", gender: "", email: "", phone: "", password: "", privacy: false, news: false };
+  it("checks in the form's order: names, email, mobile, password, the Privacy Notice", () => {
+    const blank: AccountFields = { first: "", last: "", email: "", phone: "", password: "", privacy: false, news: false };
     const steps: [Partial<AccountFields>, string | null][] = [
-      [{}, "first"], [{ first: "Huda" }, "last"], [{ last: "Saleh" }, "gender"], [{ gender: "female" }, "email"],
+      [{}, "first"], [{ first: "Huda" }, "last"], [{ last: "Saleh" }, "email"],
       [{ email: "huda@example.sa" }, "phone"], [{ phone: "+966 50 123 4567" }, "password"], [{ password: "qwerty123" }, "password_common"],
       [{ password: "Ride2Work" }, "privacy"], [{ privacy: true }, null],
     ];
@@ -453,13 +453,13 @@ describe("learnPayload: WhatsApp (2026-10-07)", () => {
 
 // Full review 2026-12-24: every wrong box of the sign-up step at once (as /signup), and the mobile under its dial code.
 describe("accountProblems and the dial code", () => {
-  const acc: AccountFields = { first: "Sara", last: "Al Harbi", gender: "female", email: "sara@example.com", phone: "055 123 4567", password: "Ride2Work", privacy: true, news: false };
+  const acc: AccountFields = { first: "Sara", last: "Al Harbi", email: "sara@example.com", phone: "055 123 4567", password: "Ride2Work", privacy: true, news: false };
   it("lists every problem in the form's order, one per box, and none when all is well", () => {
     expect(accountProblems(acc)).toEqual([]);
-    expect(accountProblems({ ...acc, gender: "", password: "short" })).toEqual(["gender", "password"]);
+    expect(accountProblems({ ...acc, email: "x", password: "short" })).toEqual(["email", "password"]);
     expect(accountProblems({ ...acc, first: "", last: "", email: "x", phone: "1", password: "password", privacy: false })).toEqual(["first", "last", "email", "phone", "password_common", "privacy"]);
     // accountArgs still answers the first of them
-    expect(accountArgs({ ...acc, gender: "" })).toEqual({ error: "gender" });
+    expect(accountArgs({ ...acc, email: "x" })).toEqual({ error: "email" });
   });
   it("reads a national number under the dial code picked beside it", () => {
     const phone = (x: Partial<AccountFields>) => { const r = accountArgs({ ...acc, ...x }); return "args" in r ? r.args.p_phone : null; };
