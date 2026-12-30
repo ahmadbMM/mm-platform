@@ -6,7 +6,7 @@ import { publicSeason } from "../season";
 import { askMinutes, comeTimes, stillComing } from "../still-coming";
 import { alsoTypes, atVenue, bringList, freeN, gatherAt, groupFacts, hereView, mayReturn, newSeats, placesOf, rideSaid, richPlace, sendRows, setAside, splitable, ticketAnswer, ticketAsk, typeOpen, typesOut, wlNone } from "../ticket-plus";
 import { cancelledGroups, icsAlarms, icsFor, icsPin, ticketRow, ticketSession, type TicketRow, type TicketSession } from "../tickets";
-import { xpNextAfter } from "../xp/home";
+import { xpNextAfter, xpOnAgain } from "../xp/home";
 import type { XpSession } from "../xp/session";
 
 // The ticket and My Bookings since the enhancements of 2026-12-25 (lib/ticket-plus.ts, lib/booking-news.ts, lib/still-coming.ts):
@@ -187,6 +187,13 @@ describe("the news", () => {
     const s = { id: "s1", kind: "jcc", date: DAY, start: "20:00" };
     expect(xpNextAfter([x("a", { status: "full" }), x("b", { members: true }), x("c", { gender: "male" }), x("d", { held: "booked" }), x("e")], s, "2027-01-05")?.id).toBe("e");
     expect(xpNextAfter([x("a", { date: "2027-01-02" })], s, "2027-01-01")).toBeNull();
+  });
+  it("a night called off and opened again is offered itself, while it has places the rider does not hold", () => {
+    const x = (id: string, o: object = {}) => ({ id, kind: "jcc", date: DAY, start: "20:00", bookable: true, status: "open", members: false, ...o }) as XpSession;
+    const later = x("s2", { date: "2027-01-08" });
+    expect(xpOnAgain([x("s1"), later], "s1")?.id).toBe("s1");
+    for (const o of [{ held: "booked" }, { status: "full" }, { out: true }, { bookable: false }]) expect(xpOnAgain([x("s1", o), later], "s1")).toBeNull();
+    expect(xpOnAgain([later], "s1")).toBeNull(); // still called off: not listed
   });
 });
 

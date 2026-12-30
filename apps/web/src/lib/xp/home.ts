@@ -37,6 +37,10 @@ export function xpNextAfter(dates: readonly XpSession[], s: { id: string; kind: 
     && (!x.gender || x.gender === "mixed" || x.gender === s.gender)) ?? null;
 }
 
+/** A date called off and opened again, with places the visitor does not hold: its cancelled row offers that very date before any
+ *  later one (2026-12-30; the booking app's _cxOffHtml). */
+export const xpOnAgain = (dates: readonly XpSession[], id: string): XpSession | null => dates.find((x) => x.id === id && !x.held && !x.out && places(x)) ?? null;
+
 /** Whether the circuit has a card at all (never in Ramadan while no night can be booked: no Open Sports Day sessions then),
  *  and whether it stands at the top, right under the rider's own booking: on the day of a night they hold no place on, and
  *  every day for an account that never booked. */

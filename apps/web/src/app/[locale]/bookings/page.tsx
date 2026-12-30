@@ -74,7 +74,7 @@ import { ridesForViewer } from "@/lib/rides-viewer";
 import { notOpenYet, siteBookingWindow } from "@/lib/booking-window";
 import { FRI_GROUP_KM } from "@/lib/fri";
 import { RIDE_GROUP_KM } from "@/lib/kind-theme";
-import { xpNextAfter } from "@/lib/xp/home";
+import { xpNextAfter, xpOnAgain } from "@/lib/xp/home";
 import { xpShortDay } from "@/lib/xp/kind-view";
 import { fill } from "@/i18n/tx";
 import { xpSlug } from "@/lib/xp/kinds";
@@ -387,8 +387,9 @@ async function drawBookings({ params, searchParams }: Props) {
   // ── What the tickets gained on 2026-12-25 (TicketPlusParts.tsx) ──
   const biz = bizOf(content), pw = ticketPlusWords(locale), bw = serverLocalize(BOOKING, locale);
   const bwin = siteBookingWindow(content), hmw = xpHomeMoreWords(locale);
-  const nextOf = (s: TicketSession | undefined) => {
-    const n = s && xp && !hidden.includes("experiences") ? xpNextAfter(xp.sessions, { id: s.id, kind: s.kind, date: s.date, start: s.times?.[0], members: !s.open, gender: s.gender }, today) : null;
+  // `back`: a ride called off; opened again since, that very date comes first
+  const nextOf = (s: TicketSession | undefined, back = false) => {
+    const n = s && xp && !hidden.includes("experiences") ? (back && !s.calledOff ? xpOnAgain(xp.sessions, s.id) : null) ?? xpNextAfter(xp.sessions, { id: s.id, kind: s.kind, date: s.date, start: s.times?.[0], members: !s.open, gender: s.gender }, today) : null;
     return n ? { href: localHref(n.bookHref, locale), label: fill(hmw.bookOn, xpShortDay(n.date, locale, today)) } : null;
   };
   const bookableRide = (id: string) => { const r = rideOf(id); return r && !r.fbk && !notOpenYet(r.date, bwin, now, r.kind) ? r : null; };
@@ -547,7 +548,7 @@ async function drawBookings({ params, searchParams }: Props) {
                 {cancelled.map((g) => {
                   const s = sessions.get(g.sessionId), r = g.back && bookableRide(g.sessionId);
                   const again = g.back && r && mayReturn(s, drawn, true) ? { ids: g.back, session: g.sessionId, label: r.full || r.wait || r.left === 0 ? pw.regJoinWlBtn : pw.cxBackBtn, no: pw.cxBackNo, failed: pw.errConnection } : null;
-                  return <li key={g.key}><TicketCancelled locale={locale} date={g.date} session={s} name={rideName(s, g.sessionId)} by={g.by} at={g.at} again={again} next={g.off ? nextOf(s) : null} why={g.off && s?.calledOff && s.offReason ? whyOff[s.offReason] : ""} t={ticketText} gather={S(d.gather)} start={S(d.start)} /></li>;
+                  return <li key={g.key}><TicketCancelled locale={locale} date={g.date} session={s} name={rideName(s, g.sessionId)} by={g.by} at={g.at} again={again} next={g.off ? nextOf(s, true) : null} why={g.off && s?.calledOff && s.offReason ? whyOff[s.offReason] : ""} t={ticketText} gather={S(d.gather)} start={S(d.start)} /></li>;
                 })}
               </ul>
             )}

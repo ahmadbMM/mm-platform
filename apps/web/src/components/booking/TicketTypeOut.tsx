@@ -42,7 +42,7 @@ export default function TicketTypeOut({ sessionId, day, ids, locale, lines, pick
   const Dialogs = code?.default;
   const rows = (ctx?.rows ?? []).filter((r) => ids.includes(r.id));
   const button = (which: Which, label: string) => (
-    <button type="button" className="tk-btn" aria-haspopup="dialog" disabled={!!wait} aria-busy={wait === which || undefined} onClick={() => void show(which)}>{label}</button>
+    <button type="button" className="tk-btn" aria-haspopup="dialog" disabled={!!wait && wait !== which} aria-busy={wait === which || undefined} onClick={() => void show(which)}>{label}</button>
   );
   return (
     <div className="tk-out" role="group" aria-label={lines.join(" · ")}>
@@ -52,7 +52,8 @@ export default function TicketTypeOut({ sessionId, day, ids, locale, lines, pick
       )}
       {err && <p className="tk-stc-err" role="alert">{err}</p>}
       {open && !Dialogs && missing && <NotFetched why={missing} offline={w.failed} className="tk-stc-err" />}
-      {ctx && Dialogs && open && (
+      {/* drawn while closed too, so that a dialog closes itself and gives the focus back to its button */}
+      {ctx && Dialogs && (
         <Dialogs open={open} close={() => setOpen(null)} ctx={ctx} reload={reload} w={w} sarWord={sarWord} locale={locale} typeNames={typeNames} sessionId={sessionId} day={day}
           title={title} who={who} booking={rows[0]?.id ?? ids[0]} count={rows.length || ids.length} allWl={false} noBike={false} can={{ edit: true, farm: false, move: true }} extras={false} lockerFor={null}
           onCancelled={() => setOpen(null)} onMoved={(wl) => { setOpen(null); setDone(wl ? w.rsWl : w.rsDone); changed("move"); }} changed={changed} />

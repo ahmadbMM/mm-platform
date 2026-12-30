@@ -61,6 +61,8 @@ ul.tk-cx-list { margin-top: 8px; }
 .tk-out { margin: 12px 0 4px; padding: 12px; background: var(--night-2); border: 1px solid var(--night-amber); border-radius: var(--mm-r-ctl); }
 .tk-out-t { margin: 0 !important; font-size: var(--mm-fs-15); font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
 .tk-out .tk-stc { margin: 10px 0 0; }
-/* "VAT included" beside the word Total; on a phone what is still to pay stands under the amount, so that the amount keeps its place */
+/* "VAT included" beside the word Total; on a phone, and on the booked page whose tickets are never wider than one, what is
+   still to pay stands under the amount, so that the amount keeps its place */
 .tk-total > .tk-vat { font-size: var(--mm-fs-12); font-weight: 500; line-height: 1.3; color: var(--night-ink-2); }
 @media (max-width: 480px) { .tk-total > .tk-vat ~ .tk-pay.due { order: 4; flex: 1 0 100%; justify-content: flex-end; } }
+.bk-tickets .tk-total > .tk-vat ~ .tk-pay.due { order: 4; flex: 1 0 100%; justify-content: flex-end; }
