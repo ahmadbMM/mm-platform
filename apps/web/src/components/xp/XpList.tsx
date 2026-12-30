@@ -47,7 +47,6 @@ export function XpRows({ sessions, all, locale, today, words, own, q, current, p
         return (
           <li key={s.id} className={off ? "xpl-off" : undefined} data-xpl-pane={off ? undefined : xpListHref({ ...q, s: xpPaneRef(s) })} data-xpl-open={s.id === current ? "" : undefined}>
             <SessionRow s={s} locale={locale} words={words} href={xpRowHref(s, viewer)} current={picked && s.id === current} />
-            {off && s.why && <p className="xpl-under xpl-why">{words.why[s.why]}</p>}
             {(lock || who) && (
               <p className="xpl-under xpl-for">
                 {lock && <span className="xpl-mark"><Ic name="lock" size={13} /><span>{words.members}</span></span>}

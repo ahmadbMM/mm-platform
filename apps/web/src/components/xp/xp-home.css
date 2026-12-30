@@ -157,5 +157,5 @@
 
 /* A date staff called off, in its place among the next ones: grey, with the way to its kind's next date */
 .xh-off .xh-d-day, .xh-off .xh-d-t { color: var(--xh-ink-2); opacity: .8; }
-.xh .xh-off-go { display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 0 0 12px; padding: 6px 16px; box-sizing: border-box; border-radius: var(--mm-r-pill); background: var(--mm-green-ink); color: var(--mm-white); font-size: var(--mm-fs-14); font-weight: 700; text-align: center; text-decoration: none; }
+.xh .xh-off-go { display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 0 0 12px; padding: 6px 16px; box-sizing: border-box; border-radius: var(--mm-r-pill); background: var(--mm-green-wash); color: var(--mm-green-ink); font-size: var(--mm-fs-14); font-weight: 700; text-align: center; text-decoration: none; }
 .xh .xh-off:has(.xh-off-go) .xh-d { border-bottom: 0; }

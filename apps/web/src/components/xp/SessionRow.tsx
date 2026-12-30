@@ -32,6 +32,7 @@ export default function SessionRow({ s, locale, words, href, current = false }: 
         <span className="xp-row-sub">
           {time && <span className="xp-row-time">{time}</span>}
           <StatusWord s={s} words={words} />
+          {s.why && <span className="xp-row-why">{words.why[s.why]}</span>}
         </span>
       </span>
       <span className="xp-row-end">{s.status !== "off" && <Price s={s} words={words} />}</span>
