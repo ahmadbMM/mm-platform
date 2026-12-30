@@ -52,6 +52,13 @@ describe("the weather's questions", () => {
     expect(["2026-04-30", "2026-05-01", "2026-10-31", "2026-11-01"].map(hotMonth)).toEqual([false, true, true, false]);
     expect(weatherAnswers(said, "ar", "2026-01-01")[0]).toEqual({ q: XP_ANSWER_WORDS.ar.Qweather, a: "نقولها هنا." });
   });
+  it("ask in the answer's own language: a language staff have not written gets the English pair", () => {
+    const en = { q: "What if the weather is bad?", a: "We say so here." };
+    expect(weatherAnswers(said, "ur", "2026-01-01")).toEqual([en]);
+    expect(weatherAnswers(said, "ar", "2026-07-01")[1]).toEqual({ q: "Is it too hot to ride?", a: "Bring water." });
+    expect(weatherAnswers({ "xp.general.weather": { ...said["xp.general.weather"], ur: "یہاں" } }, "ur", "2026-01-01")).toEqual([{ q: XP_ANSWER_WORDS.ur.Qweather, a: "یہاں" }]);
+    expect(weatherAnswers({ "xp.general.weather": { en: "", ar: "نقولها هنا." } }, "en", "2026-01-01")).toEqual([]);
+  });
   it("are added once, never beside the same question staff wrote themselves", () => {
     expect(withMore([{ q: "A", a: "1" }], [{ q: "a ", a: "2" }, { q: "B", a: "3" }]).map((x) => x.a)).toEqual(["1", "3"]);
   });

@@ -1,6 +1,5 @@
-import { xpSchema } from "@/content/pages/xp";
 import { XP_ANSWER_WORDS } from "@/content/xp-answers.words";
-import { resolveSection, type Locale } from "@/lib/content";
+import type { Locale } from "@/lib/content";
 import { rentsBikes } from "@/lib/event-info";
 import type { RideKind } from "@/lib/rides";
 import type { SiteContent } from "@/lib/site";
@@ -9,7 +8,9 @@ import type { SiteContent } from "@/lib/site";
 // every outdoor ride's list and of Help's "Rides & bookings". The answers are staff's alone, one text for every place that
 // says it (Website > Experiences: session facts > All sessions; site_content xp.general.weather and xp.general.heat, which
 // the booking app reads too): while one is empty its question is shown nowhere. The heat question is said from May to
-// October: by the date's own month on a ride's page, by today's in Help. Server code: it reads the site's dictionaries.
+// October: by the date's own month on a ride's page, by today's in Help. In a language staff have not written, the English
+// question stands over their English answer, as in the booking app: a question is never over an answer in another language.
+// Server code: it reads the site's dictionaries.
 
 /** The rides held in the open: every kind that rents bikes, and the Friday Ride on one's own. */
 export const outdoorRide = (kind: RideKind): boolean => rentsBikes(kind) || kind === "fri";
@@ -19,10 +20,13 @@ export const hotMonth = (day: string): boolean => { const m = Number(day.slice(5
 
 /** The weather questions staff have answered, for a day. */
 export function weatherAnswers(content: SiteContent | null, locale: Locale, day: string): { q: string; a: string }[] {
-  const g = resolveSection(xpSchema.page, xpSchema.sections[0], content, locale) as Record<string, unknown>;
-  const said = (k: "weather" | "heat") => (typeof g[k] === "string" ? g[k].trim() : "");
-  const w = XP_ANSWER_WORDS[locale];
-  return [{ q: w.Qweather, a: said("weather") }, { q: w.Qheat, a: hotMonth(day) ? said("heat") : "" }].filter((x) => x.a);
+  const pair = (k: "weather" | "heat", q: "Qweather" | "Qheat") => {
+    const v = content?.[`xp.general.${k}`] as Record<string, unknown> | null | undefined;
+    const said = (l: Locale) => { const t = v?.[l]; return typeof t === "string" ? t.trim() : ""; };
+    const l: Locale = said(locale) ? locale : "en";
+    return { q: XP_ANSWER_WORDS[l][q], a: said(l) };
+  };
+  return [pair("weather", "Qweather"), ...(hotMonth(day) ? [pair("heat", "Qheat")] : [])].filter((x) => x.a);
 }
 
 /** A list of questions with more after it, one the list already asks left out. */

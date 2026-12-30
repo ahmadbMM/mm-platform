@@ -416,7 +416,7 @@ describe("the page (XpKindView)", () => {
   });
   it("draws the questions as folded rows and the steps numbered, only when staff wrote some", () => {
     const html = page({ facts: { ...FACTS, steps: ["Collect your bike", "Ride the circuit"], faq: [{ q: "Do I need my own bike?", a: "No." }] } });
-    expect(html).toMatch(/<details><summary><span>Do I need my own bike\?<\/span>/);
+    expect(html).toMatch(/<details><summary><span dir="auto">Do I need my own bike\?<\/span>/);
     expect(html).toContain("What you’ll do");
     expect(html).toMatch(/<ol><li><span class="xpk-step-n" aria-hidden="true">1<\/span><span>Collect your bike<\/span><\/li>/);
   });

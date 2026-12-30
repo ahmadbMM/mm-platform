@@ -129,7 +129,7 @@ html:is([lang="ar"], [lang="ur"]) .mm-site .xpk-h { letter-spacing: 0; line-heig
 /* a trip's plan, a day a row */
 .xpk-steps .xpk-days { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
 .xpk-steps .xpk-days li { display: block; padding-inline-start: 14px; border-inline-start: 3px solid var(--xpk-c); }
-.xpk-days h3 { margin: 0 0 2px; font-size: inherit; font-weight: 700; line-height: 1.4; }
+.xpk-steps .xpk-days h3 { margin: 0 0 2px; font-size: inherit; font-weight: 700; letter-spacing: 0; line-height: 1.4; }
 .xpk-days p { margin: 0; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
 .xpk-faq details { border-bottom: 1px solid rgba(26, 25, 25, .12); }
 .xpk-faq details:first-of-type { border-top: 1px solid rgba(26, 25, 25, .12); }
