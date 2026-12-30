@@ -178,8 +178,8 @@ describe("the steps' own words (XpBook.words.ts)", () => {
     expect(en).toMatchObject({ details: "Your details", review: "Review", pay: "Pay", cancel: "Cancel", note: "Note for the booth", payAt: "{0} at the booth", another: "Book another" });
     expect(JSON.stringify(XP_BOOK_WORDS.en)).not.toMatch(/\bdesk\b|Complimentary|\bClub\b/i);
     // a non-bike session never reads a cycling word from here, but for the labels a bike ride's own screens use
-    const { addRider, collect, compare, ...rest } = en;
-    expect(`${addRider} ${collect} ${compare}`).toMatch(/rider|bikes/i);
+    const { addRider, collect, compare, other, ...rest } = en;
+    expect(`${addRider} ${collect} ${compare} ${other}`).toMatch(/rider|bikes/i);
     expect(Object.values(rest).join(" ")).not.toMatch(/\b(riders?|rides?|bikes?|cycling)\b/i);
   });
 });

@@ -19,7 +19,7 @@ import { farmWords } from "@/content/farm-words";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { serverL } from "@/i18n/dicts";
 import { bizOf, faresOf } from "@/lib/biz";
-import { priceMap } from "@/lib/booking";
+import { needsBike, priceMap } from "@/lib/booking";
 import { bookingAddonItems, typesLeft } from "@/lib/booking-server";
 import { bookSessionOf } from "@/lib/booking-xp";
 import { resolvePage } from "@/lib/content";
@@ -36,7 +36,8 @@ import { tyouthFree } from "@/content/tyouth-words";
 import { fmtClock } from "@/lib/tickets";
 import { loadXp } from "@/lib/xp/load";
 import { loadAgain } from "@/lib/xp/again-server";
-import { xpNextFree } from "@/lib/xp/home";
+import { xpNextFrees } from "@/lib/xp/home";
+import { TYPE_NIGHTS_MAX, typeNightOf, typesShort } from "@/lib/xp/next-type";
 import { xpShortDay } from "@/lib/xp/kind-view";
 import { newRouteFor } from "@/lib/new-route-server";
 import { readAccount } from "@/lib/account";
@@ -136,7 +137,16 @@ export default async function XpBookPage({ params, searchParams }: Params) {
   const acct = sp.again === "1" && !more.length && xp.viewer.signedIn ? await readAccount() : null;
   const again = acct && acct !== "unread" ? await loadAgain(xp, String(acct.name ?? "")) : null;
   // the last place gone while they were answering: the kind's next date with places, by its day (2026-12-25)
-  const nf = more.length ? null : xpNextFree(at.dates, s, xp.viewer);
+  const nfs = more.length ? [] : xpNextFrees(at.dates, s, xp.viewer), nf = nfs[0];
+  // "Book Sun 3 Jan": the year only on a date half a year away or more, as the booking app's own button (_hxDate)
+  const offerOf = (x: (typeof nfs)[number]) => ({ href: localHref(x.bookHref, locale), label: fill(xpHomeMoreWords(locale).bookOn, xpShortDay(x.date, locale, Date.parse(x.date) - xp.nowMs < 18e9 ? undefined : xp.today)) });
+  // a bike type short here: the coming dates' own places by type, so the bikes step can name the next one that still has it
+  // (the owner's pick 34, 2026-12-30); read only then
+  const nightsOf = async (typeLeft: Record<string, number>) => (!nfs.length || !needsBike(ride) || !typesShort(ride, typeLeft, biz.jccAccountCap) ? []
+    : (await Promise.all(nfs.slice(0, TYPE_NIGHTS_MAX).map(async (x) => {
+      const r = rides?.sessions.find((y) => y.id === x.id);
+      return r ? typeNightOf(r, offerOf(x), r.typePlaces ? await typesLeft(r) : {}) : null;
+    }))).filter((x) => x !== null));
   // the bike types' names on the review and the ticket: the old page's own words (its TYPE_NAME)
   const typeNames = {
     Road: tx("Road", "طريق"), Hybrid: tx("Hybrid", "هجين"), Mountain: tx("Mountain", "جبلي"), "Road Carbon": tx("Road Carbon", "طريق (كربون)"),
@@ -149,7 +159,8 @@ export default async function XpBookPage({ params, searchParams }: Params) {
       <title>{`${s.name} · ${SITE_NAME}`}</title>
       <div className="xp-page">
         <div className="xp-book xpb-col" data-session={s.id}>
-          {await soon(reads.then(([typeLeft, items]) => {
+          {await soon(reads.then(async ([typeLeft, items]) => {
+            const nights = await nightsOf(typeLeft);
             const events = eventsOf(typeLeft);
             return (
           <BookingFlow locale={locale} words={flowWords(locale, [...events[0].sessions, ...more], t1)} events={events} prices={priceMap(rides?.prices ?? [])} maxPrices={faresOf(rides?.prices).max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax} groupMax={biz.groupRideMax}
@@ -165,7 +176,7 @@ export default async function XpBookPage({ params, searchParams }: Params) {
               notice: NOTICE, out: !xp.viewer.signedIn,
               tagged: ride.kind === "vlap" ? xp.viewer.vlap : xp.viewer.petromin, invite: ride.kind === "petromin" ? ride.invite ?? null : null,
               ...(again?.id === s.id ? { again: again.riders } : {}),
-              ...(nf ? { next: { id: nf.id, href: localHref(nf.bookHref, locale), label: fill(xpHomeMoreWords(locale).bookOn, xpShortDay(nf.date, locale, xp.today)) } } : {}),
+              ...(nf ? { next: { id: nf.id, ...offerOf(nf) } } : {}), ...(nights.length ? { nights } : {}),
               after: {
                 come: pw.comeAsk, failed: pw.errConnection, last: biz.comeLast, alarm: pw.icsAlarm, bookings: myBookings,
                 place: place?.pin ? { name: (xp.locale === "ar" && place.nameAr) || place.name, pin: place.pin, url: place.url, label: pw.meetPointLbl } : null,

@@ -3,7 +3,7 @@
 // yoga, a Farm House Night, a ticketed event on two dates, the first closed as fully booked), the bike prices, two add-ons, and one signed-in rider, "Sara Khalid" (id
 // c-test, any token), with no booking yet. customer_create_booking keeps what it is given and answers as the database does:
 // a place on an open session, the waitlist on a full one, or the refusal the scene asks for (POST /__scene {refuse:
-// "TYPE_FULL"}), and a bike type's own places all taken (POST /__scene {fullTypes: ["Road"]}). The browser's own calls (promo_lookup, reserve_funnel_add) are answered too, with CORS. Test-only routes
+// "TYPE_FULL"}), and a bike type's own places all taken (POST /__scene {fullTypes: ["Road"]}; on some dates alone with {fullOn: [ids]}). The browser's own calls (promo_lookup, reserve_funnel_add) are answered too, with CORS. Test-only routes
 // (POST /__reset, POST /__scene, GET /__state) set and read the scene; they are not part of any real API. Nothing here
 // reaches a real database.
 // For the rebuilt booking steps (tests-booking/xp-book.spec.ts): the riders an account keeps - customer_riders_list,
@@ -65,7 +65,7 @@ function fresh() {
   return {
     profile: { id: "c-test", name: "Sara Khalid", email: "sara@example.com", phone: "+966500000001", height: 168, type_preference: "Hybrid", birth_date: "1994-03-02",
       country: "Saudi Arabia", city: "Jeddah", nationality: "Saudi Arabia", gender: "female", hidden_types: null, default_pay: null },
-    member: true, petromin: false, fix: [], refuse: null, full: [], fullTypes: [], lockers: [],
+    member: true, petromin: false, fix: [], refuse: null, full: [], fullTypes: [], fullOn: [], lockers: [],
     survey: null, // "new", "partial" or "done": the featured survey's card, for every visitor (survey_public, customer_survey_mine)
     riders: [], ridersOff: false, emergency: null, consents: null,
     // KAUST Triathlon relay teams of the date, by code: { race, taken: "swim,run", n, mates: [{ first, legs }] }
@@ -76,6 +76,8 @@ function fresh() {
   };
 }
 let st = fresh();
+/** Whether the scene says a bike type's places are all taken on a date. */
+const fullAt = (id, ty) => st.fullTypes.includes(ty) && (!st.fullOn.length || st.fullOn.includes(id));
 /** A date as it was before the enhancements: no place written up, no ticks. */
 const bare = (s) => { const b = JSON.parse(s.bike_slots || "{}"); if (!b._pl && !b._pt && !b._more?.br) return s; delete b._pl; delete b._pt; delete b._more; return { ...s, bike_slots: JSON.stringify(b) }; };
 const sessions = () => [...SESSIONS(), ...st.extra.map(({ n, ...x }) => ({ ...SESSIONS()[0], session_date: day(n), day: wd(day(n)), ...x }))].map((s) => (st.full.includes(s.id) ? { ...s, status: "full" } : s)).map((s) => (st.plus ? s : bare(s)));
@@ -186,7 +188,7 @@ const WRITES = {
       if (no) return { status: 400, body: no };
       const id = `b-${st.seq++}`;
       // a full bike type is its own waitlist (rentals 20261215150000), asked rider by rider: one who asked for a place is refused
-      const status = (s && s.status === "full") || st.fullTypes.includes(e.type_preference) ? "waitlist" : "waiting";
+      const status = (s && s.status === "full") || fullAt(e.session_id, e.type_preference) ? "waitlist" : "waiting";
       if (status === "waitlist" && e.seat_only === true) return { status: 400, body: refusal("PLACE_GONE") };
       const price = s && s.event_kind === "community" && !s.paid_ride ? 0 : e.type_preference === "Road" ? 75 : e.type_preference === "Road Carbon" ? 250 : e.type_preference === "Own" ? 0 : 57.5;
       const row = { ...e, ...kindCols(s, e), id, customer_id: "c-test", status, queue_num: status === "waitlist" ? 0 : 10 + st.seq, waitlist_num: status === "waitlist" ? st.seq : null, price, paid: false };
@@ -375,7 +377,8 @@ createServer((req, res) => {
       return send(res, 200, undefined, { "Content-Range": `*/${ty && st.fullTypes.includes(decodeURIComponent(ty)) ? 99 : 0}` });
     }
     // the bookings by bike type (queue_public, type and status alone): a type the scene says is full holds its 20
-    if (url.pathname === "/rest/v1/queue_public") return send(res, 200, st.fullTypes.flatMap((ty) => Array.from({ length: 20 }, () => ({ type_preference: ty, status: "waiting" }))));
+    const of = /session_id=eq\.([^&]+)/.exec(url.search)?.[1] ?? "";
+    if (url.pathname === "/rest/v1/queue_public") return send(res, 200, st.fullTypes.filter((ty) => fullAt(of, ty)).flatMap((ty) => Array.from({ length: 20 }, () => ({ type_preference: ty, status: "waiting" }))));
     if (url.pathname.startsWith("/rest/v1/")) return send(res, 200, []);
     return send(res, 404, { message: "not here" });
   });

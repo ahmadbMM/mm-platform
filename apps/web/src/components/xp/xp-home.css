@@ -119,7 +119,12 @@
 .xh-xs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .xh-xw { position: relative; display: flex; min-width: 0; }
 .xh .xh-x { position: relative; isolation: isolate; overflow: hidden; flex: 1; min-width: 0; min-height: 76px; box-sizing: border-box; display: flex; align-items: center; padding: 12px 16px; padding-inline-end: 58px; border: 1px solid var(--xh-line); border-radius: var(--xh-r); background: var(--kb, var(--xh-card)); color: var(--ko, var(--xh-ink)); text-decoration: none; text-align: start; box-shadow: var(--xh-pl-1); }
-.xh-x-c { display: flex; flex-direction: column; gap: 3px; min-width: 0; max-width: 74%; }
+.xh-x-c { position: relative; display: flex; flex-direction: column; gap: 3px; min-width: 0; max-width: 74%; }
+/* The row's colour stands under its words as far as they go and fades just past them (the owner, 2026-12-30; .hx-x-c::before):
+   tied to the words' own block, not to a share of the row, so a long second line never shares its space with a bright line */
+.xh-x-c::before { content: ""; position: absolute; z-index: -1; inset-block: -120px; inset-inline: -17px -56px; pointer-events: none; --veil: var(--kb, var(--xh-card)); background: linear-gradient(90deg, var(--veil) calc(100% - 56px), transparent); }
+[dir="rtl"] .xh-x-c::before { background: linear-gradient(270deg, var(--veil) calc(100% - 56px), transparent); }
+@supports (color: color-mix(in srgb, red 10%, white)) { .xh-x-c::before { --veil: color-mix(in srgb, var(--kb, var(--xh-card)) 86%, transparent); } }
 .xh-x-t { font-size: 17px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; transform: skewX(var(--k-lean, 0deg)); transform-origin: 0 100%; }
 :is(:lang(ar), :lang(ur)) .xh-x-t { transform: none; line-height: 1.45; }
 .xh-x-s { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }

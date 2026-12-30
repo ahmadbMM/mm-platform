@@ -42,7 +42,8 @@ import { BOOTH_APPLE, BOOTH_DIR, codeKindOf, codeReady, fmtClock, icsFor, icsPin
 import XpStepHead from "@/components/xp/XpStepHead";
 import XpStrip, { XpStepsSaid, hasStrip } from "@/components/xp/XpStrip";
 import { BikeCompare, BikeTiles, bikeSrc, type BikeOption } from "@/components/xp/XpBikes";
-import { bikesFor, isMe, nameKey, riderOfPick, riderPicks, usualFill, type RiderPick } from "@/lib/xp/party";
+import { nextForTypes, type TypeNight } from "@/lib/xp/next-type";
+import { BIKE_ORDER, bikesFor, isMe, nameKey, riderOfPick, riderPicks, usualFill, type RiderPick } from "@/lib/xp/party";
 import type Face from "@/components/xp/XpBookedFace";
 import { LK_TIMES } from "@/lib/locker-times";
 import XpBookBar from "@/components/xp/XpBookBar";
@@ -183,6 +184,9 @@ export type FlowV2 = {
   again?: readonly XpAgainRider[];
   /** The kind's next date with places: where the riders go, with what they answered, when the last place here is gone. */
   next?: { id: string; href: string; label: string };
+  /** The kind's coming dates with places, read when a bike type is short here: the first that still has the types picked
+   *  is offered under the bikes of a rider whose type says Waitlist (lib/xp/next-type.ts, the pick 34 of 2026-12-30). */
+  nights?: readonly TypeNight[];
   /** Since 2026-12-25 (the owner's picks 23 and 26): "When will you come?" on a circuit night's booked screen, with the last time
    *  staff take, and what the calendar file says: its reminder, the booking app's My Bookings, and the place's pin. */
   after?: { come: string; failed: string; last: number; alarm: string; bookings: string | null; place: { name: string; pin: string; url: string | null; label: string } | null };
@@ -720,7 +724,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     const tall = heightOk(v) && !kidsHeight(v) && riders[i]?.type === "Kids";
     setRider(i, kids ? { height: v, type: "Kids" } : tall ? { height: v, type: "" } : { height: v });
   };
-  // Change beside the account's own name: that place is for somebody else, whose name, height and bike are asked
+  // "Another rider" beside the account's own name: that place is for somebody else, whose name, height and bike are asked
   const forOther = (i: number) => {
     setRiders((rs) => rs.map((r, j) => (j === i ? { name: "", height: "", type: "", ...(r.child ? { child: true } : {}) } : r)));
     setFieldErr(null); setHEdit(false); setOpenRider(i);
@@ -1283,7 +1287,8 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
   // Waitlist where its price would be and can be picked: that rider waits for it while the other types book as usual (the
   // user, 2026-12-15). On a Petromin night, or for several dates at once, it cannot be waited for: it says Full, and is
   // not picked (the booking app's typeFullPill)
-  const bikeOpts = (r: XpPartyRider, i: number): BikeOption[] => (!sel ? [] : bikesFor(sel, acctNow?.hidden ?? [], r.height, r.you && sel.kind === "jcc" ? usualOwn : null).map((ty) => {
+  const bikeOpts = (r: XpPartyRider, i: number): BikeOption[] => (!sel ? [] : bikesFor(sel, acctNow?.hidden ?? [], r.height, r.you && sel.kind === "jcc" ? usualOwn : null).map((ty) => bikeOpt(sel, i, ty)));
+  const bikeOpt = (sel: BookSession, i: number, ty: BikeType): BikeOption => {
     const waits = typeWaits(sel) && !many, own = ty === "Own";
     const taken = !own && !isFull(sel) && typeTaken(withLeft(sel), riders, i, ty), shut = taken && !waits;
     // the Triathlon Youth Session (lib/tyouth.ts): the type's fare crossed out, then "Free · 100% discount"
@@ -1291,7 +1296,24 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
       : sel.struckFree && !own ? <span className="bk-pill-struck"><s><Money n={prices[ty] ?? 0} word={word} /></s> <span>{sel.struckFree}</span></span>
       : !free && sel.seat == null && !own ? <Money n={prices[ty] ?? 0} word={word} /> : undefined;
     return { type: ty, name: pillName(ty), price, shut };
-  }));
+  };
+  // Compare the bikes lists the Kids bike for a rider past its height too, where the ride rents it (the owner's pick 37,
+  // 2026-12-30): the type for a child on the booking, with nothing to choose, since it is not this rider's
+  const cmpOpts = (r: XpPartyRider, i: number): BikeOption[] => {
+    const l = bikeOpts(r, i);
+    if (!sel || !kidsOn(sel) || l.some((o) => o.type === "Kids")) return l;
+    const at = l.findIndex((o, k) => k > 0 && BIKE_ORDER.indexOf(o.type) > BIKE_ORDER.indexOf("Kids")), n = at < 0 ? l.length : at;
+    return [...l.slice(0, n), { ...bikeOpt(sel, i, "Kids"), look: true }, ...l.slice(n)];
+  };
+  // The type this rider picked says Waitlist, and a coming night still has it: that night, one tap away
+  const nextNight = (r: XpPartyRider, i: number): TypeNight | null => (v2?.nights?.length && sel && acctNow && !many && r.type && r.type !== "Own" && typeWaits(sel) && (isFull(sel) || typeTaken(withLeft(sel), riders, i, r.type))
+    ? nextForTypes(v2.nights, riders, acctNow) : null);
+  // on to another date with what was answered here: the draft of this date, under that one's key
+  const carryTo = (to: { id: string; href: string }) => {
+    const w = who.current;
+    try { const d = w && sel ? window.sessionStorage.getItem(draftKey(w, sel.id)) : null; if (w && d) window.sessionStorage.setItem(draftKey(w, to.id), d); } catch { /* storage off: the steps start empty */ }
+    window.location.assign(to.href);
+  };
   // the names to tap over an empty name box (the owner's pick 49, 2026-12-25)
   const namePicks = (i: number) => { const l = picksFor(i); return l.length > 0 && (
     <div className="xpb-names">{l.map((p) => <button key={`${p.me ? "me" : ""}${p.name}`} type="button" onClick={() => pickRider(i, p)}><bdi translate="no">{p.name}</bdi></button>)}</div>
@@ -1622,12 +1644,13 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     );
     const typeField = (r: XpPartyRider, i: number) => {
       if (ownQ(sel)) return ownField(r, i);
-      const opts = bikeOpts(r, i), label = `bk-type-l-${i}`;
+      const opts = bikeOpts(r, i), label = `bk-type-l-${i}`, nx = nextNight(r, i);
       return (
         <div className="bk-field" id={`bk-type-${i}`}>
           <div className="xpb-tl"><span className="bk-label" id={label}>{t.typePref}</span>
             <button type="button" className="xpb-tl-i" aria-haspopup="dialog" aria-label={xw.compare} onClick={() => setModal({ kind: "bike", slot: i })}><Ic name="info" size={20} /></button></div>
           <BikeTiles options={opts} value={r.type} labelledBy={label} describedBy={fDesc(`type-${i}`)} invalid={fieldErr?.key === `type-${i}`} rtl={rtl} onPick={(ty) => setType(i, ty)} />
+          {nx && <button type="button" className="bk-btn2 wide xpb-nx" onClick={() => carryTo(nx)}><CalendarIcon size={18} /><span>{nx.label}</span></button>}
           {fErr(`type-${i}`)}
         </div>
       );
@@ -1651,7 +1674,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
             const open = qty === 1 || openRider === i, me = byYou && !!r.you;
             const who = (r.name.trim() || (i === 0 && (!byYou || me) ? acctNow?.name : "")) || `${t.rider} ${i + 1}`;
             const l = !free && r.type ? lines2[i] : null;
-            const changeName = <button type="button" className="bk-change" aria-label={`${t.change} · ${who}`} onClick={() => forOther(i)}>{t.change}</button>;
+            const changeName = <button type="button" className="bk-change" aria-label={`${xw.other} · ${who}`} onClick={() => forOther(i)}>{xw.other}</button>;
             if (!open) return (
               <div key={i} className="xpb-rl" data-rider={i}>
                 <span className="bk-num">{i + 1}</span>
@@ -1663,7 +1686,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
             );
             return (
               <div key={i} className={qty > 1 ? "xpb-rb" : "bk-rider"} data-rider={i} id={`bk-rb-${i}`}>
-                {/* one bike on a circuit night: whose it is, the account's own until Change says otherwise (the pick 56) */}
+                {/* one bike on a circuit night: whose it is, the account's own until "Another rider" says otherwise (the pick 56) */}
                 {qty > 1 ? (
                   <div className="xpb-rl">
                     <span className="bk-num">{i + 1}</span>
@@ -1913,12 +1936,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
       {/* a survey whose pop-up waits for a booking (staff's pop_when after_booking, 2026-12-07): once, on the booked screen */}
       {done && <SurveyBooked locale={locale} />}
       {modal && <Pop modal={modal} close={() => setModal(null)} t={t} m={m} have={`${words.have} ${words.signIn}`} links={links} locale={locale} sel={sel} acct={acctNow} vl={vw}
-        next={v2?.next && !v2.several ? { label: v2.next.label, go: () => {
-          // what was answered here goes with them: the draft of this date, under the next one's key
-          const w = who.current, to = v2.next!;
-          try { const d = w && sel ? window.sessionStorage.getItem(draftKey(w, sel.id)) : null; if (w && d) window.sessionStorage.setItem(draftKey(w, to.id), d); } catch { /* storage off: the steps start empty */ }
-          window.location.assign(to.href);
-        } } : undefined}
+        next={v2?.next && !v2.several ? { label: v2.next.label, go: () => carryTo(v2.next!) } : undefined}
         onGone={(wl) => {
           setModal(null);
           if (wl) void submit(true);
@@ -1934,7 +1952,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
           const s = next ? all.find((x) => x.id === next) : null;
           if (s && a) pick(s, a, step === 1);
           if (a && modal.kind === "profile" && modal.send) void submit(false, a);
-        }} bikes={modal.kind === "bike" && riders[modal.slot] ? bikeOpts(riders[modal.slot], modal.slot) : []} compare={xw.compare}
+        }} bikes={modal.kind === "bike" && riders[modal.slot] ? cmpOpts(riders[modal.slot], modal.slot) : []} compare={xw.compare}
         onAgree={sel ? () => { setWaiverOk(sel.id); funnel("waiver", fk()); setModal(null); } : undefined}
         fails={modal.kind === "failed" ? { title: xw.notBooked, rows: modal.list.map((x) => ({ id: x.id, when: failWhen(x), why: failWhy(x) })) } : undefined}
         rm={v2 ? { ask: xw.removeAsk, keep: xw.keep, busy: rmBusy, failed: rmErr, go: (r) => void removeSaved(r) } : undefined}

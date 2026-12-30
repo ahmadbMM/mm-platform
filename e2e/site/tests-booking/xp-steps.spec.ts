@@ -74,8 +74,12 @@ test("the bikes compared in one pop-up, one chosen from it", async ({ page }) =>
   await expect(page.locator(".xpb-tl-i")).toHaveCount(1);
   await page.locator(".xpb-tl-i").click();
   const pop = page.getByRole("dialog");
-  await expect(pop.locator(".xpb-cmp > li")).toHaveCount(4); // no Kids bike for a tall rider, and never Any
-  await expect(pop.locator("[data-ty=Any], [data-ty=Kids]")).toHaveCount(0);
+  await expect(pop.locator(".xpb-cmp > li")).toHaveCount(5); // never Any
+  await expect(pop.locator("[data-ty=Any]")).toHaveCount(0);
+  // the Kids bike is there to read, for a child on the booking, with nothing to choose for a tall rider, who has no tile of it
+  await expect(pop.locator("li[data-ty=Kids]")).toContainText("Young riders from 5 years old");
+  await expect(pop.locator("li[data-ty=Kids] button")).toHaveCount(0);
+  await expect(page.locator(".xpb-tile[data-ty=Kids]")).toHaveCount(0);
   // every picture is there
   await expect.poll(() => pop.locator("img").evaluateAll((l) => l.every((i) => (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
   await pop.locator("li[data-ty=Road] button").click();
@@ -97,6 +101,39 @@ test("a rider who waits for a full type names that one type: nothing asks what e
   const b = (await state(page)).bookings[0];
   expect(b).toMatchObject({ status: "waitlist", type_preference: "Road" });
   expect(b.wl_also ?? null).toBeNull();
+});
+
+test("a type that says Waitlist offers the next night that still has it, and the answers go along", async ({ page }) => {
+  test.setTimeout(240000);
+  // two more nights: the first short of the same type, the second with it
+  await scene(page, { fullTypes: ["Road"], fullOn: ["t-jcc", "t-n6"], extra: [{ id: "t-n6", n: 6 }, { id: "t-n7", n: 7 }] });
+  const nx = page.locator(".xpb-nx");
+  // the site keeps the list of dates for a minute: until both nights are in it, none or the wrong one is offered
+  await expect(async () => {
+    await page.goto(JCC());
+    await expect(page.locator(".xpb-tile[data-ty=Road]")).toContainText("Waitlist");
+    await expect(nx).toHaveCount(0); // nothing before a type is picked
+    await page.locator(".xpb-tile[data-ty=Road]").click();
+    await expect(nx).toHaveText(/^Book \w{3} \d/, { timeout: 2000 });
+  }).toPass({ timeout: 150000, intervals: [5000] });
+  await page.locator(".xpb-tile[data-ty=Hybrid]").click();
+  await expect(nx).toHaveCount(0); // a type with places offers nothing else
+  await page.locator(".xpb-tile[data-ty=Road]").click();
+  await nx.click();
+  await expect(page).toHaveURL(new RegExp(`/experiences/open-sports-day/${day(7)}/book`));
+  await expect(page.locator("h1")).toHaveText("Rider details");
+  await expect(page.locator(".xpb-tile[data-ty=Road]")).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator(".xpb-tile[data-ty=Road]")).not.toContainText("Waitlist");
+  await expect(nx).toHaveCount(0);
+  expect((await state(page)).writes).toEqual([]); // nothing was booked on the way
+});
+
+test("the link beside the account's own name says Another rider, and asks who", async ({ page }) => {
+  await scene(page);
+  await page.goto(JCC());
+  await page.getByRole("button", { name: "Another rider · Sara Khalid" }).click();
+  await expect(page.locator("#bk-name-in-0")).toBeFocused();
+  await expect(page.locator("#bk-name-in-0")).toHaveValue("");
 });
 
 test("a booking for today opens with its pass: the number and its code first", async ({ page }) => {
