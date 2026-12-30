@@ -35,7 +35,7 @@ export default function ComingUp({ locale, sessions, today }: { locale: string; 
           <span className="hm-up-day"><span>{wd}</span><b>{dn}</b></span>
           <span className="hm-up-c">
             <a className="hm-up-t" href={localHref(s.href, locale)} aria-label={`${s.name} · ${when}`}><KindIcon kind={s.kind} size={18} /><bdi>{s.name}</bdi></a>
-            {line.length > 0 && <span className="hm-up-s">{line.map((x, i) => <Fragment key={i}>{i > 0 && " · "}<bdi>{x}</bdi></Fragment>)}</span>}
+            {line.length > 0 && <span className="hm-up-s">{line.map((x, i) => <Fragment key={i}>{i > 0 && " "}<span><bdi>{x}</bdi></span></Fragment>)}</span>}
             {price && <span className="hm-up-p"><bdi>{price}</bdi></span>}
           </span>
           <a className="hm-up-go" href={localHref(xpBookHref(s), locale)} aria-label={`${w.book} · ${s.name} · ${when}`}>{w.book}</a>

@@ -12,8 +12,11 @@ html:is([lang="ar"], [lang="ur"]) .hm-up h2 { letter-spacing: 0; line-height: 1.
 .mm-site .hm-up-t { color: var(--mm-black); font-size: var(--mm-fs-17); font-weight: 700; line-height: 1.25; text-decoration: none; overflow-wrap: anywhere; }
 .hm-up-t::after { content: ""; position: absolute; inset: 0; border-radius: var(--mm-r-panel); }
 .hm-up-t svg { margin-inline-end: 7px; vertical-align: -3px; color: var(--hm-up-k); }
-.hm-up-s { font-size: var(--mm-fs-14); line-height: 1.4; color: var(--mm-ink-2); font-variant-numeric: tabular-nums; }
-.hm-up-s > bdi { white-space: nowrap; }
+/* the parts of the line, a dot between two that stand on one line: each carries its dot before it, cut off where it starts a line */
+.hm-up-s { display: flex; flex-wrap: wrap; margin-inline-start: -14px; clip-path: inset(0 0 0 14px); font-size: var(--mm-fs-14); line-height: 1.4; color: var(--mm-ink-2); font-variant-numeric: tabular-nums; }
+[dir="rtl"] .hm-up-s { clip-path: inset(0 14px 0 0); }
+.hm-up-s > span { position: relative; padding-inline-start: 14px; white-space: nowrap; }
+.hm-up-s > span::before { content: "·"; position: absolute; inset-inline-start: 5px; }
 .hm-up-p { font-size: var(--mm-fs-14); font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .mm-site .hm-up-go { position: relative; z-index: 1; flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 72px; box-sizing: border-box; padding: 0 18px; border-radius: var(--mm-r-pill); background: var(--mm-green-ink); color: var(--mm-offwhite); font-size: var(--mm-fs-14); font-weight: 700; text-decoration: none; }
 .mm-site .hm-up-go:hover { background: var(--mm-green-press); }
