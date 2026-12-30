@@ -349,7 +349,7 @@ describe("a Farm House Night ticket (My Account)", () => {
     expect(html).toContain(`<span class="tk-logo" aria-hidden="true"><img class="tk-logo-farm" src="${FARM_MARK}" alt="" decoding="async"/></span>`);
     expect(html).toContain('<p class="tk-num small tk-title">Nawar Farm House Night</p>');
     expect(html).toContain('<bdi dir="ltr" translate="no">Arrival 4:30 PM · Dinner 8:30 PM</bdi>');
-    expect(html).toContain('<span class="tk-venue">Little Farmhouse, Dhahban</span>');
+    expect(html).toMatch(/class="tk-venue[^>]*>Little Farmhouse, Dhahban</);
     expect(html).not.toContain("Gathering");
     for (const n of ["Sara Haddad", "Lina Haddad", "Omar Haddad"]) expect(html).toContain(`<span class="tk-name">${n}</span>`);
     expect(html).toContain("Participants");

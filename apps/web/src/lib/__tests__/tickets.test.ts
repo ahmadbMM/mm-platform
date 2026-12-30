@@ -430,7 +430,7 @@ describe("the Saturday ride's breakfast spot told at staff's time, the meeting p
       links: { edit: null, manage: "https://book.example.test/?tab=bookings", place: held.meetUrl }, now: NOW,
     }));
     expect(html).toContain("Breakfast spot: announced Tomorrow · 8 PM");
-    expect(html).toContain("tk-venue\">Meeting point<");
+    expect(html).toMatch(/class="tk-venue[^>]*>Meeting point</);
     expect(html).toContain('href="https://maps.app.goo.gl/x"');
     expect(html).not.toContain("Jeddah Corniche Circuit");
     expect(TICKET.ar.revealSpotsAt("غدًا · 8 م")).toBe("موقع الإفطار: يُعلَن عنه غدًا · 8 م");
@@ -468,7 +468,7 @@ describe("the breakfast spot for members only (bike_slots._bfm; the booking app'
     expect(card(hidden)).not.toContain("Breakfast spot: announced");
     // nor the line that says it shows after the check-in: it never will for this rider
     expect(card(bfFor(told, false))).not.toContain("shown here after you check in");
-    expect(card(hidden)).toContain("tk-venue\">Meeting point<");
+    expect(card(hidden)).toMatch(/class="tk-venue[^>]*>Meeting point</);
     const ics = icsFor(hidden, "Saturday Social Ride - Wednesday", icsPlace(hidden), new Date(NOW));
     expect(ics).not.toContain("Breakfast spot: announced");
     expect(ics).toContain("LOCATION:https://maps.app.goo.gl/x");
@@ -578,7 +578,7 @@ describe("Run for Her's breakfast spot told at staff's time, at the Jeddah Yacht
       links: { edit: null, manage: "https://book.example.test/?tab=bookings", place: null }, now: NOW,
     }));
     expect(html).toContain("Breakfast spot: announced Tomorrow · 8 PM");
-    expect(html).toContain("tk-venue\">Jeddah Yacht Club<");
+    expect(html).toMatch(/class="tk-venue[^>]*>Jeddah Yacht Club</);
     expect(html).not.toContain("Jeddah Corniche Circuit");
   });
   it("shows the stop once told", () => {
@@ -1024,7 +1024,7 @@ describe("a yoga ticket (ride_kind 'yoga', 2026-11-12)", () => {
     expect(html).toContain('src="/site/tk/yoga-mark.svg"'); // the booking app's mark of today
     expect(html).toContain("Queue number");
     expect(html).toMatch(/<bdi dir="ltr" translate="no">4 PM - 5:30 PM<\/bdi>/);
-    expect(html).toContain('<span class="tk-venue">SILKDEER</span>');
+    expect(html).toMatch(/class="tk-venue[^>]*>SILKDEER</);
     expect(html).toContain('<p><span class="tk-yg-k">Led by</span><span class="tk-yg-v">Jassim Alsaady</span></p>');
     expect(html).toContain('<span class="tk-yg-k">Level</span><span class="tk-yg-v">All levels, no yoga experience needed</span>');
     expect(html).toContain('<span class="tk-yg-k">Bring</span><span class="tk-yg-v">Your yoga mat, and wear comfortable clothing</span>');

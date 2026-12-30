@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resolvePage } from "../content";
+import { helpAbout, helpAboutHref } from "../help-about";
 import { HELP_TOPICS, helpAnchor, helpSchema } from "@/content/pages/help";
 import { answerParts, plainAnswer } from "../help-answer";
 
@@ -63,5 +64,21 @@ describe("an address in an answer", () => {
   it("is left out where a line cannot hold a link", () => {
     expect(plainAnswer("The circuit: https://maps.app.goo.gl/abc\nYour ticket shows where.")).toBe("The circuit.\nYour ticket shows where.");
     expect(plainAnswer("No. One comes with every bike.")).toBe("No. One comes with every bike.");
+  });
+});
+
+// Help on a ticket (2026-12-30): the ride and its date travel in the address after its #, to the message box alone.
+describe("what a message is about, from a ticket", () => {
+  it("reads back what the ticket wrote, in any language", () => {
+    for (const about of ["Open Sports Day · Sunday 4 Jan 2027", "يوم الرياضة المفتوح · الأحد 4 يناير 2027", "A & B #2 100%"]) {
+      const href = helpAboutHref("/ar/help", about);
+      expect(href.startsWith("/ar/help#about=")).toBe(true);
+      expect(helpAbout(href.slice(href.indexOf("#")))).toBe(about);
+    }
+  });
+  it("is nothing for a tab's address or a broken one, and one short line for any other", () => {
+    for (const hash of ["", "#rides", "#message", "#about=", "#about=%E0%A4%A"]) expect(helpAbout(hash), hash).toBe("");
+    expect(helpAbout("#about=a%0A%0Ab%09c")).toBe("a b c");
+    expect(helpAbout(`#about=${"x".repeat(900)}`)).toHaveLength(160);
   });
 });

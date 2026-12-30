@@ -19,6 +19,8 @@ type Props = {
   topics?: { id: string; label: string }[];
   topicLabel?: string;
   placeholder?: string;
+  /** What the message is about, already written on its first line; nothing added to it is no message yet. */
+  start?: string;
   withCompany?: boolean;
   /** A company's or group's enquiry: the wanted date, how many people, the city and whose bikes, all optional (lib/group-enquiry.ts). */
   withGroup?: boolean;
@@ -37,7 +39,7 @@ export default function MessageForm(p: Props) {
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(p.start ? `${p.start}\n` : "");
   const [gDate, setGDate] = useState("");
   const [gPeople, setGPeople] = useState("");
   const [gCity, setGCity] = useState<GroupCity>("");
@@ -86,7 +88,7 @@ export default function MessageForm(p: Props) {
     if (ph && (!/^\+[1-9]\d{7,14}$/.test(ph) || (ph.startsWith("+966") && !/^\+9665\d{8}$/.test(ph)))) return fail(t.errors.phone, "phone");
     if (badEmail) return fail(t.errors.email, "email");
     if (!em && !ph) return fail(t.errors.contact, "contact");
-    if (!message.trim()) return fail(t.errors.message, "message");
+    if (!message.trim() || message.trim() === p.start) return fail(t.errors.message, "message");
     // a date typed in part reads as "" here, as no date does: only the box itself tells the two apart
     if (dateBox.current?.validity.badInput) return fail(t.errors.gdate, "gdate");
     const g = p.withGroup ? groupOf({ date: gDate, people: gPeople, city: gCity, bikes: gBikes }, todayHere()) : null;

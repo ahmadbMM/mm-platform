@@ -7,7 +7,7 @@ import { stayWords } from "@/content/alula-words";
 import type { Metadata } from "next";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { navFrom } from "@/components/site/PageShell";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import "@/components/account/account.css";
 import "@/components/account/account-menu.css";
 import "@/components/booking/booking.css";
@@ -51,6 +51,7 @@ import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { bloodRewards, isBloodId, rewardGood } from "@/lib/blood";
 import { asLocale, resolvePage } from "@/lib/content";
 import { bookingLink, localHref } from "@/lib/links";
+import { isApple } from "@/lib/apple";
 import { pageState } from "@/lib/page-state";
 import { kindNames, loadRides, sessionName, UNLISTED_KINDS } from "@/lib/rides";
 import { isTriRelay, ktriBike, triTeamsOf } from "@/lib/ktri";
@@ -260,6 +261,7 @@ async function drawBookings({ params, searchParams }: Props) {
   // every ticket the page may draw: the ones ahead, tonight's finished, and the donation's (kept or not is known once its
   // rewards are read, below)
   const drawnGroups = [...groups, ...doneTonight, ...donorEarlier];
+  const onApple = isApple((await headers()).get("user-agent") ?? ""); // its Wallet button is drawn with the ticket
   const drawn = new Date().getTime(); // the countdown's first line, before the browser takes over
   const firstBike = (g: (typeof drawnGroups)[number]) => g.rows.find((r) => r.bikeId)?.bikeId ?? null;
   // "Report a bike problem" (2026-11-13): a booking holding more than one bike asks which one, by the bikes' names
@@ -426,9 +428,10 @@ async function drawBookings({ params, searchParams }: Props) {
         links={{ edit: ev ? appLink({ ev, session: g.sessionId }) : null, manage, place,
           // the live map follows the ride leader: a bike session's only (2026-10-18)
           live: g.date === today && (s ? s.bikes : !isNonBike(null, g.sessionId)) ? localHref(`/live?session=${encodeURIComponent(g.sessionId)}`, locale) : null,
-          share: shareLink(app, ev, g.sessionId), bookings: myBookings, safety: sfyLink(g.rows, s) }}
+          share: shareLink(app, ev, g.sessionId), bookings: myBookings, safety: sfyLink(g.rows, s),
+          help: hidden.includes("help") ? null : { href: localHref("/help", locale), label: w.help } }}
         route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} newRoute={newRouteFor(s, content, locale)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn}
-        wallet={{ bookingId: g.rows[0].id, groupIds: g.rows.map((r) => r.id) }} addonItems={addonItems} lockers={lockers} ownLockers={own.filter((l) => l.day === g.date)} vlPartners={vlPartners} ktTeams={ktTeams} t100={s?.kind === "t100r" ? t1Words(g) : null} balance={walletRead?.balance ?? null} blood={donor} bikeNames={bikeNames} account={acct.name} typePrices={typePrices} ktbusHref={s?.kind === "ktri" ? ktbusHref : null} care={g.key === careKey ? careMine : null} codeTags={codeTags} selfci={selfciOf.get(g.key) ?? null}/>
+        wallet={{ bookingId: g.rows[0].id, groupIds: g.rows.map((r) => r.id), apple: onApple }} addonItems={addonItems} lockers={lockers} ownLockers={own.filter((l) => l.day === g.date)} vlPartners={vlPartners} ktTeams={ktTeams} t100={s?.kind === "t100r" ? t1Words(g) : null} balance={walletRead?.balance ?? null} blood={donor} bikeNames={bikeNames} account={acct.name} typePrices={typePrices} ktbusHref={s?.kind === "ktri" ? ktbusHref : null} care={g.key === careKey ? careMine : null} codeTags={codeTags} selfci={selfciOf.get(g.key) ?? null}/>
     ) };
   });
   // the lockers taken without a booking, each evening with the QR the desk scans to hand the keys (2026-11-09); an

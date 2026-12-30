@@ -3,10 +3,12 @@
 import { useEffect, useId, useState } from "react";
 import MessageForm from "@/components/site/MessageForm";
 import { answerParts } from "@/lib/help-answer";
+import { helpAbout } from "@/lib/help-about";
 
 // The answer tabs (only those with questions), the accordion, and the message form, which notes
 // the tab the visitor was reading. #rides, #delivery, #returns, #warranty open that tab (footer links); an answer's own name
-// (#service) opens its tab on it.
+// (#service) opens its tab on it; Help on a ticket (#about=, lib/help-about.ts) opens Rides with the ride and its date already written in
+// the message box.
 export type HelpTab = { id: string; label: string; items: { q: string; a: string; anchor?: string }[] };
 type Props = {
   locale: string;
@@ -19,11 +21,14 @@ type Props = {
 export default function HelpBody(p: Props) {
   const [tab, setTab] = useState(0);
   const [open, setOpen] = useState(0);
+  const [about, setAbout] = useState("");
   const uid = useId();
   // After the first paint (the server cannot see the hash), and whenever the hash changes.
   useEffect(() => {
     const fromHash = () => {
-      const name = window.location.hash.slice(1), i = p.tabs.findIndex((x) => x.id === name);
+      const ride = helpAbout(window.location.hash);
+      if (ride) setAbout(ride);
+      const name = ride ? "rides" : window.location.hash.slice(1), i = p.tabs.findIndex((x) => x.id === name);
       if (i >= 0) { setTab(i); setOpen(0); return; }
       const t = name ? p.tabs.findIndex((x) => x.items.some((it) => it.anchor === name)) : -1;
       if (t < 0) return;
@@ -75,7 +80,7 @@ export default function HelpBody(p: Props) {
       <div className="hp-ask" id="message">
         <h2>{p.form.title}</h2>
         {p.form.text && <p>{p.form.text}</p>}
-        <MessageForm locale={p.locale} kind="help" topic={cur ? cur.id : "other"} sendLabel={p.form.button} doneTitle={p.form.doneTitle} doneText={p.form.doneText} />
+        <MessageForm key={about} start={about} locale={p.locale} kind="help" topic={cur ? cur.id : "other"} sendLabel={p.form.button} doneTitle={p.form.doneTitle} doneText={p.form.doneText} />
       </div>
     </>
   );

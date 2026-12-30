@@ -426,7 +426,7 @@ describe("its ticket (My Account)", () => {
     expect(html).toMatch(/^<article class="tk-card ev-rm10k/);
     expect(html).toContain("Runner number");
     expect(html).toContain('<span class="tk-type tk-km">10 km</span>');
-    expect(html).toContain('<span class="tk-venue">Jeddah Promenade</span>');
+    expect(html).toMatch(/class="tk-venue[^>]*>Jeddah Promenade</);
     // where and when the bib is collected (the user, 2026-12-25), its map beside it
     const bib = /<div class="bu-bib">([\s\S]*?)<\/div>/.exec(html)![1];
     expect(bib.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<a [\s\S]*/, "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()).toMatch(/^Bib and kit collection Tomorrow · Fri 25 Dec · 2–10 PM Race Village, Jeddah Promenade$/);

@@ -23,8 +23,8 @@ import NotFetched from "./NotFetched";
 // in its own place: a cancelled booking turns into one Cancelled chip with nothing to press.
 // After the booking app's Bookings research (bk9, 2026-12-09, the owner's Q2): the ticket's face keeps Directions (and the
 // Live map, and the Wallet where it is offered) and one More button; More opens a centred pop-up titled with the booking's
-// event and date holding Calendar (not on a waitlist), Share, then the changes above under the rules they had, Cancel (or
-// Leave waitlist) last. A tap on a change closes the pop-up and opens its own dialog; Share stays and says Copied. The cancel
+// event and date holding Calendar (not on a waitlist), Share, then the changes above under the rules they had, Help (since
+// 2026-12-30), Cancel (or Leave waitlist) last. A tap on a change closes the pop-up and opens its own dialog; Share stays and says Copied. The cancel
 // dialog names the booking it cancels (event, date and time, the party's names).
 // The dialogs themselves (TicketManageDialogs.tsx) are fetched as More is opened, beside the booking's read (2026-12-25).
 
@@ -39,6 +39,11 @@ const CalIc = () => (
     <rect x="4" y="5.5" width="16" height="14.5" rx="2" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
   </svg>
 );
+const HelpIc = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="M12 3.4a8.6 8.6 0 1 1 0 17.2 8.6 8.6 0 0 1 0-17.2zM9.6 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2 1-1.2 1.8v.4M12 16.5v.1" />
+  </svg>
+);
 const Again = () => (
   <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" />
@@ -47,7 +52,7 @@ const Again = () => (
 
 const dialogs = () => import("./TicketManageDialogs");
 
-export default function TicketManage({ sessionId, day, ids, locale, allWl, noBike, can, likely = { addons: false, locker: false }, vlEdit, t, w, typeNames, change = true, title, who = "", cal = null, share = null, split = null, moveFirst = false, plan = null }: {
+export default function TicketManage({ sessionId, day, ids, locale, allWl, noBike, can, likely = { addons: false, locker: false }, vlEdit, t, w, typeNames, change = true, title, who = "", cal = null, share = null, split = null, moveFirst = false, plan = null, help = null }: {
   sessionId: string; day: string; ids: string[]; locale: string; allWl: boolean; noBike: boolean;
   /** Whether the booking can still be changed (a seat or a waitlist place ahead): the changes and Cancel in the pop-up. */
   change?: boolean;
@@ -62,6 +67,8 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
   /** One of the party may be cancelled alone (lib/ticket-plus.ts splitable), with its words; whether the cancel dialog
    *  offers the other circuit nights first (2026-12-30); and the plan a party's organiser sends the others (2026-12-25), none for one rider. */
   split?: WhoWords | null; moveFirst?: boolean; plan?: { text: string; label: string } | null;
+  /** Help on any day (the owner's pick 56, 2026-12-30): the Help page, the ride and its date already in its message box. */
+  help?: { href: string; label: string } | null;
   /** What this ticket offers (TicketCard decides it by the kind, as the booking app's ticket does). */
   can: { edit: boolean; farm: boolean; move: boolean; extras: boolean };
   /** The rows the booking's read decides, as the ticket expects them (lib/tickets.ts moreLikely): each keeps its place in the
@@ -145,7 +152,7 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
 
   const Dialogs = code?.default;
 
-  if (!change && !cal && !share && !plan) return null;
+  if (!change && !cal && !share && !plan && !help) return null;
   return (
     <div className="tk-manage" ref={box}>
       <button type="button" className="tk-btn tk-acts-btn" aria-haspopup="dialog" onPointerDown={read} onFocus={read} onClick={more}><Dots />{t.more}</button>
@@ -162,6 +169,7 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
           {change && can.move && <button type="button" className="tk-act" {...busy("move")} onClick={() => show("move")}><Again /><span>{w.rsTitle}</span></button>}
           {change && drawn.addons && <button type="button" className="tk-act" {...byRead("addons", offers && offers.addons)} onClick={() => show("addons")}><span>{w.adBtn}</span></button>}
           {change && drawn.locker && <button type="button" className="tk-act" {...byRead("locker", offers && offers.locker)} onClick={() => show("locker")}><span>{w.lkAdd}</span></button>}
+          {help && <a className="tk-act" href={help.href} onClick={() => setTimeout(() => setOpen(null), 0)}><HelpIc /><span>{help.label}</span></a>}
           {change && <button type="button" className="tk-act tk-act-red" {...busy("cancel")} onClick={() => show("cancel")}><span>{allWl ? t.leaveWl : t.cancel}</span></button>}
         </div>
       </ManageDialog>

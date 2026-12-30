@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST } from "../../app/api/wallet-pass/route";
-import { isApple } from "../../components/account/WalletButton";
+import { isApple } from "../apple";
 
 // The Apple Wallet pass on the website (2026-12-20): /api/wallet-pass relays the booking app's own pass (its
 // /api/wallet-pass), adding the account's id and token from the cookie. No network here: fetch is mocked.

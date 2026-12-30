@@ -87,6 +87,9 @@
 .tk-when .go, .tk-dw { color: var(--mm-green-ink); }
 .tk-when .tk-venue { color: var(--mm-black); font-weight: 600; }
 .tk-when .tk-route { color: var(--mm-black); }
+/* the place's name is the way there (TicketVenue): underlined in its own colour, 44px to the finger without moving a line */
+.tk-when .tk-venue-a { position: relative; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.tk-when .tk-venue-a::after { content: ""; position: absolute; inset: -16px -6px -10px; }
 /* today's code: 224px with its white tile, centred under the number */
 .tk-qr-big { display: flex; justify-content: center; padding: 0 24px 16px; }
 .tk-body { padding: 2px 18px 0; }
@@ -1069,6 +1072,7 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .tk-acts-list { display: grid; gap: 8px; }
 .tk-act { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 14px; border-radius: var(--mm-r-tile); border: 1px solid rgba(26, 25, 25, .18);
   background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-15); font-weight: 600; text-align: start; text-decoration: none; cursor: pointer; }
+.tk-acts-list a.tk-act.tk-act { color: var(--mm-black); } /* Calendar and Help are links: in the other rows' ink */
 .tk-act:hover { background: rgba(26, 25, 25, .04); }
 .tk-act svg { flex: none; }
 /* (a row at work is not faded: its ring says it) */
@@ -1356,6 +1360,7 @@ html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card:is(.ev-farm, .ev-paint) .tk-
 .tk-card.tk-card .tk-ig { color: var(--neon); }
 /* the body: the countdown, the status line, the night's steps */
 .tk-card.tk-card .tk-body { padding: 2px 18px 0; }
+.tk-card.tk-card .mm-rain-card + .tk-cd { margin-top: 12px !important; }
 .tk-card.tk-card .tk-cd { margin: 0 0 10px !important; font-size: var(--mm-fs-15); font-weight: 600; color: var(--neon); }
 .tk-card.tk-card .tk-note { gap: 8px; margin-top: 12px; padding: 9px 12px; border-radius: var(--mm-r-ctl); background: var(--night-2); border: 1px solid var(--night-line); color: var(--night-ink); font-size: var(--mm-fs-15); font-weight: 400; }
 .tk-card.tk-card .tk-note > span:not(.dot) { font-size: var(--mm-fs-12); font-weight: 800; color: var(--neon); }
@@ -1443,6 +1448,8 @@ html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card:is(.ev-farm, .ev-paint) .tk-
 /* the wallet passes (WalletButton): Apple's black pill with its glyph, Google's black with the buttons' corners, each a whole row */
 .tk-card.tk-card .tk-actions.tk-wal { padding: 0 18px 14px; }
 .tk-wal .tk-wallet { flex: 1; }
+.tk-card.tk-card .tk-actions.tk-wal-1st { padding-bottom: 8px; } /* before the ride's day: first of the buttons */
+.tk-card.tk-card .tk-actions.tk-wal:empty { display: none; } /* a phone with no pass of its kind */
 .tk-btn-wallet { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 18px; border-radius: var(--mm-r-pill);
   background: #000; color: var(--mm-white); border: 1px solid #000; font: inherit; font-size: var(--mm-fs-15); font-weight: 400; line-height: 1.2; cursor: pointer; }
 .tk-card.tk-card .tk-btn-wallet { border-color: var(--night-line); }
@@ -1502,6 +1509,9 @@ html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card.ev-t100r { font-family: "Arc
 html[dir="rtl"] .tk-card.tk-card .tk-lk-line .tk-ad > .tk-amt[dir="ltr"] { margin-left: 0; margin-right: auto; }
 /* the Bookings page lists the bookings ahead one under another, up to 760px wide, as the booking app's My Bookings */
 .tk-grid.bk-grid { grid-template-columns: minmax(0, 760px); gap: 16px; }
+/* the rain warning is said once on Bookings (the owner's pick 55, 2026-12-30): a ticket drawn whole that carries its box stands
+   for the band at the top of the page; one folded in its row does not, so opening a row moves nothing */
+main:has(.bk-grid > .tk-card .mm-rain-card) > .mm-rain { display: none; }
 /* the booking app's squircle corners, where the browser draws them */
 @supports (corner-shape: squircle) { .tk-card.tk-card { corner-shape: squircle; } }
 /* Arabic and Urdu: the booking app's Arabic face comes in two weights, 400 and 600, and its heavier words take the 600 */

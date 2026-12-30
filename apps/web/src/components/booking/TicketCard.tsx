@@ -50,7 +50,8 @@ import { BU_MAP_URL, BU_RACE_URL, buRegText, isBu } from "@/lib/rm10k";
 import { DEFE_RACE_URL, raceRegAsked, rowCodes, type CodeKind, addonLines, addonsCost, lockerText, type TicketLocker, type OwnLocker, bookingRef, ticketTypeShown, bfIn, breakfastFor, cdLine, codeReady, qrTone, countdownMoments, dayWord, fmtClock, icsFor, icsPin, icsPlace, kmText, meetsAt, partnerPlace, meetHeld, moreLikely, queueNumbers, revealWhen, spotHeld, ticketLook, wlCollectTime, ticketStages, venueOf, venueText, type AddonItem, type Cue, type TicketRoute, type TicketRow, type TicketSession, satNumOk, BOOTH_APPLE, BOOTH_DIR, todayCode, lockerChip } from "@/lib/tickets";
 import { TickIcon } from "@/components/site/Icons";
 import { Sar, sarText } from "./Sar";
-import { TicketClock, TicketDir, TicketMore } from "./TicketParts";
+import { TicketClock, TicketDir, TicketMore, TicketVenue } from "./TicketParts";
+import { helpAboutHref } from "@/lib/help-about";
 import TicketComing from "./TicketComing";
 import TicketBikeReport from "./TicketBikeReport";
 import TicketHelp from "./TicketHelp";
@@ -171,6 +172,8 @@ import { satTkChip, satTkRoute } from "@/lib/sat-selfci";
 // stands beside the word and the amount at the end, the Live map first on its own row, the buttons' marks over their words on a
 // phone, and the Wallet's Add to Apple Wallet (or Google Wallet) as the booking app's own button. Today and Tomorrow before the
 // date, nothing further off.
+// Since 2026-12-30 (the owner's picks 53, 54 and 56): the place's name is the way there, as the Directions button is; before
+// the ride's day an Apple device's Add to Apple Wallet leads the buttons, on the day Directions does; More holds Help.
 export type TicketText = (typeof T)["en"];
 type Props = {
   locale: string;
@@ -192,6 +195,8 @@ type Props = {
     /** "Safety feedback" (lib/safety-feedback.ts): the booking app's form for this booking, while it ended under 7 days
      *  ago; null or absent for none. */
     safety?: string | null;
+    /** Help in More (lib/help-about.ts): the Help page's address and its name; null or absent while the page is off. */
+    help?: { href: string; label: string } | null;
     /** "Photos" (lib/ride-photos.ts): the pictures of a session the rider rode, on a past card; null or absent for none. */
     photos?: string | null };
   /** The route the ride follows (ticketRoute): a Routes page item, or the circuit drawn; null for none. */
@@ -203,8 +208,9 @@ type Props = {
   past?: boolean;
   /** The server's clock when it drew the page (the countdown's first line). */
   now: number;
-  /** The booking (and the party's rows) a wallet pass is made for (WalletButton: Apple's or Google's); null for none. */
-  wallet?: { bookingId: string; groupIds: string[] } | null;
+  /** The booking (and the party's rows) a wallet pass is made for (WalletButton: Apple's or Google's); null for none.
+   *  `apple`: the page was asked for by an Apple device, whose button is drawn with the page. */
+  wallet?: { bookingId: string; groupIds: string[]; apple?: boolean } | null;
   /** The add-ons' items by id, their names and today's prices (lib/ticket-addons.ts); null when the
    *  inventory could not be read. */
   addonItems?: Map<string, AddonItem> | null;
@@ -570,6 +576,9 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   const bringNote = P ? two(s?.notes?.be, s?.notes?.ba) : "", impNote = P ? two(s?.notes?.ie, s?.notes?.ia) : "", meetNote = P && !(s && meetHeld(s, now)) ? two(s?.notes?.me, s?.notes?.ma) : "";
   const privacy = pw ? privacyTicks(s?.privacy, s?.gender, pw) : null;
   const spotView = P && pw && !(s && meetHeld(s, now)) ? placeView(P.place, pw, ar) : null;
+  // the way there, the Directions button's and the place's name's alike; none to a held ride whose meeting point is still to
+  // be told (the booking app's _meetHeld)
+  const way = past ? null : spotView ? spotView.map : links.place && !(held && meetHeld(s, now)) ? (P?.place?.pin ? mapsDir(P.place.pin) : links.place) : null;
   const toSend = P?.origin ? sendRows(rows, s, account ?? "") : [];
   const party = rows.filter((r) => r.status === "waiting" || r.status === "waitlist"), split = !!pw && splitable(party, s);
   // the plan one of a party sends the others: when, when to be there, where, the bikes, and that it is paid at the booth; no name
@@ -623,6 +632,14 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
     ...(ready ? { code: { ref, ...(primary.ticketKey ? { key: primary.ticketKey } : {}), label: qrName, shown: refShown } } : {}),
     who: rows.map((r) => [r.name, bikes && ticketTypeShown(s?.kind, r.type) ? typeName(r.type) : ""]),
   } : null;
+  // A pass in the phone's wallet reads as a place held: none on a waitlist or before the code is out, and none on
+  // the Arena Heros race, the Build Up Race, KAUST Triathlon Transport or the T100 race, which have no pass (the booking
+  // app's _walletOk; Victory Lap, the DEFE run and the blood drive have theirs since 2026-12-25); Apple's on an Apple device,
+  // Google's elsewhere (WalletButton). Apple's leads the buttons until the ride's day (the owner's pick 54, 2026-12-30); one
+  // the page could not draw itself comes a moment later, so it stays last, where it moves nothing.
+  const passFirst = primary.date > today && !!wallet?.apple;
+  const pass = wallet && !past && !allWl && ready && !bu && !arena && !ktbus && !al && s?.kind !== "t100r"
+    ? <div className={`tk-actions tk-wal${passFirst ? " tk-wal-1st" : ""}`}><WalletButton bookingId={wallet.bookingId} groupIds={wallet.groupIds} apple={wallet.apple} /></div> : null;
   return (
     <article className={`tk-card ev-${donor ? "blood" : ktbus ? "ktri ev-ktbus" : s?.kind ?? "jcc"}${look ? ` tk-${look}` : ""}${look === "live" && onDay ? " tk-today" : ""}`} data-session={primary.sessionId}>
       {/* the session's drawing across the top (the booking app's _tkArt, 2026-12-30) */}
@@ -682,7 +699,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
         {/* tonight's past card keeps only the chip (2026-10-27) */}
         {(!past || sg) && (
           <p className="tk-when-p">
-            {!past && <span className="tk-venue">{venueSaid}</span>}
+            {!past && (way && venueSaid ? <TicketVenue href={way} label={placeLabel === venueSaid ? venueSaid : `${placeLabel}: ${venueSaid}`}>{venueSaid}</TicketVenue> : <span className="tk-venue">{venueSaid}</span>)}
             {!past && green && <span className="tk-cw"><span className="tk-sep" aria-hidden="true">·</span><span className="go tk-seg">{green}</span></span>}
             {sg && <span className={`sg-chip sg-${sg.cls}`}>{sg.label}</span>}
             {said && <span className="tk-rs tk-said">{said}</span>}
@@ -1141,11 +1158,11 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
 
       {/* a finished session: its place in the rider's own count, and the kind's next date (XF09) */}
       {past && <TicketRecap recap={xp?.recap} />}
-      {/* Directions and More side by side (More: Calendar, Share, the changes, Cancel), the Live map on its own row (bk9) */}
+      {passFirst && pass}
+      {/* Directions and More side by side (More: Calendar, Share, the changes, Help, Cancel), the Live map on its own row (bk9) */}
       {!past && <div className="tk-actions tk-go">
-        {/* a held ride whose meeting point is still to be told shows no way there yet (the booking app's _meetHeld) */}
-        {spotView && pw ? <PlacePop p={spotView} w={placeWords(pw, mw.close)} className="tk-btn tk-dir"><Pin />{placeLabel}</PlacePop> : links.place && !(held && meetHeld(s, now)) && (
-          <TicketDir href={P?.place?.pin ? mapsDir(P.place.pin) : links.place} apple={P?.place?.pin ? appleDir(P.place.pin) : links.place === BOOTH_DIR ? BOOTH_APPLE : null} words={{ title: placeLabel, apple: t.mapsApple, google: t.mapsGoogle, close: t.vtClose }}>
+        {spotView && pw ? <PlacePop p={spotView} w={placeWords(pw, mw.close)} className="tk-btn tk-dir"><Pin />{placeLabel}</PlacePop> : way && (
+          <TicketDir href={way} apple={P?.place?.pin ? appleDir(P.place.pin) : links.place === BOOTH_DIR ? BOOTH_APPLE : null} words={{ title: placeLabel, apple: t.mapsApple, google: t.mapsGoogle, close: t.vtClose }}>
             <Pin />{placeLabel}
           </TicketDir>
         )}
@@ -1158,6 +1175,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
             cal={ics && !allWl ? { href: `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`, download: `micromobility-${primary.date.replace(/-/g, "")}.ics` } : null}
             share={links.share ? { text: shareText, url: links.share } : null}
             split={split && pw ? whoWords(pw) : null} moveFirst={!!P?.moves && s?.kind === "jcc"} plan={plan && pw ? { text: plan, label: pw.mtPlan } : null}
+            help={links.help ? { href: helpAboutHref(links.help.href, `${name} · ${day}`), label: links.help.label } : null}
             can={{
               edit: !noNum && !run && !vlap && !arena && !donor && (bikes || PARTY_KINDS.includes(s?.kind ?? "")),
               farm: farm && rows.length > 1,
@@ -1178,10 +1196,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
         {past && <RidePhotos href={links.photos} locale={locale} className="tk-btn" icon />}
         {links.safety && <a className="tk-btn" href={links.safety}><Shield />{safetyWords(locale).btn}</a>}
       </div>}
-      {/* A pass in the phone's wallet reads as a place held: none on a waitlist or before the code is out, and none on
-          the Arena Heros race, the Build Up Race, KAUST Triathlon Transport or the T100 race, which have no pass (the booking
-          app's _walletOk; Victory Lap, the DEFE run and the blood drive have theirs since 2026-12-25); Apple's on an Apple device, Google's elsewhere (WalletButton). */}
-      {wallet && !past && !allWl && ready && !bu && !arena && !ktbus && !al && s?.kind !== "t100r" && <div className="tk-actions tk-wal"><WalletButton bookingId={wallet.bookingId} groupIds={wallet.groupIds} /></div>}
+      {!passFirst && pass}
       {kept && <KeepTicket ticket={kept} />}
     </article>
   );
