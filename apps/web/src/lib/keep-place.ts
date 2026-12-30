@@ -12,7 +12,7 @@ const TOP = 120;
 const EDGE = 40;
 const HOLD_MS = 4000;
 /** What a visitor moves a page with. */
-const MOVES = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+const MOVES = ["wheel", "touchstart", "touchmove", "pointerdown", "keydown"] as const;
 
 type Note = { p: string; t: number; in: string; n: number };
 
@@ -50,6 +50,8 @@ export function returnToPlace(): void {
   let m: Note | null = null;
   try { m = JSON.parse(sessionStorage.getItem(KEY) ?? "null"); sessionStorage.removeItem(KEY); } catch { /* no storage, no note */ }
   if (!m || m.p !== location.pathname || Date.now() - m.t > PLACE_MS) return;
+  // a new page begins at its top: one that is not there was moved by the visitor before this ran (an address with a #part, by itself)
+  if (window.scrollY > 0 && !location.hash) return;
   const { p, in: where, n } = m, end = Date.now() + HOLD_MS;
   let on = true, y = -1, spot = 0;
   const off = () => { on = false; for (const e of MOVES) removeEventListener(e, off, true); };

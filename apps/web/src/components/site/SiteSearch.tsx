@@ -15,6 +15,7 @@ import { ArrowIcon, CloseIcon, OutIcon } from "@/components/site/Icons";
 // Arabic and the page's language - and by what they are about, with them the rides, the hours, the prices and WhatsApp, and,
 // below, the answers and articles whose words match (app/[locale]/search-index.ts, asked for once when search opens).
 // Matched as lib/fold.ts reads it: the words in any order, Arabic however it is spelled, best first.
+// The calendar is still found by the name it had, Events, in every language.
 // Pages staff have switched off are not offered. It is the header's dialog, and a field of its own on the not-found page.
 const EXTRA = [
   { key: "privacy", href: "/privacy", ...phrase("Privacy Notice", "إشعار الخصوصية") },
@@ -31,7 +32,7 @@ const WORDS: Record<string, string> = {
   business: "corporate company companies fleet events b2b شركات أسطول فعاليات",
   about: "contact address hours location map jobs careers team تواصل عنوان ساعات موقع وظائف فريق",
   help: "faq warranty support question returns الضمان أسئلة دعم مساعدة",
-  events: "events calendar dates schedule مواعيد فعاليات",
+  events: "events calendar dates schedule مواعيد الفعاليات",
   results: "race results standings podium winners competition times leaderboard leaderboards ranking my results نتائج سباق مراكز فائزين منافسة المتصدرين ترتيب",
   gallery: "photos pictures صور",
   routes: "maps where to ride paths مسارات خرائط",
@@ -51,7 +52,7 @@ function Found({ hidden, labels = {}, q, items, all, onClose }: Omit<Rows, "loca
   const tx = useL();
   const pages = [...NAV_LINKS, ...EXTRA].filter((p) => !hidden.includes(p.key));
   const name = (p: { key: string; en: string; ar: string }) => labels[p.key] || tx(p.en, p.ar);
-  const words = (k: string) => `${WORDS[k] ?? ""} ${k === "help" && hidden.includes("about") ? WORDS.about : ""}`; // Help answers for About while it is off
+  const words = (k: string) => `${WORDS[k] ?? ""} ${k === "help" && hidden.includes("about") ? WORDS.about : k === "events" ? tx("Events", "الفعاليات") : ""}`; // Help answers for About while it is off; the calendar by the name it had
   const asked = askedFor(q), blank = !q.trim();
   if (blank && !all) return null;
   // a page found by its name, then the direct answers, then a page found by what it is about, then the rest

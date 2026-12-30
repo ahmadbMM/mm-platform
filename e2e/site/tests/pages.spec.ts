@@ -219,7 +219,7 @@ test("another language opens at the heading being read", async ({ page }) => {
   expect(await page.evaluate(() => window.scrollY)).toBeLessThan(10);
 });
 
-// The header (2026-12-30): Book on every page but Experiences; the phone's menu ends with Help and WhatsApp, and holds the cart.
+// The header (2026-12-30): Book on every page but Experiences and the booking forms; the phone's menu ends with Help and WhatsApp, and holds the cart.
 test("the header has Book, and the phone's menu reaches Help, WhatsApp and the store's cart", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "/help?lang=en");
@@ -230,8 +230,11 @@ test("the header has Book, and the phone's menu reaches Help, WhatsApp and the s
   await expect(rows.nth((await rows.count()) - 2)).toHaveAttribute("href", "/help");
   await expect(rows.last()).toHaveAttribute("href", /^https:\/\/wa\.me\/\d+$/);
   await expect(page.locator("#mm-nav-sheet .mm-sheet-cart")).toHaveAttribute("target", "_blank");
-  await open(page, "/experiences?lang=en");
-  await expect(page.locator(".mm-nav-book")).toHaveCount(0);
+  for (const path of ["/experiences", "/lockers"]) {
+    await open(page, `${path}?lang=en`);
+    await expect(page.locator(".mm-nav-burger")).toBeVisible();
+    await expect(page.locator(".mm-nav-book"), path).toHaveCount(0);
+  }
 });
 
 test("pages send the security headers", async ({ request }) => {

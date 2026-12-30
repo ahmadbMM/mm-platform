@@ -29,7 +29,7 @@ type NavProps = {
 
 // The header from SiteNav.dc.html: logo, the site's sections in the middle, and the design's
 // round icons on the end - search, language (with the one word between English and Arabic), account and the cart (the Salla store's cart);
-// Book (2026-12-30) is on every page but Experiences and the booking steps under it; on a phone it stands in the cart's
+// Book (2026-12-30) is on every page but Experiences, the booking steps under it and the booking forms; on a phone it stands in the cart's
 // place, and the cart is a row of the menu. The store is another site: its links carry the outward arrow and open a tab.
 // Below 1180px the sections open as a full-height dark sheet. Community opens the pages its
 // riders use (links.ts, COMMUNITY); the globe opens every language the site speaks. The menu ends with Help and WhatsApp.
@@ -136,8 +136,9 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
     : news && l.key === "results"
       ? <Link key={l.key} href={`${l.href}?via=dot`} onClick={onClick} aria-label={tx("Results, new", "النتائج، جديد")}><span className="mm-nav-new">{name(l)}<span className="mm-nav-dot" aria-hidden="true" /></span>{tail}</Link>
       : <Link key={l.key} href={l.href} onClick={onClick} aria-current={path === l.href ? "page" : undefined}>{name(l)}{tail}</Link>;
-  // Book opens Experiences: not on it, nor on a ride's page or the booking steps, all under its address, nor on its calendar (/events)
-  const book = /^\/(experiences|events)(\/|$)/.test(path) ? undefined : byKey("experiences");
+  // Book opens Experiences: not on it, nor on a ride's page or the booking steps, all under its address, nor on its calendar
+  // (/events), nor on the forms that book by themselves (the Saturday ride, Petromin, the farmhouse, the lockers)
+  const book = /^\/(experiences|events|saturday|petromin|farmhouse|lockers)(\/|$)/i.test(path) ? undefined : byKey("experiences");
   // More sections than the five of today, or Tagalog's and Russian's long words, leave less room for words beside the icons;
   // both together leave none (site.css, data-long)
   const wordy = locale === "ru" || locale === "tl", shown = HEADER.filter((k) => (k === COMMUNITY.key ? community.length : byKey(k))).length;

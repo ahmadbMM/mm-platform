@@ -3,22 +3,24 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// The header and its menu (2026-12-30): Book on every page but Experiences and the booking steps, the cart a row of the
+// The header and its menu (2026-12-30): Book on every page but Experiences, the booking steps and the booking forms, the cart a row of the
 // phone's menu, Help and WhatsApp at that menu's end, the calendar under its own name, the store said to be another site,
 // and the heading being read kept across a change of language.
-const at = vi.hoisted(() => ({ path: "/", open: false }));
+const at = vi.hoisted(() => ({ path: "/", open: false, q: "" }));
 vi.mock("@/i18n/navigation", () => ({ usePathname: () => at.path, Link: ({ children, locale, ...p }: { children?: ReactNode; locale?: string }) => createElement("a", { ...p, "data-to": locale }, children) }));
-// the menu's state is the first the header keeps: open, it draws the sheet
+// the menu's state is the first the header keeps: open, it draws the sheet; the search's words are the only empty text kept
 vi.mock("react", async (real) => {
   const r = await real<typeof import("react")>();
   let n = 0;
-  return { ...r, useState: ((v: unknown) => { const s = r.useState(v); return typeof v === "boolean" && n++ % 2 === 0 && at.open ? [true, s[1]] : s; }) as typeof r.useState };
+  return { ...r, useState: ((v: unknown) => { const s = r.useState(v); return typeof v === "boolean" && n++ % 2 === 0 && at.open ? [true, s[1]] : v === "" && at.q ? [at.q, s[1]] : s; }) as typeof r.useState };
 });
 
 import SiteFooter from "@/components/site/SiteFooter";
 import SiteNav from "@/components/site/SiteNav";
+import SiteSearch from "@/components/site/SiteSearch";
 import { footerFrom, navFrom } from "@/components/site/PageShell";
 import { siteSchema } from "@/content/pages/site";
+import { TxProvider } from "@/i18n/TxProvider";
 import { resolvePage } from "../content-core";
 import { PLACE_MS, markPlace, returnToPlace } from "../keep-place";
 
@@ -31,9 +33,9 @@ const sheet = (h: string) => h.slice(h.indexOf('id="mm-nav-sheet"'));
 const BOOK = /<a href="\/experiences" class="mm-nav-book">Book<\/a>/;
 
 describe("Book in the header", () => {
-  it("is on every page but Experiences, a ride's page and the booking steps", () => {
-    for (const p of ["/", "/help", "/club", "/account", "/signup", "/experiences-of-old"]) expect(nav(p), p).toMatch(BOOK);
-    for (const p of ["/experiences", "/events", "/experiences/open-sports-day", "/experiences/open-sports-day/2027-01-03", "/experiences/open-sports-day/2027-01-03/book"]) expect(nav(p), p).not.toContain("mm-nav-book");
+  it("is on every page but Experiences, a ride's page, the booking steps and the forms that book", () => {
+    for (const p of ["/", "/help", "/club", "/account", "/signup", "/bookings", "/community/registration", "/experiences-of-old"]) expect(nav(p), p).toMatch(BOOK);
+    for (const p of ["/experiences", "/events", "/experiences/open-sports-day", "/experiences/open-sports-day/2027-01-03", "/experiences/open-sports-day/2027-01-03/book", "/saturday", "/petromin", "/farmhouse", "/lockers"]) expect(nav(p), p).not.toContain("mm-nav-book");
   });
   it("goes with the page it opens", () => expect(nav("/", { hidden: ["experiences"] })).not.toContain("mm-nav-book"));
 });
@@ -57,6 +59,18 @@ describe("the names in the header", () => {
     expect(nav("/")).toMatch(/<a href="\/events">Calendar<\/a>/);
     expect(resolvePage(siteSchema, {}, "ar").menu).toMatchObject({ events: "التقويم" });
     expect(resolvePage(siteSchema, { "site.menu.events": { en: "Dates", ar: "المواعيد" } }, "en").menu).toMatchObject({ events: "Dates" });
+  });
+  it("is still found by the name it had, in the page's language", () => {
+    const find = (q: string, hidden: string[] = []) => {
+      at.q = q;
+      const page = { locale: "fr", dict: { Events: "Événements", Calendar: "Calendrier" }, children: createElement(SiteSearch, { locale: "fr", hidden, onClose: () => {} }) };
+      const h = renderToStaticMarkup(createElement(TxProvider, page));
+      at.q = "";
+      return h;
+    };
+    for (const q of ["événements", "calendrier", "events", "الفعاليات"]) expect(find(q), q).toMatch(/<a href="\/events">Calendrier</);
+    expect(find("événements")).not.toContain('href="/help"');
+    expect(find("événements", ["events"])).not.toContain('href="/events"');
   });
   it("says the store is another site, in a tab of its own: the header, the menu and the footer", () => {
     const h = nav("/", { open: true });
@@ -90,7 +104,8 @@ describe("the place kept across a change of language", () => {
     vi.stubGlobal("requestAnimationFrame", (f: () => void) => void frames.push(f));
     vi.stubGlobal("addEventListener", (e: string, f: () => void) => { heard[e] = f; });
     vi.stubGlobal("removeEventListener", (e: string) => { delete heard[e]; });
-    return { kept, win, main, foot, heard, load: () => returnToPlace(), frame: () => frames.splice(0).forEach((f) => f()) };
+    // load: a new page, which begins at its top
+    return { kept, win, main, foot, heard, load: (y = 0) => { win.scrollY = y; returnToPlace(); }, frame: () => frames.splice(0).forEach((f) => f()) };
   }
 
   it("goes to the heading of the part being read, once", () => {
@@ -102,6 +117,7 @@ describe("the place kept across a change of language", () => {
     expect(b.kept.size).toBe(0);
     b.frame();
     expect(b.main.heads[2].went).toBe(2); // held while the page still arrives
+    expect(Object.keys(b.heard)).toContain("touchmove"); // a finger already on the screen as the page began
     b.heard.wheel(); // the visitor moves the page
     b.frame(); b.frame();
     expect(b.main.heads[2].went).toBe(2);
@@ -113,7 +129,6 @@ describe("the place kept across a change of language", () => {
     b.win.scrollY = 2600; markPlace();
     const row = { went: 0, parentElement: null, getClientRects: () => [1], getBoundingClientRect: () => ({ top: 1500 - b.win.scrollY }), scrollIntoView() { this.went++; b.win.scrollY = 1436; } };
     b.main.heads[2].folded = row;
-    b.win.scrollY = 0;
     vi.useFakeTimers({ now: Date.now(), toFake: ["Date"] });
     b.load(); b.win.scrollY = 0; b.frame(); // the page's own beginning at its top does not count
     expect([row.went, b.main.heads[2].went]).toEqual([2, 0]);
@@ -124,6 +139,18 @@ describe("the place kept across a change of language", () => {
     // a heading folded away is not the one being read
     b.win.scrollY = 2600; markPlace();
     expect(JSON.parse(b.kept.get("mm-place")!).n).toBe(1);
+  });
+  it("leaves a page the visitor moved before its scripts ran where they moved it", () => {
+    const b = browser();
+    b.win.scrollY = 2600; markPlace();
+    b.load(300); b.frame();
+    expect(b.main.heads[2].went).toBe(0);
+    expect([b.kept.size, Object.keys(b.heard).length]).toEqual([0, 0]);
+    // an address with a #part opens at it by itself: that is no visitor's doing
+    b.win.scrollY = 2600; markPlace();
+    vi.stubGlobal("location", { pathname: "/help", hash: "#care" });
+    b.load(300);
+    expect(b.main.heads[2].went).toBe(1);
   });
   it("counts the footer's headings on their own", () => {
     const b = browser();
