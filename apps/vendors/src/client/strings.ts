@@ -338,6 +338,15 @@ const en = {
   startedLabel: "Started",
   startedOf: "of {booked} booked",
   startedLine: "Started: {n} of {booked} booked",
+  expect: "Expect about {low} to {high}",
+  expectSoFar: "Expect about {low} to {high} so far",
+  share: "Share with the kitchen",
+  shareCopied: "Copied",
+  shareTitle: "Text for the kitchen",
+  shareHead: "MicroMobility breakfast, {venue}",
+  shareArrive: "Riders arrive: about {from} to {to}",
+  shareOffer: "Offer: {offer}",
+  shareCall: "MicroMobility: {phone}",
 };
 
 export type Key = keyof typeof en;
@@ -668,6 +677,15 @@ const ar: Record<Key, string> = {
   startedLabel: "بدأوا الجولة",
   startedOf: "من أصل {booked} مسجّلين",
   startedLine: "بدأوا الجولة: {n} من أصل {booked} مسجّلين",
+  expect: "المتوقع حضورهم: نحو {low} إلى {high}",
+  expectSoFar: "المتوقع حضورهم حتى الآن: نحو {low} إلى {high}",
+  share: "مشاركة مع المطبخ",
+  shareCopied: "تم النسخ",
+  shareTitle: "نص للمطبخ",
+  shareHead: "فطور مايكروموبيليتي، {venue}",
+  shareArrive: "وصول الدرّاجين: نحو {from} إلى {to}",
+  shareOffer: "العرض: {offer}",
+  shareCall: "مايكروموبيليتي: {phone}",
 };
 
 const ms: Record<Key, string> = {
@@ -998,6 +1016,15 @@ const ms: Record<Key, string> = {
   startedLabel: "Sudah mula",
   startedOf: "daripada {booked} yang menempah",
   startedLine: "Sudah mula: {n} daripada {booked} yang menempah",
+  expect: "Jangkaan kira-kira {low} hingga {high}",
+  expectSoFar: "Jangkaan setakat ini kira-kira {low} hingga {high}",
+  share: "Kongsi dengan dapur",
+  shareCopied: "Disalin",
+  shareTitle: "Teks untuk dapur",
+  shareHead: "Sarapan MicroMobility, {venue}",
+  shareArrive: "Penunggang tiba: kira-kira {from} hingga {to}",
+  shareOffer: "Tawaran: {offer}",
+  shareCall: "MicroMobility: {phone}",
 };
 
 export type Lang = "en" | "ar" | "ms";

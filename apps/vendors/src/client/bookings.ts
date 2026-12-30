@@ -9,6 +9,7 @@ import { MM_PHONE, MM_PHONE_TEXT, waLink } from "./contact";
 import { openFeedback, starRow } from "./feedback";
 import { addDays, hijriLabel, longDate, num, type Iso } from "./dates";
 import { clear, h, uid } from "./dom";
+import { sharePlan } from "./share";
 import { icon } from "./icons";
 import { arrivalWindow, awaitingFeedback, awaitsFeedback, barClasses, BOOKING_KEY, cameCount, canCancelSeries, cancellable, canRequest, clockText, commentGroups, feedbackOf, feedbackOpen, KIND_KEY, lateCancel, overSeats, ratingText, reasonText, ridersKey, rideTimes, scoreText, sharedByBooking, sharedLows, sharedScores, staffNoteText, within48h, type CalDay, type Mine, type SharedRatings } from "./model";
 
@@ -123,6 +124,7 @@ function brief(r: Row): HTMLElement {
           arrive ? h("span", { class: "brief-arrive" }, ` ${t("briefArrive", { from: clockText(L, arrive[0]), to: clockText(L, arrive[1]) })}`) : null)
         : h("span", {}, t("briefNoTime"))),
       r.riders != null ? h("li", {}, icon("users"), h("span", {}, tn(ridersKey(r, app.me!.today), r.riders))) : null,
+      r.expect && r.started == null ? h("li", { class: "brief-expect" }, icon("chart"), h("strong", {}, t(r.expect.fixed ? "expect" : "expectSoFar", { low: num(r.expect.low, L), high: num(r.expect.high, L) }))) : null,
       overSeats(r.riders, v.seats) ? h("li", { class: "b-late" }, icon("alert"), h("span", {}, t("overSeats", { seats: num(v.seats!, L) }))) : null,
       h("li", {}, icon("phone"), h("span", {}, `${t("briefContact")} `),
         h("a", { href: `tel:${MM_PHONE}`, dir: "ltr" }, MM_PHONE_TEXT), " · ",
@@ -132,6 +134,7 @@ function brief(r: Row): HTMLElement {
         : h("span", { class: "hint" }, t("briefNoOffer")))),
     // The calendar file (the Worker's /cal/<id>.ics), with reminders two days and one day before; a pattern's dates as one file.
     h("div", { class: "actions start" },
+      sharePlan(r),
       h("a", { class: "btn btn-secondary btn-small", href: `/cal/${r.mine.id}.ics?lang=${L}` }, icon("calendar"), h("span", {}, t("calAdd"))),
       r.mine.series_id != null
         ? h("a", { class: "btn btn-secondary btn-small", href: `/cal/${r.mine.id}.ics?series=1&lang=${L}` }, icon("repeat"), h("span", {}, t("calAddSeries")))
