@@ -238,7 +238,8 @@ export default function SignupForm({ locale, next, notice, go, onDone, onSignIn,
     else { const n = (screen - 1) as SignupScreen; stand(n); turn(n); }
   };
   // The phone's Back and Forward: the screen the entry stands for. One that would change nothing is passed (a reload opens
-  // an earlier screen than the one left); Forward goes on only past screens that are still in order.
+  // an earlier screen than the one left); Forward goes on only past screens that are still in order. While the form is
+  // being sent, or waits for its check, the screen stays, and the browser is put back on that screen's entry.
   const leaving = useRef<(() => void) | null>(null); // leave() under way
   const onPop = useRef<(e: Entry) => void>(() => {});
   useEffect(() => {
@@ -246,7 +247,8 @@ export default function SignupForm({ locale, next, notice, go, onDone, onSignIn,
       const was = depth.current, n = e?.suScreen;
       if (n) depth.current = e.suAt ?? 0;
       if (leaving.current) { leaving.current(); return; }
-      if (!n || busy) return;
+      if (!n) return;
+      if (busy || ck.held()) { if (n !== screen && depth.current !== was) window.history.go(was - depth.current); return; }
       if (n === screen) { if (depth.current < was) window.history.back(); return; }
       if (n > screen && signupProblems(fields()).some((p) => signupScreenOf(p) < n)) { window.history.replaceState({ ...e, suScreen: screen }, "", window.location.href); return; }
       turn(n);
@@ -283,24 +285,25 @@ export default function SignupForm({ locale, next, notice, go, onDone, onSignIn,
   };
 
   // The press under way, as the form pages' MMAccount.press: Create account's own takes the focus out of a box too, and the
-  // whole form is checked at that press; a box's line waits for the mouse button to come up, or it would move the thing
-  // being clicked away and the click be lost.
+  // whole form is checked at that press; Back's turns the screen, and a line said then would never be read. Else a box's
+  // line waits for the mouse button to come up, or it would move the thing being clicked away and the click be lost.
   const press = useRef<{ down: boolean; go: boolean; wait: (() => void)[] }>({ down: false, go: false, wait: [] });
   useEffect(() => {
     const p = press.current, stop = new AbortController(), o = { capture: true, signal: stop.signal };
     const up = () => { if (p.down) setTimeout(() => { p.down = false; p.wait.splice(0).forEach((f) => f()); }, 0); };
     const done = () => { p.go = false; };
-    document.addEventListener("pointerdown", (e) => { p.down = true; p.go = e.target instanceof Element && !!e.target.closest(".su-go"); }, o);
+    document.addEventListener("pointerdown", (e) => { p.down = true; p.go = e.target instanceof Element && !!e.target.closest(".su-go, .su-prev"); }, o);
     for (const k of ["pointerup", "pointercancel", "contextmenu", "keydown"]) document.addEventListener(k, up, o);
     for (const k of ["click", "pointercancel", "keydown"]) document.addEventListener(k, done, o);
     return () => stop.abort();
   }, []);
 
   // A box left with a mistake in it says so at once (the booking app's _vBlur); an empty one waits for Create account. The
-  // password's eye belongs to its box: the box is left as the eye is left for somewhere else.
+  // password's eye belongs to its box: the box is left as the eye is left for somewhere else. A box that went out of sight
+  // with its screen (the phone's Back) says nothing: "Did you mean ...?" would count as asked, unread.
   const left = (e: React.FocusEvent<HTMLFormElement>) => {
     const box = (e.target as HTMLElement).closest(".pw-box"), el = box?.querySelector("input") ?? (e.target as HTMLElement);
-    if (el.tagName !== "INPUT" || busy || press.current.go || (box && box.contains(e.relatedTarget))) return; // on its own eye: not left yet
+    if (el.tagName !== "INPUT" || busy || press.current.go || el.closest(".su-screen[hidden]") || (box && box.contains(e.relatedTarget))) return; // on its own eye: not left yet
     const at = el.dataset.su || el.dataset.em;
     const p = at ? signupLeft(fields(), at as Parameters<typeof signupLeft>[1]) : null;
     if (!p) return;

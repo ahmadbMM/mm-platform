@@ -233,6 +233,7 @@ test("a half-filled form and the ride it was for outlive the tab, never the pass
   await expect(form.locator("[data-su-head]")).toHaveText("Sign-in details 2 of 3");
   await expect(form.locator("[data-su=email]")).toHaveValue("omar.saleh@example.com");
   await expect(form.locator("[data-su=password]")).toHaveValue("");
+  await expect(tab.locator("a.su-switch")).toHaveAttribute("href", "/account?next=%2Flive"); // signing in instead goes on to that ride too
   await form.getByRole("button", { name: "Back", exact: true }).click(); // no history of its own yet
   await expect(form.locator("[data-su=first]")).toHaveValue("Omar");
   await tab.waitForTimeout(450);
@@ -284,4 +285,66 @@ test("the sign-in: Mobile first with the number pad and the dial code, Email wit
   await expect(box).toHaveValue("0551234567");
   await box.fill("sara@example.com");
   await expect(email).toHaveAttribute("aria-pressed", "true");
+});
+
+for (const by of ["the form's Back", "the phone's Back"]) {
+  test(`a misspelt email is asked about after ${by} from its box`, async ({ page }) => {
+    await stub(page);
+    await page.goto("/signup?lang=en", { waitUntil: "networkidle" });
+    const form = page.locator("form.su-form"), go = form.locator(".su-go");
+    const on = async (n: number) => { await expect(form).toHaveAttribute("data-screen", String(n)); await page.waitForTimeout(450); };
+    await form.locator("[data-su=first]").fill("Sara");
+    await form.locator("[data-su=last]").fill("Harbi");
+    await form.getByRole("button", { name: "Female", exact: true }).click();
+    await go.click();
+    await on(2);
+    await form.locator("[data-su=phone]").fill("0551234567");
+    await form.locator("[data-su=password]").fill("corniche at dawn");
+    await form.locator("[data-su=email]").fill("sara@gmial.com");
+    if (by === "the form's Back") await form.getByRole("button", { name: "Back", exact: true }).click(); else await page.goBack();
+    await on(1);
+    await go.click();
+    await on(2);
+    await go.click();
+    await expect(form.getByRole("alert")).toContainText("sara@gmail.com");
+    await expect(form).toHaveAttribute("data-screen", "2");
+    await page.waitForTimeout(450);
+    await go.click(); // asked once: sent again as it is, it is kept
+    await on(3);
+  });
+}
+
+test("the phone's Back while the form is being sent changes nothing, and the screens stay in step after a lost answer", async ({ page }) => {
+  await stub(page);
+  let sent = () => {}, lose = () => {};
+  const out = new Promise<void>((f) => { sent = f; }), lost = new Promise<void>((f) => { lose = f; });
+  await page.route("**/api/account/signup", async (r) => { sent(); await lost; await r.abort(); });
+  await page.goto("/signup?lang=en", { waitUntil: "networkidle" });
+  const form = page.locator("form.su-form"), go = form.locator(".su-go");
+  const on = async (n: number) => { await expect(form).toHaveAttribute("data-screen", String(n)); await page.waitForTimeout(450); };
+  await form.locator("[data-su=first]").fill("Sara");
+  await form.locator("[data-su=last]").fill("Harbi");
+  await form.getByRole("button", { name: "Female", exact: true }).click();
+  await go.click();
+  await on(2);
+  await form.locator("[data-su=phone]").fill("0551234567");
+  await form.locator("[data-su=email]").fill("sara.harbi@example.com");
+  await form.locator("[data-su=password]").fill("corniche at dawn");
+  await go.click();
+  await on(3);
+  await form.locator("[data-su=height]").fill("165");
+  await form.locator("[data-em='1-name']").fill("Huda Ali");
+  await form.locator("[data-em='1-phone']").fill("0559876543");
+  await form.locator("[data-em='1-rel']").selectOption("sibling");
+  await form.locator("[data-su=privacy]").check();
+  await go.click();
+  await out;
+  await page.evaluate(() => window.history.back());
+  await page.waitForTimeout(600);
+  await on(3);
+  expect(await page.evaluate(() => (window.history.state as { suScreen?: number }).suScreen)).toBe(3);
+  lose();
+  await expect(form.locator("[data-su=err]")).toBeVisible();
+  await form.getByRole("button", { name: "Back", exact: true }).click();
+  await on(2);
 });
