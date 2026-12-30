@@ -10,6 +10,7 @@ import { openFeedback, starRow } from "./feedback";
 import { addDays, hijriLabel, longDate, num, type Iso } from "./dates";
 import { countBlock } from "./counts";
 import { clear, h, uid } from "./dom";
+import { isNews, markSeen } from "./news";
 import { sharePlan } from "./share";
 import { icon } from "./icons";
 import { arrivalWindow, awaitingFeedback, awaitsFeedback, barClasses, BOOKING_KEY, cameCount, canCancelSeries, cancellable, canRequest, clockText, commentGroups, feedbackOf, feedbackOpen, KIND_KEY, lateCancel, overSeats, ratingText, reasonText, ridersKey, rideTimes, scoreText, sharedByBooking, sharedLows, sharedScores, staffNoteText, within48h, type CalDay, type Mine, type SharedRatings } from "./model";
@@ -44,6 +45,7 @@ export async function renderBookings(main: HTMLElement): Promise<void> {
   const upcoming = rows(up.data || []);
   const before = rows(past.data || []).reverse();
   // Today's breakfast sits under Upcoming, so both answers are counted.
+  markSeen(rows([...(up.data || []), ...(past.data || [])]).map((r) => r.mine.more?.answered_at));
   const waiting = canRequest(app.me!.user.role) ? awaitingFeedback([...(up.data || []), ...(past.data || [])], today).length : 0;
   if (waiting) main.append(note("info", tn("fbBanner", waiting)));
   if (!canRequest(app.me!.user.role)) main.append(note("info", t("readOnlyNote")));
@@ -78,7 +80,8 @@ function card(main: HTMLElement, r: Row): HTMLElement {
     { class: `booking bs-${m.status}` },
     h("div", { class: "b-head" },
       h("div", {}, h("h3", {}, longDate(r.day, app.lang)), h("p", { class: "hijri" }, hijriLabel(r.day, app.lang))),
-      h("span", { class: `chip bs-${m.status}` }, icon(BOOKING_ICON[m.status]), h("span", {}, t(BOOKING_KEY[m.status])))),
+      h("div", { class: "b-chips" }, isNews(m.more?.answered_at) ? h("span", { class: "chip chip-new" }, t("isNew")) : null,
+        h("span", { class: `chip bs-${m.status}` }, icon(BOOKING_ICON[m.status]), h("span", {}, t(BOOKING_KEY[m.status]))))),
     h("p", { class: "b-meta" }, icon(m.kind === "recurring" ? "repeat" : "calendar"), h("span", {}, t(KIND_KEY[m.kind]))),
     (m.status === "confirmed" || m.status === "pending") && r.riders != null && !(m.status === "confirmed" && r.day >= today)
       ? h("p", { class: "b-meta" }, icon("users"), h("span", {}, r.day < today && r.started != null && r.booked != null ? startedLine(r) : tn(ridersKey(r, today), r.riders)))

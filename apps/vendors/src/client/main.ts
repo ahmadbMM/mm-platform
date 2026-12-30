@@ -14,6 +14,7 @@ import { dropKeptFeedback, resumeFeedback } from "./feedback";
 import { icon, type IconName } from "./icons";
 import { renderInsights } from "./insights";
 import { westernDigits, type Me } from "./model";
+import { endVisit, hasNews, onSeen } from "./news";
 import { renderPrivacy } from "./privacy";
 import { LANGS, type Key, type Lang } from "./strings";
 import { renderTeam } from "./team";
@@ -279,6 +280,8 @@ function renderApp(): void {
   const view = currentView();
   const nav = h("nav", { class: "tabs", "aria-label": t("mainNav") },
     ...myViews().map((v) => h("a", { href: v.hash, class: "tab", "aria-current": v.hash === (view === "#counts" ? "#bookings" : view) ? "page" : null }, icon(v.icon), h("span", {}, t(v.key)))));
+  // after its append below: the dot goes on the tab that is on the page
+  window.setTimeout(paintDot, 0);
   const main = h("main", { id: "main", tabindex: "-1" });
   frame("app", header({ venue: name, signOut: true }), nav, main);
   if (view === "#bookings") void renderBookings(main);
@@ -289,6 +292,26 @@ function renderApp(): void {
   else if (view === "#privacy") renderPrivacy(main, false);
   else void renderCalendar(main);
 }
+
+/** The green dot on My bookings: MicroMobility has answered since that page was last opened on this device. */
+function paintDot(): void {
+  const tab = document.querySelector<HTMLElement>('.tab[href="#bookings"]');
+  if (!tab) return;
+  const dot = tab.querySelector(".tab-dot");
+  if (!hasNews()) dot?.remove();
+  else if (!dot) tab.append(h("span", { class: "tab-dot" }, h("span", { class: "sr-only" }, t("newAnswer"))));
+}
+onSeen(paintDot);
+/** An open page asks again for MicroMobility's answers when it comes back to the screen, and every five minutes on it. */
+const NEWS_MS = 5 * 60_000;
+let askedAt = Date.now();
+async function askNews(least: number): Promise<void> {
+  if (document.visibilityState !== "visible" || screen !== "app" || Date.now() - askedAt < least) return;
+  askedAt = Date.now();
+  if (await loadMe()) paintDot();
+}
+document.addEventListener("visibilitychange", () => void askNews(30_000));
+window.setInterval(() => void askNews(NEWS_MS), 60_000);
 
 app.render = () => {
   if (screen === "signin") renderSignIn();
@@ -333,6 +356,7 @@ document.querySelector("a.skip")?.addEventListener("click", (e) => {
 window.addEventListener("hashchange", async () => {
   // Leaving a screen forgets what was typed on its forms (venue.ts): kept for a redraw in place only.
   clearVenueDrafts();
+  endVisit();
   if (screen === "signin" || screen === "force") { app.render(); return; }
   if (screen !== "app") return;
   // Each arrival on a tab reads its dates again: MicroMobility's answers, other venues' dates and closures change behind
@@ -343,6 +367,7 @@ window.addEventListener("hashchange", async () => {
   redrawDue = false;
   app.render();
   document.getElementById("main")?.focus();
+  void askNews(30_000);
 });
 
 // Back to a page left open, or a page left on screen (a venue's tablet): past midnight, the day is read again and the

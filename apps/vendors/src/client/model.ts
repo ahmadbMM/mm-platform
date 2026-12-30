@@ -48,6 +48,8 @@ export type Me = {
   venue: Venue;
   tier: Tier;
   today: Iso;
+  /** When MicroMobility last answered this venue on a booking (20261231171900; absent before). */
+  answered_at?: string | null;
 };
 
 export type BookingStatus = "pending" | "confirmed" | "declined" | "cancelled";

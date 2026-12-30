@@ -370,6 +370,8 @@ const en = {
   monNone: "No breakfasts in this month.",
   print: "Print",
   saveFile: "Save as a file",
+  isNew: "New",
+  newAnswer: "New answer",
 };
 
 export type Key = keyof typeof en;
@@ -732,6 +734,8 @@ const ar: Record<Key, string> = {
   monNone: "لا توجد مواعيد فطور في هذا الشهر.",
   print: "طباعة",
   saveFile: "حفظ كملف",
+  isNew: "جديد",
+  newAnswer: "رد جديد",
 };
 
 const ms: Record<Key, string> = {
@@ -1094,6 +1098,8 @@ const ms: Record<Key, string> = {
   monNone: "Tiada sarapan pada bulan ini.",
   print: "Cetak",
   saveFile: "Simpan sebagai fail",
+  isNew: "Baharu",
+  newAnswer: "Jawapan baharu",
 };
 
 export type Lang = "en" | "ar" | "ms";

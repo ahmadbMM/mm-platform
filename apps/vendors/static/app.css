@@ -451,3 +451,9 @@ main.narrow .forgot .actions .btn { flex: 0 1 auto; min-height: 44px; }
   body, main { background: #fff; padding: 0; }
   .card { border: 0; padding: 0; }
 }
+
+/* MicroMobility's answers not seen yet -------------------------------------------------------------- */
+.tab { position: relative; }
+.tab-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); flex: none; }
+.b-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.chip-new { background: var(--accent); color: var(--mm-offwhite); }

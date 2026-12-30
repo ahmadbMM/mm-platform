@@ -211,7 +211,7 @@ createServer((req, res) => {
         return ok(res, n);
       }
       case "vendor_me":
-        return ok(res, { user: { id: 7, name: "Owner", login: user.login, role: user.role, must_change: user.must_change, sessions: sessions.size }, venue, tier, today, series: [] });
+        return ok(res, { user: { id: 7, name: "Owner", login: user.login, role: user.role, must_change: user.must_change, sessions: sessions.size }, venue, tier, today, series: [], ...(old ? {} : { answered_at: bookings.map((b) => b.answered_at || "").sort().at(-1) || null }) });
       case "vendor_team":
         if (!role("owner")) return err(res, "FORBIDDEN", 403);
         return ok(res, [
