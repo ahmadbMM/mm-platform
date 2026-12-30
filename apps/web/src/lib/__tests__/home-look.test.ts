@@ -26,6 +26,13 @@ describe("Home's headings", () => {
     expect(sized.length).toBeGreaterThan(3);
     for (const r of sized) expect(r.decl, r.sel).toMatch(/font-size: var\(--hm-(?:h1|h2|show)\)/);
   });
+  it("and the running text under them is 15 or 17px", () => {
+    for (const sel of [".hm-top-copy > p", ".hm-hero-text", ".hm-feature-body p", ".hm-story p", ".hm-community > p", ".hm-quiz-card > p", ".hm-quiz-result .why", ".hm-split p", ".hm-visit .lead", ".hm-visit .meta"]) {
+      const own = rules(home).filter((r) => r.sel === sel && /font-size/.test(r.decl));
+      expect(own.length, sel).toBeGreaterThan(0);
+      for (const r of own) expect(r.decl, sel).toMatch(/font-size: var\(--mm-fs-1[57]\)/);
+    }
+  });
 });
 
 describe("Home's buttons and gaps", () => {
