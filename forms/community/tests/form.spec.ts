@@ -43,6 +43,12 @@ async function open(page: Page, qs = '', answers: Answers = {}, form: unknown = 
     const f = window.fetch;
     window.fetch = function (u: RequestInfo | URL, o?: RequestInit) { return f.call(this, u, o && o.keepalive ? { ...o, keepalive: false } : o); } as typeof fetch;
   });
+  // Whether a circuit night is open is the live calendar's word on the website's page: no here, unless the test says one is
+  await page.addInitScript(() => {
+    if (Object.getOwnPropertyDescriptor(window, 'MM_SITE_FORM')) return;
+    let site: object | undefined;
+    Object.defineProperty(window, 'MM_SITE_FORM', { configurable: true, get: () => site, set: (v: object) => { site = { ...v, night: false }; } });
+  });
   // the questions as the admins set them (site_content 'community.form'); none, the form as it always was
   await page.route('**/rest/v1/site_content*', (r) => r.fulfill(json(form ? [{ value: form }] : [])));
   const calls: Call[] = [];
