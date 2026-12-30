@@ -46,8 +46,11 @@ describe("the Help page's tabs", () => {
     const en = topics("en").rides, ar = topics("ar").rides;
     expect(en[1].a).toMatch(/^A paid experience shows its price before you book\./);
     expect(ar[1].a).toMatch(/^يظهر سعر كل تجربة مدفوعة قبل الحجز\./);
-    expect(en[12].a).toContain("On an iPhone the booking app follows the phone's text size, and Account has a text size of its own.");
-    expect(ar[12].a).toContain("على iPhone يتبع تطبيق الحجز حجم النص في الهاتف، وفي الحساب خيار خاص لحجم النص.");
+    expect(en[12].a).toContain("On an iPhone the booking app follows the phone's text size, and the app's Account has a text size of its own.");
+    expect(ar[12].a).toContain("على iPhone يتبع تطبيق الحجز حجم النص في الهاتف، وفي الحساب داخل التطبيق خيار خاص لحجم النص.");
+  });
+  it("names no ride that only Community members are shown (lib/farm.ts MEMBERS_EYES): the Wednesday one", () => {
+    expect(JSON.stringify([topics("en").rides, topics("ar").rides])).not.toMatch(/Wednesday|الأربعاء/);
   });
   it("promises no reply time around the message form", () => {
     const c = resolvePage(helpSchema, null, "en").contact;
