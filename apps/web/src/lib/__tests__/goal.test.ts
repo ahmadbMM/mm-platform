@@ -5,7 +5,7 @@ import { LOCALE_CODES } from "@/i18n/locales";
 import { POST } from "@/app/api/account/goal/route";
 import { ACCOUNT_COOKIE, encodeSession } from "../account-core";
 import { cheersOf } from "../badge-cheer";
-import { goalAsked, goalEnds, goalOf } from "../goal";
+import { goalAsked, goalDown, goalEnds, goalOf } from "../goal";
 import { badgeList, recordRows, type BadgeData, type BadgeRow } from "../ride-record";
 
 const TODAY = "2026-12-30";
@@ -24,6 +24,11 @@ describe("the rider's own goal", () => {
 
   it("is no tile at all where the database has no such function, or it could not be read", () => {
     for (const r of [null, { status: 404, data: null }, { status: 0, data: null }, { status: 200, data: { ok: false, error: "auth" } }, { status: 200, data: null }]) expect(goalOf(r, TODAY)).toBeNull();
+  });
+
+  it("tells a read that did not answer from a database without the function", () => {
+    for (const status of [0, 500, 503]) expect(goalDown({ status })).toBe(true);
+    for (const r of [null, { status: 404 }, { status: 200 }]) expect(goalDown(r)).toBe(false);
   });
 
   it("offers the season's end first, then three month ends a week or more away, and a running goal's own day", () => {

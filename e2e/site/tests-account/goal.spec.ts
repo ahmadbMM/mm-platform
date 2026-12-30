@@ -95,3 +95,45 @@ test("a database without the goal: Stats has no goal tile", async ({ page }) => 
   await expect(page.locator(".myr").first()).toBeVisible();
   await expect(card(page)).toHaveCount(0);
 });
+
+test("a goal that cannot be read says so with Try again, and one just saved stays", async ({ page }) => {
+  await signIn(page, { target: 8, done: 5, starts_on: day(-20), ends_on: day(20), reached: false });
+  await page.goto("/account/stats");
+  await card(page).getByRole("button", { name: "Change" }).click();
+  await box(page).getByLabel("Sessions", { exact: true }).fill("10");
+  await post(page, "/__fn", { customer_goal: { __status: 503 } });
+  const again = page.waitForResponse((r) => r.request().method() === "GET" && r.url().includes("/account/stats"));
+  await box(page).getByRole("button", { name: "Save" }).click();
+  await (await again).finished();
+  await expect(box(page)).toHaveCount(0);
+  await page.waitForTimeout(1000);
+  await expect(card(page).locator(".goal-n")).toHaveText("5 of 10 Sessions");
+  await page.reload();
+  await expect(card(page)).toContainText("Connection error. Check your network.");
+  await expect(card(page).getByRole("button", { name: "Set a goal" })).toHaveCount(0);
+  await post(page, "/__fn", { customer_goal: { ok: true, goal: { target: 10, done: 5, starts_on: day(-20), ends_on: day(20), reached: false }, season_end: SEASON, today: day(0), new_badge: false } });
+  await card(page).getByRole("button", { name: "Try again" }).click();
+  await expect(card(page).locator(".goal-n")).toHaveText("5 of 10 Sessions");
+});
+
+test("the pop-up stays as it was sent until its answer is in", async ({ page }) => {
+  await signIn(page, { target: 8, done: 5, starts_on: day(-20), ends_on: day(20), reached: false });
+  await page.goto("/account/stats");
+  let hits = 0, answer = () => {};
+  const held = new Promise<void>((f) => { answer = f; });
+  await page.route("**/api/account/goal", async (r) => { hits++; await held; await r.continue(); });
+  await card(page).getByRole("button", { name: "Change" }).click();
+  const n = box(page).getByLabel("Sessions", { exact: true });
+  await n.fill("10");
+  await box(page).getByRole("button", { name: "Save" }).click();
+  await expect(box(page).getByRole("button", { name: "Save" })).toHaveAttribute("aria-busy", "true");
+  await box(page).getByRole("button", { name: "Cancel" }).click({ force: true });
+  await page.keyboard.press("Escape");
+  await expect(box(page)).toHaveCount(1);
+  await box(page).getByRole("button", { name: "More sessions" }).click();
+  await expect(n).toHaveValue("10");
+  answer();
+  await expect(box(page)).toHaveCount(0);
+  await expect(card(page).locator(".goal-n")).toHaveText("5 of 10 Sessions");
+  expect(hits).toBe(1);
+});

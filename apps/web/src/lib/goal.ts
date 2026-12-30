@@ -5,8 +5,9 @@
 //   customer_goal(p_id, p_token)                       -> {ok, goal: {target, starts_on, ends_on, done, reached} | null, season_end, today, new_badge}
 //   customer_goal_set(p_id, p_token, p_target, p_ends) -> the same, or {ok: false, error: auth | target | date | low (with done)}
 //   customer_goal_clear(p_id, p_token)                 -> the same, without a goal
-// done: the finished sessions of any kind from the day the goal was set, one a session however many riders. A change to a
-// goal still running keeps the day it began. The read that finds the number reached gives the Goal reached badge
+// done: the finished sessions of any kind from the day the goal was set that are paid, free or on the rider's own bike, one
+// a session however many riders. A change to a goal still running keeps the day it began; one found reached by that very
+// call is answered as reached and not changed. The read that finds the number reached gives the Goal reached badge
 // (goal_reached) and says so once in new_badge. A database without the functions: Stats has no goal at all. Plain logic, so
 // it can be tested.
 
@@ -26,8 +27,8 @@ export const GOAL_BADGE = "goal_reached";
 const plus = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 const day = (v: unknown) => { const d = String(v ?? "").slice(0, 10), t = Date.parse(`${d}T00:00:00Z`); return /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === d ? d : ""; };
 
-/** What customer_goal and its two writes answer (rpcServer's shape), or null when it could not be read or the database has
- *  no such function: Stats then has no goal tile. */
+/** What customer_goal and its two writes answer (rpcServer's shape), or null when the database has no such function (Stats
+ *  then has no goal tile) or it could not be read (goalDown). */
 export function goalOf(r: { status: number; data: unknown } | null, today: string): GoalRead | null {
   const d = r?.status === 200 && r.data && typeof r.data === "object" ? (r.data as Record<string, unknown>) : null;
   if (d?.ok !== true) return null;
@@ -38,6 +39,9 @@ export function goalOf(r: { status: number; data: unknown } | null, today: strin
     season: day(d.season_end), fresh: d.new_badge === true,
   };
 }
+
+/** The read did not answer (timed out, or the database failed): the tile then says so, as a missing one means the goal ended. */
+export const goalDown = (r: { status: number } | null) => !!r && (r.status === 0 || r.status >= 500);
 
 /** The last days offered (the app's _glEnds): the season's first, then the ends of the coming months, three of them (this
  *  month's too while it is a week or more away). A running goal's own day (`own`) is always among them. */

@@ -46,7 +46,7 @@
 // database's in outline (the version's questions only, show_if, option ids, ranges, required on Send, done, autosave).
 // The rest of the Experiences enhancements (rentals 20261227*; tests-rest/xp-rest.spec.ts): POST /__fn {name: answer} makes a
 // function the database may not have yet answer this, and notes each call in st.writes; none answers until a spec says so, as
-// a database before those migrations. With CONTENT in the environment (JSON {key: value}) the site's content answers it.
+// a database before those migrations; {name: {__status: 503}} makes it fail that way. With CONTENT in the environment (JSON {key: value}) the site's content answers it.
 // The rider's own goal on Stats (rentals 20261231125000; tests-account/goal.spec.ts): customer_goal, customer_goal_set and
 // customer_goal_clear keep one goal in st.goal; POST /__goal {goal: {target, done, starts_on, ends_on, reached}, season} sets it
 // and the season's last day.
@@ -807,7 +807,7 @@ createServer((req, res) => {
       let a = {};
       try { a = raw ? JSON.parse(raw) : {}; } catch { a = {}; }
       const fn = m[1];
-      if (st.fn && fn in st.fn) { st.writes.push({ fn, a }); return send(res, 200, st.fn[fn]); }
+      if (st.fn && fn in st.fn) { st.writes.push({ fn, a }); const bad = st.fn[fn]?.__status; return bad ? send(res, bad, { message: "failed" }) : send(res, 200, st.fn[fn]); }
       if (fn in WRITES) { st.writes.push({ fn, a }); return send(res, 200, WRITES[fn](a)); }
       if (fn in RR_WRITES) { st.writes.push({ fn, a }); return send(res, 200, RR_WRITES[fn](a)); }
       if (fn in MERCH) { if (fn.includes("_order") || fn.includes("_cancel")) st.writes.push({ fn, a: { ...a, p_proof: a.p_proof ? "<proof>" : a.p_proof } }); return send(res, 200, MERCH[fn](a)); }
