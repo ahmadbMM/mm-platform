@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { strictly } from "./strict";
 import { XP_V1 } from "./xp-state";
 
 // /club's members' area signed in, in a real browser (tests-club/): the site in development mode, pointed at
@@ -9,7 +10,7 @@ import { XP_V1 } from "./xp-state";
 // development mode's own script rules are bypassed (bypassCSP).
 const PORT = Number(process.env.PW_PORT || 3950);
 const STUB = Number(process.env.STUB_PORT || 8780);
-export default defineConfig({
+export default strictly(defineConfig({
   testDir: "./tests-club",
   reporter: process.env.CI ? "github" : "list",
   workers: 1, // one stub database, with state
@@ -31,4 +32,4 @@ export default defineConfig({
       timeout: 180000,
     },
   ],
-});
+}), PORT);
