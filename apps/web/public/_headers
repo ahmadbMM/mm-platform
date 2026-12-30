@@ -23,6 +23,12 @@
 /fonts/*
   Cache-Control: public, max-age=604800
 
+# The T100 card's own cut of its lettering (scripts/t100-card-font.py), named by its content: a new cut is a new name.
+# ("! Cache-Control" drops the week the rule above gives every font: Cloudflare joins the two otherwise.)
+/fonts/t100/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
 # The registration forms' pictures (forms/*/design): plain names that stay across builds, so a day.
 /forms/*
   Cache-Control: public, max-age=86400
