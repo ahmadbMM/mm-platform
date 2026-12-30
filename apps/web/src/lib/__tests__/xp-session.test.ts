@@ -598,7 +598,7 @@ describe("the shared words (xp.words.ts)", () => {
     const en = xpWords("en");
     expect(en.free).toBe("Free");
     expect(en.members).toBe("Community members");
-    expect(en.status).toEqual({ few: "Few spots left", full: "Fully booked", waitlist: "Waitlist", notOpen: "Not open yet", membersFirst: "Members book first" });
+    expect(en.status).toEqual({ few: "Few spots left", full: "Fully booked", waitlist: "Waitlist", notOpen: "Not open yet", membersFirst: "Members book first", off: "Called off" });
     expect(en.held).toEqual({ booked: "Booked", waitlist: "On the waitlist", reserved: "Reserved" });
     expect(en.gone).toBe("This date is no longer open.");
     expect(JSON.stringify(Object.values(XP_WORDS))).not.toMatch(/\bClub\b|\bdesk\b|Complimentary/);

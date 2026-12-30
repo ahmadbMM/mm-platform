@@ -276,7 +276,7 @@ describe("loadRides", () => {
     expect(a?.others).toEqual([{ id: "2026-09-27-sw", kind: "swim", date: "2026-09-27", times: ["17:00", "18:00"] }]); // the transport's two vehicles are one entry: left out
     // never the ones staff deleted (empty, made by mistake: the row stays): one held the plain date, and the one made in its place got -2
     const other = f.mock.calls.map((c) => String(c[0])).find((u) => u.includes("status=not.in."));
-    expect(other).toContain("/rpc/list_sessions?select=id,session_date,ride_kind,event_kind,bike_slots,title,title_ar,open_to_all,paid_ride,price,needs_approval,closed_types,location,meet_url,reveal_at,cancelled_at,draft,opens_at&session_date=gte.2026-09-25&status=not.in.(open,full,deleted)&order=session_date.asc,id.asc&limit=200");
+    expect(other).toContain("/rpc/list_sessions?select=id,session_date,ride_kind,event_kind,bike_slots,title,title_ar,open_to_all,paid_ride,price,needs_approval,closed_types,location,meet_url,reveal_at,cancelled_at,draft,opens_at,ride_status,off_reason&session_date=gte.2026-09-25&status=not.in.(open,full,deleted)&order=session_date.asc,id.asc&limit=200");
     down = true;
     await loadRides(f as unknown as typeof fetch, at + 61_000);
     await memoSettled();

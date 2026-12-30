@@ -7,7 +7,7 @@ import { resetSiteContent } from "../site";
 import XpDatePage, { generateMetadata } from "../../app/[locale]/experiences/[kind]/[date]/page";
 
 // A public date staff called off, at the address it had (lib/xp/session.ts xpCalledOff), through its page: search engines
-// read there that it is cancelled, and a link to it says it is no longer open. On the Saturday ride, open to everyone only
+// read there that it is cancelled, and a link to it says it is called off. On the Saturday ride, open to everyone only
 // while it is taken by code: that switch is to be asked though no Saturday is listed any more (lib/xp/load.ts).
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 
@@ -41,12 +41,12 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 describe("the page of a date staff called off", () => {
-  it("tells search engines it is cancelled, and a link to it says it is no longer open", async () => {
+  it("tells search engines it is cancelled, and a link to it says it is called off", async () => {
     const { meta, ld } = await dated(SAT, true);
     expect(ld).toMatchObject({ eventStatus: "https://schema.org/EventCancelled", startDate: "2099-12-05T06:30:00+03:00" });
     expect(meta.robots).toBeUndefined();
-    expect([meta.description, meta.openGraph?.description, meta.twitter?.description]).toEqual(Array(3).fill("This date is no longer open."));
-    expect((await dated(SAT, true, "ar")).meta.description).toBe(xpWords("ar").gone);
+    expect([meta.description, meta.openGraph?.description, meta.twitter?.description]).toEqual(Array(3).fill("Called off"));
+    expect((await dated(SAT, true, "ar")).meta.description).toBe(xpWords("ar").status.off);
   });
   it("says nothing of a members' ride, nor of one only closed to booking, for which the switch is not asked", async () => {
     const members = await dated(SAT, false);
