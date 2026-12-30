@@ -95,6 +95,7 @@ export const BADGE_SYS: Record<string, [string, string]> = {
   volunteer: ["hand", "volunteer"], // Volunteer: a raised hand on its own blue special medal, given by staff (2026-11-05)
   // the hours ladder's levels: the database gives each with the volunteer's hours (the booking app, 2026-11-06 review, VL14)
   volunteer_10: ["hand", "teal"], volunteer_25: ["hand", "purple"], volunteer_50: ["hand", "gold"], volunteer_100: ["hand", "blue"],
+  microvan: ["microvan", "green"], // Drove the MicroVan: the van itself on a green medal (Medal.tsx), given by staff for driving it, held only (2026-12-30)
   swim_instructor: ["swim", "blue"], // Swimming Instructor: a swimmer's front crawl above the water, on the blue medal, given by staff (2026-11-12)
   talent_scout: ["pass", "gold"], // Talent Scout: a work pass on its lanyard, on the gold medal, given by staff for helping a member get a job (2026-11-12)
   // Recruiter (the booking app, 2026-11-08): friends who made an account with the rider's invite and finished a paid ride
@@ -123,7 +124,7 @@ const GIVEN_SYS = ["marshal", "senior_marshal", "chief_marshal", "clerk_of_cours
 /** Badges staff give that a rider sees only once they hold one (BDG_HELD_ONLY): never greyed under Badges to earn,
  *  never offered to request (the booking app, 2026-11-12: Talent Scout, for helping someone from the community get a job anywhere,
  *  "only visible for its holders"). */
-export const HELD_ONLY = new Set(["lr_gold", "lr_silver", "lr_bronze", "kaust_triathlon", "kaust_triathlon_visitor", "summer_splash", "company_challenge", "talent_scout", "swim_instructor", "national_day_96", "run_for_her", "defe_5k", "victory_lap", "victory_lap_2", "defe_ride", "blood_donor", "blood_visitor", "farmhouse_night", "tee_painting", "alula_trip", "rm_buildup", "back_on_track"]);
+export const HELD_ONLY = new Set(["lr_gold", "lr_silver", "lr_bronze", "kaust_triathlon", "kaust_triathlon_visitor", "summer_splash", "company_challenge", "talent_scout", "swim_instructor", "national_day_96", "run_for_her", "defe_5k", "victory_lap", "victory_lap_2", "defe_ride", "blood_donor", "blood_visitor", "farmhouse_night", "tee_painting", "alula_trip", "rm_buildup", "back_on_track", "microvan"]);
 /** Whether only a badge's holders see it (the booking app's _bdgHeldOnly, 2026-11-12: "add a switch to all badges that has
  *  to do with the visibility of the badges to customers and members"): the catalogue's held_only, staff's switch in
  *  Community > Badges, else the start the app keeps (def): HELD_ONLY, the ride badges rideBadges marks hide. */
