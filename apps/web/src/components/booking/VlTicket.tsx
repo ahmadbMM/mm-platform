@@ -61,8 +61,6 @@ type Props = {
    *  KTB_BANK), with `arena` for the same receipt-only line, and the reference to write in the transfer's note. */
   bank?: { iban: string; acct: string };
   refNo?: string;
-  /** A refusal is said in place (the Tee Painting Workshop, 2026-12-30): the page is not drawn again under the picture picked. */
-  keep?: boolean;
   kamin?: VlKamin;
   t: VlTicketText;
 };
@@ -104,7 +102,7 @@ function shrink(file: File): Promise<string> {
   });
 }
 
-export default function VlTicket({ arena = false, entryId, answer: initial, receipt: hadReceipt, paid, name, when, amount, bankName, bankBank, bank, refNo, keep = false, kamin, t }: Props) {
+export default function VlTicket({ arena = false, entryId, answer: initial, receipt: hadReceipt, paid, name, when, amount, bankName, bankBank, bank, refNo, kamin, t }: Props) {
   const [answer, setAnswer] = useState<VlTicketAnswer | null>(initial);
   const [receipt, setReceipt] = useState(hadReceipt);
   const [isPaid, setPaid] = useState(paid); // a new picture waits for staff again (2026-10-24)
@@ -171,7 +169,7 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
       // a database without the question yet: it steps aside
       if (b?.error === "absent") { setStep(null); setOff(true); return false; }
       // signed out, or the booking is no longer one the question is for: the page drawn again says so
-      if (b?.error === "signin" || (b?.error === "refused" && !keep)) { window.location.reload(); return false; }
+      if (b?.error === "signin" || b?.error === "refused") { window.location.reload(); return false; }
     } catch { /* offline: say so below */ } finally { setBusy(""); }
     setErr(t.failed);
     return false;

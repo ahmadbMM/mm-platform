@@ -403,3 +403,55 @@ describe("a ticket's Add a locker", () => {
     expect(document.querySelector(".tk-acts-dlg")?.textContent).not.toContain(w.lkAdd);
   });
 });
+
+describe("Cancel on a circuit booking, which offers the other dates first", () => {
+  type Move = { list?: boolean; to?: string };
+  const free = { one: "Free {0} place", two: "Free 2 places", few: "", many: "", other: "Free {0} places" };
+  /** The dialog open on a booking, one rider's or a party's; `move` answers /api/booking/move. */
+  async function cancel(party: boolean, move: (sent: Move) => unknown) {
+    Object.assign(HTMLElement.prototype, { showModal(this: HTMLDialogElement) { this.open = true; }, close(this: HTMLDialogElement) { this.open = false; } }); // all a dialog does here
+    const said: string[] = [];
+    const had = server({ "/api/booking/cancel": { ok: true }, "/api/booking/move": () => move(had[had.length - 1].sent as Move) });
+    const { default: ManageCancel } = await import("../../components/booking/ManageCancel");
+    const { MANAGE_WORDS: { en: w } } = await import("../../components/booking/Manage.words");
+    await draw(createElement(ManageCancel, {
+      open: true, onClose: () => said.push("closed"), onDone: () => said.push("cancelled"), booking: "a", count: party ? 2 : 1, allWl: false, noBike: false, reasons: [{ code: "plans" }], w, what: "Open Sports Day",
+      party: party ? { rows: [{ id: "a", name: "Sara" }, { id: "b", name: "Omar" }], t: { who: "Who can’t come?", pick: "Choose who can’t come.", everyone: "Everyone", free } } : null,
+      move: { from: "n1", typeNames: {}, sarWord: "SAR", onMoved: () => said.push("moved"), onPartial: () => {} },
+    }));
+    await settle();
+    return { had, said, w, sent: (path: string) => had.filter((h) => h.path === path).map((h) => h.sent) };
+  }
+  const text = () => document.querySelector("dialog")?.textContent ?? "";
+  const boxes = (type: string) => Array.from(document.querySelectorAll<HTMLInputElement>("input")).filter((i) => i.type === type);
+  const off = () => Array.from(document.querySelectorAll<HTMLButtonElement>("button")).filter((b) => b.hasAttribute("disabled")).map((b) => b.textContent);
+
+  it("a party with no other date after all still ticks who cannot come, over the reasons, and cancels", async () => {
+    const { said, w, sent } = await cancel(true, () => ({ ok: true, targets: [] }));
+    expect([text().includes("Who can’t come?"), boxes("checkbox").length, boxes("radio").length]).toEqual([true, 3, 1]);
+    expect(text()).not.toContain(w.rsTitle);
+    await act(async () => { boxes("checkbox")[2].click(); });
+    await act(async () => { boxes("radio")[0].click(); });
+    await press(w.cancelAll.replace("{0}", "2"));
+    await settle();
+    expect(sent("/api/booking/cancel")).toEqual([{ booking: "a", reason: "plans", note: null }]);
+    expect(said).toEqual(["cancelled"]);
+  });
+
+  it("waits for the answer of a date tapped: neither the cancel nor the close button acts before it", async () => {
+    let answer: (v: unknown) => void = () => {};
+    const { said, w, sent } = await cancel(false, (x) => (x.list ? { ok: true, targets: [{ id: "n2", day: "Mon 4 Jan", time: "9 PM", full: true }] } : new Promise((r) => { answer = r; })));
+    await act(async () => { document.querySelector<HTMLElement>(".mg-rs-o")!.click(); });
+    expect(off()).toEqual(expect.arrayContaining([w.cancelOne, w.keep]));
+    await act(async () => { document.querySelector<HTMLElement>(".tk-dlg-x")!.click(); });
+    expect([said, boxes("radio").length]).toEqual([[], 0]);
+    await act(async () => { answer({ ok: false, error: "confirm", facts: { rows: [{ id: "a", name: "Sara", was: { status: "waiting", type: "Hybrid", price: 57.5 }, now: { status: "waitlist", type: "Hybrid", price: 57.5 }, why: "date" }], wait: ["a"], more: 0, lockers: 0 } }); });
+    await settle();
+    expect(text()).toContain(w.bkcWlT);
+    await press(w.keep); // back to the two choices, both live again
+    expect(off()).toEqual([]);
+    await press(w.cancelOne);
+    expect(boxes("radio").length).toBe(1);
+    expect(sent("/api/booking/cancel")).toEqual([]);
+  });
+});

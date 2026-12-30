@@ -48,14 +48,14 @@ export default function TicketTypeOut({ sessionId, day, ids, locale, lines, pick
     <div className="tk-out" role="group" aria-label={lines.join(" · ")}>
       {lines.map((x) => <p key={x} className="tk-out-t">{x}</p>)}
       {done ? <span className="tk-stc-ok" role="status"><TickIcon size={16} />{done}</span> : (pick || move) && (
-        <div className={`tk-stc${pick && move ? "" : " rl-one"}`}>{pick && button("edit", pick)}{move && button("move", w.rsTitle)}</div>
+        <div className="tk-stc rl-one">{pick && button("edit", pick)}{move && button("move", w.rsTitle)}</div>
       )}
       {err && <p className="tk-stc-err" role="alert">{err}</p>}
       {open && !Dialogs && missing && <NotFetched why={missing} offline={w.failed} className="tk-stc-err" />}
       {ctx && Dialogs && open && (
         <Dialogs open={open} close={() => setOpen(null)} ctx={ctx} reload={reload} w={w} sarWord={sarWord} locale={locale} typeNames={typeNames} sessionId={sessionId} day={day}
           title={title} who={who} booking={rows[0]?.id ?? ids[0]} count={rows.length || ids.length} allWl={false} noBike={false} can={{ edit: true, farm: false, move: true }} extras={false} lockerFor={null}
-          onCancelled={() => setOpen(null)} onMoved={(wl) => { setOpen(null); setDone(wl ? w.rsWl : w.rsDone); changed("move"); }} changed={(a) => { setOpen(null); changed(a); }} />
+          onCancelled={() => setOpen(null)} onMoved={(wl) => { setOpen(null); setDone(wl ? w.rsWl : w.rsDone); changed("move"); }} changed={changed} />
       )}
     </div>
   );

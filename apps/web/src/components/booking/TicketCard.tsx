@@ -1074,7 +1074,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
         {/* how the Tee Painting Workshop is paid (the owner's option 48, 2026-12-30): the race's block (customer_vl_ticket), a transfer
             to MicroMobility's own account under the booking's reference and the receipt staff confirm; nothing on a free or paid place */}
         {paint && !past && kbw && rows.filter((r) => r.price > 0 && vlTicketView(r, past, true) !== "none").map((r) => (
-          <VlTicket key={r.id} arena keep bank={KTB_BANK} refNo={ktbRef(r.id)} entryId={r.id} answer={r.vlTicket ?? null} receipt={!!r.vlReceiptAt} paid={r.paid}
+          <VlTicket key={r.id} arena bank={KTB_BANK} refNo={ktbRef(r.id)} entryId={r.id} answer={r.vlTicket ?? null} receipt={!!r.vlReceiptAt} paid={r.paid}
             name={name} when={`${f({ weekday: "long" })} · ${f({ day: "numeric", month: "short", year: "numeric" })}`}
             amount={sar(r.price).replace(/[\u2066\u2069]/g, "")} bankName={vlBankWords(locale, KTB_BANK).name} bankBank={vlBankWords(locale, KTB_BANK).bank}
             t={{

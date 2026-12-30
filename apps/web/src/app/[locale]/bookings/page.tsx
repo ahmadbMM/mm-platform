@@ -64,6 +64,7 @@ import { BOOTH_DIR, bfForRows, bloodDone, breakfastFor, cancelledGroups, countNo
   bookingRef, shareLink, soonOf, dayHeads, ticketRow, type TicketRow, type TicketSession, ticketCue, ticketGroups, ticketRoute, todayCode, wholeTickets } from "@/lib/tickets";
 import { heldState } from "@/lib/held";
 import { stillComing } from "@/lib/still-coming";
+import { mfAt, mfHeld } from "@/lib/members-first";
 import { mayReturn, typeOpen, typesOut, wlNone } from "@/lib/ticket-plus";
 import { typeOptions } from "@/lib/booking";
 import { loadOffers, loadPlaces, waitTypes } from "@/lib/ticket-plus-server";
@@ -272,8 +273,9 @@ async function drawBookings({ params, searchParams }: Props) {
   // What the tickets say beyond their rows, asked together: none of these reads waits on another.
   const [memR, winR, donorRewards, bikeNames, addonItems, vlPartners, ktTeams, typePrices, ahead, places, offers, typesOf] = await Promise.all([
     // A ride whose breakfast spot is for community members only (bike_slots._bfm) tells it to a member alone, and self
-    // check-in is a member's: whether the account is one is asked once for both.
-    [...sessions.values()].some((x) => x.bfMembers || x.kind === "saturday") || sciWant.length ? rpcServer<boolean>("community_member", a) : null,
+    // check-in is a member's; a circuit night members book first is another date for a member alone: whether the account is
+    // one is asked once for all three.
+    [...sessions.values()].some((x) => x.bfMembers || x.kind === "saturday") || sciWant.length || (rideData?.sessions.some((x) => x.kind === "jcc" && mfAt(x, drawn)) && groups.some((g) => sessions.get(g.sessionId)?.kind === "jcc")) ? rpcServer<boolean>("community_member", a) : null,
     sciWant.length ? rpcServer<unknown>("sat_selfci_window", {}) : null,
     drawnGroups.some((g) => isDonation(g.sessionId)) ? rpcServer<unknown>("customer_blood_rewards", a).then((r) => bloodRewards(r.data)) : null,
     // the bikes' names in one read: today's tickets' own (the first bike of each) and the bike-problem picker's
@@ -393,8 +395,9 @@ async function drawBookings({ params, searchParams }: Props) {
     types: typesOf.get(g.key) ?? [],
     offers: new Map(g.rows.flatMap((r) => { const o = offers.get(r.id); return o ? [[r.id, localHref(`/?claim=${o}`, locale)] as const] : []; })),
     groups: { names: bw.groups, pace: bw.lvl.pace, km: ticketText.rtKm }, usualKm: { ...RIDE_GROUP_KM, ...FRI_GROUP_KM }, origin,
-    // another circuit night to move to: open, not this one and not one the account is on
-    moves: s?.kind === "jcc" && !!rideData?.sessions.some((x) => x.kind === "jcc" && x.id !== s.id && !x.full && x.left !== 0 && !groups.some((o) => o.sessionId === x.id) && !!bookableRide(x.id)),
+    // another circuit night to move to: open or full with its waitlist open (the rider is asked first), not this one, not one the
+    // account is on, nor one members still book first
+    moves: s?.kind === "jcc" && !!rideData?.sessions.some((x) => x.kind === "jcc" && x.id !== s.id && !mfHeld(x, memR?.data === true, drawn) && !groups.some((o) => o.sessionId === x.id) && !!bookableRide(x.id)),
     otherType: typeOpen(typeOptions({ community: false, kind: "jcc", closedTypes: [] }, hiddenTypes), [...(s?.closedTypes ?? []), ...Object.entries(rideOf(g.sessionId)?.typePlaces ?? {}).filter(([, n]) => n === 0).map(([k]) => k)], typesOf.get(g.key) ?? []),
   });
   // a ride staff called off, on its cancelled row: why, when they said, and the next date as the pop-up offers it (BookingNews)

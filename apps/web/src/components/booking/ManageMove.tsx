@@ -38,8 +38,9 @@ export default function ManageMove(p: Props) {
 }
 
 /** The list, read each time the dialog opens. In the cancel dialog (`first`) the dates with a place for these riders lead and
- *  the full ones follow, `may` stops a tap while nobody is ticked, and `onNone` hears that there is no other date. */
-export function MoveBody({ onMoved, onPartial, from, ids, locale, w, typeNames = {}, sarWord = "", ask, setAsk, first = false, may, onNone }: Omit<Props, "open" | "onClose"> & { ask: MoveAsk | null; setAsk: (a: MoveAsk | null) => void; first?: boolean; may?: () => boolean; onNone?: () => void }) {
+ *  the full ones follow, `may` stops a tap while nobody is ticked, `onNone` hears that there is no other date,
+ *  and `onBusy` that a move is on its way and when its answer came. */
+export function MoveBody({ onMoved, onPartial, from, ids, locale, w, typeNames = {}, sarWord = "", ask, setAsk, first = false, may, onNone, onBusy }: Omit<Props, "open" | "onClose"> & { ask: MoveAsk | null; setAsk: (a: MoveAsk | null) => void; first?: boolean; may?: () => boolean; onNone?: () => void; onBusy?: (on: boolean) => void }) {
   const some = ids?.join(",") ?? "";
   const [list, setList] = useState<MoveTarget[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -56,9 +57,9 @@ export function MoveBody({ onMoved, onPartial, from, ids, locale, w, typeNames =
 
   async function move(to: MoveTarget, agreed?: Agreed) {
     if (busy || (may && !may())) return;
-    setBusy(to.id); setErr("");
+    setBusy(to.id); onBusy?.(true); setErr("");
     const a = await postManage<{ waitlisted: boolean }>("/api/booking/move", { from, to: to.id, ...(some ? { ids: some.split(",") } : {}), ...(agreed ? { agreed } : {}) });
-    setBusy(null);
+    setBusy(null); onBusy?.(false);
     if (a.ok) { setAsk(null); onMoved(!!a.waitlisted); return; }
     // nothing moved: the rider is asked first (again, when a place went between the question and the yes)
     if (a.error === "confirm") { setAsk({ to, facts: changeFacts(a.facts) }); return; }

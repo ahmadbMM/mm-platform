@@ -45,17 +45,20 @@ export default function ManageCancel({ open, onClose, onDone, onPartial, booking
   const [busy, setBusy] = useState(false);
   const [why, setWhy] = useState(false); // Cancel booking was chosen over another date
   const [ask, setAsk] = useState<MoveAsk | null>(null);
-  const choosing = !!move && !why;
+  const [none, setNone] = useState(false); // no other date after all: the dialog is then as where none is offered, ticks over reasons
+  const [moving, setMoving] = useState(false); // a date was tapped and its answer is awaited: nothing else is pressed meanwhile
+  const mv = none ? undefined : move;
+  const choosing = !!mv && !why;
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => { if (why) list.current?.focus({ preventScroll: true }); }, [why]); // the button pressed is gone: the question has the focus
-  const reset = () => { setPick(null); setNote(""); setErr(""); setWhy(false); setAsk(null); ticks.clear(); };
-  // while the cancel is on its way the dialog stays: its answer is acted on, and a refusal has to be seen
-  const close = () => { if (busy) return; reset(); onClose(); };
+  const reset = () => { setPick(null); setNote(""); setErr(""); setWhy(false); setNone(false); setAsk(null); ticks.clear(); };
+  // while the cancel, or a move, is on its way the dialog stays: its answer is acted on, and a refusal has to be seen
+  const close = () => { if (busy || moving) return; reset(); onClose(); };
   /** Somebody of the party is ticked, or it says to. */
   const ticked = () => { if (party && !k) { setErr(party.t.pick); return false; } return true; };
 
   async function go() {
-    if (busy) return;
+    if (busy || moving) return;
     if (!ticked()) return;
     if (choosing) { setErr(""); setWhy(true); return; }
     if (!pick) { setErr(w.crPick); return; }
@@ -70,17 +73,17 @@ export default function ManageCancel({ open, onClose, onDone, onPartial, booking
   }
 
   return (
-    <ManageDialog open={open} onClose={close} title={ask ? askTitle(ask.facts, true, w) : !choosing ? w.crTitle : allWl ? w.leaveWl : w.cancelOne} closeLabel={w.close} className="mg-cr-dlg" lock={busy}
+    <ManageDialog open={open} onClose={close} title={ask ? askTitle(ask.facts, true, w) : !choosing ? w.crTitle : allWl ? w.leaveWl : w.cancelOne} closeLabel={w.close} className="mg-cr-dlg" lock={busy || moving}
       sub={ask ? undefined : <>
         {what && <p className="mg-cr-bk"><bdi>{what}</bdi>{names && <><br /><bdi className="mg-cr-who">{names}</bdi></>}</p>}
         {!party && !choosing && count > 1 && <p className="mg-sub">{fillN(noBike ? w.crPartySess : w.crParty, count)}</p>}
       </>}>
-      {party && (choosing || !move) && !ask && <><p className="tk-brp-lbl">{party.t.who}</p><WhoTicks rows={party.rows} who={ticks} everyone={party.t.everyone} label={party.t.who} onFlip={() => setErr("")} /></>}
-      {move && choosing && (
+      {party && (choosing || !mv) && !ask && <><p className="tk-brp-lbl">{party.t.who}</p><WhoTicks rows={party.rows} who={ticks} everyone={party.t.everyone} label={party.t.who} onFlip={() => setErr("")} /></>}
+      {mv && choosing && (
         <section className="mg-cr-mv" aria-label={w.rsTitle}>
           {!ask && <h3 className="tk-brp-lbl">{w.rsTitle}</h3>}
-          <MoveBody first from={move.from} ids={some} locale={locale} w={w} typeNames={move.typeNames} sarWord={move.sarWord} ask={ask} setAsk={setAsk} may={ticked} onNone={() => setWhy(true)}
-            onMoved={(wl) => { const part = !!some; reset(); move.onMoved(wl, part); }} onPartial={move.onPartial} />
+          <MoveBody first from={mv.from} ids={some} locale={locale} w={w} typeNames={mv.typeNames} sarWord={mv.sarWord} ask={ask} setAsk={setAsk} may={ticked} onNone={() => setNone(true)} onBusy={setMoving}
+            onMoved={(wl) => { const part = !!some; reset(); mv.onMoved(wl, part); }} onPartial={mv.onPartial} />
         </section>
       )}
       {!choosing && <div ref={list} tabIndex={-1} className="mg-cr-opts" role="radiogroup" aria-label={w.crTitle}>
@@ -97,10 +100,10 @@ export default function ManageCancel({ open, onClose, onDone, onPartial, booking
       )}
       {err && <p className="tk-brp-err" role="alert">{err}</p>}
       {!ask && <div className="tk-dlg-acts">
-        <button type="button" className={`mg-btn ${choosing ? "mg-red-l" : "mg-red"}`} disabled={busy} aria-busy={busy || undefined} onClick={go}>
+        <button type="button" className={`mg-btn ${choosing ? "mg-red-l" : "mg-red"}`} disabled={busy || moving} aria-busy={busy || undefined} onClick={go}>
           {allWl ? w.leaveWl : party && k > 0 && k < count ? freeN({ crFree_one: party.t.free.one, crFree_two: party.t.free.two, crFree_few: party.t.free.few, crFree_many: party.t.free.many, crFree_other: party.t.free.other }, k, locale) : count > 1 ? fillN(w.cancelAll, count) : w.cancelOne}
         </button>
-        <button type="button" className="mg-btn" disabled={busy} onClick={close}>{w.keep}</button>
+        <button type="button" className="mg-btn" disabled={busy || moving} onClick={close}>{w.keep}</button>
       </div>}
     </ManageDialog>
   );
