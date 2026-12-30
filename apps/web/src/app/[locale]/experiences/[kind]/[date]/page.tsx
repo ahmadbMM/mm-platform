@@ -1,6 +1,6 @@
 import StoreHours from "@/components/site/StoreHours";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import JsonLd from "@/components/site/JsonLd";
 import PageShell from "@/components/site/PageShell";
 import PageWait from "@/components/site/PageWait";
@@ -10,6 +10,7 @@ import "@/components/xp/xp.css";
 import { xpWords } from "@/components/xp/xp.words";
 import { pageMeta } from "@/lib/seo";
 import { xpCancelledLd, xpDateMeta, xpEventImages, xpEventLd, xpKindMeta } from "@/lib/xp/kind-meta";
+import { xpShareCard } from "@/lib/xp/share-card";
 import { loadXp, xpMaySend } from "@/lib/xp/load";
 import { asLocale, resolvePage } from "@/lib/content";
 import { siteSchema } from "@/content/pages/site";
@@ -41,15 +42,15 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const off = s ? null : xp.calledOff?.find((x) => x.slug === at.kind.slug && x.dateSlug === date);
   if (off) {
     const m = xpDateMeta(off, at.kind, { locale, today: xp.today, words });
-    return pageMeta({ path: m.path, locale, title: m.title, description: words.status.off, image: m.image, closed: xp.closed || m.noindex });
+    return pageMeta({ path: m.path, locale, title: m.title, description: words.status.off, image: m.image, shareImage: xpShareCard(at.kind.slug, locale), closed: xp.closed || m.noindex });
   }
   if (!s) {
     // a dead date: the kind's own title and address, never indexed under the dead one
     const m = xpKindMeta(at, { name: xp.names[at.kind.kind], facts: xp.facts.kinds[at.kind.kind], locale, today: xp.today, every: xpKindWords(locale).every, words });
-    return pageMeta({ path: m.path, locale, title: m.title, description: m.description, shareDescription: m.shareDescription, image: m.image, noindex: true });
+    return pageMeta({ path: m.path, locale, title: m.title, description: m.description, shareDescription: m.shareDescription, image: m.image, shareImage: xpShareCard(at.kind.slug, locale), noindex: true });
   }
   const m = xpDateMeta(s, at.kind, { locale, today: xp.today, words });
-  return pageMeta({ path: m.path, locale, title: m.title, description: m.description, shareDescription: m.shareDescription, image: m.image, closed: xp.closed || m.noindex });
+  return pageMeta({ path: m.path, locale, title: m.title, description: m.description, shareDescription: m.shareDescription, image: m.image, shareImage: xpShareCard(at.kind.slug, locale), closed: xp.closed || m.noindex });
 }
 
 /** The date's page. For a signed-in rider, on a kind that is a page for anyone, it does not wait for reads that are late:
@@ -67,6 +68,9 @@ async function drawDate({ params, searchParams }: Params) {
   const pick = mdtIdsOf((await searchParams)?.pick, "");
   const xp = await loadXp(locale);
   const at = xp && resolveXp(xp.sessions, kind, date);
+  // a kind everyone may see, between its dates (the Blood Donation event, the Friday Ride): its link still opens somewhere, on
+  // the list, under its own picture (lib/xp/share-card.ts)
+  if (at && at.kind.seen === "all" && !xpKindShown(at, xp!.viewer)) redirect(`/experiences?about=${at.kind.slug}${locale === "en" ? "" : `&lang=${locale}`}`);
   if (!xp || !at || !xpKindShown(at, xp.viewer)) notFound();
   const facts = xp.facts.kinds[at.kind.kind];
   const s = at.session;

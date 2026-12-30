@@ -72,9 +72,12 @@ export type PageMetaInput = {
   shareDescription?: string;
   /** Closed to visitors (Coming Soon, or a page staff have not switched on): kept out of search. */
   closed?: boolean;
-  /** The page's own picture. Not on a shared link's card, which is SHARE_LOGO on every page; pages still name theirs, so
-   *  that going back to them is one line in pageMeta. */
+  /** The page's own picture. Not on a shared link's card, which is SHARE_LOGO on every page but a session's (shareImage). */
   image?: string;
+  /** A session's headline picture (lib/xp/share-card.ts, 1200 x 630 JPEG), on its shared link's card in place of the logo
+   *  (the user, 2026-12-31: "i want them to appear automatically whenever their session link is typed or pasted in a
+   *  whatsapp message"). */
+  shareImage?: { url: string; alt: string };
   type?: "website" | "article";
   /** Never indexed, whatever the site's state (the account page). */
   noindex?: boolean;
@@ -84,10 +87,10 @@ export type PageMetaInput = {
 
 /** The metadata every page returns: title, description, the page in every language, and how a
  *  shared link looks. */
-export function pageMeta({ path, locale, title, shareTitle, description, shareDescription, closed, type = "website", noindex, missing }: PageMetaInput): Metadata {
+export function pageMeta({ path, locale, title, shareTitle, description, shareDescription, shareImage, closed, type = "website", noindex, missing }: PageMetaInput): Metadata {
   const { code } = localeInfo(locale);
   const url = langPath(path, code);
-  const images = [SHARE_LOGO];
+  const images = [shareImage ? { ...shareImage, width: 1200, height: 630, type: "image/jpeg" } : SHARE_LOGO];
   const card = { title: oneName(shareTitle || shareTitleOf(title)), description: shareDescription || description || undefined };
   return {
     title: tabTitle(oneName(title), code),

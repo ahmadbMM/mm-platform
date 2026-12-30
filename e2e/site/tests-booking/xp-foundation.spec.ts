@@ -123,16 +123,25 @@ test.describe("with the switch on", () => {
     }
   });
 
-  test("a members' kind is a member's alone: not listed, and not found, for anyone else", async ({ page }) => {
+  test("a members' kind is a member's alone: not listed; its own link says its name and asks for the sign-in", async ({ page }) => {
     await scene(page);
     await page.goto("/experiences?view=list&lang=en");
     await expect(page.locator('a.xp-row[data-session="t-fh"]')).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText(/Farm House/i);
-    for (const hidden of ["/experiences/farm-night", `/experiences/farm-night/${day(6)}`, `/experiences/farm-night/${day(6)}/book`, "/experiences/petromin", "/experiences/blood-donation"]) {
-      const res = await page.goto(hidden);
-      expect(res?.status(), hidden).toBe(404);
-      await expect(page.locator("body")).not.toContainText(/Farm House|Petromin|Blood Donation/i);
+    // its link shows its headline in a chat (the user, 2026-12-31) and nothing more of it; a person signs in first
+    for (const [hidden, name] of [["/experiences/farm-night", "The Farmhouse Night"], [`/experiences/farm-night/${day(6)}`, "The Farmhouse Night"], [`/experiences/farm-night/${day(6)}/book`, "The Farmhouse Night"], ["/experiences/petromin", "Petromin Night"]]) {
+      const res = await page.request.get(hidden, { headers: { "user-agent": "WhatsApp/2.24.1.78 A", accept: "*/*" } }), html = await res.text();
+      expect(res.status(), hidden).toBe(200);
+      expect(html).toContain(`<meta property="og:title" content="${name}">`);
+      expect(html).toContain(`https://micromobility.sa/share/headline/${hidden.split("/")[2]}.jpg`);
+      expect(html.length).toBeLessThan(3000);
+      await page.goto(hidden).catch(() => {}); // the card's script goes on at once
+      await expect(page).toHaveURL((u) => u.pathname === "/account" && u.searchParams.get("next") === hidden);
     }
+    // a kind everyone may see, with no date just now: the list, under its picture
+    await page.goto("/experiences/blood-donation");
+    await expect(page).toHaveURL(/\/experiences\?about=blood-donation$/);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/share\/headline\/blood-donation\.jpg$/);
     // old addresses of it lead nowhere that names it either
     await page.goto("/experiences?ev=community&session=t-fh");
     await expect(page.locator(".xh")).toBeVisible();

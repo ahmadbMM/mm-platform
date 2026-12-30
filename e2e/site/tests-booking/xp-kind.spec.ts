@@ -57,7 +57,7 @@ test("a date's own page: the kind's card, short facts, its card picked with Cont
   await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", "8 PM – 10 PM · Jeddah Corniche Circuit · from SAR 57.50 per bike");
   await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "MicroMobility");
   await expect(page.locator('meta[property="og:locale:alternate"][content="ar_SA"]')).toHaveCount(1);
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/share\/logo\.png$/);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/share\/headline\/open-sports-day\.jpg$/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`${addr}\\?lang=en$`));
   await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0);
   const pic = await page.request.get("/share/xp/open-sports-day.jpg");
@@ -255,9 +255,9 @@ test("a members' date for a signed-out visitor: the Members mark and Join the Co
   // a members' date carries no Event data and stays out of search engines
   expect(await eventData(page)).toEqual([]);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
-  // a members' kind is not found at all for anyone else, and nothing names it
-  const farm = await page.goto(`/experiences/farm-night/${day(6)}`);
-  expect(farm?.status()).toBe(404);
+  // a members' kind asks for the sign-in (lib/xp/share-card.ts)
+  await page.goto(`/experiences/farm-night/${day(6)}`).catch(() => {});
+  await expect(page).toHaveURL(/\/account\?next=/);
   await expect(page.locator("body")).not.toContainText(/Farm House/i);
 
   // signed in as a Community member: the same date has its Book
@@ -307,7 +307,7 @@ test("in Arabic: mirrored, Arabic words, Western digits and Gregorian dates", as
   const [sum, go] = await page.locator('[data-bar="continue"]').evaluate((e) => [e.querySelector(".xa-bar-sum")!.getBoundingClientRect().left, e.querySelector(".xa-go")!.getBoundingClientRect().left]);
   expect(sum).toBeGreaterThan(go);
   await expect(page).toHaveTitle(/^يوم الرياضة المفتوح · .* · مايكروموبيليتي$/);
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/share\/logo\.png$/);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/share\/headline\/open-sports-day-ar\.jpg$/);
   expect(await fixedParts(page)).toEqual([]);
   expect(await noSideScroll(page)).toBe(true);
   await page.evaluate(() => window.scrollTo(0, 0));
