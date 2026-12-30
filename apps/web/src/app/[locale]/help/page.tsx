@@ -11,6 +11,7 @@ import { siteSchema } from "@/content/pages/site";
 import { asLocale, resolvePage } from "@/lib/content";
 import { pageState } from "@/lib/page-state";
 import { serverL } from "@/i18n/dicts";
+import { helpAnswerIds } from "@/lib/help-links";
 
 // micromobility.sa/help - answers, WhatsApp and a call, and a message form whose messages land in
 // the staff page (Messages).
@@ -35,10 +36,13 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
   const qas = (v: unknown) => list(v).map((x) => ({ q: S(x.q), a: S(x.a) }));
   const english = resolvePage(helpSchema, content, "en").topics as Sec;
   const byMessage = hidden.includes("workshop") ? tx("Message us on WhatsApp or call the store with your bike and what it needs, and the team agrees a day with you.", "برسالة واتساب أو اتصال بالمتجر، مع نوع دراجتك وما تحتاجه، ويتفق معك الفريق على اليوم.") : null;
-  const tabs: HelpTab[] = HELP_TOPICS.map((id) => ({
-    id, label: S(h.topics[`${id}Tab`]),
-    items: helpAnswers(qas(h.topics[id]), qas(english[id]), byMessage).filter((x) => x.q && x.a),
-  })).filter((x) => x.items.length > 0);
+  const tabs: HelpTab[] = HELP_TOPICS.map((id) => {
+    const ids = helpAnswerIds(qas(english[id]));
+    return {
+      id, label: S(h.topics[`${id}Tab`]),
+      items: helpAnswers(qas(h.topics[id]), qas(english[id]), byMessage).map((x, i) => ({ ...x, id: ids[i] })).filter((x) => x.q && x.a),
+    };
+  }).filter((x) => x.items.length > 0);
   const phone = S(site.contact.phone).replace(/[^\d+]/g, "");
   const wa = S(site.social.whatsapp) || (phone ? `https://wa.me/${phone.replace(/\D/g, "")}` : "");
   // the answers for search engines (FAQPage), while the page is open to them
