@@ -20,7 +20,7 @@ describe("the fade between pages", () => {
     expect(css.replace(block, "")).not.toMatch(/view-transition/);
   });
   it("is short, lets a tap through, and leaves the header where it is", () => {
-    expect(block).toMatch(/::view-transition-group\(\*\) \{ animation-duration: \.15s; \}/);
+    expect(block).toMatch(/::view-transition-group\(\*\) \{ animation-duration: var\(--mm-t-fast\); \}/);
     expect(block).toMatch(/::view-transition \{ pointer-events: none; \}/);
     expect(block).toMatch(/\.mm-nav \{ view-transition-name: mm-nav; \}/);
     expect(block).toMatch(/::view-transition-old\(mm-nav\) \{ display: none; \}/);

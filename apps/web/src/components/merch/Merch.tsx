@@ -37,6 +37,8 @@ const PLUS = "M12 6.5v11M6.5 12h11", MINUS = "M6.5 12h11", COPY = "M9 9h9.5v11H9
   BIN = "M5 7h14M10 7V4.6h4V7M7 7l.8 12.4h8.4L17 7", DOC = "M14 3.4H7.2a1.8 1.8 0 0 0-1.8 1.8v13.6a1.8 1.8 0 0 0 1.8 1.8h9.6a1.8 1.8 0 0 0 1.8-1.8V8zM14 3.4V8h4.6",
   CHAT = "M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 8.6 18.6z";
 
+const stamp = () => Date.now(); // when an order was put aside: read in a tap, never while drawing
+
 /** `who`: the signed-in account's key in this browser (lib/badge-cheer.ts storeKey), for the order kept across a sign-in.
  *  `legal`: the seller's legal name and its VAT and CR numbers from the site's settings (site.legal), as the footer shows them;
  *  each line is left out while its setting is empty. */
@@ -194,7 +196,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, who = "", le
       // the prices changed since the page was read (2026-12-25, rentals 20261225200200): the new amount is on the page
       // before the words that name it, and nothing is sent meanwhile
       if (res.error === "price") now = await reload();
-    } catch { /* no connection: said below */ }
+    } catch (e) { res = { error: netCode(e) }; } // said below
     setBusy(false);
     if (res.ok && res.ref) {
       setSent({ ref: res.ref, total: Number(res.total) || total });
@@ -216,7 +218,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, who = "", le
     if (e2 === "ref") { setRef(newRef()); setErr(w.eRef); return; }
     // the sign-in ran out: the order waits in this tab for the way back from signing in (the receipt too when it fits)
     if (e2 === "signin") {
-      const draft = { who, at: Date.now(), lines: cart, pickup: place, ref };
+      const draft = { who, at: stamp(), lines: cart, pickup: place, ref };
       try { sessionStorage.setItem(MERCH_KEPT, JSON.stringify({ ...draft, proof })); }
       catch { try { sessionStorage.setItem(MERCH_KEPT, JSON.stringify(draft)); } catch { /* no storage: the order is put together again */ } }
     }

@@ -48,7 +48,7 @@ import type { BookSession } from "../booking";
 import { DATE_STYLES, datePattern } from "../date-pattern";
 import { resetRides } from "../rides";
 import { resetSiteContent } from "../site";
-import { OURS } from "@/lib/net-words";
+import { LOST, OURS } from "@/lib/net-words";
 
 // What My Account says when a save or a read does not go through (the review of 2026-12-25): a request turned away because
 // there were too many (429 "busy") says that, not "check your connection", on each screen whose save is counted since
@@ -171,7 +171,7 @@ describe("a save turned away for too many requests", () => {
   const SCREENS: [string, (l: string) => Promise<unknown[]>, (l: string) => string, (l: string) => string][] = [
     ["Personal details, a new photo", async (l) => {
       vi.stubGlobal("Image", class { naturalWidth = 300; naturalHeight = 300; onload = later; set src(_: string) { queueMicrotask(() => this.onload()); } });
-      vi.stubGlobal("document", { createElement: () => ({ getContext: () => ({ drawImage: later }), toBlob: (ok: (b: Blob) => void) => ok(new Blob(["x"])) }) });
+      vi.stubGlobal("document", { documentElement: { lang: l }, createElement: () => ({ getContext: () => ({ drawImage: later }), toBlob: (ok: (b: Blob) => void) => ok(new Blob(["x"])) }) });
       const s = open(AccPersonal, personal(l));
       await s.act("input", "onChange", { target: { files: [new File(["x"], "me.jpg", { type: "image/jpeg" })], value: "me.jpg" } }, (p) => p.type === "file");
       return s.said();
@@ -304,12 +304,15 @@ describe("a save turned away for too many requests", () => {
     ["the Apple Wallet pass", wallet("iPhone"), siteBusy, noPass],
     ["the Google Wallet pass", wallet("Android"), siteBusy, noPass],
   ];
-  it.each(SCREENS)("%s: says so in every language, and keeps its own words for no connection", async (_name, save, busy, conn) => {
+  it.each(SCREENS)("%s: says so in every language, no connection only when the request never left, and anything else as ours", async (_name, save, busy, conn) => {
     for (const l of LOCALE_CODES) {
       page.locale = l;
+      vi.stubGlobal("document", { documentElement: { lang: l } }); // the page's language, which "No connection" is said in
       answers(BUSY);
       expect(await save(l), l).toEqual([busy(l)]);
       answers(null);
+      expect(await save(l), l).toEqual([LOST[l]]);
+      answers([{ ok: false, error: "generic" }, 502]);
       expect(await save(l), l).toEqual([conn(l)]);
     }
   });

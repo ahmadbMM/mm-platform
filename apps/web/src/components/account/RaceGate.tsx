@@ -11,7 +11,7 @@ import { T100_CODE } from "@/lib/t100";
 import type { RaceRegAnswer } from "@/lib/race-reg";
 import { signOut } from "./quiet";
 import Ltr from "@/components/site/Ltr";
-import { netSay } from "@/lib/net-words";
+import { netCode, netSay } from "@/lib/net-words";
 
 // "Have you registered for the race?" on a DEFE 5KM Run place, as a pop-up the runner cannot skip (the
 // owner, 2026-10-18: "i want it as an unskippable pop up"; the booking app's renderRaceGate): the run -
@@ -51,7 +51,7 @@ export default function RaceGate({ onDone, ...w }: PendingRaceReg & { onDone: (r
   const box = useRef<HTMLDivElement>(null);
   const [answer, setAnswer] = useState<RaceRegAnswer | null>(w.answer);
   const [busy, setBusy] = useState(false);
-  const [fail, setFail] = useState(false);
+  const [fail, setFail] = useState("");
   const [out, setOut] = useState(false);
   const id = `rr-${w.entryId}`;
 
@@ -76,7 +76,8 @@ export default function RaceGate({ onDone, ...w }: PendingRaceReg & { onDone: (r
   async function set(v: RaceRegAnswer) {
     if (busy) return;
     const was = answer;
-    setAnswer(v); setFail(false); setBusy(true);
+    setAnswer(v); setFail(""); setBusy(true);
+    let said = "network";
     try {
       const r = await fetch("/api/account/race-reg", {
         method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
@@ -88,8 +89,8 @@ export default function RaceGate({ onDone, ...w }: PendingRaceReg & { onDone: (r
       if (b?.error === "refused") return onDone("stale");
       // the account's session has ended: the page drawn again asks with whatever the cookie holds now
       if (b?.error === "signin") return window.location.reload();
-    } catch { /* offline: say so below */ }
-    setAnswer(was); setFail(true); setBusy(false);
+    } catch (e) { said = netCode(e); }
+    setAnswer(was); setFail(said); setBusy(false);
   }
 
   const leave = () => { setOut(true); signOut(); };
@@ -136,7 +137,7 @@ export default function RaceGate({ onDone, ...w }: PendingRaceReg & { onDone: (r
             <a className="rr-link" href={url} target="_blank" rel="noopener">{w.t.link}</a>
           </div>
         )}
-        {fail && <p className="wg-err" role="alert">{netSay(w.t.failed)}</p>}
+        {fail && <p className="wg-err" role="alert">{netSay(w.t.failed, fail)}</p>}
         {answer === "no" && !w.t.must && <button type="button" className="wg-btn" disabled={busy} onClick={() => onDone("later")}>{tx("Done", "تم")}</button>}
         <button type="button" className="wg-out" onClick={leave} disabled={out || busy}>{tx("Sign out", "تسجيل الخروج")}</button>
       </div>

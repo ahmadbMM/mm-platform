@@ -74,7 +74,7 @@ describe("the account page when a read fails", () => {
     const { p, text } = await page((fn) => (fn === "customer_profile" ? TIMEOUT() : null));
     expect(findAll(p, SignIn)).toHaveLength(0);
     expect(findAll(p, SignOut)).toHaveLength(1);
-    expect(text).toContain("Please try again in a moment.");
+    expect(text).toContain("Something went wrong on our side");
     expect(findAll(p, "a").some((a) => (a.props as { href?: string }).href === "/account")).toBe(true);
   });
   it("a session the booking app no longer accepts is asked to sign in again", async () => {

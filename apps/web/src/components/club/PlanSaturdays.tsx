@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { TickIcon } from "@/components/site/Icons";
 import { useL } from "@/i18n/TxProvider";
 import { planAfter, type PlanAnswer, type PlanBox } from "@/lib/member-hub";
-import { netSay } from "@/lib/net-words";
+import { netCode, netSay } from "@/lib/net-words";
 
 // Plan my Saturdays in a member's area on /club (the booking app's _planHtml / _planTick, new features F10): this month's
 // Saturdays as tick boxes, each its day's number with the whole date for a screen reader. A tick books nothing and holds
@@ -24,6 +24,7 @@ export default function PlanSaturdays({ boxes, title, month, err }: Props) {
   // hides another day's failure).
   const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
   const [many, setMany] = useState(false); // the last refusal was too many taps (429)
+  const [lost, setLost] = useState(""); // whether that one never left the device
   const tx = useL();
   const pend = useRef(new Set<string>());
 
@@ -41,13 +42,14 @@ export default function PlanSaturdays({ boxes, title, month, err }: Props) {
     mark(false);
     set((y) => ({ ...y, on: want }));
     let b: PlanAnswer = null;
+    setLost("");
     try {
       const r = await fetch("/api/account/plan", {
         method: "POST", cache: "no-store", credentials: "same-origin", headers: { "content-type": "application/json" },
         body: JSON.stringify({ date: x.date, on: want }),
       });
       b = (await r.json().catch(() => null)) as PlanAnswer;
-    } catch { b = null; }
+    } catch (e) { b = null; setLost(netCode(e)); }
     pend.current.delete(x.date);
     const done = b;
     set((y) => planAfter(y, want, done).day);
@@ -67,7 +69,7 @@ export default function PlanSaturdays({ boxes, title, month, err }: Props) {
           </button>
         ))}
       </div>
-      {failed.size > 0 && <p className="club-plan-err" role="alert">{many ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : netSay(err)}</p>}
+      {failed.size > 0 && <p className="club-plan-err" role="alert">{many ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : netSay(err, lost)}</p>}
     </section>
   );
 }

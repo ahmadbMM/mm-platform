@@ -38,7 +38,7 @@ export default function T100Bike({ row, b, t }: { row: TicketRow; b: T100BikeTex
     const a = await (async (): Promise<{ ok?: boolean; error?: string } | null> => {
       const r = await fetch("/api/account/t100-bike", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ entryId: row.id, type, height: rent ? n : null }) });
       return (await r.json()) as { ok?: boolean; error?: string } | null;
-    })().catch((e: unknown) => ({ error: netCode(e) })); // no answer is said below
+    })().catch((e: unknown) => ({ ok: false, error: netCode(e) })); // no answer is said below
     setBusy(false);
     if (a?.ok === true) { setOpen(false); router.refresh(); return; }
     if (a?.error === "signin") { window.location.reload(); return; }

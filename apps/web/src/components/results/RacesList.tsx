@@ -13,7 +13,7 @@ import {
   NO_MENUS, filterPosts, groupPosts, menuOptions, menuPosts, metaLine, pick, readSearch, resultDate, resultHref, resultRowHref, searchText, titleOf,
   type FinisherHit, type PostMenus, type ResultCard, type Sport,
 } from "@/lib/results";
-import { netSay } from "@/lib/net-words";
+import { lostSignal, netSay } from "@/lib/net-words";
 
 // Results > Races (micromobility.sa/results; the user's pick of 2026-12-08), reworked on 2026-12-10 (the user: "make all
 // results searchable by a master search and an inner search inside each race, add more filters and categorizations ... a
@@ -37,7 +37,7 @@ import { netSay } from "@/lib/net-words";
 // own search alone, no star and no Finishers; a database that loses a function on the way hides that part.
 // No count of people anywhere (the owner's rule).
 export type RacesWords = { find: string; none: string };
-type Hits = { q: string; rows: FinisherHit[]; more: boolean; bad: boolean };
+type Hits = { q: string; rows: FinisherHit[]; more: boolean; bad: boolean | "offline" };
 
 export default function RacesList({ list, w, rw, sports, via = "menu" }: { list: ResultCard[]; w: RacesWords; rw: RrWords; sports: Record<Sport, string>; via?: Via }) {
   const locale = useTxLocale();
@@ -64,17 +64,17 @@ export default function RacesList({ list, w, rw, sports, via = "menu" }: { list:
     const mine = ++seq.current;
     const t = setTimeout(() => {
       void (async () => {
-        let body: unknown = null, status = 0;
+        let body: unknown = null, status = 0, bad: Hits["bad"] = true;
         try {
           const res = await fetch("/api/account/results/search", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ q: ask }) });
           status = res.status;
           body = await res.json().catch(() => null);
-        } catch { /* no answer: said below */ }
+        } catch (e) { if (lostSignal(e)) bad = "offline"; } // said below
         if (mine !== seq.current) return;
         if (body && typeof body === "object" && (body as { error?: unknown }).error === "absent") { setNoFin(true); return; }
         const a = readSearch(body);
         if (!a.ok && (a.error === "signin" || status === 401)) { window.location.reload(); return; }
-        setHits(a.ok ? { q: ask, rows: a.rows, more: a.more, bad: false } : { q: ask, rows: [], more: false, bad: true });
+        setHits(a.ok ? { q: ask, rows: a.rows, more: a.more, bad: false } : { q: ask, rows: [], more: false, bad });
       })();
     }, 300);
     return () => clearTimeout(t);
@@ -162,7 +162,7 @@ export default function RacesList({ list, w, rw, sports, via = "menu" }: { list:
       {menuBar}
       {onFin ? (
         !found ? <p className="rs-note" role="status">{tw.loading}</p>
-          : found.bad ? <p className="rs-note" role="alert">{netSay(tw.errLoad)}</p>
+          : found.bad ? <p className="rs-note" role="alert">{netSay(tw.errLoad, found.bad)}</p>
             // the menus narrow only the 40 the search sent: when none of those is in the races kept but there were more,
             // "no finisher" would be false, so it asks for more letters (full review 2026-12-24, web-components15-2)
             : foundRows.length === 0 ? <p className="rs-note" role="status">{menuOn && found.more ? rw.typeMore : rw.noFin}</p> : (

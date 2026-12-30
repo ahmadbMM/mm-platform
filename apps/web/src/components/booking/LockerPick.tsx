@@ -10,7 +10,7 @@ import { lkTerms } from "./LockerTerms.words";
 import { ManageDialog, sayError } from "./ManageDialog";
 import { fillN, postManage } from "./manage-client";
 import { Sar } from "./Sar";
-import { netSay } from "@/lib/net-words";
+import { netSay, type netCode } from "@/lib/net-words";
 
 // A locker for an evening's ride (the owner, 2026-11-09; the booking app's review Locker block, _lkReviewHtml and its
 // cabinet, _lkCabHtml): the times the session offers with their fees (6-8 PM, 9-11 PM or both on a JCC night, 7-9 PM on
@@ -217,14 +217,14 @@ type Reserved = { ok: true; swap: boolean; lockers: { bookingId: string; code: s
  *  _lkAfterBook): one locker for each door picked, on the first rows in order (one with no door picked when the cabinet
  *  could not be read). Rows on the waitlist may hold one; a paid row cannot. A door someone took in the last moments is
  *  reserved again with none picked, and the database holds a free one for the rider ({swap: true}: lkGotOther). */
-export async function reserveLockers(bookingIds: string[], choice: LockerChoice): Promise<Reserved | { ok: false; error: ManageError | NetCode }> {
+export async function reserveLockers(bookingIds: string[], choice: LockerChoice): Promise<Reserved | { ok: false; error: ManageError | ReturnType<typeof netCode> }> {
   if (!isLkPeriod(choice.period) || !bookingIds.length) return { ok: false, error: "invalid" };
   const n = Math.min(bookingIds.length, Math.max(1, choice.codes.length));
   const a = await postManage<Omit<Reserved, "ok">>("/api/booking/locker", { action: "reserve", ids: bookingIds.slice(0, n), period: choice.period, codes: choice.codes.length >= n ? choice.codes.slice(0, n) : null });
   return a.ok ? { ok: true, swap: !!a.swap, lockers: Array.isArray(a.lockers) ? a.lockers : [] } : { ok: false, error: a.error };
 }
 /** A locker refusal in the booking app's words (_lkRiderSay). `booked`: said after a booking was made, which stands. */
-export function lockerSay(w: LockerWords, a: { error: ManageError | NetCode }, booked = false, code = ""): string {
+export function lockerSay(w: LockerWords, a: { error: ManageError | ReturnType<typeof netCode> }, booked = false, code = ""): string {
   if (a.error === "lk_full") return w.lkErrFull;
   if (a.error === "lk_taken") return booked ? w.lkErrJustTaken : code ? fillN(w.lkPickGone, code) : w.lkErrFull;
   if (a.error === "lk_ended") return w.lkErrEnded;

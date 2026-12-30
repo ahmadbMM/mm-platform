@@ -238,12 +238,12 @@ describe("Featured's look", () => {
   it("wears the star on a neon disc, ink on neon, in the site's tokens", () => {
     expect(xp).toMatch(/\.xs-star \{[^}]*background: var\(--mm-green-neon\); color: var\(--mm-black\);/);
     const tokens = css("../../../../../packages/design-tokens/tokens.css");
-    for (const t of ["--mm-green-neon: #03FF89", "--mm-black: #1A1919", "--mm-white: #FFFFFF", "--mm-n600: #57605A", "--mm-n400: #8A938C"]) expect(tokens, t).toContain(t);
+    for (const t of ["--mm-green-neon: #03FF89", "--mm-black: #1A1919", "--mm-white: #FFFFFF", "--mm-n600: #57605A", "--mm-n400: #8A938C", "--mm-green-ink: #077A4B"]) expect(tokens, t).toContain(t);
   });
   it("draws the day as a calendar leaf: the weekday in white on a band of the kind's colour", () => {
     expect(xp).toMatch(/\.xs-feat-day \.xs-feat-wd \{[^}]*color: var\(--mm-white\); background: var\(--ev\);/);
     // each kind's colour reaches the card (booking.css), the Saturday ride's the card's own default
-    expect(xp).toMatch(/\.xs-feat-card \{ --ev: #077a4b;/);
+    expect(xp).toMatch(/\.xs-feat-card \{ --ev: var\(--mm-green-ink\);/);
     // (the Saturday ride's, the pool's and a Petromin night's are their kind's colour set, booking.css --k-*, 2026-11-13)
     for (const k of ["saturday", "swim", "petromin", "defe5k", "yoga", "farm", "ktri"]) expect(booking, k).toMatch(new RegExp(`:is\\(\\.sc-card, \\.sc-wrap, \\.xs-info, \\.xs-feat-card, \\.xs-cal-mk\\)\\.ev-${k} \\{ --ev: (?:#[0-9a-f]{6}|var\\(--k-(?:sat|pool|pm)\\)); \\}`));
   });
