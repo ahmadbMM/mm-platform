@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import CategoryPage, { categoryDescription } from "@/components/bikes/CategoryPage";
@@ -17,6 +17,11 @@ import { serverL } from "@/i18n/dicts";
 // page's own friendly words (not-found.tsx beside this); a fleet that cannot be reached is not a 404,
 // it is FleetBike's "try again".
 type Params = Promise<{ locale: string; category: string }>;
+
+/** A bike's tag page is black (bike.css .bk-root), the catalogue the site's cream (app/layout.tsx). */
+export async function generateViewport({ params }: { params: Params }): Promise<Viewport> {
+  return isFleetCode((await params).category) ? { themeColor: "#1A1919" } : {};
+}
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, category } = await params;

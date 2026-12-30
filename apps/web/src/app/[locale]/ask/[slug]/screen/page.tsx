@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { cache } from "react";
 import { T } from "@/components/ask/Ask.text";
 import AskScreen from "@/components/ask/AskScreen";
@@ -16,6 +16,9 @@ import { isStaging } from "@/lib/staging";
 // header, no footer. A missing or wrong key says only that the link is not valid. It opens whatever the site's state
 // (proxy.ts, ASK_PAGE); never kept at the edge (its address carries the key) and never in search results.
 type Props = { params: Promise<{ locale: string; slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+// the browser's bar above the screen's dark strip (ask.css .ask-scr-strip)
+export const viewport: Viewport = { themeColor: "#1A1919" };
 
 const load = cache((slug: string, key: string) => readAskScreen(slug, key || null));
 
