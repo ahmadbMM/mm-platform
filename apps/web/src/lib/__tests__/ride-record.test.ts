@@ -388,8 +388,10 @@ describe("badge ladders (the booking app's _bdgFold, 2026-10-09)", () => {
     expect(front(first(25))).toMatchObject({ slug: "grid_leader", lvN: 4, p: "25/50", nx: { slug: "pole_legend" } });
     expect(front(first(50))).toMatchObject({ slug: "pole_legend", lvN: 5, nx: null, p: null, color: "special" });
     expect(front(first(50)).lv!.map((x) => [x.slug, x.on])).toEqual([["front_row", true], ["pole_position", true], ["pole_master", true], ["grid_leader", true], ["pole_legend", true]]);
-    // booking #1 alone is not enough: unpaid, not yet ridden or a no-show never count
-    for (const o of [{ paid: false }, { status: "waiting" }, { status: "active" }, { status: "noshow" }]) expect(front(first(5, o)), JSON.stringify(o)).toMatchObject({ on: false, lvN: 0, p: "0/1" });
+    // booking #1 alone is not enough: unpaid, never checked in or a no-show never count
+    for (const o of [{ paid: false }, { status: "waiting" }, { status: "active", paid: false }, { status: "noshow" }]) expect(front(first(5, o)), JSON.stringify(o)).toMatchObject({ on: false, lvN: 0, p: "0/1" });
+    // nights never closed out, their days over (_bdgOver, 2026-12-30)
+    expect(front(first(5, { status: "active" }))).toMatchObject({ slug: "pole_position", lvN: 2 });
     // a free ride counts unpaid, and an own bike counts once checked in
     expect(front(first(5, { paid: false }), "saturday", true)).toMatchObject({ slug: "pole_position", lvN: 2 });
     expect(front(first(1, { paid: false, status: "active", type_preference: "Own" }))).toMatchObject({ slug: "front_row", on: true });
@@ -583,6 +585,13 @@ describe("the booking app's paid and checked-in rules (bh14)", () => {
     expect(on(own, "first_lap")).toBe(true);
     expect(rideStats(own, jcc(own), today)).toMatchObject({ first: "2026-09-01", fav: null });
     expect(on(recordRows([row({ session_id: "2026-09-01", paid: false })]), "first_lap")).toBe(false);
+  });
+  it("count a night never closed out for its paid riders once the day is over (_bdgOver)", () => {
+    const night = (o: Record<string, unknown> = {}) => recordRows([row({ session_id: "2026-09-01", status: "active", ...o })]);
+    expect(on(night(), "first_lap")).toBe(true);
+    expect(on(night({ paid: false }), "first_lap")).toBe(false);
+    expect(on(night({ status: "waiting" }), "first_lap")).toBe(false);
+    expect(badgeList(night(), jcc(night()), empty, "2026-09-01", null).flatMap((x) => x.lv ?? [x]).find((x) => x.slug === "first_lap")!.on).toBe(false);
   });
   it("give Squad Captain only when every rider of the night is checked in and paid", () => {
     const night = (o: Record<string, unknown> = {}) => recordRows([row({ session_id: "2026-09-02" }), row({ id: "n2", session_id: "2026-09-02" }), row({ id: "n3", session_id: "2026-09-02", ...o })]);

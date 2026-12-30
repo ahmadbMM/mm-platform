@@ -553,7 +553,7 @@ async function drawAccount({ params, searchParams }: Props) {
     if (p === "badges") return (allBadges.length > 0 || helper) && (
       <section className="ac-sec" aria-label={recordText.badges}>
         <RideRecord part="badges" locale={locale} stats={null} led={0} badges={allBadges} t={recordText} typeName={typeName} dur={dur} reqs={badges.requests ?? null}
-          share={{ first: firstNameOf(acct.name), rode: shareDays(record, recSessions), races: badgeRaces(timesRaw?.data) }} />
+          share={{ first: firstNameOf(acct.name), rode: shareDays(record, recSessions, today), races: badgeRaces(timesRaw?.data) }} />
         {helper && <HelperPath locale={locale} path={helper} />}
       </section>
     );
