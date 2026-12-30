@@ -6,12 +6,15 @@
 // reward the volunteer said matters most comes first), what each event gave, and the shifts behind them.
 
 import { eventsWorked, extraHours, getCert } from "./certs";
+import { asksBox, emergencyButton, lateBox } from "./day";
 import { append, h } from "./dom";
 import { dayLabel, hoursN, sessionName, t, timeLabel, type Key } from "./i18n";
 import { icon } from "./icons";
+import { pointsCard } from "./points";
 import { ACCOUNT, owed, S, standing, type Mine } from "./state";
 import { briefBox, calAsk, calButton, canStart, closeoutCard, comingYes, impactLine, isAhead, isToday, mapsLink, needsComing, needsPlan, nextOpp, planForm,
   recentDone, rewardBox, shiftDay, shiftStart, slotLines, slotText, timeLine, todayCard, withdrawAsk } from "./shift";
+import { tryButton } from "./trycam";
 import { button, chip, dateBlock, iconButton, link, metaLine, note, sec } from "./ui";
 
 /** The hours badges (_vol_badges): 10, 25, 50 and 100 hours. */
@@ -94,7 +97,10 @@ function nextCard(x: Mine): HTMLElement {
       x.clock_in && !x.clock_out ? metaLine("tick", t("vdArrivedAt", timeLabel(x.clock_in)), "meta-go") : null),
     briefBox(x),
     acts.length ? h("div", { class: "acts" }, ...acts) : null,
-    h("div", { class: "acts acts-pair" }, ...side));
+    h("div", { class: "acts acts-pair" }, ...side),
+    tryButton(x),
+    // today's shift behind another next step (a detail the account owes), or a second one today
+    ...(isToday(x) ? [lateBox(x), asksBox(x), emergencyButton(x)] : []));
 }
 
 const WORDS: Record<string, Key> = { interested: "chipInterest", reserve: "chipReserve", accepted: "stAccepted", declined: "stDeclined", withdrawn: "stWithdrawn", done: "stThanks", no_show: "stNoShow",
@@ -145,22 +151,6 @@ function statsCard(): HTMLElement | null {
     // what was done, then the next badge (fix 11: no "N more hours to")
     h("div", { class: "badge-next" }, icon("medal", 22),
       h("div", { class: "badge-next-t" }, h("p", {}, next ? t("homeBadgeNext", hoursN(hours), String(next)) : t("homeAllBadges")), bar)));
-}
-/** The work points as a bar to the next discount on a bike (the user, 2026-12-30), and the way to redeem once one is reached. */
-function pointsCard(): HTMLElement | null {
-  const p = S.me?.points;
-  const levels = [...(p?.levels ?? [])].sort((a, b) => a.points - b.points);
-  if (!p || !levels.length) return null;
-  const n = Math.round((Number(p.points) || 0) * 100) / 100;
-  const next = levels.find((l) => n < l.points) ?? levels[levels.length - 1];
-  const pct = Math.max(0, Math.min(100, Math.round((n / next.points) * 100)));
-  const said = t("pointsN", n < next.points ? `${n}/${next.points}` : String(n)), off = t("pointsOff", String(next.pct));
-  return h("section", { class: "card stats", id: "points", "data-reward": "points", "aria-labelledby": "points-h" },
-    h("h2", { class: "kicker", id: "points-h" }, t("pointsTitle")),
-    h("div", { class: "points-t" }, h("b", {}, said), h("span", {}, off)),
-    h("div", { class: "bar", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pct, "aria-valuetext": `${said} · ${off}`, "aria-labelledby": "points-h" },
-      h("i", { class: `w${Math.floor(pct / 5) * 5}` })),
-    n >= levels[0].points ? link(t("pointsCode"), `${ACCOUNT}/volunteer`, "primary", "go", { rel: "noopener", id: "points-redeem" }) : null);
 }
 function impactCard(): HTMLElement | null {
   const x = (S.me?.mine ?? []).filter((m) => impactLine(m)).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];

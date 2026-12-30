@@ -9,17 +9,20 @@
 // where the camera has one. What a scan found stands over the camera in its own colour, sign and sound until the next
 // ticket (2026-12-30): green, the name and Check in; amber, to the desk and why; red, not on this list. The floating tab bar is hidden here (main.ts), so a stray tap never ends the camera.
 //
-// Online only (the owner, 2026-11-09): nothing is kept on the phone. A mark that does not reach the database stays on
-// its row as "Not sent", in this page's memory only, and is sent again by itself when the connection is back.
+// Online only (the owner, 2026-11-09): no rider is kept on the phone. A mark that does not reach the database stays on
+// its row as "Not sent", in this page's memory only, and is sent again by itself when the connection is back. The
+// volunteer's own "I have arrived" is the one kept in storage, with its time (kept.ts, 2026-12-30).
 
 import { rpc, type Err } from "./api";
 import { latin } from "./digits";
+import { arriveButton, asksBox, emergencyButton, savedCard } from "./day";
 import { append, clear, h } from "./dom";
 import { currentLang, dayLabel, sessionName, t, timeLabel, whenLabel, type Key } from "./i18n";
 import { icon } from "./icons";
+import { keepTap, onTap, sendTap, tapNeedsCode, tappedAt, tapWaiting } from "./kept";
 import { parseArrival, parseTicket, startScanner, type Scanner } from "./scan";
 import { go, load, lost, myShift, noteErr, reloadMe, render, route, S, say, sessionEnded, setNote, setQuiet, unsent, type Mine } from "./state";
-import { briefTick, conductLines, kidsBox } from "./shift";
+import { briefTick, conductLines, kidsBox, roleSay } from "./shift";
 import { button, chip, closeAsk, dialog, iconButton, link, nm, note, skeleton, telLink } from "./ui";
 import { concernButton } from "./concern";
 
@@ -43,6 +46,8 @@ type Work = {
 };
 let work: Work | null = null;
 let agreeTick = false;
+// The session whose work page could not be opened for want of a connection: the shift is drawn from what the page holds.
+let shut = "";
 let scanner: Scanner | null = null;
 let scanBox: HTMLElement | null = null;
 let timer = 0;
@@ -75,7 +80,7 @@ const pendingIn = (id: string) => [...pending.values()].filter((p) => sessOf(p) 
 let sending: Pending | null = null;
 /** Takes out the session's marks still waiting. */
 const dropSession = (id: string): Pending[] => { const out = pendingIn(id).filter((p) => p !== sending); for (const p of out) pending.delete(p.key); guard(); return out; };
-window.addEventListener("online", () => void flush());
+window.addEventListener("online", () => { void flush(); if (shut && onPage(shut)) void enterWork(shut); });
 // Marks not sent live in this page's memory only (the owner: nothing is kept on the phone), so closing or reloading the
 // page loses them. While there are any: the browser asks before leaving (where it can: not on an iPhone), a pull down
 // does not reload the page (app.css, html.has-unsent), and they are sent again when the app goes behind or comes back.
@@ -184,6 +189,15 @@ function tellRefused(marks: Pending[], why: string): void {
   box.setAttribute("tabindex", "-1");
   box.focus();
 }
+// The kept "I have arrived" got through, or was refused: the page it is about says so in place.
+onTap((x) => {
+  const w = work;
+  if (shut === x.session && onPage(shut)) { void enterWork(shut); return; } // through at last: the page opens
+  if (w?.id !== x.session) return;
+  if (x.clockIn) { w.ent.clock_in = x.clockIn; w.ent.clock_out = null; w.ent.clock_out_by = null; }
+  w.msg = x.why ?? "";
+  paint();
+});
 /** Before the volunteer signs out by themselves, which forgets their marks: the ones on their way are waited for, and the
  *  ones not sent go out once more. What the database refuses is said, and read, first; the ones that still cannot get
  *  through are named, and are lost only on Sign out there. False: they stay signed in, or the session ended meanwhile. */
@@ -191,14 +205,17 @@ export async function marksDone(): Promise<boolean> {
   const gen = epoch;
   await Promise.all(firsts);
   if (gen === epoch && pending.size) await flush();
+  if (gen === epoch && tapWaiting()) await sendTap();
   const told = refusedBox();
   if (gen === epoch && told) await new Promise<void>((read) => { told.addEventListener("close", () => read()); });
   if (gen !== epoch) return false;
-  if (!pending.size) return true;
+  const kept = tapWaiting(), keptFor = kept && myShift(kept.session);
+  if (!pending.size && !kept) return true;
   if (document.querySelector("dialog.ask-unsent[open]")) return false; // asked already
   return new Promise<boolean>((done) => {
     let out = false;
-    const box: HTMLDialogElement = dialog(t("notSent"), [h("p", {}, t("finishUnsent")), h("ul", { class: "rec" }, ...[...pending.values()].map((p) => h("li", {}, markLine(p))))], [
+    const box: HTMLDialogElement = dialog(t("notSent"), [h("p", {}, t("finishUnsent")), h("ul", { class: "rec" }, ...[...pending.values()].map((p) => h("li", {}, markLine(p))),
+      kept ? h("li", {}, [keptFor ? sessionName(keptFor) : "", t("vdArrive"), timeLabel(new Date(kept.at).toISOString())].filter(Boolean).join(" · ")) : null)], [
       button(t("close"), () => box.close(), "secondary"),
       button(t("signOut"), () => { out = true; box.close(); }, "danger"),
     ], "ask-unsent");
@@ -221,6 +238,10 @@ export function viewWork(main: HTMLElement, id: string, team = false): void {
     return;
   }
   if (!S.me!.agreed) { viewAgree(main); return; }
+  if (sh && shut === id && work?.id !== id) {
+    append(main, backHome(), note(t("errConnection")), savedCard(sh, null, () => enterWork(id)), h("div", { class: "acts" }, button(t("retry"), () => enterWork(id), "secondary", { id: "w-retry" }, "again")));
+    return;
+  }
   if (!work || work.id !== id) {
     append(main, backHome(), skeleton(2, t("loading")));
     void enterWork(id);
@@ -253,13 +274,18 @@ async function agree(): Promise<void> {
 
 async function enterWork(id: string): Promise<void> {
   const gen = epoch;
+  if (tappedAt(id) !== null) await sendTap(); // first: opening the page clocks them in by itself, at a later time
+  if (gen !== epoch) return;
   const r = await rpc<Entered>("volunteer_enter", { p_session: id });
   // signed out (and maybe someone else in) while it went out: the last volunteer's role, arrival and caps are never the
   // next one's work page, and its refusal is not said to them
   if (gen !== epoch) return;
+  // no connection: the day's facts, and "I have arrived" kept until there is one
+  if (!r.ok && unsent(r) && myShift(id)) { if (onPage(id) && !work) { shut = id; render(); } return; }
   if (!r.ok) { noteErr(r); if (S.me) await reloadMe(); go("#me"); return; } // signed out: the sign-in at once, not after a wait
   work = { id, ent: r.data, found: [], list: null, q: "", show: "all", sort: "number", msg: "", hit: null, scanning: false, rows: LIST_STEP, team: null, teamMsg: "" };
   paused = false;
+  shut = "";
   armTick();
   render();
   if (r.data.caps.list) void loadList();
@@ -325,6 +351,7 @@ export function leaveWork(text: string, quiet = false): void {
 export function stopScan(): void {
   if (scanner) { scanner.stop(); scanner = null; }
   scanBox = null;
+  shut = ""; // the page was left: coming back tries again
   torchOn = false;
   if (work) { work.scanning = false; work.hit = null; }
 }
@@ -337,6 +364,7 @@ export function resetWork(): void {
   stopScan();
   pending.clear();
   guard();
+  shut = "";
   paused = false;
   epoch++;
   work = null;
@@ -353,7 +381,7 @@ function workPage(main: HTMLElement, sh: Mine | null): void {
     ontoggle: ((e: Event) => { w.folded = !(e.target as HTMLDetailsElement).open; }) as EventListener },
     h("summary", {}, icon("doc", 18), h("span", {}, t("vdBriefing"))), kidsBox({ children: kids }),
     ...(w.ent.briefing ? [h("p", { class: "brief-t" }, w.ent.briefing), briefTick(w.id)] : [])) : null;
-  const tell = sh ? concernButton(sh, "w-concern") : null;
+  const tell = sh ? concernButton(sh, "w-concern") : null, asks = sh ? asksBox(sh) : null;
   const scanHost = h("div", { id: "w-scan" });
   const q = h("input", { id: "w-q", type: "search", dir: "auto", enterkeyhint: "search", autocomplete: "off", maxlength: 40, value: w.q,
     placeholder: t(w.ent.caps.list ? "workSearchPhList" : "workSearchPh"), "aria-label": t(w.ent.caps.list ? "workSearchPhList" : "workSearchPh"),
@@ -363,7 +391,8 @@ function workPage(main: HTMLElement, sh: Mine | null): void {
   const form: HTMLFormElement = h("form", { class: "find", role: "search", onsubmit: ((e: Event) => { e.preventDefault(); if (!findBtn.disabled) void busyFind(findBtn, search(q.value)); }) as EventListener },
     h("span", { class: "find-ic" }, icon("search", 22)), q, findBtn);
   // the search as big as Scan, and first: it is what the desk uses most
-  append(main, backHome(), head, brief, tell ? h("div", { class: "acts" }, tell) : null, h("div", { class: "desk" }, form, scanHost),
+  append(main, backHome(), head, brief, asks ? h("section", { class: "card asks-card" }, asks) : null,
+    h("div", { class: "acts" }, sh ? emergencyButton(sh) : null, tell), h("div", { class: "desk" }, form, scanHost),
     h("p", { class: "msg", id: "w-msg", role: "status" }),
     h("div", { class: "rows", id: "w-found" }),
     w.ent.caps.list ? listPanel(sh) : null);
@@ -408,18 +437,27 @@ function headParts(blood: boolean): Node[] {
     chips.appendChild(chip(t("vdArrivedAt", timeLabel(e.clock_in)), "on", "tick"));
     out.push(chips);
     if (e.hours_mode !== "none") out.push(button(t("vdFinish"), () => finish(), "secondary", { id: "w-finish" }));
-  } else out.push(chips, button(t("vdArrive"), () => arrive(), "primary", { id: "w-arrive" }, "tick"));
+  } else out.push(chips, (sh && tappedAt(w.id) !== null && !tapNeedsCode(w.id) ? arriveButton(sh, paint, () => sendTap()) : null)
+    ?? button(t("vdArrive"), () => arrive(), "primary", { id: "w-arrive" }, "tick"));
+  const say = roleSay(sh?.role_says, e.role);
+  if (say) chips.after(say); // under the role, on the day
   return out;
 }
 
 /** Clocks them in. Answers what went wrong, null once they are in: with a code, the pop-up that asked for it says it. */
 async function arrive(code: string | null = null): Promise<Err | null> {
   const w = work; if (!w) return null;
+  // tapped before without a connection: it goes with its own time, and with the code where the event asks for one
+  if (tappedAt(w.id) !== null) {
+    if (!code && tapNeedsCode(w.id)) { arrivalAsk(); return null; }
+    return sendTap(code);
+  }
   // p_code only once the database asked for it: a database without arrival codes is asked as before
   const r = await rpc<{ clock_in: string | null }>("volunteer_arrive", { p_session: w.id, ...(code ? { p_code: code } : {}) });
   if (!r.ok) {
     if (lost(r.code)) { await lostPage(w, r); return r; }
     if (code) return r;
+    if (unsent(r)) { keepTap(w.id); w.msg = ""; paint(); return null; }
     // the event asks for its arrival code (portals-3): scanned from staff's QR, or typed
     if (r.code === "VOL_ARRIVAL_CODE") arrivalAsk(); else { w.msg = say(r); paint(); }
     return r;

@@ -714,14 +714,26 @@ describe("the work points on Home", () => {
   const home = async (points: unknown) => { says.volunteer_me = { body: { ...account("v1", "Aisha Volunteer"), points } }; await open({ hash: "#me" }); return p.one("#points"); };
   it("are a bar to the next discount, with Redeem only once one is reached", async () => {
     const low = await home({ points: 3, levels });
-    expect(low?.textContent).toContain("Points: 3/5");
+    expect(low?.textContent).toContain("You have 3 points.");
+    expect(low?.textContent).toContain("5 take 50% off a bike, 10 make it free.");
     expect(low?.textContent).toContain("50% off a bike");
     expect(low?.querySelectorAll("i")[0].className).toBe("w60");
-    expect(p.one("#points-redeem")).toBeNull();
+    expect(p.one("#points-code")).toBeNull();
     p.close();
     const mid = await home({ points: 7, levels });
-    expect(mid?.textContent).toContain("Points: 7/10");
-    expect(p.one("#points-redeem")).not.toBeNull();
+    expect(mid?.querySelector("[role=\"progressbar\"]")?.getAttribute("aria-valuetext")).toBe("Points: 7/10 · 100% off a bike");
+    expect(p.one("#points-code")).not.toBeNull();
+    // the code itself: what it uses first, then the code in the same pop-up
+    says.customer_work_points = { body: { points: 7, levels, until: "2027-01-24", codes: [] } };
+    says.customer_work_redeem = { body: { ok: true, code: "WP-AAAA1111", pct: 50, expires_at: "2027-01-24" } };
+    p.one("#points-code")?.click();
+    await p.settle();
+    expect(p.asked()?.textContent).toContain("Points used: 5. You get a code for 50% off your own bike");
+    p.one("#points-get")?.click();
+    await p.settle();
+    expect(p.asks("customer_work_redeem").map((c) => c.args)).toEqual([{ p_points: 5 }]);
+    expect(p.asked()?.textContent).toContain("WP-AAAA1111");
+    expect(p.one("#points-get")).toBeNull();
   });
   it("are not there on a database without them, or while the rule is off", async () => {
     expect(await home(undefined)).toBeNull();
@@ -785,5 +797,131 @@ describe("what a scanned ticket was, over the camera", () => {
     await scan("MMC-2-qqqq1111");
     expect(card()).toBeNull();
     expect(p.one("#w-msg")?.textContent).toBe("Connection problem. Please try again.");
+  });
+});
+
+describe("the day of a shift", () => {
+  const place = { say: "Corniche Circuit, gate 2", say_ar: null, aid: "Beside the kiosk", aid_ar: null, asks: [{ q: "Where is water?", q_ar: null, a: "At the tent", a_ar: null }, { q: "Empty", q_ar: null, a: null, a_ar: null }] };
+  const mine = (more: object = {}) => ({ ...account("v1", "Aisha Volunteer"), mine: [{ ...shift("s1", "Beach clean-up"), clock_in: null, role: "Water", late_min: null, scans: true, meet_point: "Gate 2",
+    contact_name: "Huda", contact_phone: "+966500000002", briefing: "Bring a hat", role_says: { Water: { en: "Hand out water", ar: null } }, place, ...more }] });
+  const signed = () => { says.volunteer_enter = { body: { ...entered, clock_in: null } }; };
+  /** Every call fails for want of a connection, or works again. */
+  const kept = new Map<string, Answer | ((args: Record<string, unknown>) => Answer | Promise<Answer>)>();
+  const offline = () => { for (const [k, v] of Object.entries(says)) { kept.set(k, v); says[k] = "offline"; } for (const k of ["volunteer_arrive", "volunteer_arrive_kept"]) says[k] = "offline"; };
+  const online = async () => { for (const [k, v] of kept) says[k] = v; says.volunteer_arrive_kept = { body: { ok: true, clock_in: "2026-12-25T15:00:00Z" } }; p.window.fire("online"); await p.settle(); };
+  const stored = () => p.tab && localStorage.getItem("mm_vol_next");
+  beforeEach(() => { kept.clear(); signed(); });
+
+  it("the emergency card has the ambulance, the contact, where you are and first aid, and nothing staff did not write", async () => {
+    says.volunteer_me = { body: mine() };
+    await open({ hash: "#me" });
+    p.button("Emergency").click();
+    expect(p.asked()?.querySelectorAll("a").map((a) => a.getAttribute("href"))).toEqual(["tel:997", "tel:+966500000002"]);
+    expect(p.asked()?.textContent).toBe("EmergencyCall the ambulance, 997Call Huda, MicroMobilitySay where you areCorniche Circuit, gate 2First aidBeside the kiosk");
+    says.volunteer_me = { body: mine({ place: null, contact_name: null, contact_phone: null }) };
+    await open({ hash: "#me" });
+    p.button("Emergency").click();
+    expect(p.asked()?.textContent).toBe("EmergencyCall the ambulance, 997");
+    expect(p.text()).not.toContain("Riders ask");
+  });
+
+  it("says the role's sentence, what riders ask, and how late they run, which a second tap takes back", async () => {
+    says.volunteer_me = { body: mine() };
+    says.volunteer_late = (a) => ({ body: { ok: true, late_min: a.p_min } });
+    await open({ hash: "#me" });
+    expect(p.text()).toContain("Hand out water");
+    expect(p.all(".asks-one").map((x) => x.textContent)).toEqual(["Where is water?At the tent"]);
+    p.button("20 min").click();
+    await p.settle();
+    expect(p.button("20 min").getAttribute("aria-pressed")).toBe("true");
+    p.button("20 min").click();
+    await p.settle();
+    expect(p.asks("volunteer_late").map((c) => c.args)).toEqual([{ p_session: "s1", p_min: 20 }, { p_session: "s1", p_min: null }]);
+    says.volunteer_me = { body: mine({ starts_at: "2026-12-25T18:30:00Z" }) }; // three and a half hours to go
+    await open({ hash: "#me" });
+    expect(p.one("#late")).toBeNull();
+  });
+
+  it("I have arrived without a connection keeps its time and goes by itself, ahead of anything that clocks them in", async () => {
+    says.volunteer_me = { body: mine() };
+    await open({ hash: "#work/s1" });
+    offline();
+    p.one("#w-arrive")?.click();
+    await p.settle();
+    expect(p.text()).toContain("Arrived 6:00 PM, will be sent");
+    vi.setSystemTime(Date.now() + 30 * 60000);
+    await online();
+    expect(p.asks("volunteer_arrive_kept").at(-1)?.args).toEqual({ p_session: "s1", p_ago: 1800 });
+    expect(p.text()).toContain("You arrived 6:00 PM");
+    expect(localStorage.getItem("mm_vol_arrived")).toBeNull();
+  });
+
+  it("a tap older than two hours is not sent, and says so", async () => {
+    says.volunteer_me = { body: mine({ closes_at: "2026-12-25T21:00:00Z" }) };
+    await open({ hash: "#work/s1" });
+    offline();
+    p.one("#w-arrive")?.click();
+    await p.settle();
+    const tries = p.asks("volunteer_arrive_kept").length;
+    vi.setSystemTime(Date.now() + 121 * 60000);
+    await online();
+    expect(p.asks("volunteer_arrive_kept")).toHaveLength(tries);
+    expect(p.text()).toContain("Your arrival at 6:00 PM was not sent in time. Please tell the team.");
+  });
+
+  it("the next shift is kept on the phone, and gone at sign-out and once it is over", async () => {
+    says.volunteer_me = { body: mine() };
+    await open({ hash: "#me" });
+    const saved = stored() ?? "";
+    expect(saved).toContain("Gate 2");
+    expect(saved).not.toContain("Aisha"); // the shift, never the person
+    // opened again without a connection
+    const again = async (at: string) => {
+      vi.setSystemTime(new Date(at));
+      vi.resetModules();
+      p.close();
+      p = openPage(() => "offline", { hash: "#me" });
+      localStorage.setItem("mm_vol_next", saved);
+      await import("../src/client/main");
+      await p.settle();
+    };
+    await again("2026-12-25T16:20:00Z");
+    for (const s of ["Saved at 6:00 PM", "Beach clean-up", "Gate 2", "Huda", "Water", "Bring a hat", "You are offline"]) expect(p.text(), s).toContain(s);
+    p.button("I have arrived").click();
+    expect(p.text()).toContain("Arrived 7:20 PM, will be sent");
+    await again("2026-12-25T19:30:00Z");
+    expect(p.one("#saved-shift")).toBeNull();
+    expect(localStorage.getItem("mm_vol_next")).toBeNull();
+    vi.setSystemTime(new Date(NOW));
+    await open({ hash: "#profile" });
+    expect(stored()).not.toBeNull();
+    p.one("#sign-out")?.click();
+    await p.settle();
+    expect(signInShown()).toBe(true);
+    expect(stored()).toBeNull();
+  });
+
+  it("the scanner can be tried the day before by a team that scans, and says how to allow the camera", async () => {
+    let why: string | null = null;
+    vi.doMock("../src/client/scan", async (real) => ({ ...await real<object>(), readsSample: async () => true, startScanner: async (_v: unknown, _t: unknown, onFail: (w: string) => void) => { if (why) onFail(why); return { stop: () => undefined }; } }));
+    const next = { date: "2026-12-26", starts_at: "2026-12-26T14:00:00Z", opens_at: "2026-12-26T13:00:00Z", closes_at: "2026-12-26T19:00:00Z", can_work: false, coming_at: "2026-12-24T10:00:00Z", plan_leave: "17:00" };
+    says.volunteer_me = { body: mine(next) };
+    await open({ hash: "#me" });
+    expect(p.text()).not.toContain("Emergency"); // not the day yet
+    p.one("#try-scan")?.click();
+    await p.settle();
+    expect(p.one("#try-ready")?.textContent).toBe("Ready");
+    p.asked()?.close();
+    why = "denied";
+    p.one("#try-scan")?.click();
+    await p.settle();
+    expect(p.asked()?.textContent).toContain("Tap the mark beside the address, then Permissions, then Camera");
+    why = null;
+    p.one("#try-again")?.click();
+    await p.settle();
+    expect(p.one("#try-ready")).not.toBeNull();
+    says.volunteer_me = { body: mine({ ...next, scans: false }) };
+    await open({ hash: "#me" });
+    expect(p.one("#try-scan")).toBeNull();
   });
 });

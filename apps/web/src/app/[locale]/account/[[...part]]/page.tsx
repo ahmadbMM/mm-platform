@@ -403,7 +403,7 @@ async function drawAccount({ params, searchParams }: Props) {
         case "ambassador":
           return amb ? <AccAmbassador w={w} a={amb} locale={locale} /> : down(ambR) ? failed : empty;
         case "volunteer":
-          return volunteerCardShows(volunteer) ? <div className="acm-card acm-host"><VolunteerCard me={volunteer} locale={locale} /></div> : down(volR) ? failed : empty;
+          return volunteerCardShows(volunteer) ? <div className="acm-card acm-host"><VolunteerCard me={volunteer} locale={locale} book={dates?.href ?? null} /></div> : down(volR) ? failed : empty;
         case "purchases":
           return purch || !down(purR) ? <AccPurchases rows={purch?.rows ?? []} total={purch?.total ?? 0} w={w} locale={locale} sarWord={sar} next={dates} /> : failed;
         case "workshop": {

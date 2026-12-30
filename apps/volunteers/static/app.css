@@ -504,6 +504,40 @@ html[dir="rtl"] .switch:checked::after { transform: translateX(-20px); }
 .hit-h { font-size: var(--fs-20); font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .hit-s { min-height: 1.4em; line-height: 1.4; font-weight: 500; overflow-wrap: anywhere; } /* kept while the ticket's date is looked up */
 .hit-act { width: 100%; min-height: 48px; border-radius: 999px; background: #fff; color: var(--go); font-weight: 700; }
+/* the day of a shift: the emergency card, running late, what riders ask, a role's sentence, the shift kept on the phone */
+.btn-alarm { width: 100%; min-height: 48px; border-radius: 999px; background: var(--red); border-color: transparent; color: #fff; font-weight: 700; }
+.btn-alarm:hover:not([disabled]) { background: #8A2F24; }
+.today > .btn-alarm, .next > .btn-alarm { margin-top: 0; }
+.ask-emergency .ask-q { padding-inline-end: 52px; }
+.ask-x { position: absolute; inset-block-start: 14px; inset-inline-end: 14px; }
+.ask-acts:empty { display: none; }
+.em-call { width: 100%; min-height: 48px; border-radius: 999px; }
+.em-where { margin-top: 2px; font-size: var(--fs-20); font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.em-aid { display: flex; gap: 10px; align-items: flex-start; padding-top: 14px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.em-aid > .ic { flex: none; color: var(--go); margin-top: 2px; }
+.late { display: grid; gap: 8px; }
+.late-q { font-weight: 600; }
+.late-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.late-n { padding-inline: 6px; border-radius: 999px; }
+.late-n[aria-pressed="true"], .late-n[aria-pressed="true"]:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.asks { display: grid; }
+.asks-h { margin: 0 0 4px; font-size: var(--fs-15); font-weight: 700; }
+.asks-one { border-top: 1px solid var(--line); }
+.asks-one summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding-block: 8px; font-weight: 600; cursor: pointer; list-style: none; overflow-wrap: anywhere; }
+.asks-one summary::-webkit-details-marker { display: none; }
+.asks-one summary .ic { flex: none; rotate: 90deg; color: var(--ink-3); }
+.asks-one[open] summary .ic { rotate: 270deg; }
+.asks-one p { padding-bottom: 12px; color: var(--ink-2); overflow-wrap: anywhere; }
+.asks-card { margin-top: 14px; padding: 14px 18px 4px; }
+.role-say { display: block; color: var(--ink-2); font-weight: 400; overflow-wrap: anywhere; }
+.metas > .role-say { padding-inline-start: 24px; }
+.role-told:not(:empty) { margin-top: 8px; }
+.is-kept { white-space: normal; }
+.ask-try .try { display: grid; gap: 12px; }
+.ask-try .scan-video { max-height: 44vh; }
+.ask-try .hit-top { justify-content: center; }
+.ask-points .list, .points-ask { display: grid; gap: 12px; }
+.ask-points .list:empty { display: none; }
 .scan > .btn { width: 100%; }
 .find { position: relative; display: flex; gap: 8px; }
 .find-ic { position: absolute; inset-inline-start: 16px; top: 19px; color: var(--ink-3); pointer-events: none; }

@@ -11,6 +11,7 @@ import { currentLang, LANGS, longDate, setLang, t, type Key } from "./i18n";
 import { icon } from "./icons";
 import { PUSH_SWITCH, pushIsOn, pushOff, pushOn, pushSupport } from "./push";
 import { ACCOUNT, BOOKING, bumpSession, go, load, noteErr, owed, reloadMe, render, S, say, setNote, setQuiet, standing, SUPPORT } from "./state";
+import { forgetKept } from "./kept";
 import { reasonWord, resetPlanSkips } from "./shift";
 import { button, chip, closeAsk, closeAsks, dialog, fieldError, fmtPhone, link, nm, note, submitBusy, toggle } from "./ui";
 import { resetCerts } from "./certs";
@@ -39,7 +40,7 @@ export async function signOut(onFail?: (r: Err) => void): Promise<void> {
   const r = await post("/api/logout");
   if (!r.ok) { if (onFail) onFail(r); else { noteErr(r); render(); } return; }
   bumpSession(); // a read still on its way under the old cookie never puts this volunteer back on the page
-  resetPlanSkips(); resetConcerns();
+  resetPlanSkips(); resetConcerns(); forgetKept();
   S.me = null; S.opps = null; S.prof = null; S.updates = null; draft = null; saved = "";
   resetWork(); // the work page's state, marks not sent and timers are this volunteer's, not the next one's
   resetCerts();

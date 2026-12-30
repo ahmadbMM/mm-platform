@@ -6,6 +6,8 @@ import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import { GET } from "@/app/api/account/volunteer-portal/route";
 import VolunteerCard, { volunteerCardShows } from "@/components/account/VolunteerCard";
 import { VOLUNTEER_WORDS, hoursText } from "@/components/account/Volunteer.words";
+import { WORK_WORDS, levelsText } from "@/components/account/WorkPoints.words";
+import { GET as readPoints, POST as redeem } from "@/app/api/account/work-points/route";
 import { ACCOUNT_COOKIE, encodeSession } from "@/lib/account-core";
 import { LOCALES } from "@/i18n/locales";
 
@@ -50,11 +52,15 @@ describe("the volunteering card", () => {
     expect(hoursText(6, "ja")).toBe("6時間");
     expect(hoursText(6, "xx")).toBe("6 hours"); // a language the site does not speak reads English
   });
-  it("draws the work points as a bar to the next discount", () => {
-    const bar = (points: number) => (renderUntyped(createElement(VolunteerCard, { locale: "en", me: { hours: 0, points: { points, levels: LV } } })) as string).match(/<div class="ac-wp">.*?<\/div><progress[^>]*>/)?.[0] ?? "";
-    expect(bar(3)).toMatch(/Points: 3\/5<.*50% off a bike.*max="5" value="3"/);
-    expect(bar(7)).toMatch(/Points: 7\/10<.*100% off a bike.*max="10" value="7"/);
-    expect(bar(12)).toMatch(/Points: 12<.*100% off a bike.*max="10" value="10"/);
+  it("says what the work points are worth, with a bar to the next discount and the code once a level is reached", () => {
+    const bar = (points: number) => (renderUntyped(createElement(VolunteerCard, { locale: "en", book: "/experiences", me: { hours: 0, points: { points, levels: LV } } })) as string).match(/<div class="ac-wp">.*?<\/a>/)?.[0] ?? "";
+    expect(bar(3)).toMatch(/You have 3 points\.<.*5 take 50% off a bike, 10 make it free\..*max="5" value="3" aria-label="Points: 3\/5 · 50% off a bike"/);
+    expect(bar(3)).not.toContain("Get my code");
+    expect(bar(1)).toContain("You have 1 point.");
+    expect(bar(7)).toMatch(/max="10" value="7" aria-label="Points: 7\/10 · 100% off a bike".*Get my code.*href="\/experiences"/);
+    expect(bar(12)).toMatch(/max="10" value="10" aria-label="Points: 12 · 100% off a bike"/);
+    expect(levelsText(LV, "ar")).toBe("5 مقابل خصم 50% على دراجة، 10 مقابل دراجة مجانية.");
+    for (const l of LOCALES) for (const [k, v] of Object.entries(WORK_WORDS[l.code])) expect(v, `${l.code} ${k}`).toBeTruthy();
   });
   it("lists a record as the event, its day, then the hours", () => {
     const render = (el: ReactElement) => renderUntyped(el) as string;
@@ -63,6 +69,34 @@ describe("the volunteering card", () => {
     const rows = [...html.matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""));
     expect(rows).toEqual(["MicroMobility Blood Donation · 5 Nov 20266 hours", "31 Oct 20261 hour"]); // the hours stand at the row's end
     expect(html).toContain("<strong>6 hours</strong>");
+  });
+});
+
+describe("a code for the work points", () => {
+  const post = (body: unknown, headers: Record<string, string> = {}) => new Request("https://micromobility.sa/api/account/work-points", { method: "POST", body: JSON.stringify(body),
+    headers: { "content-type": "application/json", origin: "https://micromobility.sa", cookie: signedIn, ...headers } });
+  const db = (body: unknown, status = 200) => { const f = vi.fn(async () => new Response(JSON.stringify(body), { status })); vi.stubGlobal("fetch", f); return f; };
+  it("is the booking app's own, and only this site's page may ask, signed in", async () => {
+    const f = db({ ok: true, code: "WP-AAAA1111", pct: 50, expires_at: "2027-01-29" });
+    const r = await redeem(post({ points: 5 }));
+    expect(await r.json()).toEqual({ ok: true, code: "WP-AAAA1111", pct: 50, expires_at: "2027-01-29" });
+    expect(String((f.mock.calls as unknown[][])[0][0])).toContain("customer_work_redeem");
+    f.mockClear();
+    expect((await redeem(post({ points: 5 }, { origin: "https://example.com" }))).status).toBe(403);
+    expect((await redeem(post({ points: 5 }, { cookie: "" }))).status).toBe(401);
+    expect((await redeem(post({ points: "5" }))).status).toBe(400);
+    expect((await readPoints(new Request("https://micromobility.sa/api/account/work-points"))).status).toBe(401);
+    expect(f).not.toHaveBeenCalled();
+  });
+  it("says why there is none", async () => {
+    for (const [reason, status, error] of [["short", 409, "short"], ["off", 409, "changed"], ["auth", 401, "signin"]] as const) {
+      db({ ok: false, reason });
+      const r = await redeem(post({ points: 5 }));
+      expect(r.status).toBe(status);
+      expect(await r.json()).toEqual({ ok: false, error });
+    }
+    db({ message: "x" }, 500);
+    expect((await redeem(post({ points: 5 }))).status).toBe(502);
   });
 });
 
