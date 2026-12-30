@@ -1,7 +1,7 @@
 // The kinds of session whose booking asks its own questions before the review (the owner's pick XB02-A, 2026-12-01:
 // "every kind books on the website"), as the booking app asks them on its second step: a run's runner details
-// (_runPanelHtml, _runNext: the DEFE 5KM Run and Run for Her) and the KAUST Triathlon's race (_ktPanelHtml, _ktStepErr,
-// _ktBikeOf). The plain rules, shared by the steps (components/xp/XpRunner.tsx, XpTri.tsx) and the booking route (lib/booking-server.ts), so both answer every question the same
+// (_runPanelHtml, _runNext: the DEFE 5KM Run and Run for Her), the KAUST Triathlon's race (_ktPanelHtml, _ktStepErr,
+// _ktBikeOf) and the Saudi Arabia T100's (lib/t100.ts). The plain rules, shared by the steps (components/xp/XpRunner.tsx, XpTri.tsx) and the booking route (lib/booking-server.ts), so both answer every question the same
 // way and so they can be tested. The database stays the authority (_defe_run_guard, _run_entry_guard): nothing here
 // lets a booking through that it would refuse.
 import { dobError, emailOk, joinName3, nameClean, nameError, type DobError, type NameError } from "./account-profile";
@@ -10,10 +10,11 @@ import { heightOk, heightToSize, isRun, type BikeType, type BookSession, type Re
 import { KT_LEGS, isTriRelay, triLegsOf, triRaceOf, type TriLeg, type TriRace } from "./ktri";
 import type { EmFields } from "./emergency";
 import { ktbBikeAsk, ktbBikeOf, ktbGateOf, ktbOptOf, type KtbBike, type KtbOpt } from "./ktbus";
+import { readT100, t100Missing, t100TypeOf, type T100Form } from "./t100";
 
 /** Which questions a kind's own step asks, or null for a kind with none (its riders, its seats, or nothing). */
-export type KindStep = "runner" | "tri" | "ktbus";
-export const kindStep = (s: Pick<BookSession, "kind">): KindStep | null => (isRun(s) ? "runner" : s.kind === "ktri" ? "tri" : s.kind === "ktbus" ? "ktbus" : null);
+export type KindStep = "runner" | "tri" | "ktbus" | "t100";
+export const kindStep = (s: Pick<BookSession, "kind">): KindStep | null => (isRun(s) ? "runner" : s.kind === "ktri" ? "tri" : s.kind === "ktbus" ? "ktbus" : s.kind === "t100r" ? "t100" : null);
 
 // ── A run: the DEFE 5KM Run and Run for Her ─────────────────────────────────────────────────────
 /** The distances Run for Her offers (the booking app's RUN_KMS); the DEFE run is 5 km for everyone. */
@@ -115,12 +116,12 @@ export function runnerCheck(s: Pick<BookSession, "kind" | "date">, a: RunnerAcco
 // ── What a kind's step sends with the booking, and the server's own check of it ──────────────────
 /** A kind's answers as the booking carries them. A run: the distance (Run for Her's; the DEFE run's is always 5) and
  *  the runner's agreement that their details go to the race's hosts (Run for Her alone). */
-export type KindInput = { runKm: RunKm | null; share: boolean; tri?: TriForm | null; ktbus?: KtbOpt | null; ktGate?: boolean | null; ktBike?: KtbBike | null };
+export type KindInput = { runKm: RunKm | null; share: boolean; tri?: TriForm | null; t100?: T100Form | null; ktbus?: KtbOpt | null; ktGate?: boolean | null; ktBike?: KtbBike | null };
 export const NO_KIND: KindInput = { runKm: null, share: false };
 /** The request's `kind`, cleaned: anything malformed reads as not answered. */
 export function readKind(v: unknown): KindInput {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
-  return { runKm: runKmOk(o.runKm) ? o.runKm : null, share: o.share === true, ...(o.tri !== undefined ? { tri: readTri(o.tri) } : {}), ...(o.ktbus !== undefined ? { ktbus: ktbOptOf(o.ktbus) } : {}), ...(o.ktGate !== undefined ? { ktGate: ktbGateOf(o.ktGate) } : {}), ...(o.ktBike !== undefined ? { ktBike: ktbBikeOf(o.ktBike) } : {}) };
+  return { runKm: runKmOk(o.runKm) ? o.runKm : null, share: o.share === true, ...(o.tri !== undefined ? { tri: readTri(o.tri) } : {}), ...(o.t100 !== undefined ? { t100: readT100(o.t100) } : {}), ...(o.ktbus !== undefined ? { ktbus: ktbOptOf(o.ktbus) } : {}), ...(o.ktGate !== undefined ? { ktGate: ktbGateOf(o.ktGate) } : {}), ...(o.ktBike !== undefined ? { ktBike: ktbBikeOf(o.ktBike) } : {}) };
 }
 
 /** The server's check of a run before it books (the booking app's _runNext, the database's _defe_run_guard and
@@ -245,6 +246,14 @@ export function triAfter(k: KindInput): { race: TriRace | null; team: { op: "new
   const team = isTriRelay(f.race) && (f.team === "new" || f.team === "join") ? { op: f.team, code: f.team === "join" ? f.code : null, legs: triLegsOf(f.legs).join(",") } : null;
   return { race: f.race, team };
 }
+
+// ── The Saudi Arabia T100: the race and whether a bike is needed (lib/t100.ts) ──────────────────────────────────────
+/** The server's check of a T100 registration: the step's own, against what the request carries. */
+export const t100Refusal = (s: Pick<BookSession, "kind">, k: KindInput): Refusal | null =>
+  (s.kind === "t100r" && (!k.t100 || t100Missing(k.t100)) ? "invalid" : null);
+/** What a T100 row carries (submitReg): the bike with no type or height yet, and the race, stored with the booking. */
+export const t100Entry = (s: Pick<BookSession, "kind">, k: KindInput): Record<string, unknown> =>
+  (s.kind === "t100r" && k.t100?.race ? { type_preference: t100TypeOf(k.t100), height: null, size: "", tri_race: k.t100.race } : {});
 
 // ── KAUST Triathlon Transport: the option, set right after the booking (2026-12-02; lib/ktbus.ts) ──────────────────
 /** The server's check of a transport booking: one of the three options, picked on the step, and the gate question

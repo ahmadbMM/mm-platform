@@ -31,6 +31,7 @@ import { timesText } from "@/lib/rides";
 import { ridesForViewer } from "@/lib/rides-viewer";
 import { SITE_NAME } from "@/lib/seo";
 import { SOON_MS, soon } from "@/lib/soon";
+import { t100TicketWords } from "@/content/t100-ticket";
 import { tyouthFree } from "@/content/tyouth-words";
 import { fmtClock } from "@/lib/tickets";
 import { loadXp } from "@/lib/xp/load";
@@ -137,6 +138,8 @@ export default async function XpBookPage({ params, searchParams }: Params) {
     Road: tx("Road", "طريق"), Hybrid: tx("Hybrid", "هجين"), Mountain: tx("Mountain", "جبلي"), "Road Carbon": tx("Road Carbon", "طريق (كربون)"),
     Kids: tx("Kids", "أطفال"), Gravel: tx("Gravel", "حصى"), Any: tx("No preference", "بلا تفضيل"),
   };
+  // the Saudi Arabia T100's own words, handed on with a date of it alone (content/t100-words.ts)
+  const t1 = ride.kind === "t100r" ? t100TicketWords({ locale, tx, content: xp.content, fares: priceMap(rides?.prices ?? []), typeName: (ty) => (typeNames as Record<string, string>)[ty] ?? ty }) : undefined;
   return (
     <PageShell locale={locale} site={xp.site} hours={<StoreHours site={xp.site} />} preview={xp.previewing} hidden={xp.hidden} plain>
       <title>{`${s.name} · ${SITE_NAME}`}</title>
@@ -145,14 +148,14 @@ export default async function XpBookPage({ params, searchParams }: Params) {
           {await soon(reads.then(([typeLeft, items]) => {
             const events = eventsOf(typeLeft);
             return (
-          <BookingFlow locale={locale} words={flowWords(locale, [...events[0].sessions, ...more])} events={events} prices={priceMap(rides?.prices ?? [])} maxPrices={faresOf(rides?.prices).max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax} groupMax={biz.groupRideMax}
+          <BookingFlow locale={locale} words={flowWords(locale, [...events[0].sessions, ...more], t1)} events={events} prices={priceMap(rides?.prices ?? [])} maxPrices={faresOf(rides?.prices).max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax} groupMax={biz.groupRideMax}
             items={items} start={{ ev: at.kind.card, session: s.id }}
             text={{ eventTitle: "", noDates: "", membersNote: "", clubLink: "", gather: said.gather, start: said.start }}
             links={{ apply: localHref("/community/registration", locale), applied: appliedWords(locale), account: localHref("/bookings", locale), club: "", signup: "", place: S(xp.site.contact.jccHref) || null, fix: FIX_PAGES }}
             today={xp.today} now={xp.nowMs} typeNames={typeNames} routes={{}} exit={more.length ? kindHref : s.href}
             v2={{
               name: s.name, day, time, kindHref, listHref: localHref("/experiences", locale),
-              payRow: xp.facts.general.payRow, cancelRow: xp.facts.general.cancelRow,
+              payRow: xp.facts.general.payRow, cancelRow: ride.kind === "t100r" ? "" : xp.facts.general.cancelRow, // the race itself is cancelled by T100's own rules
               collect: s.collect ? clock(s.collect) : null, gather: s.gather ? clock(s.gather) : null, ...(fw ? { gatherWord: fw.arrive } : {}),
               place: s.place?.name ? { name: s.place.name, map: s.place.map } : null,
               notice: NOTICE, out: !xp.viewer.signedIn,

@@ -8,6 +8,8 @@ import { manageWords } from "@/components/booking/Manage.words";
 import { ktbusWords, type KtbusWords } from "@/components/xp/Ktbus.words";
 import { xpBookWords, type XpBookWords } from "@/components/xp/XpBook.words";
 import { xpKindsWords, type XpKindsWords } from "@/components/xp/XpKinds.words";
+import { t100StepWords, type T100StepWords } from "@/content/t100-step.words";
+import type { T100Words } from "@/content/t100-words";
 import { bookMoreWords, type BookMoreWords } from "./BookMore.words";
 
 // The booking steps' words in the page's language alone, read on the server and handed to BookingFlow.tsx: each of these
@@ -27,10 +29,14 @@ export type FlowWords = {
   run?: { su: SignupWords; em: EmergencyWords };
   /** KAUST Triathlon Transport's, on its own dates alone. */
   ktbus?: KtbusWords;
+  /** The Saudi Arabia T100's, on its own dates alone (its words are the server's while staff have it switched off): its
+   *  step's, and its ticket's for the booked screen. */
+  t100?: { step: T100StepWords; ticket: T100Words };
 };
 
-/** `dates`: the sessions the steps may stand on; a kind's own words are handed over only with a date of it. */
-export function flowWords(locale: string, dates: readonly BookSession[] = []): FlowWords {
+/** `dates`: the sessions the steps may stand on; a kind's own words are handed over only with a date of it. `t100`: the
+ *  T100 ticket's words (content/t100-ticket.ts), which the page makes with the site's content. */
+export function flowWords(locale: string, dates: readonly BookSession[] = [], t100?: T100Words): FlowWords {
   const su = signupWords(locale), m = manageWords(locale);
   const asks = (k: ReturnType<typeof kindStep>) => dates.some((s) => kindStep(s) === k);
   return {
@@ -42,5 +48,6 @@ export function flowWords(locale: string, dates: readonly BookSession[] = []): F
     shirt: shirtWords(locale), kinds: xpKindsWords(locale),
     ...(asks("runner") ? { run: { su, em: emergencyWords(locale) } } : {}),
     ...(asks("ktbus") ? { ktbus: ktbusWords(locale) } : {}),
+    ...(t100 && asks("t100") ? { t100: { step: t100StepWords(locale), ticket: t100 } } : {}),
   };
 }

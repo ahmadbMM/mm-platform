@@ -40,10 +40,9 @@ import { FARM_NAME, farmName } from "@/content/farm-words";
 import { FRI_NAME, friName } from "@/content/fri-words";
 import { TESTRIDE_NAME, testrideName } from "@/content/testride-words";
 import { TYOUTH_NAME, tyouthName } from "@/content/tyouth-words";
-import { T100_NAME, t100Name, t100Words } from "@/content/t100-words";
-import { isT100Id, isT100Relay, T100_BIKE_TYPES, t100BikePrice, t100BikesOut, t100On } from "@/lib/t100";
-import { t100BikeWords } from "@/content/t100-bike.words";
-import { fmtSar } from "@/lib/fill";
+import { T100_NAME, t100Name } from "@/content/t100-words";
+import { t100TicketWords } from "@/content/t100-ticket";
+import { isT100Id, isT100Relay, t100BikesOut, t100On } from "@/lib/t100";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
 import { readAccount, readBookings, rpcServer } from "@/lib/account";
@@ -312,13 +311,9 @@ async function drawBookings({ params, searchParams }: Props) {
   // the T100 race's bike is chosen on its ticket once its prices are out (card 61): the account's height leads the field, and
   // a type staff hid from the account is not offered
   const t1Hid = S(acct.profile?.hidden_types).split(",").map((x) => x.trim());
-  const t1Words = (g: { rows: TicketRow[] }) => ({
-    ...t100Words(tx),
-    bike: {
-      out: t1Out, height: Number(acct.profile?.height) || null, w: t100BikeWords(locale),
-      types: T100_BIKE_TYPES.filter((ty) => !t1Hid.includes(ty) || g.rows.some((r) => r.type === ty))
-        .map((ty) => { const p = t1Out ? t100BikePrice(content, ty, typePrices ?? {}) : null; return { type: ty, name: typeName(ty), price: p === null ? "" : fmtSar(p, locale) }; }),
-    },
+  const t1Words = (g: { rows: TicketRow[] }) => t100TicketWords({
+    locale, tx, content, fares: typePrices ?? {}, typeName, height: Number(acct.profile?.height) || null,
+    hidden: (ty) => t1Hid.includes(ty) && !g.rows.some((r) => r.type === ty),
   });
   // A Saturday ride tells its breakfast only to a rider checked in on it, or one staff let in (2026-12-11; lib/tickets.ts bfIn).
   {

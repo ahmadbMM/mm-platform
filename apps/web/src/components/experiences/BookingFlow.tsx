@@ -1356,8 +1356,10 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     const dir = ds && !multi && !meetHeld(ds, now) ? placeLink(ds, BOOTH_DIR) : null;
     const dirLabel = meetsAt(ds ?? undefined) ? tk.meetingPoint : tk.directions;
     // a pass in the phone's wallet reads as a place held: none on a waitlist or before the code is out, as the ticket's own
-    const pass = !multi && !doneWl && done.tickets.length > 0 && codeReady(done.tickets, ds ?? undefined) && !["rm10k", "arena", "paint", "ktbus", "alula"].includes(ds?.kind ?? "");
+    const pass = !multi && !doneWl && done.tickets.length > 0 && codeReady(done.tickets, ds ?? undefined) && !["rm10k", "arena", "paint", "ktbus", "alula", "t100r"].includes(ds?.kind ?? "");
     const triErr = done.tri?.error;
+    // the T100's ticket: its race, the code, and its bike with the account's own height and types
+    const t1w = words.t100?.ticket, t1Ticket = t1w?.bike ? { ...t1w, bike: { ...t1w.bike, height: acctNow?.height ?? null, types: t1w.bike.types.filter((x) => !acctNow?.hidden.includes(x.type)) } } : null;
     const again = againOf(done.failed), againHref = again.length ? v2.several?.hrefs[again[0]] : undefined;
     const warns: React.ReactNode[] = [!done.addonsSaved ? t.addonsNotSaved : "", done.locker ?? "", done.noteLost ? xw.noteNotSaved : "",
       triErr ? (triErr === "noTeam" ? tk.ktErrNoTeam : triErr === "full" ? tk.ktErrFull : triErr === "legTaken" ? tk.ktErrLeg : triErr === "busy" ? tk.ktErrBusy : tk.ktTeamNone) : "",
@@ -1376,7 +1378,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
           <TicketCard key={r.id} locale={locale} today={today} rows={[r]} session={done.sessions?.[r.sessionId] ?? ds ?? undefined} name={v2.name}
             cue={ticketCue([r], done.sessions?.[r.sessionId] ?? ds ?? undefined, null)} t={tk} gather={text.gather} start={text.start} typeName={typeName}
             links={{ edit: null, manage: links.account, place: null }}
-            route={done.route ?? routes[r.sessionId] ?? null} now={now} wallet={multi ? { bookingId: r.id, groupIds: done.tickets.filter((x) => x.sessionId === r.sessionId).map((x) => x.id) } : null} addonItems={ticketItems} typePrices={prices} ktTeams={done.triTeams ?? null} />
+            route={done.route ?? routes[r.sessionId] ?? null} now={now} wallet={multi ? { bookingId: r.id, groupIds: done.tickets.filter((x) => x.sessionId === r.sessionId).map((x) => x.id) } : null} addonItems={ticketItems} typePrices={prices} ktTeams={done.triTeams ?? null} t100={t1Ticket} />
         ))}
         {/* a race entered on its organiser's own site: asked the moment the place is booked, as the booking app asks */}
         {ds && isRaceRegKind(ds) && <XpRaceAsk locale={locale} ids={done.tickets.map((r) => r.id)} />}
@@ -1799,8 +1801,8 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
             </div>
           )}
           {/* the total at the foot of the booking's own card, not a card of its own (the booking app, 2026-11-30) */}
-          {/* the KAUST Triathlon says no price: its place in the group is free, its race entry is the organiser's */}
-          {sel.kind !== "ktri" && sel.kind !== "ktbus" && <div className="bk-rv-sum">
+          {/* the KAUST Triathlon and the T100 say no price: the race entry is the organiser's */}
+          {sel.kind !== "ktri" && sel.kind !== "ktbus" && sel.kind !== "t100r" && <div className="bk-rv-sum">
           {addonTotal > 0 && (
             <>
               <p className="bk-sum-row"><span>{t.rental}</span>{rental}</p>

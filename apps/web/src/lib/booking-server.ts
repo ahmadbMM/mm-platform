@@ -8,7 +8,7 @@ import {
   partyRide, pgDue, promoRows, refusalOf, rgOk, unnamedPlace, waiverKind, type AddonItem, type BookAccount, type BookSession, type PgField, type Refusal, type Rider, type RideGroup, waitPlan,
 } from "./booking";
 import { typeOffered } from "./bike-kinds";
-import { NO_KIND, kindStep, ktbusRefusal, readKind, runEntry, runRefusal, runnerAccountOf, triAfter, triEntry, triRefusal, type KindInput } from "./booking-kinds";
+import { NO_KIND, kindStep, ktbusRefusal, readKind, runEntry, runRefusal, runnerAccountOf, t100Entry, t100Refusal, triAfter, triEntry, triRefusal, type KindInput } from "./booking-kinds";
 import { triTeamErr, triTeamOf, type TriTeamErr } from "./ktri";
 import { ktbBikeAsk, ktbFullOf, ktbVehOf, type KtbVeh } from "./ktbus";
 import { cleanName } from "./rpc-client";
@@ -198,7 +198,8 @@ export function liveSession(r: Row, today: string): LiveSession | null {
   const free = community && r.paid_ride !== true;
   const price = Number(r.price);
   return {
-    id: S(r.id), date: S(r.session_date), kind, community, members: community && r.open_to_all !== true, free, approval,
+    // the Saudi Arabia T100 is anyone's to register for, whatever its row says (lib/event-info.ts membersOnlyDate)
+    id: S(r.id), date: S(r.session_date), kind, community, members: community && r.open_to_all !== true && kind !== "t100r", free, approval,
     // an event's seat, and the Tee Painting Workshop's place (2026-11-23), at the session's own price
     seat: kind === "event" || kind === "paint" ? (free ? 0 : Number.isFinite(price) && price > 0 ? price : 0) : null,
     // the waitlist's cap on the database's own base (_wl_cap_guard: spots, else capacity, for every session)
@@ -290,7 +291,7 @@ export function bookingEntries(input: BookInput, riders: Rider[], s: LiveSession
     if (waiverVersion) row.waiver_version = waiverVersion;
     if (i === 0 && hasRideGroups(s) && rgOk(input.group, s)) row.ride_group = input.group;
     // a kind's own answers on its row (lib/booking-kinds.ts): a run's distance, its runner's agreement
-    Object.assign(row, runEntry(s, input.kind ?? NO_KIND), triEntry(s, input.kind ?? NO_KIND));
+    Object.assign(row, runEntry(s, input.kind ?? NO_KIND), triEntry(s, input.kind ?? NO_KIND), t100Entry(s, input.kind ?? NO_KIND));
     return row;
   });
 }
@@ -447,6 +448,10 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
     const no = triRefusal(s, k, member);
     if (no) return { ok: false, error: no };
   }
+  if (kindStep(s) === "t100") {
+    const no = t100Refusal(s, input.kind ?? NO_KIND);
+    if (no) return { ok: false, error: no };
+  }
   if (kindStep(s) === "ktbus") {
     const no = ktbusRefusal(s, input.kind ?? NO_KIND);
     if (no) return { ok: false, error: no };
@@ -529,6 +534,9 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
       tri = code ? { op: next.team.op, team: code } : { op: next.team.op, error: r.status === 0 ? "generic" : triTeamErr(`${r.error?.message ?? ""} ${r.error?.details ?? ""}`) };
     }
   }
+  // the T100's race the same way; a relay's team is started or joined on the ticket
+  const t1Race = kindStep(s) === "t100" ? input.kind?.t100?.race : null;
+  if (t1Race) for (const b of booked) await rpcCall<boolean>("customer_set_tri_race", { ...args, p_entry_id: b.id, p_race: t1Race }, fetchImpl);
   if (shared) return { ok: true, booked, rows: [], addonsSaved, session: s }; // makeSeveral reads every date's rows at once
   const rows = await rowsOf(args, new Set(booked.map((b) => b.id)), fetchImpl);
   return { ok: true, booked, rows, addonsSaved, session: s, ...(tri ? { tri } : {}) };

@@ -369,8 +369,10 @@ const MANAGE_WRITES = {
     for (const e of a.p_entries || []) {
       const n = Math.max(0, ...st.bookings.filter((x) => x.session_id === e.session_id).map((x) => x.queue_num || 0)) + 1;
       const id = `e-new${st.bookings.length + 1}`;
-      st.bookings.push({ ...e, id, queue_num: n, price: 75 });
-      out.push({ id, queue_num: n, status: e.status, waitlist_num: null, price: 75 });
+      // a race's place costs nothing here, and the question of its own registration starts unanswered
+      const price = e.tri_race ? 0 : 75;
+      st.bookings.push({ ...e, ...(e.tri_race ? { race_reg: null } : {}), id, queue_num: n, price });
+      out.push({ id, queue_num: n, status: e.status, waitlist_num: null, price });
     }
     return out;
   },

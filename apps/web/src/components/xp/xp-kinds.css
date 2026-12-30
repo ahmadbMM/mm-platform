@@ -68,3 +68,23 @@ html:is([lang="ar"], [lang="ur"]) .bk-field input.xpb-k-in { text-align: end; }
 .xpb-k-yn .bk-pill { min-width: 88px; min-height: 44px; }
 .xpb-ktb-gate-no { margin-top: 10px; font-size: 14px; line-height: 1.45; }
 .xpb-ktb-gate-no a { font-weight: 800; text-decoration: underline; }
+/* The Saudi Arabia T100's step (XpT100.tsx, 2026-12-30): what registering gives at its head, in T100's own colours
+   (booking.css --t1-*) - its logo, the weekend and where, the discount code with Copy - over its fine lines along the foot. */
+.xpb-t1 { display: grid; gap: 6px; margin: 0 0 18px; padding: 16px 16px 40px; color: #fff; border-radius: 12px; background: var(--t1-navy) var(--t1-lines) bottom / 100% 26px no-repeat; }
+.xpb-t1 p { margin: 0; }
+.xpb-t1-logo { display: block; height: 38px; width: auto; justify-self: start; }
+.xpb-t1-when { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; font-weight: 700; line-height: 1.45; color: rgba(255, 255, 255, .86); }
+.xpb-t1-k { font-size: 12px; font-weight: 800; color: var(--t1-aqua); }
+.xpb-t1 > .xpb-t1-k { margin-top: 8px; }
+.xpb-t1-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+.xpb-t1-code { min-width: 0; font-size: 20px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; user-select: all; }
+.xpb-t1-copy { min-height: 44px; padding: 0 18px; border: 0; border-radius: 6px; background: var(--t1-aqua); color: var(--t1-navy); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.xpb-t1-n { font-size: 13px; line-height: 1.45; color: rgba(255, 255, 255, .86); }
+html:not([lang="ar"], [lang="ur"]) .xpb-t1 { font-family: "Archivo", var(--cs-font-en), var(--cs-font-ar), sans-serif; }
+html:not([lang="ar"], [lang="ur"]) .xpb-t1-code { font-stretch: 125%; }
+@media (max-width: 379px) { html:not([lang="ar"], [lang="ur"]) .xpb-t1-code { font-stretch: 100%; } } /* the code stays in one piece */
+.xpb-t1-tag { font-size: 13px; font-weight: 700; line-height: 1.45; color: #05603b; }
+/* a review with no total: the answers follow the names under one hairline, not two */
+.bk-rv-rider + .xpb-kfacts { margin-top: 0; border-top: 0; }
+@media (hover: hover) { .xpb-t1-copy:hover { background: var(--t1-cyan); } }
+@media (forced-colors: active) { .xpb-t1, .xpb-t1-copy { border: 1px solid CanvasText; } }

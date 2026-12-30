@@ -164,8 +164,9 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
     { k: "bringOwn", label: P?.w.brOwnK ?? "", value: bring?.own ?? null },
     { k: "onDate", label: P?.w.ptLbl ?? "", value: P && picked ? privacyTicks(picked.privacy, picked.gender, P.w) : null },
   ];
-  // the cancel rule is this site's own booking's: said for the kinds booked here
-  const terms: XpFact[] = at.kind.here ? [{ k: "cancel", label: kw.cancel, value: x.general.cancelRow }] : [];
+  // the cancel rule is this site's own booking's: said for the kinds booked here, but the Saudi Arabia T100, whose race is
+  // entered, paid and cancelled on T100's site
+  const terms: XpFact[] = at.kind.here && kind !== "t100r" ? [{ k: "cancel", label: kw.cancel, value: x.general.cancelRow }] : [];
   // the About's {start} and friends are a date's times: with no date to read them from, a text that needs them is left out
   // a date with one time (a start, no gathering) says the kind's About for such a date when it has one (Victory Lap's)
   const nw = newRouteWords(locale),

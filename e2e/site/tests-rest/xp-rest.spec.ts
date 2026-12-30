@@ -120,6 +120,49 @@ for (const lang of ["en", "ar"]) {
     expect(await noSideScroll(page)).toBe(true);
   });
 
+  test(`registering for the T100 here (${lang}): the code, the race, the bike, the promise, then booked`, async ({ page }) => {
+    await start(page, { lang });
+    await page.route("**/api/account/emergency", (r) => (r.request().method() === "GET" ? r.fulfill({ json: { signedIn: true, need: false, two: true } }) : r.continue()));
+    await fn(page, { customer_set_tri_race: true });
+    await page.goto(`/experiences/saudi-arabia-t100/${T100}/book`);
+    const step = page.locator("[data-kind-step=t100]"), on = page.locator(".bk-foot .bk-btn");
+    await expect(step.locator(".xpb-t1-code")).toHaveText("MICROMOBILITY15");
+    await expect(step.locator("#xpb-t1-race [data-opt]")).toHaveCount(6);
+    // the first thing missing is said at its own question, one at a time
+    await on.click();
+    await expect(step.locator("#xpb-t1-race [role=alert]")).not.toBeEmpty();
+    await step.locator("[data-opt=run5k]").click();
+    await expect(step.locator("#xpb-t1-bike")).toHaveCount(0); // a run has no bike
+    await step.locator("[data-opt=sprint_relay]").click();
+    await expect(step.locator("#xpb-t1-bike [data-opt]")).toHaveCount(3);
+    await step.locator("[data-opt=mate]").click();
+    await step.locator("[data-opt=sprint]").click();
+    await expect(step.locator("#xpb-t1-bike [aria-checked=true]")).toHaveCount(0); // no teammate on a race of one's own
+    await on.click();
+    await expect(step.locator("#xpb-t1-bike [role=alert]")).not.toBeEmpty();
+    await step.locator("[data-opt=rent]").click();
+    await on.click();
+    await expect(step.locator("#xpb-t1-must [role=alert]")).not.toBeEmpty();
+    await step.locator("#xpb-t1-must input").check();
+    await shot(page, `t100-step-${lang}`);
+    await on.click();
+    await expect(page.locator(".xpb-kfacts [data-row=race]")).toBeVisible();
+    await expect(page.locator(".xpb-kfacts [data-row=bike]")).toBeVisible();
+    await expect(page.locator(".bk-sum-tot, .xpb-facts [data-row=pay], .xpb-facts [data-row=cancel]")).toHaveCount(0); // no price and no rule of ours
+    await page.locator("#bk-wv-cb").check();
+    await shot(page, `t100-review-${lang}`);
+    await on.click();
+    // booked: the race is entered on T100's own site, asked at once
+    const gate = page.locator(".rr-t100");
+    await expect(gate).toBeVisible();
+    await expect(gate.locator("a.rr-link")).toHaveAttribute("href", /^https:\/\/in\.registrations\.protriathletes\.org\//);
+    const row = ((await calls(page, "customer_create_booking"))[0].a.p_entries as Record<string, unknown>[])[0];
+    expect(row).toMatchObject({ session_id: T1.id, type_preference: "Any", height: null, size: "", tri_race: "sprint", status: "waiting" });
+    expect((await calls(page, "customer_set_tri_race"))[0].a).toMatchObject({ p_race: "sprint" });
+    await expect(page.locator(".tk-card.ev-t100r .tk-t1-bk")).toBeAttached();
+    await expect(page.locator(".gwallet, .awallet")).toHaveCount(0);
+  });
+
   test(`the T100 card (${lang}): My race and the next session to train at, for a registered rider alone`, async ({ page }) => {
     await start(page, { lang, bookings: [SEAT()] });
     for (const at of ["/experiences", "/"]) {

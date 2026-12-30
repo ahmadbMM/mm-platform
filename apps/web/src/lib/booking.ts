@@ -164,7 +164,7 @@ export type Step = 1 | 2 | 2.5 | 3;
 /** The Friday Ride's Ride group step: none on a date that is one ride (bike_slots._one, 2026-12-21), which goes straight to
  *  the review as the Friday Ride did before its two options. */
 export const hasFriGroupStep = (s: Pick<BookSession, "kind"> & { one?: boolean }) => s.kind === "fri" && !s.one;
-export const hasDetailsStep = (s: Pick<BookSession, "kind"> & { one?: boolean }) => needsBike(s) || hasFriGroupStep(s) || s.kind === "event" || s.kind === "farm" || s.kind === "ktri" || s.kind === "ktbus" || isRun(s) || isRace(s) || s.kind === "blood";
+export const hasDetailsStep = (s: Pick<BookSession, "kind"> & { one?: boolean }) => needsBike(s) || hasFriGroupStep(s) || s.kind === "event" || s.kind === "farm" || s.kind === "ktri" || s.kind === "ktbus" || s.kind === "t100r" || isRun(s) || isRace(s) || s.kind === "blood";
 export function regSteps(s: Pick<BookSession, "kind" | "one">): Step[] {
   const st: Step[] = [1];
   if (hasDetailsStep(s)) st.push(2);
