@@ -155,6 +155,8 @@ describe("an address with its language in front", () => {
   });
   it("is moved without a cookie for a move inside the site, whose sum Next checks goes on with it", async () => {
     expect(await go("/ar/club?_rsc=1abc", { rsc: "1", "sec-fetch-dest": "empty" })).toMatchObject({ status: 307, to: "/club?_rsc=1abc", cookie: null });
+    // opened as a page, asked for again by the offline helper: still a page the visitor opens
+    expect((await go("/ar/club", { "sec-fetch-dest": "empty", "sec-fetch-mode": "navigate" })).cookie).toContain("NEXT_LOCALE=ar;");
     expect(asked).toHaveLength(0);
   });
   it("is left to the site where it is no plain move, and never leads to another site", async () => {

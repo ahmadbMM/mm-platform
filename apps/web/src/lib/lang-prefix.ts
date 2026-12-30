@@ -9,7 +9,8 @@ import { LOCALE_CODES } from "../i18n/locales";
 //   - a temporary move (307) to the address without the language, every question in it kept;
 //   - the language is kept for a year (i18n/routing.ts LANG_COOKIE, whose cookie this is), but only for a page the visitor
 //     opens. A move inside the site (Sec-Fetch-Dest: empty) sets none here: the link itself has just written it in the browser,
-//     and a page Next asks for again behind the visitor's back would put the old language back;
+//     and a page Next asks for again behind the visitor's back would put the old language back. A page opened through the
+//     offline helper (public/sw.js asks for it again itself) also comes as "empty", but its Sec-Fetch-Mode is still navigate;
 //   - ?lang= in the address wins over the one in front, as it does on the page.
 // Left to the site: an address it does not simply move (the store, a waitlist claim's link, /community, a capital letter),
 // and any with a character no page of the site has in its address (a dot, a %, a second slash).
@@ -26,7 +27,7 @@ export function langPrefixAnswer(req: Request): Response | null {
   if (!m || (OWN.test(m[2]) && m[2] !== "/community/registration")) return null;
   const headers = new Headers({ location: (m[2] || "/") + url.search, "cache-control": "private, no-store" });
   const dest = req.headers.get("sec-fetch-dest");
-  if (dest === null || dest === "document") {
+  if (dest === null || dest === "document" || req.headers.get("sec-fetch-mode") === "navigate") {
     const asked = url.searchParams.get("lang") ?? "";
     const lang = (LOCALE_CODES as readonly string[]).includes(asked) ? asked : m[1];
     headers.append("set-cookie", `${COOKIE}=${lang}; Path=/; Max-Age=${YEAR}; SameSite=lax`);
