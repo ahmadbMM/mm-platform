@@ -67,6 +67,10 @@
   --mm-sp-5: 20px;
   --mm-sp-6: 24px;
   --mm-sp-8: 32px;
+  --mm-sp-12: 48px; /* between two sections of a page, on a phone */
+  --mm-sp-18: 72px; /* ... and before a new theme */
+  --mm-sp-24: 96px; /* between two sections, on a computer */
+  --mm-sp-32: 128px; /* ... and before a new theme */
 
   /* depth: a card on the page, one raised over it, a pop-up */
   --mm-sh-card: 0 0 0 1px rgba(26, 25, 25, .06), 0 1px 2px rgba(64, 52, 44, .08), 0 8px 20px -8px rgba(64, 52, 44, .16);

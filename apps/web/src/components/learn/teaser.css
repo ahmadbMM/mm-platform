@@ -8,9 +8,9 @@
 .ln-tz-eyebrow { color: #03ff89; text-transform: uppercase; letter-spacing: 2px; font-size: 12px; font-weight: 700; margin: 0 0 12px; }
 .mm-site .ln-tz h2 { font-size: clamp(28px, 3.4vw, 48px); line-height: 1; letter-spacing: -1.6px; margin: 0 0 12px; max-width: 18ch; text-wrap: balance; }
 .ln-tz-text { color: #cfd6cf; font-size: 16px; line-height: 1.6; margin: 0; max-width: 540px; text-wrap: pretty; }
-.mm-site .ln-tz-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 28px; border-radius: 999px; background: #077a4b; color: #fbf9f4;
-  font-weight: 700; font-size: 15px; white-space: nowrap; transition: background .2s ease; }
-.mm-site .ln-tz-btn:hover { background: #06603b; }
+.mm-site .ln-tz-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; min-height: 48px; padding: 8px 26px; border-radius: 999px; background: var(--mm-green-neon); color: var(--mm-black);
+  font-weight: 700; font-size: var(--mm-fs-15); line-height: 1.25; white-space: nowrap; transition: background .2s ease; }
+.mm-site .ln-tz-btn:hover { background: #3bffa2; }
 .ln-tz-btn span { display: inline-block; transition: transform .3s ease; }
 .ln-tz-btn:hover span { transform: translateX(5px); }
 [dir="rtl"] .ln-tz-btn:hover span { transform: translateX(-5px); }
@@ -18,19 +18,22 @@
 .ln-tz-closed { grid-template-columns: minmax(0, 1fr); }
 html:is([lang="ar"], [lang="ur"]) .ln-tz-eyebrow { letter-spacing: 0; font-size: 13px; }
 
-.ln-tz-home { margin: 0 6vw 20px; }
+/* on Home: its gap, its section heading and its text (home.css) */
+.ln-tz-home { margin: var(--hm-gap) 6vw 0; }
+.mm-site .ln-tz.ln-tz-home h2 { font-size: var(--hm-h2); letter-spacing: -.035em; }
+.ln-tz-home .ln-tz-text { font-size: var(--mm-fs-17); }
 .ln-tz-experiences { margin: 0 0 64px; border-radius: 22px; }
 
 @media (max-width: 767px) {
   .ln-tz { grid-template-columns: minmax(0, 1fr); align-items: start; border-radius: 22px; padding: 28px 22px; }
   .mm-site .ln-tz h2 { font-size: 28px; letter-spacing: -1px; }
   .ln-tz-text { font-size: 15px; }
-  .mm-site .ln-tz-btn { width: 100%; white-space: normal; text-align: center; }
+  .mm-site .ln-tz-btn { width: 100%; padding-inline: 12px; white-space: normal; text-align: center; }
   .ln-tz-experiences { margin-bottom: 48px; }
 }
 /* On a phone Home leaves the Experiences & business cards out: the question stands on its own there. */
 @media (max-width: 760px) {
-  .ln-tz-home { margin: 0 16px 44px; }
+  .ln-tz-home { margin-inline: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ln-tz-btn span { transition: none; }

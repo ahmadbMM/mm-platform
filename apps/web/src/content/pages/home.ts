@@ -81,7 +81,7 @@ export const homeSchema = {
       label: bi("How a bike comes to life", "كيف تولد الدراجة"),
       fields: [
         txt("eyebrow", 60, "Small label", "العبارة الصغيرة", "From frame to first ride", "من الإطار إلى أول جولة"),
-        txt("title", 80, "Title (read by screen readers)", "العنوان (لقارئ الشاشة)", "How a MicroMobility bike comes to life.", "كيف تولد دراجة مايكروموبيليتي."),
+        txt("title", 80, "Title", "العنوان", "How a MicroMobility bike comes to life.", "كيف تولد دراجة مايكروموبيليتي."),
         {
           id: "steps", type: "list", maxItems: 4, label: bi("Steps", "الخطوات"),
           item: [txt("title", 50, "Step title", "عنوان الخطوة", "", ""), long("text", 200, "Step text", "نص الخطوة", "", ""), img("image", "Step photo", "صورة الخطوة", "/site/home/story-1.jpg")],
