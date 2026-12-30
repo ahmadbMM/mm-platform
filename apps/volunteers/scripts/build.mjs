@@ -41,7 +41,7 @@ mkdirSync(join(dist, "site"), { recursive: true });
 
 // certificate.html + certificate.css: the volunteer certificate, synced from the booking site by
 // scripts/sync-cert.mjs and served as they are. The page fetches and fills certificate.html.
-for (const f of ["robots.txt", "favicon.png", "boot.js", "certificate.html", "certificate.css", "manifest.webmanifest", "icon-192.png", "icon-512.png"]) {
+for (const f of ["robots.txt", "favicon.png", "favicon.ico", "boot.js", "certificate.html", "certificate.css", "manifest.webmanifest", "icon-192.png", "icon-512.png"]) {
   copyFileSync(join(root, "static", f), join(dist, f));
 }
 mkdirSync(join(dist, ".well-known"), { recursive: true });

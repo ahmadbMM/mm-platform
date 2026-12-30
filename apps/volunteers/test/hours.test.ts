@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { hoursN, setLang } from "../src/client/i18n";
 
-// The hours with their word (the owner, 2026-11-09: "6 · 5 Nov 2026 · Micromobility Blood Donation" read as anything
+// The hours with their word (the owner, 2026-11-09: "6 · 5 Nov 2026 · MicroMobility Blood Donation" read as anything
 // but hours), by the language's plural, as the booking app's _tn('accVolHrs') says them.
 const lang = (code: string) => readFileSync(join(__dirname, "..", "src", "lang", `${code}.json`), "utf8");
 afterEach(async () => { await setLang("en"); vi.unstubAllGlobals(); });
