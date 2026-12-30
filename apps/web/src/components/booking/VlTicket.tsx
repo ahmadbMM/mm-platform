@@ -40,7 +40,9 @@ export type VlKaminText = { title: string; sub: string; go: string; code: string
 export type VlKamin = { url: string; sessionId: string; t: VlKaminText; code?: VlCode | null;
   /** The place's registration there (lib/vl-ticket.ts vlKaminCase): "d" a Doubles team, in its own words; "p" a Doubles
    *  place waiting to be paired, which shows one line alone and never asks for the code. */
-  which?: VlKaminCase };
+  which?: VlKaminCase;
+  /** Just booked: the last step opens by itself, as the booking app's does (renderVtGate). */
+  fresh?: boolean };
 type Props = {
   /** Arena Heros (2026-11-02): its own account, no bank letter, no question and no "I have a ticket". */
   arena?: boolean;
@@ -105,7 +107,7 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
   const [receipt, setReceipt] = useState(hadReceipt);
   const [isPaid, setPaid] = useState(paid); // a new picture waits for staff again (2026-10-24)
   const [off, setOff] = useState(false);
-  const [step, setStep] = useState<Step | null>(null);
+  const [step, setStep] = useState<Step | null>(kamin?.fresh && kamin.which !== "p" && initial !== "have" ? "kamin" : null);
   const [busy, setBusy] = useState<"" | "have" | "later" | "send">(""); // which answer is on its way
   const [err, setErr] = useState("");
   const [img, setImg] = useState("");

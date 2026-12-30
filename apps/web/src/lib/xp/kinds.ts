@@ -86,9 +86,9 @@ const PER_PERSON: ReadonlySet<RideKind> = new Set(["event", "vlap", "arena", "pa
 /** The kinds with nothing to choose before the review (XL08-C). */
 const STRAIGHT: ReadonlySet<RideKind> = new Set(["swim", "yoga", "workshop", "paint"]); // the Friday Ride left it on 2026-12-20: its Ride group is chosen
 /** The kinds the website books itself: the old page's own (app/[locale]/experiences/page.tsx HERE), and each kind the
- *  owner's pick XB02-A has since brought here with its own step (lib/booking-kinds.ts): the DEFE 5KM Run, Run for Her, the KAUST Triathlon and the Saudi Arabia T100; and a Petromin night, its tag
+ *  owner's pick XB02-A has since brought here with its own step (lib/booking-kinds.ts): the DEFE 5KM Run, Run for Her, the KAUST Triathlon, the Saudi Arabia T100 and Victory Lap (a date paid on its organiser's website: the booking page); and a Petromin night, its tag
  *  holders' own, which books through the riders step as it is. */
-const HERE: ReadonlySet<RideKind> = new Set(["jcc", "saturday", "swim", "workshop", "snd96", "event", "yoga", "farm", "paint", "wed", "defe5k", "runher", "ktri", "petromin", "ktbus", "fri", "tyouth", "t100r"]);
+const HERE: ReadonlySet<RideKind> = new Set(["jcc", "saturday", "swim", "workshop", "snd96", "event", "yoga", "farm", "paint", "wed", "defe5k", "runher", "ktri", "petromin", "ktbus", "fri", "tyouth", "t100r", "vlap"]);
 
 /** A kind built to book here that still hands over to the booking app until a day (YYYY-MM-DD, Riyadh), on the live
  *  site only: the KAUST Triathlon of 4 Dec 2026 keeps the booking app's flow through its last days of registration

@@ -215,6 +215,8 @@ type Props = {
   /** The members' discount code of a Victory Lap date paid on the organiser's website, when the caller already holds the
    *  database's answer for this account (null: none); left out, the ticket asks for it itself (VlTicket). */
   vlCode?: VlCode | null;
+  /** Drawn right after its booking: Victory Lap's last step opens by itself (VlTicket.tsx). */
+  fresh?: boolean;
   /** The KAUST Triathlon's relay teams (customer_tri_teams, 2026-12-01): each booking's team code, the rider's legs and each
    *  teammate's first name and legs, by booking id; a booking not in it shows its own code and legs, no teammates yet. */
   ktTeams?: Map<string, TriTeam> | null;
@@ -373,7 +375,7 @@ const PARTY_KINDS = ["event", "workshop", "petromin"];
 /** The bike types a rider picks from (lib/booking.ts RIDER_TYPES), named in the page's language for the edit's pills. */
 const RIDER_TYPES = ["Road", "Hybrid", "Mountain", "Kids", "Road Carbon", "Own"];
 
-export default function TicketCard({ locale, today, rows, session: s, name, cue, t, gather, start, typeName, links, route = null, wallet = null, bikeName = null, past = false, now, addonItems = null, lockers = null, ownLockers = null, vlPartners = null, vlCode, ktTeams = null, t100 = null, balance = null, blood = null, bikeNames = null, newRoute, routePage = null, account = null, typePrices = null, xp = null, ktbusHref = null, stay = null, care = null, codeTags = null, selfci = null, member = null, plus = null }: Props) {
+export default function TicketCard({ locale, today, rows, session: s, name, cue, t, gather, start, typeName, links, route = null, wallet = null, bikeName = null, past = false, now, addonItems = null, lockers = null, ownLockers = null, vlPartners = null, vlCode, fresh = false, ktTeams = null, t100 = null, balance = null, blood = null, bikeNames = null, newRoute, routePage = null, account = null, typePrices = null, xp = null, ktbusHref = null, stay = null, care = null, codeTags = null, selfci = null, member = null, plus = null }: Props) {
   const primary = rows[0];
   const noNum = !s || s.approval; // a ride staff approve never shows its order (nor prices, nor edit)
   // ...except a Saturday ride's booking number once its list is out, to a rider on it (satNumOk, 2026-10-25)
@@ -927,7 +929,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
             <VlTicket arena={arena} entryId={primary.id} answer={primary.vlTicket ?? null} receipt={!!primary.vlReceiptAt} paid={primary.paid}
               name={name} when={`${f({ weekday: "long" })} · ${f({ day: "numeric", month: "short", year: "numeric" })}`}
               amount={kamin ? "" : sar(vlTicketAmount(s?.price, primary.price)).replace(/[\u2066\u2069]/g, "")} bankName={bank.name} bankBank={bank.bank}
-              {...(kamin ? { kamin: { url: kaminUrl, sessionId: primary.sessionId, which: vlKaminCase(primary.vl), ...(vlCode !== undefined ? { code: vlCode } : {}), t: { title: t.vkTitle, sub: t.vkSub, go: t.vkGo, code: t.vkCode, done: t.vkDone, later: t.vkLater, doneNote: t.vkDoneNote, need: t.vkNeed, subDbl: t.vkSubDbl, doneDbl: t.vkDoneDbl, doneNoteDbl: t.vkDoneNoteDbl, needDbl: t.vkNeedDbl, pairFirst: t.vkPairFirst } } } : {})}
+              {...(kamin ? { kamin: { url: kaminUrl, sessionId: primary.sessionId, which: vlKaminCase(primary.vl), ...(fresh ? { fresh } : {}), ...(vlCode !== undefined ? { code: vlCode } : {}), t: { title: t.vkTitle, sub: t.vkSub, go: t.vkGo, code: t.vkCode, done: t.vkDone, later: t.vkLater, doneNote: t.vkDoneNote, need: t.vkNeed, subDbl: t.vkSubDbl, doneDbl: t.vkDoneDbl, doneNoteDbl: t.vkDoneNoteDbl, needDbl: t.vkNeedDbl, pairFirst: t.vkPairFirst } } } : {})}
               t={{
                 title: t.vtTitle, q: t.vtQ, have: t.vtHave, buy: t.vtBuy, buyTitle: arena ? t.ahBuyTitle : t.vtBuyTitle, buySub: arena ? t.ahBuySub : t.vtBuySub, amount: t.vtAmount, benef: t.vtBenef,
                 bank: t.vtBank, iban: t.vtIban, acct: t.vtAcct, copy: t.vtCopy, copied: t.vtCopied, letter: t.vtLetter, rcptLabel: t.vtRcptLabel,

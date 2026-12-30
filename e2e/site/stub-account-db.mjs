@@ -370,8 +370,11 @@ const MANAGE_WRITES = {
       const n = Math.max(0, ...st.bookings.filter((x) => x.session_id === e.session_id).map((x) => x.queue_num || 0)) + 1;
       const id = `e-new${st.bookings.length + 1}`;
       // a race's place costs nothing here, and the question of its own registration starts unanswered
-      const price = e.tri_race ? 0 : 75;
-      st.bookings.push({ ...e, ...(e.tri_race ? { race_reg: null } : {}), id, queue_num: n, price });
+      const price = e.tri_race || e.vl ? 0 : 75;
+      // a Victory Lap place: a new Doubles team gets its code, a join takes the team's, and the last step is not answered yet
+      const { join, ...vl } = e.vl ?? {};
+      const place = e.vl ? { vl: { ...vl, ...(["wd", "md", "xd"].includes(vl.race) && !vl.pair ? { team: join ?? "VL-7QX4" } : {}) }, vl_ticket: null, vl_receipt_at: null, data_share_at: e.share_ok ? new Date().toISOString() : null } : {};
+      st.bookings.push({ ...e, ...(e.tri_race ? { race_reg: null } : {}), ...place, id, queue_num: n, price });
       out.push({ id, queue_num: n, status: e.status, waitlist_num: null, price });
     }
     return out;

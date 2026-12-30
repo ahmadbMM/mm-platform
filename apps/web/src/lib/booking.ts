@@ -92,6 +92,8 @@ export type BookSession = {
    *  night's) crossed out with these words beside it ("Free · 100% discount", the server's: content/tyouth-words.ts). The
    *  session is free all the same (`free`): nothing is charged. */
   struckFree?: string;
+  /** Victory Lap's settings (sessions.vl; lib/vlap.ts vlConfig): the races and divisions its step offers. */
+  vl?: unknown;
   /** The ride asks each rider's T-shirt size (sessions.ask_shirt, lib/shirt.ts; the user, 2026-12-18): the review asks it,
    *  required, and the booking saves it to the account first (/api/booking, customer_set_shirt). */
   askShirt?: true;

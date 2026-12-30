@@ -167,9 +167,9 @@ export type FlowV2 = {
   notice: string;
   /** The page was drawn for a visitor who is not signed in: Your details is their first step. */
   out?: boolean;
-  /** The visitor holds the Petromin tag (petromin_member): a Petromin night is theirs to book as it is a Community
-   *  member's (the database's _community_booking_gate). */
-  petromin?: boolean;
+  /** The visitor holds the tag of the date's kind (petromin_member, vlap_member): a Petromin night or a Victory Lap date is
+   *  theirs to book as it is a Community member's (the database's _community_booking_gate). */
+  tagged?: boolean;
   /** A Petromin night's invitation into the circuit (lib/rides.ts inviteOf): shown once before the night is booked, as
    *  the booking app shows it (showPmInvite), and on the booked screen. */
   invite?: string | null;
@@ -211,6 +211,8 @@ type Done = { tickets: TicketRow[]; booked: { id: string; status: string; sessio
   due?: number | null; noteLost?: boolean;
   /** v2, a KAUST Triathlon relay: the team started or joined with the booking, or why it was not (lib/booking-server.ts). */
   tri?: { op: "new" | "join"; team?: string; error?: string }; triTeams?: Map<string, TriTeam>;
+  /** v2, a Victory Lap Doubles team joined: the partner's first name, by booking. */
+  vlPartners?: Map<string, string>;
   /** Several dates: each ticket's session, and the dates that were not booked with the refusal of each. */
   sessions?: Record<string, TicketSession>; failed?: Failed[] };
 type Failed = { id: string; error: string; detail?: string; typeFull?: boolean };
@@ -324,8 +326,8 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
   const [already, setAlready] = useState(false);
   const [modal, setModal] = useState<Modal>(null);
   const [done, setDone] = useState<Done | null>(null);
-  // v2: the Petromin tag's holder, and the night whose invitation was shown (once before it is booked)
-  const holder = !!v2?.petromin;
+  // v2: the holder of the date's own tag, and the night whose invitation was shown (once before it is booked)
+  const holder = !!v2?.tagged;
   const invSeen = useRef<string | null>(null);
   // A "Change" on the review: the step it opened goes straight back to the review once all is still in order.
   const [ret, setRet] = useState(false);
@@ -467,6 +469,8 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
       const b = (r.ok ? await r.json().catch(() => null) : null) as { signedIn?: boolean; need?: boolean } | null;
       if (b?.signedIn && b.need) { window.location.reload(); return; }
     } catch { /* not answered: the booking's own gates and the database still stand */ }
+    // who holds Victory Lap's tag is read as the page is drawn: a signed-in page is drawn again
+    if (all.find((x) => x.id === start.session)?.kind === "vlap") { window.location.reload(); return; }
     noteDrawn(); // the steps are this account's from here: Back to them, once the booking is made, does not start them again
     const a = await loadAcct();
     const s = start.session ? all.find((x) => x.id === start.session) : undefined;
@@ -621,7 +625,8 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     : "review";
   const ridersWord = (s: BookSession) => (hasFriGroupStep(s) ? t.groupLabel : s.kind === "farm" ? m.people : needsBike(s) ? t.stepRiders : t.participants);
   const xpName = (x: XpStep) => (x === "details" ? xw.details : x === "riders" ? (kind?.name ?? (sel ? ridersWord(sel) : t.stepRiders)) : xw.review);
-  const gateTitle = (g: NonNullable<Modal>) => (g.kind === "members" ? t.membersTitle : g.kind === "gender" ? t.err[g.refusal as "men_only" | "women_only"] : g.kind === "rejected" ? t.rejTitle
+  const vw = sel?.kind === "vlap" ? words.vlap : undefined; // who a Victory Lap date is for, in its own words
+  const gateTitle = (g: NonNullable<Modal>) => (g.kind === "members" ? vw?.noTitle ?? t.membersTitle : g.kind === "gender" ? t.err[g.refusal as "men_only" | "women_only"] : g.kind === "rejected" ? t.rejTitle
     : g.kind === "fix" ? t.fixTitle : g.kind === "fri" ? t.err.fri_tag : g.kind === "profile" ? (g.community && g.ask.length !== 1 ? t.pgCommTitle : g.ask.length === 1 ? t.pgTitleOne : t.pgTitle) : "");
   const doneRows: { status: string }[] = done ? (done.tickets.length ? done.tickets : done.booked) : [];
   const doneWl = doneRows.length > 0 && doneRows.every((r) => r.status === "waitlist");
@@ -659,7 +664,8 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     document.title = `${stepName} · ${base}`;
     return () => { document.title = base; };
   }, [stepName]);
-  const free = !!sel?.free;
+  // a Victory Lap date booked here is paid on its organiser's website: no price, no total and nothing to add here
+  const free = !!sel?.free || sel?.kind === "vlap";
   // the Tee Painting Workshop (2026-11-23): its price alone, how to pay announced later, so no code and no locker
   // KAUST Triathlon Transport (2026-12-02): priced by its option on its own step, paid by bank transfer on the ticket - no
   // code, no locker, no Wallet, and its own step's row says the amount
@@ -1000,7 +1006,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
       const b = (await res.json().catch(() => ({}))) as {
         ok?: boolean; error?: string; detail?: string; tickets?: TicketRow[]; booked?: { id: string; status: string; price?: number | null; sessionId?: string }[]; sessions?: Record<string, TicketSession>; failed?: Failed[]; ask?: PgField[]; session?: TicketSession | null; addonsSaved?: boolean; route?: TicketRoute | null;
         typeLeft?: Record<string, number>;
-        noteSaved?: boolean; tri?: { op: "new" | "join"; team?: string; error?: string }; triTeams?: ({ entryId: string } & TriTeam)[];
+        noteSaved?: boolean; tri?: { op: "new" | "join"; team?: string; error?: string }; triTeams?: ({ entryId: string } & TriTeam)[]; vlTeams?: [string, string][];
       };
       if (b.ok && Array.isArray(b.tickets)) {
         const bookedRows = Array.isArray(b.booked) ? b.booked.filter((x) => x && typeof x.id === "string") : [];
@@ -1023,7 +1029,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
         setDone({
           tickets: b.tickets, booked: bookedRows, session: b.session ?? null, addonsSaved: b.addonsSaved !== false, route: b.route ?? null, locker: lockerLine,
           ...(v2 ? { due: payDue({ free, booked: bookedRows.map((x) => ({ status: x.status, price: x.price ?? null })), addons: b.addonsSaved !== false ? addonOnly : 0, locker: lockerPaid }), noteLost: b.noteSaved === false, ...(b.tri ? { tri: b.tri } : {}), ...(b.sessions ? { sessions: b.sessions } : {}), ...(b.failed?.length ? { failed: b.failed } : {}),
-            ...(Array.isArray(b.triTeams) ? { triTeams: new Map(b.triTeams.map((x) => [x.entryId, { team: x.team, legs: x.legs, mates: x.mates }])) } : {}) } : {}),
+            ...(Array.isArray(b.triTeams) ? { triTeams: new Map(b.triTeams.map((x) => [x.entryId, { team: x.team, legs: x.legs, mates: x.mates }])) } : {}), ...(b.vlTeams ? { vlPartners: new Map(b.vlTeams) } : {}) } : {}),
         });
         const heldNow: Record<string, number> = {};
         for (const x of bookedRows) { const id = x.sessionId ?? sel.id; heldNow[id] = (heldNow[id] ?? 0) + 1; }
@@ -1356,7 +1362,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     const dir = ds && !multi && !meetHeld(ds, now) ? placeLink(ds, BOOTH_DIR) : null;
     const dirLabel = meetsAt(ds ?? undefined) ? tk.meetingPoint : tk.directions;
     // a pass in the phone's wallet reads as a place held: none on a waitlist or before the code is out, as the ticket's own
-    const pass = !multi && !doneWl && done.tickets.length > 0 && codeReady(done.tickets, ds ?? undefined) && !["rm10k", "arena", "paint", "ktbus", "alula", "t100r"].includes(ds?.kind ?? "");
+    const pass = !multi && !doneWl && done.tickets.length > 0 && codeReady(done.tickets, ds ?? undefined) && !["rm10k", "arena", "paint", "ktbus", "alula", "t100r", "vlap"].includes(ds?.kind ?? "");
     const triErr = done.tri?.error;
     // the T100's ticket: its race, the code, and its bike with the account's own height and types
     const t1w = words.t100?.ticket, t1Ticket = t1w?.bike ? { ...t1w, bike: { ...t1w.bike, height: acctNow?.height ?? null, types: t1w.bike.types.filter((x) => !acctNow?.hidden.includes(x.type)) } } : null;
@@ -1378,7 +1384,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
           <TicketCard key={r.id} locale={locale} today={today} rows={[r]} session={done.sessions?.[r.sessionId] ?? ds ?? undefined} name={v2.name}
             cue={ticketCue([r], done.sessions?.[r.sessionId] ?? ds ?? undefined, null)} t={tk} gather={text.gather} start={text.start} typeName={typeName}
             links={{ edit: null, manage: links.account, place: null }}
-            route={done.route ?? routes[r.sessionId] ?? null} now={now} wallet={multi ? { bookingId: r.id, groupIds: done.tickets.filter((x) => x.sessionId === r.sessionId).map((x) => x.id) } : null} addonItems={ticketItems} typePrices={prices} ktTeams={done.triTeams ?? null} t100={t1Ticket} />
+            route={done.route ?? routes[r.sessionId] ?? null} now={now} wallet={multi ? { bookingId: r.id, groupIds: done.tickets.filter((x) => x.sessionId === r.sessionId).map((x) => x.id) } : null} addonItems={ticketItems} typePrices={prices} ktTeams={done.triTeams ?? null} t100={t1Ticket} vlPartners={done.vlPartners ?? null} fresh />
         ))}
         {/* a race entered on its organiser's own site: asked the moment the place is booked, as the booking app asks */}
         {ds && isRaceRegKind(ds) && <XpRaceAsk locale={locale} ids={done.tickets.map((r) => r.id)} />}
@@ -1460,7 +1466,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     body = (
       <section aria-labelledby="bk-gate-h" className="xpb-narrow" data-gate={g.kind}>
         {head(gateTitle(g), "bk-gate-h")}
-        {g.kind === "members" && acctNow?.applied && links.applied && <p className="bk-pop-msg">{links.applied.waits}</p>}
+        {g.kind === "members" && (acctNow?.applied && links.applied ? <p className="bk-pop-msg">{links.applied.waits}</p> : vw && <p className="bk-pop-msg">{vw.noMsg}</p>)}
         <div className="bk-foot">
           <a className="bk-btn2" href={exit}><Ic name="back" flip /> {t.back}</a>
           {g.kind === "members" && <a className="bk-btn grow" href={acctNow?.applied ?? links.apply}>{acctNow?.applied && links.applied ? links.applied.see : t.membersApply}</a>}
@@ -1801,8 +1807,8 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
             </div>
           )}
           {/* the total at the foot of the booking's own card, not a card of its own (the booking app, 2026-11-30) */}
-          {/* the KAUST Triathlon and the T100 say no price: the race entry is the organiser's */}
-          {sel.kind !== "ktri" && sel.kind !== "ktbus" && sel.kind !== "t100r" && <div className="bk-rv-sum">
+          {/* the KAUST Triathlon, the T100 and Victory Lap say no price: the race entry is the organiser's */}
+          {sel.kind !== "ktri" && sel.kind !== "ktbus" && sel.kind !== "t100r" && sel.kind !== "vlap" && <div className="bk-rv-sum">
           {addonTotal > 0 && (
             <>
               <p className="bk-sum-row"><span>{t.rental}</span>{rental}</p>
@@ -1904,7 +1910,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
       {wide ? <div className="bk-layout"><div className="bk-main">{body}</div>{side()}</div> : body}
       {/* a survey whose pop-up waits for a booking (staff's pop_when after_booking, 2026-12-07): once, on the booked screen */}
       {done && <SurveyBooked locale={locale} />}
-      {modal && <Pop modal={modal} close={() => setModal(null)} t={t} m={m} have={`${words.have} ${words.signIn}`} links={links} locale={locale} sel={sel} acct={acctNow}
+      {modal && <Pop modal={modal} close={() => setModal(null)} t={t} m={m} have={`${words.have} ${words.signIn}`} links={links} locale={locale} sel={sel} acct={acctNow} vl={vw}
         next={v2?.next && !v2.several ? { label: v2.next.label, go: () => {
           // what was answered here goes with them: the draft of this date, under the next one's key
           const w = who.current, to = v2.next!;
@@ -1974,8 +1980,8 @@ function gateFor(s: BookSession, a: BookAccount, holder = false): Modal {
   // members pop-up with the community application, a member without the tag the tag's lock (2026-12-13, the user: "allow
   // the friday tag even if no community tag to enter the friday ride and book it")
   if (s.kind === "fri") return a.fri ? null : !a.member ? { kind: "members" } : { kind: "fri", s };
-  // a Petromin night is its tag holders' as it is a Community member's
-  if (s.members && !a.member && !(s.kind === "petromin" && holder)) return { kind: "members" };
+  // a Petromin night is its tag holders' as it is a Community member's, and so is a Victory Lap date
+  if (s.members && !a.member && !((s.kind === "petromin" || s.kind === "vlap") && holder)) return { kind: "members" };
   return null;
 }
 
@@ -1984,6 +1990,8 @@ type PopProps = {
   modal: NonNullable<Modal>; close: () => void; t: BookingText; m: BookMoreWords; links: FlowLinks;
   /** "Already have an account? Sign in", as Your details says it. */
   have: string; locale: string; sel: BookSession | null; acct: BookAccount | null;
+  /** A Victory Lap date's own words for who may book it. */
+  vl?: { noTitle: string; noMsg: string };
   onGone: (waitlist: boolean) => void;
   onPickBike: (slot: number, ty: BikeType) => void; onPickGroup: (g: RideGroup) => void;
   onProfileSaved: (next: string | null, v: { birth: string; nationality: string }) => void;
@@ -2002,7 +2010,7 @@ type PopProps = {
   /** v2: a Petromin night's invitation, shown before the booking is sent; Skip and Continue both send it. */
   inv?: { src: string; title: string; sub: string; save: string; skip: string; go: string; onGo: () => void };
 };
-function Pop({ modal, close, t, m, have, links, locale, sel, acct, onGone, onPickBike, onPickGroup, onProfileSaved, onSignin, bikes, compare, onAgree, rm, fails, inv, next }: PopProps) {
+function Pop({ modal, close, t, m, have, links, locale, sel, acct, vl, onGone, onPickBike, onPickGroup, onProfileSaved, onSignin, bikes, compare, onAgree, rm, fails, inv, next }: PopProps) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null;
@@ -2081,8 +2089,8 @@ function Pop({ modal, close, t, m, have, links, locale, sel, acct, onGone, onPic
   } else if (modal.kind === "members") {
     inner = (
       <div className="bk-pop-body">
-        <div className="bk-pop-head"><span className="bk-lock"><Ic name="lock" size={16} /></span><h2 id={label} className="bk-pop-title">{t.membersTitle}</h2>{x}</div>
-        <p className="bk-pop-msg">{acct?.applied && links.applied ? links.applied.waits : t.membersMsg}</p>
+        <div className="bk-pop-head"><span className="bk-lock"><Ic name="lock" size={16} /></span><h2 id={label} className="bk-pop-title">{vl?.noTitle ?? t.membersTitle}</h2>{x}</div>
+        <p className="bk-pop-msg">{acct?.applied && links.applied ? links.applied.waits : vl?.noMsg ?? t.membersMsg}</p>
         <a className="bk-btn wide" href={acct?.applied ?? links.apply}>{acct?.applied && links.applied ? links.applied.see : t.membersApply}</a>
         {/* a member who is not signed in yet: the sign-in is the first line of Your details, behind this pop-up */}
         {!acct && <button type="button" className="bk-btn2 wide xpb-pop-signin" onClick={close}>{have}</button>}

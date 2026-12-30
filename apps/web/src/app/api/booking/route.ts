@@ -81,6 +81,11 @@ export async function POST(req: Request) {
   const triTeams = r.tri && "team" in r.tri
     ? [...triTeamsOf((await rpcCall<unknown>("customer_tri_teams", { p_id: acct.id, p_token: acct.token })).data)].filter(([id]) => r.booked.some((b) => b.id === id)).map(([entryId, t]) => ({ entryId, ...t }))
     : null;
+  // a Victory Lap Doubles team joined with the booking: the partner's first name, as My Bookings reads it
+  const vlTeams = input.kind?.vl?.join
+    ? ((x) => (Array.isArray(x) ? x : []) as { entry_id?: unknown; partner?: unknown }[])((await rpcCall<unknown>("customer_vl_teams", { p_id: acct.id, p_token: acct.token })).data)
+      .flatMap((x) => (r.booked.some((b) => b.id === x?.entry_id) && typeof x.partner === "string" && x.partner ? [[String(x.entry_id), x.partner] as const] : []))
+    : [];
   // read with the account's token (list_sessions), as My Account's tickets are: a private ride keeps its name
   const sessions = await loadTicketSessions([input.sessionId], acct);
   // A breakfast spot for community members only (bike_slots._bfm, 2026-11-13; lib/tickets.ts bfForRows) is told on the
@@ -106,6 +111,7 @@ export async function POST(req: Request) {
     // a KAUST Triathlon relay: the team started or joined with the booking, or why it was not (the ticket asks again)
     ...(r.tri ? { tri: r.tri } : {}),
     ...(triTeams ? { triTeams } : {}),
+    ...(vlTeams.length ? { vlTeams } : {}),
   });
 }
 

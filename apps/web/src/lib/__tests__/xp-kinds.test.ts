@@ -78,7 +78,7 @@ describe("the kinds", () => {
     expect(xpHeld("defe5k", "2026-12-01")).toBe(false);
   });
   it("book on the website every kind the old page booked, and each kind XB02-A has brought here", () => {
-    expect(XP_KINDS.filter((k) => k.here).map((k) => k.kind).sort()).toEqual(["defe5k", "event", "farm", "fri", "jcc", "ktbus", "ktri", "paint", "petromin", "runher", "saturday", "snd96", "swim", "t100r", "tyouth", "wed", "workshop", "yoga"]);
+    expect(XP_KINDS.filter((k) => k.here).map((k) => k.kind).sort()).toEqual(["defe5k", "event", "farm", "fri", "jcc", "ktbus", "ktri", "paint", "petromin", "runher", "saturday", "snd96", "swim", "t100r", "tyouth", "vlap", "wed", "workshop", "yoga"]);
   });
   it("hide the members' kinds and the Petromin nights as today's page does, and keep them out of anything public", () => {
     for (const k of XP_KINDS) {

@@ -30,6 +30,7 @@ export function bookSessionOf(s: RideSession, said: { name: string; day: string;
     ...(s.newRoute ? { newRoute: said.newRoute ?? true } : {}),
     ...(said.typeLeft && Object.keys(said.typeLeft).length ? { typeLeft: said.typeLeft } : {}),
     ...(s.wait ? { wait: true as const } : {}),
+    ...(s.kind === "vlap" ? { vl: s.vl ?? null } : {}),
     // the Triathlon Youth Session's fares said crossed out, free (lib/tyouth.ts)
     ...(s.kind === "tyouth" && said.struckFree ? { struckFree: said.struckFree } : {}),
   };

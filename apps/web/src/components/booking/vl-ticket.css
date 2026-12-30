@@ -70,4 +70,4 @@ html:is([lang="ar"], [lang="ur"]) .vt-v[dir="ltr"] { text-align: end; }
 /* A date paid on the organiser's website (2026-12-28): the link to register and pay there, drawn as the line's and the
    pop-up's button, and the members' code as a bank row, on the ticket's line too. */
 a.vk-go { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; text-align: center; box-sizing: border-box; }
-a.vt-send.vk-go { padding: 0 16px; }
+.vt-in a.vt-send.vk-go { padding: 0 16px; color: var(--mm-white); } /* .mm-site a { color: inherit } outranks the one class above */

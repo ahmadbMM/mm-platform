@@ -21,6 +21,8 @@ html:is([lang="ar"], [lang="ur"]) .bk-field input.xpb-k-in { text-align: end; }
 .xpb-k-emfact .sx6-fact-k { flex: none; padding-top: 2px; }
 .xpb-k-emv { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .xpb-k-emv > span + span { font-size: 13px; font-weight: 600; color: #4a4843; }
+/* on a phone its label stands over it: beside it, a name was cut letter by letter */
+@media (max-width: 479px) { .xpb-k-emfact { flex-wrap: wrap; } .xpb-k-emfact .sx6-fact-k { flex-basis: 100%; } .xpb-k-emv { flex: 1 1 0; } }
 .xpb-k-em { display: flex; flex-direction: column; gap: 14px; }
 
 /* a pop-up's list of what is shared, and its tick */
@@ -70,21 +72,31 @@ html:is([lang="ar"], [lang="ur"]) .bk-field input.xpb-k-in { text-align: end; }
 .xpb-ktb-gate-no a { font-weight: 800; text-decoration: underline; }
 /* The Saudi Arabia T100's step (XpT100.tsx, 2026-12-30): what registering gives at its head, in T100's own colours
    (booking.css --t1-*) - its logo, the weekend and where, the discount code with Copy - over its fine lines along the foot. */
-.xpb-t1 { display: grid; gap: 6px; margin: 0 0 18px; padding: 16px 16px 40px; color: #fff; border-radius: 12px; background: var(--t1-navy) var(--t1-lines) bottom / 100% 26px no-repeat; }
+.xpb-t1 { --t1-r: 6px; display: grid; gap: 6px; margin: 0 0 18px; padding: 16px 16px 40px; color: var(--mm-white); border-radius: var(--mm-r-tile); background: var(--t1-navy) var(--t1-lines) bottom / 100% 26px no-repeat; }
 .xpb-t1 p { margin: 0; }
 .xpb-t1-logo { display: block; height: 38px; width: auto; justify-self: start; }
-.xpb-t1-when { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; font-weight: 700; line-height: 1.45; color: rgba(255, 255, 255, .86); }
-.xpb-t1-k { font-size: 12px; font-weight: 800; color: var(--t1-aqua); }
+.xpb-t1-when { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: var(--mm-fs-13); font-weight: 700; line-height: 1.45; color: rgba(255, 255, 255, .86); }
+.xpb-t1-k { font-size: var(--mm-fs-12); font-weight: 800; color: var(--t1-aqua); }
 .xpb-t1 > .xpb-t1-k { margin-top: 8px; }
 .xpb-t1-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
-.xpb-t1-code { min-width: 0; font-size: 20px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; user-select: all; }
-.xpb-t1-copy { min-height: 44px; padding: 0 18px; border: 0; border-radius: 6px; background: var(--t1-aqua); color: var(--t1-navy); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
-.xpb-t1-n { font-size: 13px; line-height: 1.45; color: rgba(255, 255, 255, .86); }
+.xpb-t1-code { min-width: 0; font-size: var(--mm-fs-20); font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; user-select: all; }
+.xpb-t1-copy { min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--t1-r); background: var(--t1-aqua); color: var(--t1-navy); font: inherit; font-size: var(--mm-fs-14); font-weight: 800; cursor: pointer; }
+.xpb-t1-n { font-size: var(--mm-fs-13); line-height: 1.45; color: rgba(255, 255, 255, .86); }
 html:not([lang="ar"], [lang="ur"]) .xpb-t1 { font-family: "Archivo", var(--cs-font-en), var(--cs-font-ar), sans-serif; }
 html:not([lang="ar"], [lang="ur"]) .xpb-t1-code { font-stretch: 125%; }
 @media (max-width: 379px) { html:not([lang="ar"], [lang="ur"]) .xpb-t1-code { font-stretch: 100%; } } /* the code stays in one piece */
-.xpb-t1-tag { font-size: 13px; font-weight: 700; line-height: 1.45; color: #05603b; }
+.xpb-t1-tag { font-size: var(--mm-fs-13); font-weight: 700; line-height: 1.45; color: var(--mm-green-ink); }
 /* a review with no total: the answers follow the names under one hairline, not two */
 .bk-rv-rider + .xpb-kfacts { margin-top: 0; border-top: 0; }
 @media (hover: hover) { .xpb-t1-copy:hover { background: var(--t1-cyan); } }
 @media (forced-colors: active) { .xpb-t1, .xpb-t1-copy { border: 1px solid CanvasText; } }
+/* Victory Lap's step (XpVlap.tsx, 2026-12-30): the short choices as even pills, and a partner's code beside its Check. */
+.xpb-vl-who { margin: 0 0 16px; font-size: var(--mm-fs-14); font-weight: 600; line-height: 1.5; color: var(--mm-ink-2); }
+.xpb-vl-pills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.xpb-vl-pills.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.xpb-vl-pills.one { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 480px) { .xpb-vl-pills.one { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.xpb-vl-pills .bk-pill { min-height: 48px; }
+.xpb-vl-code { display: flex; gap: 8px; }
+.xpb-vl-code input { flex: 1 1 auto; min-width: 0; }
+.xpb-vl-code .bk-btn2 { flex: none; min-height: 48px; }

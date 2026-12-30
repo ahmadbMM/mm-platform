@@ -48,7 +48,9 @@ const JCC = (n: number) => ({ id: "s-jcc9", session_date: day(n), day: "Sunday",
   paid_ride: true, open_to_all: true, status: "open", location: null, breakfast_name: null, breakfast_url: null, price: null });
 const SAT = { ...JCC(4), id: "s-satm", ride_kind: "saturday", event_kind: "community", open_to_all: false, paid_ride: false };
 // the same for every case: the site keeps the list of sessions for a minute, longer than a case lasts
-const SESSIONS = [T1, JCC(3), SAT];
+// Victory Lap, registered and paid on its organiser's website
+const VL = { ...JCC(6), id: "s-vlap", ride_kind: "vlap", event_kind: "community", title: "Victory Lap 2nd Edition", open_to_all: false, paid_ride: false, capacity: 100, bike_slots: JSON.stringify({ _time: "16:00" }), vl: { ed: 2, pay_url: "https://example.com/race" } };
+const SESSIONS = [T1, JCC(3), SAT, VL];
 const SEAT = (more: object = {}) => ({ id: "e-t1", session_id: T1.id, session_date: T100, session_day: "Friday", status: "waiting", queue_num: 5, price: 0, paid: false, name: "Sara Khalid", type_preference: "Any", tri_race: "sprint", ...more });
 
 for (const lang of ["en", "ar"]) {
@@ -161,6 +163,46 @@ for (const lang of ["en", "ar"]) {
     expect((await calls(page, "customer_set_tri_race"))[0].a).toMatchObject({ p_race: "sprint" });
     await expect(page.locator(".tk-card.ev-t100r .tk-t1-bk")).toBeAttached();
     await expect(page.locator(".gwallet, .awallet")).toHaveCount(0);
+  });
+
+  test(`registering for Victory Lap here (${lang}): the team's code, the agreement, then the last step on the organiser's website`, async ({ page }) => {
+    await start(page, { lang });
+    await page.route("**/api/account/emergency", (r) => (r.request().method() === "GET" ? r.fulfill({ json: { signedIn: true, need: false, two: true } }) : r.continue()));
+    const at = `/experiences/victory-lap/${day(6)}/book`, on = page.locator(".bk-foot .bk-btn"), step = page.locator("[data-kind-step=runner]");
+    // neither a member nor a holder of its tag: said in its own words, with the way to apply
+    await fn(page, { community_member: false, vlap_member: false });
+    await page.goto(at);
+    await expect(page.locator(".bk-backdrop .bk-pop-title")).toContainText(lang === "ar" ? "فيكتوري لاب" : "Victory Lap");
+    await fn(page, { vlap_member: true, vl_team_peek: [{ team: "VL-4K7Q", race: "xd", div: "op", partner: "Omar", need: "female", is_full: false }], customer_vl_teams: [{ entry_id: "e-new1", team: "VL-4K7Q", partner: "Omar" }] });
+    await page.goto(at);
+    await expect(step).toBeVisible();
+    await on.click();
+    await expect(step.locator("#xpb-vl-race [role=alert]")).not.toBeEmpty();
+    await step.locator("#xpb-vl-race [data-opt=xd]").click();
+    await step.locator("#xpb-vl-team [data-opt=join]").click();
+    await step.locator("#xpb-vl-code").fill("4k7q");
+    await step.locator(".xpb-vl-code button").click();
+    await expect(step.locator("#xpb-vl-join [role=status]")).toContainText("Omar");
+    expect((await calls(page, "vl_team_peek"))[0].a).toMatchObject({ p_session_id: VL.id, p_code: "VL-4K7Q" });
+    await on.click();
+    await expect(step.locator("#xpb-vl-shirt [role=alert]")).not.toBeEmpty();
+    await step.locator("#xpb-vl-shirt [data-opt=M]").click();
+    await shot(page, `vlap-step-${lang}`);
+    await on.click();
+    const agree = page.locator(".xpb-kpop");
+    await expect(agree.locator(".xpb-k-list li")).toHaveCount(8);
+    await agree.locator("input[type=checkbox]").check();
+    await agree.locator(".bk-pop-foot .bk-btn").click();
+    await expect(page.locator(".xpb-kfacts [data-row=team]")).toContainText("Omar");
+    await expect(page.locator(".bk-sum-tot, .xpb-facts [data-row=pay], .xpb-facts [data-row=cancel]")).toHaveCount(0); // no price of ours
+    await page.locator("#bk-wv-cb").check();
+    await on.click();
+    const last = page.locator("dialog.vt-dlg[open]");
+    await expect(last.locator("a.vk-go")).toHaveAttribute("href", "https://example.com/race");
+    const row = ((await calls(page, "customer_create_booking"))[0].a.p_entries as Record<string, unknown>[])[0];
+    expect(row).toMatchObject({ session_id: VL.id, type_preference: "None", share_ok: true, vl: { race: "xd", div: "op", shirt: "M", join: "VL-4K7Q" } });
+    await last.locator(".vt-x").click();
+    await expect(page.locator(".tk-card .tk-vl-team")).toContainText("Omar");
   });
 
   test(`the T100 card (${lang}): My race and the next session to train at, for a registered rider alone`, async ({ page }) => {

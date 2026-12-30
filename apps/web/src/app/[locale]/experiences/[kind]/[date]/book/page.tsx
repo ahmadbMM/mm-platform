@@ -47,6 +47,7 @@ import { resolveXp, xpDayLabel, xpKindShown } from "@/lib/xp/session";
 import { flowWords } from "@/components/experiences/flow-words";
 import { xpPickWords } from "@/components/xp/XpPick.words";
 import { mdtHref, mdtIdsOf, mdtOk, mdtOnward } from "@/lib/booking-draft";
+import { vlKamin } from "@/lib/vlap";
 
 // micromobility.sa/experiences/<kind>/<date>/book - the booking steps for one date (the owner's picks of 2026-12-01).
 // One set of steps (XK01-B): the date is this address', so there is no "Pick a date" step and no summary screen. A
@@ -94,6 +95,9 @@ export default async function XpBookPage({ params, searchParams }: Params) {
   const rides = await ridesForViewer(); // the account's own tag-gated dates too (the Triathlon Youth Session: lib/tyouth.ts)
   const ride = rides?.sessions.find((x) => x.id === s.id);
   if (!ride) redirect(s.href);
+  // a Victory Lap date paid by transfer (its first edition's way) keeps the booking app's steps: here, only one registered and
+  // paid on its organiser's website (lib/vlap.ts vlKamin)
+  if (ride.kind === "vlap" && !vlKamin(ride)) redirect(bookingAt(bookingLink(S(c.hero.bookHref), locale), at.kind.card, s.id));
 
   const tx = serverL(locale);
   const words = xpWords(locale);
@@ -155,11 +159,11 @@ export default async function XpBookPage({ params, searchParams }: Params) {
             today={xp.today} now={xp.nowMs} typeNames={typeNames} routes={{}} exit={more.length ? kindHref : s.href}
             v2={{
               name: s.name, day, time, kindHref, listHref: localHref("/experiences", locale),
-              payRow: xp.facts.general.payRow, cancelRow: ride.kind === "t100r" ? "" : xp.facts.general.cancelRow, // the race itself is cancelled by T100's own rules
+              payRow: xp.facts.general.payRow, cancelRow: ride.kind === "t100r" || ride.kind === "vlap" ? "" : xp.facts.general.cancelRow, // the race itself is entered and cancelled on its organiser's site
               collect: s.collect ? clock(s.collect) : null, gather: s.gather ? clock(s.gather) : null, ...(fw ? { gatherWord: fw.arrive } : {}),
               place: s.place?.name ? { name: s.place.name, map: s.place.map } : null,
               notice: NOTICE, out: !xp.viewer.signedIn,
-              petromin: xp.viewer.petromin, invite: ride.kind === "petromin" ? ride.invite ?? null : null,
+              tagged: ride.kind === "vlap" ? xp.viewer.vlap : xp.viewer.petromin, invite: ride.kind === "petromin" ? ride.invite ?? null : null,
               ...(again?.id === s.id ? { again: again.riders } : {}),
               ...(nf ? { next: { id: nf.id, href: localHref(nf.bookHref, locale), label: fill(xpHomeMoreWords(locale).bookOn, xpShortDay(nf.date, locale, xp.today)) } } : {}),
               after: {
