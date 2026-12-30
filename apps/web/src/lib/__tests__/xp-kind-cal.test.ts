@@ -65,7 +65,7 @@ describe("a date's note", () => {
   const night = xs({ id: "n", date: "2026-12-06", collect: "20:15" });
   it("says when bikes go out, that it is paid at the booth, and the way there", () => {
     expect(xpCalNote(night, o)).toBe(`Bike collection from 8:15 PM. Pay at the booth.\n${MAP}`);
-    expect(xpCalNote(night, { ...o, locale: "ar", words: xpKindWords("ar") })).toBe(`استلام الدراجات من 8:15 م. الدفع عند الكشك.\n${MAP}`);
+    expect(xpCalNote(night, { ...o, locale: "ar", words: xpKindWords("ar") })).toBe(`استلام الدراجات من 8:15\u00a0م. الدفع عند الكشك.\n${MAP}`);
   });
   it("carries no pay words on a free date, one paid elsewhere, one said no price, or a kind not booked here", () => {
     for (const s of [free({ id: "f", date: "2026-12-06", kind: "jcc", collect: "20:15" }), { ...night, pay: "On their website" }, { ...night, priceFrom: undefined }]) expect(xpCalNote(s, o)).toBe(`Bike collection from 8:15 PM.\n${MAP}`);
