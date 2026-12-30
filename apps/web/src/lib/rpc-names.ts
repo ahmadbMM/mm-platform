@@ -102,6 +102,7 @@ export type Rpcs = {
   customer_keep_open: { p_key: unknown };
   customer_kt_bus_docs: { p_id: unknown; p_token: unknown };
   customer_learn_apply: { p_id: unknown; p_token: unknown; p: unknown };
+  customer_learn_child: { p_id: unknown; p_token: unknown; p_track: unknown; p: unknown };
   customer_learn_track: { p_id: unknown; p_token: unknown };
   customer_locker_book: { p_id: unknown; p_token: unknown; p_day: unknown; p_period: unknown; p_codes: unknown; p_pay: unknown; p_names?: unknown };
   customer_locker_cancel: { p_id: unknown; p_token: unknown; p_booking_ids: unknown };

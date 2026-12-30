@@ -46,6 +46,7 @@ import { t100BikeWords } from "@/content/t100-bike.words";
 import { fmtSar } from "@/lib/fill";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
+import LessonLinks from "@/components/learn/LessonLinks";
 import { readAccount, readBookings, rpcServer } from "@/lib/account";
 import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { bloodRewards, isBloodId, rewardGood } from "@/lib/blood";
@@ -473,13 +474,17 @@ async function drawBookings({ params, searchParams }: Props) {
   }
   // the learn-to-ride lessons ahead (learn_ladder's learners: each one's latest lesson)
   const learners = learnR.data && learnR.data.ok === true && Array.isArray(learnR.data.learners) ? learnR.data.learners : [];
+  const lessonFacts = resolvePage(experiencesSchema, content, L).learn;
   for (const [i, x] of learners.entries()) {
     const o = (x ?? {}) as Record<string, unknown>;
     const at = S(o.lesson_at) ? riyadhParts(S(o.lesson_at)) : null;
     if (!at || at.date < today) continue;
     items.push({ key: `ll-${i}-${at.date}`, date: at.date, time: at.time, node: (
       <Appointment key={`ll-${i}-${at.date}`} kind={tx("Learn to ride", "تعلّم ركوب الدراجة")} icon="bike" title={S(o.name) || acct.name}
-        when={[fmtDayDate(at.date, locale), fmtClock(at.time, locale)].join(" · ")} />
+        when={[fmtDayDate(at.date, locale), fmtClock(at.time, locale), S(o.lesson_place)].filter(Boolean).join(" · ")}>
+        <LessonLinks of={{ at: S(o.lesson_at) }} place={S(o.lesson_place)} locale={locale} btn="acm-btn acm-btn-line acm-btn-sm"
+          facts={{ bring: S(lessonFacts.bring), dayPhone: S(lessonFacts.dayPhone), circuit: S(site.contact.jccHref) }} />
+      </Appointment>
     ) });
   }
   items.sort(byWhen);

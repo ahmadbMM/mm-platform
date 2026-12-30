@@ -23,7 +23,7 @@ import { accountPlan, sameAsHeld } from "@/lib/account-step";
 import { emergencyWords } from "@/components/account/Emergency.words";
 import { signupWords } from "@/components/account/Signup.words";
 import LearnClosed from "./LearnClosed";
-import LearnTrack from "./LearnTrack";
+import LearnTrack, { type TrackFacts } from "./LearnTrack";
 import { isTrackToken, openItem, riyadhParts, trackItems, trackPath, type TrackItem } from "@/lib/learn-track";
 import { fmtDayDate } from "@/lib/tickets";
 import { latinDigits } from "@/lib/ask";
@@ -79,6 +79,8 @@ export type LearnFormProps = {
   /** The id of the page's Privacy Notice dialog (NoticeDialog): the box's link opens it there, so
    *  reading the notice never leaves the form, whatever the site's state. */
   notice: string;
+  /** What a sign-up's status page shows beside it (LearnTrack). */
+  facts: TrackFacts;
 };
 
 // A learner's card: what was typed, and a key that stays with the card when one above it goes.
@@ -645,7 +647,7 @@ export default function LearnForm(p: LearnFormProps) {
     } finally { setBusy(false); }
   }
 
-  if (track) return <LearnTrack token={track} locale={p.locale} session={acct} />;
+  if (track) return <LearnTrack key={track} token={track} locale={p.locale} facts={p.facts} session={acct} />;
   if (closed) return <LearnClosed title={p.closedTitle} text={p.closedText} />;
 
   if (done) {
