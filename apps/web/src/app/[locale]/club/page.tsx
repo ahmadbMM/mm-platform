@@ -211,7 +211,7 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
           </div>
           <div className="club-cardviz tier-1" aria-hidden="true">
             <div className="club-cardviz-top">
-              <span className="club-cardviz-brand"><img src="/site/logo-mark.png" alt="" /><span>{tx("Membership card", "بطاقة العضوية")}</span></span>
+              <span className="club-cardviz-brand"><img src="/site/logo-mark.webp" alt="" /><span>{tx("Membership card", "بطاقة العضوية")}</span></span>
               <span className="club-pill">{riderTitleWords(locale).names.regular}</span>
             </div>
             <div className="club-cardviz-bottom">

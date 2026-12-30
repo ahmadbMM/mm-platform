@@ -17,7 +17,7 @@ export function unreadView(tx: L, again: string) {
   return (
     <div className="ac">
       <section className="ac-card">
-        <img src="/site/logo-dark.png" alt="MicroMobility" className="ac-logo" />
+        <img src="/site/logo-dark.webp" alt="MicroMobility" className="ac-logo" />
         <h1>{tx("Something went wrong", "حدث خطأ ما")}</h1>
         <p className="ac-text" role="alert">{tx("Please try again in a moment.", "يُرجى المحاولة مرة أخرى بعد قليل.")}</p>
         <a className="ac-go ac-vol-go" href={again}>{tx("Try again", "إعادة المحاولة")}</a>
@@ -57,7 +57,7 @@ export async function signedOutView(o: { tx: L; locale: string; expired: boolean
     return (
       <div className="ac">
         <section className="ac-card" aria-labelledby="ac-ho-h">
-          <img src="/site/logo-dark.png" alt="MicroMobility" className="ac-logo" />
+          <img src="/site/logo-dark.webp" alt="MicroMobility" className="ac-logo" />
           <h1 id="ac-ho-h">{fill(tx("Sign in as {name}?", "تسجيل الدخول باسم {name}؟"), { name: accountName(offered) })}</h1>
           <p className="ac-text">{fill(tx("This link signs this site in as {who}. Continue only if this is your account.", "يسجّل هذا الرابط الدخول إلى هذا الموقع باسم {who}. تابع فقط إن كان هذا حسابك."), { who: accountLabel(offered) })}</p>
           <form method="post" action="/api/account/handoff" className="ac-ho-btns">

@@ -157,7 +157,7 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
       <a href="#mm-main" className="mm-skip">{tx("Skip to content", "الانتقال إلى المحتوى")}</a>
       <header className="mm-nav" data-book={book ? "" : undefined} data-long={long} dir={here.dir} ref={bar}>
         <Link href="/" className="mm-nav-logo" aria-label="MicroMobility">
-          <img src="/site/logo-mark-dark.png" alt="MicroMobility" width={40} height={26} />
+          <img src="/site/logo-mark-dark.webp" alt="MicroMobility" width={40} height={26} />
         </Link>
         <nav className="mm-nav-links" aria-label={tx("Sections", "الأقسام")}>
           {HEADER.map((k) => {

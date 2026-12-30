@@ -283,7 +283,7 @@ export default function MembersArea({ locale, L, area: a, count, nameOf, bookAt,
       )}
       <div className={`club-cardviz tier-${look}`}>
         <div className="club-cardviz-top">
-          <span className="club-cardviz-brand"><img src={look === 2 ? "/site/logo-mark-dark.png" : "/site/logo-mark.png"} alt="MicroMobility" /><span>{t.label}</span></span>
+          <span className="club-cardviz-brand"><img src={look === 2 ? "/site/logo-mark-dark.webp" : "/site/logo-mark.webp"} alt="MicroMobility" /><span>{t.label}</span></span>
           {held && <span className="club-pill">{tw.names[held.key]}</span>}
         </div>
         <div className="club-cardviz-bottom">

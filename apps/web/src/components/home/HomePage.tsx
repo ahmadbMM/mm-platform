@@ -208,7 +208,7 @@ export default function HomePage({ locale, home, site, preview, hidden = [], lea
         {/* What riders say - only with real reviews */}
         {reviews.length > 0 && (
           <section className="hm-reviews" aria-label={S(r.title)}>
-            <div className="hm-reviews-rule"><span /><img src="/site/logo-dark.png" alt="" /><span /></div>
+            <div className="hm-reviews-rule"><span /><img src="/site/logo-dark.webp" alt="" /><span /></div>
             <h2>{S(r.title)}</h2>
             <ReviewsStrip reviews={reviews} dir={localeInfo(locale).dir} />
           </section>

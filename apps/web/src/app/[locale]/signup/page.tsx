@@ -38,7 +38,7 @@ export default async function SignupPage({ params, searchParams }: { params: Pro
     <PageShell locale={locale} site={site} preview={previewing} hidden={hidden} plain>
       <div className="ac">
         <section className="ac-card su-card" aria-labelledby="su-h">
-          <img src="/site/logo-dark.png" alt="MicroMobility" className="ac-logo" />
+          <img src="/site/logo-dark.webp" alt="MicroMobility" className="ac-logo" />
           <h1 id="su-h">{w.title}</h1>
           <a className="su-switch" href={withNext(SIGNIN_PATH, next)}><span className="su-switch-head">{w.have}</span> <span className="su-switch-link">{w.signIn}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="su-switch-go"><path d="M9.4 5.4L16 12l-6.4 6.6" /></svg></span></a>
           <SignupForm locale={locale} next={next} notice={NOTICE} />

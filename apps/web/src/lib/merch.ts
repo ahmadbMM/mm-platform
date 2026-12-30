@@ -432,6 +432,8 @@ export const ibanGroups = (iban: string) => iban.replace(/\s+/g, "").replace(/(.
 export const merchImg = (item: string, color: Color, side: "front" | "back") => `/site/merch/${item}-${color}-${side}.webp`;
 /** The art on the home card and the pop-up. */
 export const MERCH_ART = "/site/merch/art-back-dark.webp";
+/** The same on Home's card, 276 px for the 92 it is shown at: sharp on a phone with three pixels to a point, 11 KB in place of 59. */
+export const MERCH_ART_CARD = "/site/merch/art-back-dark-card.webp";
 
 /** This browser's mark that the pop-up was shown: per device before sign-in, per account after (storeKey of the id). */
 export const popKey = (who: string | null) => (who ? `mm_merch_pop_${who}` : "mm_merch_pop");
