@@ -1,4 +1,4 @@
-import { type BringKey, bringOf, placeIdOf, type Privacy, privacyOf } from "./ticket-plus-read";
+import { type BringKey, bringOf, OFF_REASONS, type OffReason, placeIdOf, type Privacy, privacyOf } from "./ticket-plus-read";
 import { newRouteOf } from "./new-route";
 import { edgeStore, memo, resetMemo } from "./memo";
 import { riyadhClock } from "./workshop-days";
@@ -298,6 +298,8 @@ export type RideOther = Pick<RideSession, "id" | "kind" | "date" | "times"> & {
   /** One staff called off after it was out (cancelled_at; never a draft or one waiting on its timer), as it was: its own
    *  address tells search engines so (lib/xp/kind-meta.ts xpCancelledLd). Never listed, never booked. */
   off?: RideSession;
+  /** Why, when staff gave a reason riders are told (sessions.off_reason; "other" says nothing). */
+  why?: OffReason;
 };
 /** `others`: the sessions ahead that are not listed, so a date's address (/experiences/<kind>/<date>-2) keeps its number
  *  when staff close or call off an earlier session of that kind and day (lib/xp/session.ts xpDateSlugs). */
@@ -310,7 +312,7 @@ type Row = {
   spots?: unknown; addons?: unknown; location?: unknown; meet_url?: unknown; breakfast_name?: unknown; breakfast_name_ar?: unknown; reveal_at?: unknown; vl?: unknown;
   gender_only?: unknown; closed_types?: unknown; ask_shirt?: unknown;
   out_bikes?: unknown; svc_out?: unknown; hide_queue?: unknown;
-  cancelled_at?: unknown; draft?: unknown; opens_at?: unknown; public_at?: unknown;
+  cancelled_at?: unknown; draft?: unknown; opens_at?: unknown; public_at?: unknown; ride_status?: unknown; off_reason?: unknown;
 };
 
 export function rideKind(r: Row): RideKind {
@@ -1062,7 +1064,7 @@ async function sessionsAhead(fetchImpl: typeof fetch, url: string, key: string, 
 // and one entry (ktbOneEntry).
 const OTHERS_MAX = 200;
 const OTHERS_COLS = "id,session_date,ride_kind,event_kind,bike_slots";
-const OTHERS_COLS_OFF = "title,title_ar,open_to_all,paid_ride,price,needs_approval,closed_types,location,meet_url,reveal_at,cancelled_at,draft,opens_at";
+const OTHERS_COLS_OFF = "title,title_ar,open_to_all,paid_ride,price,needs_approval,closed_types,location,meet_url,reveal_at,cancelled_at,draft,opens_at,ride_status,off_reason";
 /** The rest of SESSION_STATUS_SHOWN but the deleted ones (a PostgREST filter); a session closed as Full, no waitlist comes
  *  in both reads and counts once (buildXpSessions). */
 export const SESSION_STATUS_NOT_SHOWN = "status=not.in.(open,full,deleted)";
@@ -1076,8 +1078,8 @@ async function sessionsNotShown(fetchImpl: typeof fetch, url: string, key: strin
   return (rows as Row[]).flatMap((r) => {
     const s = toSession(r, true, true);
     if (!s || s.kind === "ktbus" || !listedKind(s)) return [];
-    const off = r.cancelled_at != null && r.draft !== true && r.opens_at == null;
-    return [{ id: s.id, kind: s.kind, date: s.date, times: s.times, ...(off ? { off: s } : {}) }];
+    const off = (r.cancelled_at != null || r.ride_status === "cancelled") && r.draft !== true && r.opens_at == null;
+    return [{ id: s.id, kind: s.kind, date: s.date, times: s.times, ...(off ? { off: s, ...(OFF_REASONS.some((w) => w === r.off_reason) ? { why: r.off_reason as OffReason } : {}) } : {}) }];
   });
 }
 

@@ -22,15 +22,16 @@ import type { T100HomeData, T100Mine } from "@/lib/t100";
 import { seasonNow } from "@/lib/season";
 import { xpBookHref } from "@/lib/xp-list";
 import { againBikes, type XpAgain } from "@/lib/xp/again";
-import { xpCircuit, xpCircuitCard } from "@/lib/xp/home";
+import { xpCircuit, xpCircuitCard, xpNextAfter } from "@/lib/xp/home";
 import { xpShortDay } from "@/lib/xp/kind-view";
 import { xpKindFor } from "@/lib/xp/kinds";
 import type { XpPage } from "@/lib/xp/load";
-import { xpTime, type XpSession } from "@/lib/xp/session";
+import { xpTime, xpWithOff, type XpSession } from "@/lib/xp/session";
 import { HX_MEM, type XpWeekly } from "@/lib/xp/weekly";
 import { xpWhen } from "@/lib/xp/when";
 import "@/components/experiences/experiences.css";
 import "./xp-home.css";
+import StatusWord from "./StatusWord";
 import { xpAppHomeWords, xpGreeting } from "./XpAppHome.words";
 import { xpHomeMoreWords } from "./XpHomeMore.words";
 import { xpKindWords } from "./XpKind.words";
@@ -145,6 +146,10 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
   const listed = bu ? sessions.filter((s) => s.id !== bu.id) : sessions;
   const rows = xpAppRows(listed, member, xp.names, bu ? xp.weekly.filter((x) => x.kind !== bu.kind) : xp.weekly);
   const up = xpAppUp(listed, rows, member, [nt, nx]);
+  // the dates called off stand among them in their place until they were to start, and the circuit's too, which has its own card
+  const last = [nt, ...up].reduce((d, s) => (s && s.date > d ? s.date : d), "");
+  const off = (xp.off ?? []).filter((s) => (member || !HX_MEM.has(s.kind)) && s.date <= (last || s.date));
+  const next = xpWithOff(up, off);
   const mine = xp.own;
   // the race's place says where and when its bib and kit are collected, until that closes (the user, 2026-12-25; the booking
   // app's .land-today-bib)
@@ -191,15 +196,30 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
     </div>
   );
   const heroA = member && !card.up ? hero : null; // a member's stands first in the first column
-  const hasA = !!heroA || up.length > 0;
+  const hasA = !!heroA || next.length > 0;
   const colA = (
     <>
       {heroA}
-      {up.length > 0 && (
+      {next.length > 0 && (
         <>
           <h2 className="xh-h" id="xh-up-h">{w.up}</h2>
           <ul className="xh-up" aria-labelledby="xh-up-h">
-            {up.map((s) => {
+            {next.map((s) => {
+              if (s.status === "off") {
+                const nf = xpNextAfter(sessions, s, today), day = dayBlock(s.date, locale);
+                return (
+                  <li key={s.id} className="xh-off">
+                    <a className="xh-d" href={s.href} data-session={s.id}>
+                      <span className="xh-d-day"><span>{day.wd}</span><b>{day.dn}</b></span>
+                      <span className="xh-d-c">
+                        <span className="xh-d-t">{s.name}</span>
+                        <span className="xh-d-s"><bdi>{xpTime(s, locale)}</bdi><StatusWord s={s} words={words} />{s.why && <span>{words.why[s.why]}</span>}</span>
+                      </span>
+                    </a>
+                    {nf && <a className="xh-off-go" href={nf.href}>{fill(m.bookOn, xpShortDay(nf.date, locale, today))}</a>}
+                  </li>
+                );
+              }
               const { wd, dn } = dayBlock(s.date, locale);
               const sg = s.gender && s.gender !== "mixed" ? words.gender[s.gender] : "";
               return (

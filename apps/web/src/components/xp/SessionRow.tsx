@@ -34,7 +34,7 @@ export default function SessionRow({ s, locale, words, href, current = false }: 
           <StatusWord s={s} words={words} />
         </span>
       </span>
-      <span className="xp-row-end"><Price s={s} words={words} /></span>
+      <span className="xp-row-end">{s.status !== "off" && <Price s={s} words={words} />}</span>
     </a>
   );
 }

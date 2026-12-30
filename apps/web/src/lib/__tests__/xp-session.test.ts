@@ -12,8 +12,8 @@ import { toSession, type RideKind, type RidePrice, type RideSession } from "../r
 import type { TicketRow } from "../tickets";
 import { XP_SLUGS } from "../xp/kinds";
 import { xpCancelledLd, xpEventLd } from "../xp/kind-meta";
-import { buildXpSessions, resolveXp, xpCalledOff, xpDateOf, xpDateSlugs, xpDayLabel, xpDays, xpFill, xpKindShown, xpNext, xpOldAddress, xpPrice, xpPublic, xpStatus, xpTime, xpTimes,
-  type XpBuildInput, type XpHeld, type XpSession, type XpStatus } from "../xp/session";
+import { buildXpSessions, resolveXp, xpCalledOff, xpDateOf, xpDateSlugs, xpDayLabel, xpDays, xpFill, xpKindShown, xpNext, xpOffListed, xpOldAddress, xpPrice, xpPublic, xpStatus, xpTime, xpTimes,
+  xpWithOff, type XpBuildInput, type XpHeld, type XpSession, type XpStatus } from "../xp/session";
 import XpBookPage from "../../app/[locale]/experiences/[kind]/[date]/book/page";
 
 const renderToStaticMarkup = renderUntyped as (el: ReactElement) => string;
@@ -112,6 +112,16 @@ describe("a session's address", () => {
     expect(JSON.parse(JSON.stringify(ld?.offers))).toEqual({ "@type": "Offer", url: "https://micromobility.sa/experiences/pool/2026-12-05?lang=en", price: 0, priceCurrency: "SAR" });
     expect(ld?.location).toEqual(xpEventLd(xpCalledOff(c)[0], { locale: "en" })?.location);
     expect(xpCalledOff(input([pm], { others: [other({ ...off, members: true })] }))).toEqual([]);
+  });
+  it("keeps a date called off in its place until it was to start, with staff's reason and nothing to book", () => {
+    const pm = sess({ id: "pm", date: "2026-12-05", kind: "swim", time: "21:00 - 22:00" });
+    const am = sess({ id: "am", date: "2026-12-05", kind: "swim", time: "17:00 - 18:00", members: true });
+    const c = input([pm], { others: [{ id: "am", kind: "swim", date: "2026-12-05", times: ["17:00", "18:00"], off: am, why: "wind" }] });
+    const off = xpOffListed(c);
+    expect(off).toMatchObject([{ id: "am", status: "off", bookable: false, why: "wind" }]);
+    expect(xpWithOff(buildXpSessions(c), off).map((s) => s.id)).toEqual(["am", "pm"]);
+    expect(xpOffListed({ ...c, now: "2026-12-05T17:00" })).toEqual([]);
+    expect(xpOffListed({ ...c, now: "2026-12-05T16:59" })).toHaveLength(1);
   });
   it("never says a night made twice is cancelled while its other session is on", () => {
     const night = { date: "2026-12-05", kind: "swim", time: "21:00 - 22:00" };
@@ -397,7 +407,7 @@ describe("a session's status (XL06-B: a word, never a number)", () => {
     expect(st(J(), { viewer: { ...MEMBER, held: held("j", "done") } }).held).toBeUndefined();
   });
   it("never holds a digit: not the status, not its word in any language, not a row that draws it", () => {
-    const statuses: XpStatus[] = ["open", "few", "full", "waitlist", "notOpen", "membersFirst"], helds: (XpHeld | undefined)[] = [undefined, "booked", "waitlist", "reserved"];
+    const statuses: XpStatus[] = ["open", "few", "full", "waitlist", "notOpen", "membersFirst", "off"], helds: (XpHeld | undefined)[] = [undefined, "booked", "waitlist", "reserved"];
     const DIGIT = /[0-9٠-٩۰-۹०-९০-৯]/;
     for (const status of statuses) expect(status).not.toMatch(DIGIT);
     for (const locale of LOCALE_CODES) {

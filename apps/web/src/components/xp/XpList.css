@@ -169,3 +169,9 @@ a.xpl-cal-nav:hover { background: rgba(26, 25, 25, .07); }
 .xpl-hero[data-kind="t100r"] :is(.xpl-hero-facts, .xpl-hero-facts *, .xpl-hero-marks, .xpl-hero-marks *) { color: rgba(255, 255, 255, .86); }
 .mm-site .xpl-hero[data-kind="t100r"] .xpl-hero-go.xp-go { background: var(--t1-aqua); border-color: var(--t1-aqua); color: var(--t1-navy); }
 .mm-site .xpl-hero[data-kind="t100r"] .xpl-hero-go.xp-go:hover { background: var(--t1-cyan); border-color: var(--t1-cyan); }
+
+/* A date staff called off: grey in its place, staff's reason under it */
+.xpl-off > .xp-row { background: #f1eee6; }
+.xpl-off .xp-row-name, .xpl-off .xp-row-mark, .xpl-off .xp-row-time { color: #57605a; }
+.xpl-off .xp-row-mark { filter: grayscale(1); }
+.xpl-why { font-size: 14px; }

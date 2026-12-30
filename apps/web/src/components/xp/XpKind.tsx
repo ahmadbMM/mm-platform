@@ -68,6 +68,8 @@ export type XpKindProps = {
   inPane?: boolean;
   /** The dates the page's address names as ticked (?pick=): "Several dates" opens on with them. */
   pick?: readonly string[];
+  /** The date the address names, called off (lib/xp/load.ts XpPage.off). */
+  off?: XpSession;
 };
 
 /** The kinds whose "Who" is more than members or everyone, in the words today's Details say (lib/event-info.ts infoWho;
@@ -154,6 +156,7 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     newcomer: fresh,
     ...(wk && xp ? { weekly: weeklyLine(wk, locale, xp.today, xp.season) } : {}),
     newRoute: src?.newRoute ? newRouteFor(raw, xp?.content ?? null, locale) : null,
+    off: xp?.off?.filter((s) => s.slug === at.kind.slug),
     today: xp?.today ?? new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10),
     viewer: { member: !!xp?.viewer.member, petromin: !!xp?.viewer.petromin, signedIn: !!xp?.viewer.signedIn, ...(xp?.viewer.applied ? { applied: xp.viewer.applied } : {}) },
     handoff: (s) => bookingAt(app, at.kind.card, s.id),
@@ -231,6 +234,6 @@ function ownFacts(kind: RideKind, locale: string): { k: string; label: string; v
   return [];
 }
 
-export default async function XpKind({ at, name, facts, locale, words, inPane = false, pick }: XpKindProps) {
-  return <XpKindView at={at} name={name} facts={facts} locale={locale} words={words} kw={xpKindWords(locale)} x={await extra(at, locale)} inPane={inPane} pick={pick} />;
+export default async function XpKind({ at, name, facts, locale, words, inPane = false, pick, off }: XpKindProps) {
+  return <XpKindView at={at} name={name} facts={facts} locale={locale} words={words} kw={xpKindWords(locale)} x={{ ...(await extra(at, locale)), ...(off ? { offHere: off } : {}) }} inPane={inPane} pick={pick} />;
 }

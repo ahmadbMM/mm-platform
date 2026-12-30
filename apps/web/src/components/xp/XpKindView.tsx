@@ -18,11 +18,11 @@ import { remindIcsHref, remindWhen } from "@/lib/open-remind";
 import { fmtClock, fmtDayNoYear } from "@/lib/tickets";
 import type { XpFaq as Faq, XpGeneral, XpKindFacts } from "@/lib/xp/facts";
 import type { NewRouteView } from "@/lib/new-route";
-import { xpNextFree } from "@/lib/xp/home";
+import { xpNextAfter, xpNextFree } from "@/lib/xp/home";
 import type { XpQuote } from "@/lib/xp/kind-proof";
 import { appliedWords } from "./Applied.words";
 import { xpDateAct, xpDayHead, xpDayTile, xpDuration, xpRides, xpShortDay, xpWho } from "@/lib/xp/kind-view";
-import { xpDayLabel, xpFill, xpTime, type XpResolved, type XpSession, type XpWeather } from "@/lib/xp/session";
+import { xpDayLabel, xpFill, xpTime, xpWithOff, type XpResolved, type XpSession, type XpWeather } from "@/lib/xp/session";
 import Price from "./Price";
 import StatusWord from "./StatusWord";
 import XpFacts, { type XpFact } from "./XpFacts";
@@ -70,6 +70,10 @@ export type XpKindExtra = {
   /** Riyadh's day. */
   today: string;
   viewer: { member: boolean; petromin: boolean; signedIn: boolean; applied?: string };
+  /** The kind's dates called off, in their place among its dates until they were to start (lib/xp/session.ts xpOffListed). */
+  off?: readonly XpSession[];
+  /** The date the address names, when it is one of them. */
+  offHere?: XpSession;
   /** Where a kind the booking app still books is booked, for one date. */
   handoff: (s: XpSession) => string;
   /** Who the date is for, where its kind has its own words for it; else the page says it from the record. */
@@ -198,7 +202,7 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
   // the picked date with no place to book: its kind's next date with places is pointed out (XF05)
   const pointTo = picked && at.next && !(picked.bookable && (picked.status === "open" || picked.status === "few")) ? at.next.id : null;
   const rem = remindWords(locale);
-  const items: XpPickItem[] = at.dates.map((s) => {
+  const items: XpPickItem[] = xpWithOff(at.dates, x.off ?? []).map((s) => {
     const act = xpDateAct(s, at.kind, x.viewer, x.handoff);
     const go: XpPickItem["go"] = act.k === "book" ? (act.out ? { href: act.href, label: kw.register, out: true } : { href: act.href, label: t.cont })
       : act.k === "waitlist" ? { href: act.href, label: kw.joinWl }
@@ -206,7 +210,7 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
       : undefined;
     // a Fully booked date names the next one with places, or its opening when none has any yet (2026-12-25)
     const none = act.k !== "book" && act.k !== "waitlist" && act.k !== "join" && act.k !== "remind" && !s.held && s.status === "full";
-    const nf = none ? xpNextFree(at.dates, s, x.viewer) : null, soon = none && !nf ? xpNextFree(at.dates, s, x.viewer, true) : null;
+    const nf = s.status === "off" ? xpNextAfter(at.dates, s, x.today) : none ? xpNextFree(at.dates, s, x.viewer) : null, soon = none && !nf ? xpNextFree(at.dates, s, x.viewer, true) : null;
     const nfAct = nf ? xpDateAct(nf, at.kind, x.viewer, x.handoff) : null;
     const bell = (d: XpSession, at: number) => <RemindBell id={d.id} at={at} when={remindWhen(at, locale)} label={`${d.name} · ${fmtDayNoYear(d.date, locale, x.today)}`} href={remindIcsHref(d.id, locale)} signedIn={x.viewer.signedIn} words={rem} />;
     const head = xpDayHead(s.date, locale, x.today, words.day);
@@ -217,9 +221,10 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
       s.newRoute && <span key="nr" className="nr-mark">{nw.mark}</span>,
       membersOnlyDate(s) && <span key="m" className="xa-tag members"><Ic name="lock" size={13} />{words.members}</span>,
       <StatusWord key="s" s={s} words={words} />,
+      s.why && <span key="w">{words.why[s.why]}</span>,
       !sameCollect && s.collect && <bdi key="c">{xw.collect} {fmtClock(s.collect, locale)}</bdi>,
       !sameCollect && !sameGather && !s.collect && s.gather && <bdi key="g">{kw.gathering} {fmtClock(s.gather, locale)}</bdi>,
-      !samePrice && <Price key="p" s={s} words={words} />,
+      !samePrice && s.status !== "off" && <Price key="p" s={s} words={words} />,
     ].filter(Boolean);
     const when = [fmtDayNoYear(s.date, locale, x.today), xpTime(s, locale)].filter(Boolean).join(" · ");
     const where = s.place?.name || facts.placeName, br = bringOn(s), pt = P ? privacyTicks(s.privacy, s.gender, P.w) : null, rich = richOf(s);
@@ -269,7 +274,7 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
   return (
     <article className={`xpk xa xa-k ev-${kind} xp-kind-page${inPane ? " pane" : ""}`} data-kind={kind} style={{ "--xpk-c": at.kind.color } as CSSProperties}>
       {!inPane && <a className="xa-back xpk-back" href={localHref("/experiences", locale)}><Ic name="back" size={20} flip />{kw.back}</a>}
-      {at.gone && <p className="xpk-gone" data-gone="1">{words.gone}</p>}
+      {at.gone && <p className="xpk-gone" data-gone="1">{x.offHere ? [words.status.off, x.offHere.why ? words.why[x.offHere.why] : ""].filter(Boolean).join(" · ") : words.gone}</p>}
       <header className={`xa-hero${art ? " has-art" : ""}`}>
         {art && <span className="k-art xa-hero-art" aria-hidden="true" />}
         <H className="xpk-title xa-hero-t">{picked?.name ?? name}</H>
@@ -320,7 +325,7 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
       <div className="xa-step" data-card="top">
         <XpStepHead names={steps} at={0} of={t.stepOf} />
         <h2 className="xa-h1" id="xa-pick-h">{title}</h2>
-        {at.dates.length === 0
+        {items.length === 0
           ? <p className="xa-none">{x.weekly || kw.noDates}</p>
           : <>
             {meta.length > 0 && <p className="xa-meta">{meta.map((m, i) => <span key={i}>{i > 0 && " · "}{m}</span>)}</p>}
