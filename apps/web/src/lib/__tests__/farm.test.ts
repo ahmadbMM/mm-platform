@@ -406,8 +406,9 @@ describe("the Farm House Night's look", () => {
     expect(booking).toMatch(/\.sc-fh-line \{[^}]*color: var\(--fh-peach-lt\);/);
     expect(booking).toMatch(/\.sc-card\.sc-farm \.sc-spots, \.xs-feat-card\.xs-feat-fh \.sc-spots \{[^}]*background: var\(--fh-milk\); color: var\(--fh-rust-dk\); \}/);
     for (const sel of [".tk-card.ev-farm, .tk-card.ev-farm.tk-live", '[dir="rtl"] .tk-card.ev-farm', ".tk-logo.tk-logo-farm", ".sc-fh-scene", ":is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-farm { --ev: #8a3f27; }"]) expect(booking, sel).toContain(sel);
-    // every ticket's number in Rubik 800, the farm's too (the booking app's ticket, 2026-12-20)
-    expect(booking).toMatch(/\.tk-card\.tk-card \.tk-num\.tk-num \{[^}]*font-family: inherit; font-weight: 800;/);
+    // every ticket's number at the title weight in the site's face; the farm's in Rubik 800 (2026-12-30: four real weights)
+    expect(booking).toMatch(/\.tk-card\.tk-card \.tk-num\.tk-num \{[^}]*font-family: inherit; font-weight: var\(--mm-fw-title\);/);
+    expect(booking).toMatch(/:is\(\.ev-farm, \.ev-paint\) \.tk-num\.tk-num \{ font-family: var\(--cs-font-fh\)[^}]*font-weight: 800; \}/);
     for (const sel of [".xs-feat-card.xs-feat-fh", '[dir="rtl"] .xs-feat-card.xs-feat-fh', ".xs-sum-head.xs-fh-head", ".xs .xs-go.ev-farm", ".xs-info.ev-farm .xs-info-go"]) expect(xp, sel).toContain(sel);
     // the face the names ask for is the one the layout loads: Rubik, the variable face (every weight to 900 since
     // 2026-12-20, when Experiences took the booking app's look), its Arabic letters too

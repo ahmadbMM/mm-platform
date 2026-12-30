@@ -19,6 +19,8 @@
   font-size: 15px;
 }
 :is(:lang(ar), :lang(ur)) .xp-app-page { font-family: var(--cs-font-ar, var(--mm-font-ar)), system-ui, sans-serif; }
+/* small capital lines belong to the marketing pages: a card this page shares with Home says its line as plain small text (2026-12-30) */
+.xp-app-page :is(.ln-tz-eyebrow, .mch-k, .svh-k) { text-transform: none; letter-spacing: 0; }
 
 .xh { padding: 28px 0 8px; }
 .xh .xh-greet { margin: 0 0 20px; font-size: 26px; font-weight: 700; line-height: 1.2; letter-spacing: -.4px; color: var(--xh-ink); text-align: start; overflow-wrap: anywhere; font-family: inherit; }

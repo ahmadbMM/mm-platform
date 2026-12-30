@@ -1,8 +1,13 @@
+/* The four small steps one larger for Arabic and Urdu (2026-12-30): 12 to 13, 13 to 14, 14 to 15, 15 to 16. Both draw smaller
+   than Latin at the same size. Whatever reads a step (--mm-fs-12 to -15) follows; titles stay. A size is written as a step,
+   never as a number, or these two miss it (scripts/check-css.mjs counts the raw ones). */
+html:is(:lang(ar), :lang(ur)) { --mm-fs-12: 13px; --mm-fs-13: 14px; --mm-fs-14: 15px; --mm-fs-15: 16px; }
+
 /* Arabic and Urdu on the website (2026-12-25): no text under 12px, and room in the line. Both scripts carry marks and tails
    well above and below the letters and read smaller than Latin at the same size (W3C alreq, Material's "tall" scripts), so
    the chips, captions and ticket labels set small and tight for Latin came out cramped, and were cut where their box hides
    what does not fit. Three floors, each for what a component sets under it:
-     12px        any text;
+     12px        any text (the 12 step, so 13px since 2026-12-30);
      1.3         a label or a name, so that two of its lines never touch;
      1.5         words that run on.
    Paragraphs have 1.85 and titles 1.35 (Urdu 1.4) already (site.css), and a component that sets a size of its own for the
@@ -11,15 +16,17 @@
    fitted to a room) are left as they are. lib/__tests__/arabic-type.test.ts finds a size under 12px that is missing here,
    and names those it leaves. */
 
-/* ── 12px at the least ── */
+/* ── 12px at the least: the 12 step ── */
 html:is(:lang(ar), :lang(ur)) :is(
   .ac-ride em, .mr-bm-n, .badge-pop-lvn, .badge-lvl-t small, .badge-lvl-n,
   .amb-demo > span:first-child, .amb-card-brand span, .amb-card-nums span, .amb-ledger-label small, .amb-st,
-  .ct-card-kicker, .tk-addons-h, .tk-ref, .tk-wallet-msg, .tk-rtp-map text, .sc-tag, .sc-spots,
+  .ct-card-kicker, .tk-addons-h, .tk-ref, .tk-wallet-msg, .sc-tag, .sc-spots,
   .club-cardviz-brand span, .club-pill, .club-cardviz-label, .club-cardviz-foot span, .club-last em, .club-up em, .club-rsg-st,
-  .xp-kind, .xp-tags em, .xs-tags em, .sr-lb, .hm-quiz-result .lbl, .lb-you, .lb-pill, .lb-gl, .lv .maplibregl-ctrl-attrib,
+  .xp-kind, .xp-tags em, .xs-tags em, .sr-lb, .hm-quiz-result .lbl, .lb-you, .lb-pill, .lb-gl,
   .pg-grid figcaption span, .pg-level, .pg-stats span, .pg-elev figcaption, .pg-event-meta em, .rs-best, .mm-foot-hub small, .sv-pt-l, .tm-about,
-  .ws-stages li, .ws-stages li span, .ws-lane span, .ws-incl span, .xpl-cal-dow) { font-size: 12px; }
+  .ws-stages li, .ws-stages li span, .ws-lane span, .ws-incl span, .xpl-cal-dow) { font-size: var(--mm-fs-12); }
+/* a map's own words: as large as its drawing has room for */
+html:is(:lang(ar), :lang(ur)) :is(.tk-rtp-map text, .lv .maplibregl-ctrl-attrib) { font-size: 12px; }
 /* the ones that grow with their box keep growing */
 html:is(:lang(ar), :lang(ur)) .hm-hero-meta .hm-coord { font-size: clamp(12px, 1.1vw, 15px); }
 html:is(:lang(ar), :lang(ur)) .t1h-c span { font-size: max(12px, min(14px, 4.4cqi)); }

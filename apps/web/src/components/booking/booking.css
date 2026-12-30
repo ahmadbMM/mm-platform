@@ -1319,7 +1319,7 @@ html[dir="rtl"] .tk-card.tk-card .tk-logo img { object-position: right center; }
 .tk-card:is(.ev-jcc, .ev-t100r, .ev-arena):not(.tk-wl) .tk-kmark { background: var(--mm-white); color: var(--tk-band); } /* a dark ticket */
 .tk-card.tk-card .tk-label { font-size: var(--mm-fs-13); font-weight: 600; color: var(--night-ink-2); }
 .tk-card.tk-card .tk-num.tk-num { margin-top: 8px; font-family: inherit; font-weight: 800; line-height: 1; letter-spacing: 0; color: var(--neon); }
-html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card:is(.ev-farm, .ev-paint) .tk-num.tk-num { font-family: var(--cs-font-fh), var(--cs-font-ar), sans-serif; }
+html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card:is(.ev-farm, .ev-paint) .tk-num.tk-num { font-family: var(--cs-font-fh), var(--cs-font-ar), sans-serif; font-weight: 800; }
 .tk-card.tk-card .tk-num.tk-title { font-size: var(--mm-fs-26); line-height: 1.15; }
 .tk-card.tk-card:is(.tk-wl, .tk-past) .tk-num { color: var(--night-ink-2); }
 .tk-card.tk-card .tk-label.wl { font-size: var(--mm-fs-17); font-weight: 800; color: var(--night-amber); }
@@ -1483,6 +1483,7 @@ html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card:is(.ev-farm, .ev-paint) .tk-
 .tk-card.tk-card .tk-tp-v { color: #1F2A44; }
 /* the T100 race's ticket in T100's lettering throughout, as the booking app's (Archivo; Arabic and Urdu keep the site's face) */
 html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card.ev-t100r { font-family: "Archivo", var(--cs-font-fh), var(--cs-font-ar), sans-serif; }
+html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card.ev-t100r .tk-num.tk-num { font-weight: 800; }
 .tk-card.tk-card.ev-t100r .tk-num.tk-num { letter-spacing: -1px; }
 .tk-card.tk-card .tk-logo .tk-logo-t100 { height: 18px; }
 .tk-card.tk-card .tk-logo .tk-logo-farm { border-radius: 50%; object-fit: cover; }

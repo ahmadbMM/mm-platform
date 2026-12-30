@@ -43,6 +43,7 @@
   --green-press: var(--green); --notice: var(--green); --on-green: #fbf9f4;
   --tile-on: var(--ink); --tile-on-ink: var(--neon);
   --w7: 700; --w6: 600; --w5: 500;
+  --s7: 600; --s6: 500; --s5: 400; /* the same three at 15px and smaller, one step lighter */
   --font-latin: "Space Grotesk", system-ui, sans-serif;
   /* Latin words and digits in another script's page take Space Grotesk, as on the website. */
   --font-arabic: "IBM Plex Sans Arabic", "Space Grotesk", system-ui, sans-serif;
@@ -519,7 +520,7 @@ html[data-co="dukan"] {
   --wash: rgba(27, 117, 99, 0.07); --wash-edge: rgba(27, 117, 99, 0.3); --ring: rgba(27, 117, 99, 0.2); --glow: rgba(27, 117, 99, 0.28);
   --notice: #004f3d; --on-green: #fff;
   --tile-on: var(--green); --tile-on-ink: #fff;
-  --w7: 600; --w6: 500; --w5: 400;
+  --w7: 600; --w6: 500; --w5: 400; /* --s7, --s6 and --s5 stay: its small text is this light already */
   --lq-1: 0 1px 2px rgba(16, 48, 42, .06), 0 2px 6px rgba(16, 48, 42, .05);
   --lq-2: 0 1px 2px rgba(16, 48, 42, .05), 0 4px 10px rgba(16, 48, 42, .06), 0 12px 28px rgba(16, 48, 42, .07);
   --lq-3: 0 2px 4px rgba(16, 48, 42, .05), 0 8px 16px rgba(16, 48, 42, .06), 0 16px 32px rgba(16, 48, 42, .07), 0 32px 64px rgba(16, 48, 42, .09);

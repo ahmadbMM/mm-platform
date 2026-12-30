@@ -49,7 +49,7 @@
 .acm-tile-v { max-width: 100%; font-size: 20px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acm-tile-v .tk-amt { font-size: inherit; font-weight: inherit; }
 .acm-grp + .acm-grp { margin-top: 20px; }
-.acm-grp-h { margin: 0 0 8px; padding-inline-start: 16px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--acm-ink-2); }
+.acm .acm-grp-h { margin: 0 0 8px; padding-inline-start: 16px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--acm-ink-2); }
 .acm-list { list-style: none; margin: 0; padding: 0; background: var(--acm-card); border-radius: var(--acm-r); box-shadow: var(--acm-sh); overflow: hidden; }
 .acm-list > li { position: relative; }
 .acm-list > li + li::before { content: ""; position: absolute; top: 0; inset-inline: 52px 0; border-top: 1px solid var(--acm-line); z-index: 1; }

@@ -51,6 +51,12 @@
   --mm-fs-34: 34px;
   --mm-fs-field: 16px; /* a typed box: an iPhone zooms the page into one set smaller */
 
+  /* type: the four weights both faces have. Text of 15px and smaller goes one step lighter than what it says at a larger size; a title, a price, a ticket's number and a button stay at 700 */
+  --mm-fw-body: 400; /* running text, and what is typed in a field */
+  --mm-fw-label: 500; /* a field's label, a small name */
+  --mm-fw-strong: 600; /* a word that leads its line, a small mark */
+  --mm-fw-title: 700; /* a title, a price, a ticket's number, a button */
+
   /* corners, the booking app's ladder */
   --mm-r-chip: 8px;
   --mm-r-tile: 12px;
