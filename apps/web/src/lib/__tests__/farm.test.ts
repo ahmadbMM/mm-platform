@@ -357,10 +357,10 @@ describe("a Farm House Night ticket (My Account)", () => {
     expect(html).toMatch(/class="tk-total"><span class="tk-total-k">Total<\/span><strong>Free<\/strong>/);
     expect(html).not.toContain("tk-rider-pay"); // a ride staff approve: no price for each place
     // the member takes family members off by name on the website (its Edit, the booking app's _fhDropOpen, 2026-11-19), and
-    // cancels; never Reschedule: a ride staff approve is never moved (the database refuses a move off one)
+    // cancels; never a move: a ride staff approve is never moved (the database refuses a move off one)
     // in More's pop-up since the booking app's Bookings research (bk9, 2026-12-09)
     expect(html).toContain('<button type="button" class="tk-act"><span>Edit</span></button><button type="button" class="tk-act tk-act-red"><span>Cancel</span></button></div></div></dialog>');
-    expect(html).not.toContain("Reschedule");
+    expect(html).not.toContain("Move to another date");
     expect(html).toContain(`href="${MAP}"`);
     expect(html.replace(/<[^>]*>/g, " ")).not.toMatch(BIKE_WORDS);
     expect(decodeURIComponent(/href="data:text\/calendar;charset=utf-8,([^"]*)"/.exec(html)?.[1] ?? "")).not.toMatch(BIKE_WORDS);

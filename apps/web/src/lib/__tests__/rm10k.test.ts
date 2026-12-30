@@ -433,7 +433,7 @@ describe("its ticket (My Account)", () => {
     expect(bib).toContain(`<a class="bu-bib-map" href="${MAP}" target="_blank" rel="noopener">Map</a>`);
     expect(html).toContain('<span class="tk-defe-k">Race</span><span class="tk-defe-v">Jeddah Promenade · Sat 26 Dec · waves from 6:00 to 6:40 AM</span>');
     expect(html).toContain("Gathering 5:30 AM · Start 6 AM");
-    expect(html).not.toMatch(/>Edit<|>Reschedule</);
+    expect(html).not.toMatch(/>Edit<|>Move to another date</);
     expect(html).not.toMatch(/bike|ride\b/i);
   });
   it("has no wallet pass, and says nothing of the held breakfast stop", () => {

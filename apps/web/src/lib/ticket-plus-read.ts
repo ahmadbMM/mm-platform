@@ -90,6 +90,10 @@ export type SessPlus = {
   one?: true;
   /** Open to every visitor: no tag asked for, nor members alone. Only a read that says both has it. */
   open?: true;
+  /** Why staff called it off (sessions.off_reason), when they gave one a rider is told. */
+  offReason?: OffReason;
+  /** The bike types staff closed on it (sessions.closed_types), when there are any. */
+  closedTypes?: string[];
 };
 
 export function privacyOf(slots: unknown, gendered: boolean): Privacy | null {
@@ -113,6 +117,7 @@ export function sessPlus(r: Row, kind: string, gendered: boolean): SessPlus {
       if (k > 0 && k <= 500) kms[g] = k;
     }
   }
+  const why = OFF_REASONS.find((x) => x === r.off_reason), shut = Array.isArray(r.closed_types) ? r.closed_types.filter((x): x is string => typeof x === "string" && !!x) : [];
   const place = placeIdOf(sl), privacy = privacyOf(sl, gendered), bring = bringKeys(m?.br);
   return {
     ...(S(r.wl_closed_at) ? { wlClosed: true as const } : {}),
@@ -122,5 +127,6 @@ export function sessPlus(r: Row, kind: string, gendered: boolean): SessPlus {
     ...(Object.keys(groups).length ? { groups } : {}), ...(Object.keys(kms).length ? { kms } : {}),
     ...("required_tag_id" in r && !r.required_tag_id && (r.event_kind !== "community" || r.open_to_all === true) ? { open: true as const } : {}),
     ...(isOneRide(kind, sl) ? { one: true as const } : {}),
+    ...(why ? { offReason: why } : {}), ...(shut.length ? { closedTypes: shut } : {}),
   };
 }

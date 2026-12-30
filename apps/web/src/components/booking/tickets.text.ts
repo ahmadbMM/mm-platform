@@ -5,7 +5,7 @@ import { arFew } from "@/lib/ar-count";
 // inQueue inQueueMsg · onBike onBikeNow · underReview/confirmed/pending/waitlistCue
 // commCue* · riders/participants reviewRidersLabel/reviewPartLabel · paid/pendingPay/onTheHouse ·
 // total reviewTotalLabel · calendar addToCalendarBtn · directions
-// ticketDirections · meetingPoint meetPointLbl · edit/reschedule/cancel · available availLabel ·
+// ticketDirections · meetingPoint meetPointLbl · edit/cancel (moving a booking has one name: rsTitle, Manage.words.ts) · available availLabel ·
 // wlPosNoNum wlPosNoNumMsg (never the place in line: the owner, 2026-11-10) · gatherAt ticketGatherAt · collectFrom ticketCollectAt ·
 // wlOnList · wlCollectFrom wlCollectAt · payDue payDueLabel · helmetLine/helmetFree
 // tkHelmetLine/tkHelmetFree · venueCircuit evJccName · today/tomorrow mrToday/mrTomorrow ·
@@ -57,6 +57,7 @@ export const T = {
     payDue: "Pay at the booth",
     onTheHouse: "On the house",
     total: "Total",
+    vat: "VAT included", // beside a total that is not free (2026-12-30): our prices are what is paid, the tax inside them
     free: "Free",
     helmetLine: "Helmets are required. One comes with every bike.",
     helmetFree: "Helmets are required. We provide one for free.",
@@ -68,7 +69,6 @@ export const T = {
     directions: "Get directions",
     meetingPoint: "Meeting point",
     edit: "Edit",
-    reschedule: "Reschedule",
     cancel: "Cancel",
     available: "Available",
     wlPosNoNum: "You’re in line for a place. Nothing is held for you yet: if a place opens, staff check you in at the booth with this code, and they may message you on WhatsApp first.",
@@ -162,6 +162,9 @@ export const T = {
     // the Tee Painting Workshop (2026-11-23): what it is
     tpWhatK: "What",
     tpWhatV: "Paint and colour your own MicroMobility T-shirt",
+    // how the workshop is paid (2026-12-30): the race's transfer, to MicroMobility's own account
+    tpBuySub: "Transfer the amount below to MicroMobility’s account and write your reference in the transfer note, then upload a picture of the receipt.",
+    tpNeedPay: "Transfer the amount and upload the receipt.",
     // the Farm House Night (2026-11-13): its two times, arrival then dinner (the booking app's fhArrive, fhDinner)
     fhArrive: "Arrival",
     fhDinner: "Dinner",
@@ -367,6 +370,7 @@ export const T = {
     payDue: "الدفع عند الكشك",
     onTheHouse: "على حسابنا",
     total: "الإجمالي",
+    vat: "شامل الضريبة",
     free: "مجاني",
     helmetLine: "الخوذة إلزامية، ونوفّرها مع كل دراجة.",
     helmetFree: "الخوذة إلزامية، ونوفّرها لك مجانًا.",
@@ -378,7 +382,6 @@ export const T = {
     directions: "الاتجاهات",
     meetingPoint: "نقطة التجمع",
     edit: "تعديل",
-    reschedule: "إعادة جدولة",
     cancel: "إلغاء",
     available: "متاح",
     wlPosNoNum: "أنت في قائمة الانتظار. لم يُحجز لك مكان بعد: إذا توفر مكان يسجّل الفريق دخولك بهذا الرمز عند الكشك، وقد يراسلك عبر واتساب قبل ذلك.",
@@ -455,6 +458,8 @@ export const T = {
     ygBringV: "سجادة اليوغا، مع ارتداء ملابس مريحة",
     tpWhatK: "ماذا",
     tpWhatV: "الرسم والتلوين على تيشيرت مايكروموبيليتي الخاص بك",
+    tpBuySub: "يُرجى تحويل المبلغ أدناه إلى حساب مايكروموبيليتي مع كتابة الرقم المرجعي في ملاحظة التحويل، ثم رفع صورة الإيصال.",
+    tpNeedPay: "يُرجى تحويل المبلغ ورفع الإيصال.",
     fhArrive: "الوصول",
     fhDinner: "العشاء",
     fhCdArrive: "الوصول بعد {0}",

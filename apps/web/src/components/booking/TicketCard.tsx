@@ -62,7 +62,7 @@ import RidePhotos from "./RidePhotos";
 import { safetyWords } from "./SafetyFeedback.words";
 import { comingCancelLink, stillComing } from "@/lib/still-coming";
 import { bikeReport, bikeSwap } from "@/lib/bike-report";
-import { alsoTypes, appleDir, bringList, gatherAt, groupFacts, hereView, mapsDir, rideSaid, sendRows, setAside, splitable, wlNone } from "@/lib/ticket-plus";
+import { alsoTypes, appleDir, bringList, gatherAt, groupFacts, hereView, mapsDir, rideSaid, sendRows, setAside, splitable, typesOut, wlNone } from "@/lib/ticket-plus";
 import { RH_BIZ } from "@/lib/ride-help";
 import PlacePop from "@/components/place/PlacePop";
 import "./ticket-plus.css";
@@ -74,6 +74,7 @@ import { bringTicks, placeView, placeWords, privacyTicks, whoWords, type TicketP
 import { rideHelp } from "@/lib/ride-help";
 import TicketRoutePage from "./TicketRoutePage";
 import TicketManage from "./TicketManage";
+import TicketTypeOut from "./TicketTypeOut";
 import TicketLockers from "./TicketLockers";
 import { manageWords } from "./Manage.words";
 import { routePageWords } from "./RoutePage.words";
@@ -92,7 +93,7 @@ import { satTkChip, satTkRoute } from "@/lib/sat-selfci";
 
 // The booking app's ticket (renderBookingTicket), for My Account: the same card, the same rules.
 // Its actions are the booking app's own, made here on the website since 2026-11-19 (the user: "make sure all customers
-// can do everything they want in the booking app to do it on the main website"; TicketManage.tsx): Edit, Reschedule,
+// can do everything they want in the booking app to do it on the main website"; TicketManage.tsx): Edit, Move to another date,
 // Add-ons, Add a locker and Cancel (Leave waitlist) open centred dialogs in the app's words, and a locker on the booking
 // has Change and Remove on its line (TicketLockers.tsx), each through the booking app's token-checked functions. A Run for Her ticket (2026-10-05) says "Runner number",
 // lists each runner's distance where a ride lists the bike type, and is never changed, only
@@ -144,8 +145,8 @@ import { satTkChip, satTkRoute } from "@/lib/sat-selfci";
 // A Tee Painting Workshop ticket (2026-11-23; lib/paint.ts) wears its "Paint Splash" look: a white canvas in every state with
 // drops of the palette along its foot, the mark as its logo, the palette's indigo where the night ticket is neon; it says
 // what it is while it is ahead, Red Mug Caffe with its own map for Directions and in its calendar entry, and its price for
-// the participant and the total (130 SAR), never where or how it is paid (announced later): "Pending", never "Pay at the
-// booth", no Wallet switch, no add-ons; cancel only, as one place per account with no bike. Its wallet pass is offered, as
+// the participant and the total (130 SAR), "Pending" (never "Pay at the booth") until the bank transfer the ticket asks for
+// since 2026-12-30 is confirmed, no Wallet switch, no add-ons; cancel only, as one place per account with no bike. Its wallet pass is offered, as
 // the booking app's (2026-12-20).
 // "Need help?" (2026-11-16; lib/ride-help.ts, TicketHelp) stands above "Report a bike problem" on a booking that holds a
 // place, from an hour before the session until 3 hours after it, never on the Blood Donation event: WhatsApp us with what
@@ -436,8 +437,8 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   // a free yoga place says Free, never a price of 0 (the booking app's _ygFree); so does a KAUST Triathlon place
   const ygFree = (yoga || ktri) && !!s?.free;
   const ktbus = s?.kind === "ktbus"; // KAUST Triathlon Transport: the KAUST Triathlon's look, the option, the trip, the transfer (2026-12-02)
-  const kbw = ktbus || (ktri && !!ktbusHref) ? ktbusWords(locale) : null;
-  const paint = s?.kind === "paint"; // the Tee Painting Workshop: its mark, what it is, its price alone (2026-11-23)
+  const paint = s?.kind === "paint"; // the Tee Painting Workshop: its mark, what it is, its price and how it is paid (2026-11-23, 2026-12-30)
+  const kbw = ktbus || paint || (ktri && !!ktbusHref) ? ktbusWords(locale) : null;
   const farm = s?.kind === "farm"; // the Farm House Night: its mark, Arrival and Dinner, Edit for the family (2026-11-13)
   const logo = (s && TK_MARK[s.kind]) || MM_DARK;
   // The Blood Donation event, by its id on a session that did not load: a donor's number, no price anywhere (2026-11-03)
@@ -465,6 +466,8 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   const payTag = !payable || !dueRows.length ? null
     : dueRows.every((r) => r.paid) ? (total === 0 ? t.onTheHouse : t.paid)
     : dueRows.some((r) => !r.paid && r.price > 0) ? payWord : null;
+  // "VAT included" beside a total that is an amount of ours (the owner's option 40, 2026-12-30); Arena Heros' is paid to its organiser
+  const vat = !free && total > 0 && !arena;
   const payPaid = payTag === t.paid || payTag === t.onTheHouse;
   // a party's rows say their own amounts only when they differ (or no Total can be said)
   const rowMoney = payable && (extrasCost === null || (rows.length > 1 && rows.some((r) => r.price !== rows[0].price || r.paid !== rows[0].paid)));
@@ -581,6 +584,10 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   // the rider's note for the desk (the booking app's _dntTkHtml, 2026-11-19): the booking's, read-only, behind Details
   const deskNote = rows.map((r) => r.riderNote).find(Boolean) ?? null;
   const mw = manageWords(locale); // the change dialogs' words (Manage.words.ts)
+  // the booking as the change dialogs name it, and the bike types' names on their pills
+  const mTitle = [name, `${day}${when ? ` · ${when}` : ""}`].join(" · "), mWho = rows.length > 1 ? rows.map((r) => r.name).join(", ") : "";
+  const typeNames = Object.fromEntries(RIDER_TYPES.map((x) => [x, typeName(x)]));
+  const out = P ? typesOut(rows, s, today, now) : []; // a booked bike type staff closed tonight (2026-12-30)
   const addonRows = (list: typeof extras, head: string) => list.length > 0 && rows.map((r) => {
     const mine = list.filter((x) => x.rowId === r.id);
     return mine.length > 0 && (
@@ -718,6 +725,10 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
         {stc && <TicketComing sessionId={stc.sessionId} ask={stc.ask} ok={stc.ok} late={stc.late} lateOn={stc.lateOn} cancel={comingCancelLink(links.bookings, stc.bookingId, locale) ?? links.manage} words={comingWords(locale)} failed={t.rrFailed} bookingId={stc.bookingId}
           come={pw && stc.times ? { times: stc.times.map((v) => ({ v, label: clock(v) })), at: stc.at ? { v: stc.at, label: clock(stc.at) } : null, ask: pw.comeAsk, said: pw.comeAt } : pw && stc.at ? { times: [], at: { v: stc.at, label: clock(stc.at) }, ask: pw.comeAsk, said: pw.comeAt } : null}
           cant={P && pw ? { w: mw, t: { ...whoWords(pw), title: pw.stcNoAsk, body: pw.stcNoBody }, rows: party.map((r) => ({ id: r.id, name: r.name })), split, move: s?.kind === "jcc" && P.moves, noBike: !bikes, locale } : null} />}
+        {out.length > 0 && pw && (
+          <TicketTypeOut sessionId={primary.sessionId} day={primary.date} ids={rows.map((r) => r.id)} locale={locale} lines={out.map((x) => pw.tkTypeOut.replace("{0}", typeName(x)))}
+            pick={P?.otherType ? pw.tkTypePick : ""} move={!!P?.moves} title={mTitle} who={mWho} w={mw} typeNames={typeNames} sarWord={t.sarWord} />
+        )}
         {selfci && srw && !past && <TicketSelfCheckIn booking={selfci.booking} from={selfci.from} to={selfci.to} point={selfci.pt !== false} now={now} locale={locale} words={srw} />}
         {partnerPlace(rows) === "defe" && !past && <p className="tk-line tk-partner">{t.withDefe}</p>}
         {care && !past && <CareLine care={care} locale={locale} />}
@@ -1060,6 +1071,20 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
         )}
         {/* the AlUla Trail Race Trip, approved: the bank transfer is made in the booking app, on this booking's ticket there */}
         {alHeld && !allWl && links.manage && <a className="tk-al-pay" href={links.manage}>{t.ahBuyTitle}</a>}
+        {/* how the Tee Painting Workshop is paid (the owner's option 48, 2026-12-30): the race's block (customer_vl_ticket), a transfer
+            to MicroMobility's own account under the booking's reference and the receipt staff confirm; nothing on a free or paid place */}
+        {paint && !past && kbw && rows.filter((r) => r.price > 0 && vlTicketView(r, past, true) !== "none").map((r) => (
+          <VlTicket key={r.id} arena keep bank={KTB_BANK} refNo={ktbRef(r.id)} entryId={r.id} answer={r.vlTicket ?? null} receipt={!!r.vlReceiptAt} paid={r.paid}
+            name={name} when={`${f({ weekday: "long" })} · ${f({ day: "numeric", month: "short", year: "numeric" })}`}
+            amount={sar(r.price).replace(/[\u2066\u2069]/g, "")} bankName={vlBankWords(locale, KTB_BANK).name} bankBank={vlBankWords(locale, KTB_BANK).bank}
+            t={{
+              title: t.vtTitle, q: t.vtQ, have: t.vtHave, buy: t.vtBuy, buyTitle: t.ahBuyTitle, buySub: t.tpBuySub, amount: t.vtAmount, benef: t.vtBenef,
+              bank: t.vtBank, iban: t.vtIban, acct: t.vtAcct, copy: t.vtCopy, copied: t.vtCopied, letter: t.vtLetter, rcptLabel: t.vtRcptLabel,
+              rcptPick: t.vtRcptPick, rcptChange: t.vtRcptChange, rcptBad: t.vtRcptBad, send: t.vtSend, later: t.vtLater, back: t.vtBack,
+              haveNote: t.vtHaveNote, paidNote: t.vtPaidNote, sentNote: t.vtSentNote, needRcpt: rows.length > 1 ? `${r.name}: ${t.tpNeedPay}` : t.tpNeedPay, upload: t.vtUpload, change: t.change, saving: t.vtSaving,
+              close: t.vtClose, failed: t.rrFailed, ref: kbw.refK,
+            }} />
+        ))}
         {paint && !past && (
           // what it is (2026-11-23)
           <div className="tk-tp-know">
@@ -1087,6 +1112,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
         {!donor && !allWl && !kamin && (free || extrasCost !== null) && (
           <div className="tk-total">
             <span className="tk-total-k">{t.total}</span>
+            {vat && <small className="tk-vat">{t.vat}</small>}
             <strong>{free ? t.free : <Sar n={total} word={t.sarWord} />}</strong>
             {payTag && <span className={`tk-pay ${payPaid ? "paid" : "due"}`}>{payPaid ? <Tick /> : <span className="dot" aria-hidden="true" />}{payTag}</span>}
           </div>
@@ -1115,10 +1141,10 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
             Arena Heros' details change in the booking app (Change details, _vlEditOpen); nothing is held on a waitlist: the
             rider leaves it (leaveWlBtn) */}
           <TicketManage sessionId={primary.sessionId} day={primary.date} ids={rows.map((r) => r.id)} locale={locale} allWl={allWl} noBike={!bikes}
-            change={canEdit} title={[name, `${day}${when ? ` · ${when}` : ""}`].join(" · ")} who={rows.length > 1 ? rows.map((r) => r.name).join(", ") : ""}
+            change={canEdit} title={mTitle} who={mWho}
             cal={ics && !allWl ? { href: `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`, download: `micromobility-${primary.date.replace(/-/g, "")}.ics` } : null}
             share={links.share ? { text: shareText, url: links.share } : null}
-            split={split && pw ? whoWords(pw) : null} moveLabel={pw && P?.moves && s?.kind === "jcc" ? pw.moveNight : ""} plan={plan && pw ? { text: plan, label: pw.mtPlan } : null}
+            split={split && pw ? whoWords(pw) : null} moveFirst={!!P?.moves && s?.kind === "jcc"} plan={plan && pw ? { text: plan, label: pw.mtPlan } : null}
             can={{
               edit: !noNum && !run && !vlap && !arena && !donor && (bikes || PARTY_KINDS.includes(s?.kind ?? "")),
               farm: farm && rows.length > 1,
@@ -1129,9 +1155,9 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
               extras: !noNum && !run && !vlap && !arena && !paint && !ktbus && !donor && !s?.free,
             }} likely={moreLikely(rows, s)}
             vlEdit={(vlap && rows.length === 1 && primary.vl) || (arena && rows.length === 1 && primary.ah) ? links.manage : null}
-            t={{ edit: t.edit, reschedule: t.reschedule, cancel: t.cancel, leaveWl: t.leaveWl, vlEdit: t.vlEdit, cancelled: t.cancelled, sarWord: t.sarWord,
+            t={{ edit: t.edit, cancel: t.cancel, leaveWl: t.leaveWl, vlEdit: t.vlEdit, cancelled: t.cancelled, sarWord: t.sarWord,
               more: t.more, calendar: t.calendar, share: t.share, copied: t.vtCopied, close: t.vtClose }}
-            w={mw} typeNames={Object.fromEntries(RIDER_TYPES.map((x) => [x, typeName(x)]))} />
+            w={mw} typeNames={typeNames} />
         {links.live && <a className="tk-btn tk-map" href={links.live}><Live />{t.liveMap}</a>}
       </div>}
       {/* "Safety feedback" once the session is over, for 7 days (the booking app's _sfyBtn): its form is the app's */}
@@ -1149,12 +1175,13 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
 
 /** A cancelled booking, one quiet row under the tickets until its day has gone (the booking app's _mrCxRow, 2026-11-10):
  *  what it was, when, and who cancelled it. With no email or SMS the page is the rider's only record of it. It holds no
- *  code, no money and nothing to press: the place is gone, and where any money went is the desk's to say. */
-export function TicketCancelled({ locale, date, session: s, name, by, at, t, gather, start, again = null, none = "", next = null }: {
+ *  code and no money: the place is gone, and where any money went is the desk's to say. A whole ride called off keeps why
+ *  (`why`, when staff said) and the pop-up's button to the next date (the owner's option 45, 2026-12-30). */
+export function TicketCancelled({ locale, date, session: s, name, by, at, t, gather, start, again = null, none = "", next = null, why = "" }: {
   locale: string; date: string; session: TicketSession | undefined; name: string; by: "staff" | "customer" | ""; at?: string; t: TicketText; gather: string; start: string;
   /** Book again on the rider's own cancel (TicketAgain); `none`, a waitlist no place opened from ("No place opened"), said in
    *  the chip's place; `next`, the next date the rider can book (2026-12-25). */
-  again?: { ids: string[]; session: string; label: string; no: string; failed: string } | null; none?: string; next?: { href: string; label: string } | null;
+  again?: { ids: string[]; session: string; label: string; no: string; failed: string } | null; none?: string; next?: { href: string; label: string } | null; why?: string;
 }) {
   const d = new Date(`${date}T00:00:00Z`);
   const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { ...o, timeZone: "UTC" }).format(d);
@@ -1166,9 +1193,10 @@ export function TicketCancelled({ locale, date, session: s, name, by, at, t, gat
     <div className="tk-cx">
       <p className="tk-cx-top"><span className="tk-cx-n">{name}</span><span className={`tk-cx-chip${by === "staff" ? " us" : " you"}`}>{none ? none : by === "staff" ? t.cxByUs : by === "customer" ? t.cxByYou : t.cancelled}</span></p>
       <p className="tk-cx-w"><bdi>{f({ weekday: "long" })} {f({ day: "numeric", month: "short", year: "numeric" })}</bdi>{when && <> · <bdi>{when}</bdi></>}</p>
+      {why && <p className="tk-cx-w">{why}</p>}
       {stamp && <p className="tk-cx-at">{t.cancelled}: <bdi>{stamp}</bdi></p>}
       {again && <TicketAgain {...again} name={name} />}
-      {next && <a className="tk-btn tk-cx-again" href={next.href}>{next.label}</a>}
+      {next && <a className="tk-btn tk-cx-again" href={next.href} aria-label={`${next.label} · ${name}`}>{next.label}</a>}
     </div>
   );
 }

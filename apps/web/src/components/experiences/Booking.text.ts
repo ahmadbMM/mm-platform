@@ -142,6 +142,7 @@ export const T = {
     participants: "Participants",
     rental: "Rental",
     total: "Total",
+    vat: "VAT included",
     summary: "Your booking",
     // errAlreadyBooked myRidesTitle
     already: "You already have a booking for this session.",
@@ -353,6 +354,7 @@ export const T = {
     participants: "المشاركون",
     rental: "الإيجار",
     total: "الإجمالي",
+    vat: "شامل الضريبة",
     summary: "حجزك",
     already: "لديك حجز مسبق في هذه الجلسة.",
     myBookings: "حجوزاتي",

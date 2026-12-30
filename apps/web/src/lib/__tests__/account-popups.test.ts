@@ -380,7 +380,7 @@ describe("a ticket's Add a locker", () => {
     });
     const { default: TicketManage } = await import("../../components/booking/TicketManage");
     const { MANAGE_WORDS: { en: w } } = await import("../../components/booking/Manage.words");
-    const t = { edit: "Edit", reschedule: "Reschedule", cancel: "Cancel", leaveWl: "Leave waitlist", vlEdit: "", cancelled: "Cancelled", sarWord: "SAR", more: "More", calendar: "Calendar", share: "Share", copied: "Copied", close: "Close menu" };
+    const t = { edit: "Edit", cancel: "Cancel", leaveWl: "Leave waitlist", vlEdit: "", cancelled: "Cancelled", sarWord: "SAR", more: "More", calendar: "Calendar", share: "Share", copied: "Copied", close: "Close menu" };
     await draw(createElement(TicketManage, {
       sessionId: "s1", day: "2099-03-01", ids: ["e1"], locale: "en", allWl: false, noBike: false, can: { edit: false, farm: false, move: false, extras: false }, likely: { addons: false, locker: true }, vlEdit: null, t, w, typeNames: {}, title: "Circuit",
     }));

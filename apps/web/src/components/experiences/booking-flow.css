@@ -185,6 +185,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-title { letter-spacing: 0; line-height: 1.
 /* the review's total at the foot of the booking's card (2026-11-30) */
 .bk-rv-sum { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(26, 25, 25, .12); }
 .bk-sum-tot.sep { border-top: 1px solid rgba(26, 25, 25, .12); margin-top: 6px; padding-top: 10px; }
+.bk-vat { font-size: var(--mm-fs-12); font-weight: 500; white-space: nowrap; }
 .bk-sum-tot .tk-amt { font-size: 22px; color: #1a1919; font-variant-numeric: tabular-nums; }
 .bk-already { margin-top: 16px; padding: 16px 18px; border-radius: 12px; background: #f4f1ea; border: 1px solid rgba(26, 25, 25, .12); }
 .bk-already-t { margin: 0 0 4px; font-size: 15px; font-weight: 700; color: #8a5c14; }

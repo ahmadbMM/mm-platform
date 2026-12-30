@@ -907,6 +907,8 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
   const word = t.sarWord;
   const freeAmt = <bdi className="tk-amt">{t.free}</bdi>;
   const grand = free ? freeAmt : disc > 0 ? <Money n={loNet + addonTotal} hi={hiNet + addonTotal} word={word} /> : <Money n={lo + addonTotal} hi={hi + addonTotal} word={word} />;
+  // beside the Total of the review and of a computer's side card (2026-12-30): our prices hold the tax; Arena Heros' is its organiser's
+  const vat = !free && hiNet + addonTotal > 0 && sel?.kind !== "arena" && <>{" "}<small className="bk-vat">{t.vat}</small></>;
   const rental = free ? freeAmt : disc > 0 ? <Money n={loNet} hi={hiNet} word={word} /> : <Money n={lo} hi={hi} word={word} />;
 
   // ── Confirm (submitReg) ──────────────────────────────────────────────────────────────────
@@ -1219,7 +1221,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
       {promoMsg && <p className="bk-ferr" role="alert">{promoMsg}</p>}
     </div>
   );
-  const selName = (s: BookSession) => (v2 ? v2.name : s.kind === "jcc" ? ev?.title || tk.venueCircuit : s.name);
+  const selName = (s: BookSession) => (v2 ? v2.name : s.kind === "jcc" ? ev?.title || s.name : s.name);
   // the dates of a booking of several, on the review each with its price (the booking app's _mdtRvHtml)
   const datesList = (priced: boolean) => (
     <ul className="xpb-dates">
@@ -1238,7 +1240,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
       <p className="bk-side-time"><Ltr>{sel.time}</Ltr></p></>}
       {needsBike(sel) && <p className="bk-side-row"><span>{t.numBikes}</span><span>{qty}</span></p>}
       {!needsBike(sel) && qty > 1 && <p className="bk-side-row"><span>{t.participants}</span><span>{qty}</span></p>}
-      {!free && <p className="bk-side-total"><span>{t.total}</span>{grand}</p>}
+      {!free && <p className="bk-side-total"><span>{t.total}{vat}</span>{grand}</p>}
     </aside>
   );
 
@@ -1816,7 +1818,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
               {lkFee > 0 && <p className="bk-sum-row"><span>{words.locker.lkTitle}</span><Money n={lkFee} word={word} /></p>}
             </>
           )}
-          <p className={`bk-sum-tot${addonTotal > 0 ? " sep" : ""}`}><span>{t.total}</span>{grand}</p>
+          <p className={`bk-sum-tot${addonTotal > 0 ? " sep" : ""}`}><span>{t.total}{vat}</span>{grand}</p>
           </div>}
           {/* a kind's own answers, as labelled rows */}
           {kind && <KindFacts rows={kind.rows} />}

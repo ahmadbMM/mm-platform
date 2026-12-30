@@ -497,7 +497,9 @@ export function doneToday(rows: Row[], today: string): Group[] {
 export type CancelledGroup = { key: string; sessionId: string; date: string; by: "staff" | "customer" | ""; at: string;
   /** The rows Book again brings back: the rider's own, cancelled within ten minutes of the last, every one cancelled by them
    *  and none with money on it (the booking app's _cxCan); none when it cannot be. */
-  back?: string[] };
+  back?: string[];
+  /** Staff called the whole ride off (staff_cancel_session's own reason on the row), not this booking alone (2026-12-30). */
+  off?: true };
 /** The account's cancelled bookings whose day has not gone, one per ticket, soonest first (the booking app's _mrCancelled,
  *  2026-11-10): with no email or SMS the page is the rider's only record, and a booking cancelled by the rider, or by
  *  staff (a whole session cancelled with its refunds among them), used to vanish without a word. A ticket that still
@@ -505,7 +507,7 @@ export type CancelledGroup = { key: string; sessionId: string; date: string; by:
  *  approve (approval 'rejected') is never told by this row. */
 export function cancelledGroups(rows: Row[], today: string): CancelledGroup[] {
   const live = new Set(rows.map(ticketRow).filter((r): r is TicketRow => !!r).map(groupKey));
-  const by = new Map<string, CancelledGroup & { who: Set<string>; rows: { id: string; at: number; money: boolean }[] }>();
+  const by = new Map<string, Omit<CancelledGroup, "off"> & { off: boolean; who: Set<string>; rows: { id: string; at: number; money: boolean }[] }>();
   for (const r of rows) {
     const date = S(r.session_date);
     if (r.status !== "cancelled" || r.approval === "rejected" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today) continue;
@@ -514,17 +516,18 @@ export function cancelledGroups(rows: Row[], today: string): CancelledGroup[] {
     // Victory Lap's Singles and Doubles are two tickets (groupKey); an Arena Heros place reads its own column
     const key = groupKey({ sessionId, vl: isArenaId(sessionId) ? null : vlEntry(r.vl) });
     if (live.has(key)) continue;
-    const g = by.get(key) ?? { key, sessionId, date, by: "" as const, at: "", who: new Set<string>(), rows: [] };
+    const g = by.get(key) ?? { key, sessionId, date, by: "" as const, at: "", off: false, who: new Set<string>(), rows: [] };
     g.who.add(S(r.cancelled_by));
+    if (r.cancelled_by === "staff" && r.cancel_reason === "session_cancelled") g.off = true;
     g.rows.push({ id: S(r.id), at: Date.parse(S(r.cancelled_at)) || 0, money: (N(r.wallet_paid) ?? 0) > 0 || (r.paid === true && (N(r.price) ?? 0) > 0) });
     const at = S(r.cancelled_at);
     if (at && (Date.parse(at) || 0) > (Date.parse(g.at) || 0)) g.at = at;
     by.set(key, g);
   }
   return [...by.values()]
-    .map(({ who, rows: cx, ...g }) => {
+    .map(({ who, rows: cx, off, ...g }) => {
       const last = Date.parse(g.at) || 0, back = last && who.size === 1 && who.has("customer") && !cx.some((r) => r.money) ? cx.filter((r) => r.at >= last - 10 * 6e4).map((r) => r.id) : [];
-      return { ...g, ...(back.length ? { back } : {}), by: who.has("staff") ? "staff" as const : who.has("customer") ? "customer" as const : "" as const };
+      return { ...g, ...(back.length ? { back } : {}), ...(off ? { off: true as const } : {}), by: who.has("staff") ? "staff" as const : who.has("customer") ? "customer" as const : "" as const };
     })
     .sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key));
 }

@@ -54,6 +54,11 @@ describe("the cancelled bookings (the booking app's _mrCancelled)", () => {
     expect(draw("staff")).toContain('<span class="tk-cx-chip us">');
     expect(html).toContain("<bdi>Sunday 1 Mar 2099</bdi> · <bdi>9 PM – 11 PM</bdi>");
     expect(draw("staff")).toContain(">Cancelled by us<");
+    // a ride called off keeps why and the next date to book (2026-12-30); a row without either stays as quiet as it was
+    const off = renderToStaticMarkup(createElement(TicketCancelled, { locale: "en", date: "2099-03-01", session: jcc, name: "Open Sports Day", by: "staff", t: TICKET.en, gather: "Gathering", start: "Start", why: "Strong wind", next: { href: "/x", label: "Book Wed 13 Jan" } }));
+    expect(off).toContain('<p class="tk-cx-w">Strong wind</p>');
+    expect(off).toContain('<a class="tk-btn tk-cx-again" href="/x" aria-label="Book Wed 13 Jan · Open Sports Day">Book Wed 13 Jan</a>');
+    expect(draw("staff")).not.toMatch(/<a |<button/);
     // when it was cancelled, in Riyadh time (2026-11-20); nothing when the row carries no stamp
     const at = (x: string | undefined, t = TICKET.en, locale = "en") => renderToStaticMarkup(createElement(TicketCancelled, { locale, date: "2099-03-01", session: jcc, name: "Open Sports Day", by: "customer", at: x, t, gather: "Gathering", start: "Start" }));
     expect(at("2099-02-28T11:32:00+00:00")).toContain('<p class="tk-cx-at">Cancelled: <bdi>28 Feb 2099, 2:32 PM</bdi></p>');

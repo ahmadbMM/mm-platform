@@ -98,6 +98,20 @@ export function setAside(r: TicketRow, s: TicketSession | undefined, name: strin
   return no ? w.tkSaN.replace("{0}", no[1]) : name ? w.tkSaNm.replace("{0}", name) : w.tkSaAny;
 }
 
+// ── A bike type that ran out ──
+/** The booked types staff closed on the night (the owner's option 57, 2026-12-30): said on the ticket on the circuit night's own
+ *  day, until it is over, to a rider still to come. Never for a rider on the waitlist, one with a bike already set aside, or
+ *  one on their own bike; a type is named, never how many bikes or riders. */
+export function typesOut(rows: readonly Pick<TicketRow, "status" | "type" | "reserved" | "bikeId">[], s: TicketSession | undefined, today: string, now: number): string[] {
+  if (!s?.closedTypes?.length || s.kind !== "jcc" || s.date !== today || off(s) || now >= rideEndsAt(s)) return [];
+  return [...new Set(rows.filter((r) => r.status === "waiting" && !r.reserved && !r.bikeId && r.type !== "Own" && s.closedTypes?.includes(r.type)).map((r) => r.type))];
+}
+/** Whether another of our bikes may be taken instead: a type this account is offered that staff did not close and, where the
+ *  places are counted by type (`left`), one with a place left. */
+export function typeOpen(offered: readonly string[], closed: readonly string[], left: readonly { type: string; left?: number }[]): boolean {
+  return offered.some((k) => { const n = left.find((x) => x.type === k)?.left; return k !== "Own" && k !== "Any" && k !== "Kids" && !closed.includes(k) && (n === undefined || n > 0); });
+}
+
 // ── One of you can't come ──
 /** Whether one place of a party may be given up alone (_crSplit): never on a ride staff approve, a run, a race, the blood
  *  drive or the triathlon's own, whose bookings are one whole. */

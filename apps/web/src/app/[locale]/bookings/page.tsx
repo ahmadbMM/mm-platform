@@ -64,7 +64,8 @@ import { BOOTH_DIR, bfForRows, bloodDone, breakfastFor, cancelledGroups, countNo
   bookingRef, shareLink, soonOf, dayHeads, ticketRow, type TicketRow, type TicketSession, ticketCue, ticketGroups, ticketRoute, todayCode, wholeTickets } from "@/lib/tickets";
 import { heldState } from "@/lib/held";
 import { stillComing } from "@/lib/still-coming";
-import { mayReturn, wlNone } from "@/lib/ticket-plus";
+import { mayReturn, typeOpen, typesOut, wlNone } from "@/lib/ticket-plus";
+import { typeOptions } from "@/lib/booking";
 import { loadOffers, loadPlaces, waitTypes } from "@/lib/ticket-plus-server";
 import { ridesForViewer } from "@/lib/rides-viewer";
 import { notOpenYet, siteBookingWindow } from "@/lib/booking-window";
@@ -243,7 +244,7 @@ async function drawBookings({ params, searchParams }: Props) {
     doneBefore.length || doneTonight.length || donorEarlier.length ? rpcServer<unknown>("customer_ride_albums", a).then((r) => (r.status === 200 ? albumsOf(r.data) : null)) : null,
   ]);
   // the next date is offered where nobody else gets a place, so the visitor's own list is read there too
-  const xp = xpRead ?? (waited.length || groups.some((g) => g.rows.every((r) => r.status === "waitlist")) ? await loadXp(locale) : null);
+  const xp = xpRead ?? (waited.length || cancelled.some((g) => g.off) || groups.some((g) => g.rows.every((r) => r.status === "waitlist")) ? await loadXp(locale) : null);
   // the ticket that says it: the soonest booking ahead that holds a place (never a waitlist)
   const careKey = careMine ? [...groups].sort((x, y) => x.date.localeCompare(y.date)).find((g) => g.rows.some((r) => r.status === "waiting" || r.status === "active"))?.key ?? null : null;
   // Self check-in on a Saturday ride (2026-12-13; lib/sat-selfci.ts, the booking app's _sr3mTkHtml): an approved place on
@@ -306,7 +307,7 @@ async function drawBookings({ params, searchParams }: Props) {
     // staff wrote up, a place on offer to a rider waiting, and the types such a rider may take
     groups.some((g) => sessions.get(g.sessionId)?.place) ? loadPlaces(acct.id, acct.token) : null,
     loadOffers(acct, waiting.filter((r) => r.wlAlso !== undefined || r.hereAt !== undefined).map((r) => r.id)),
-    Promise.all(groups.map(async (g) => [g.key, g.rows.some((r) => r.status === "waitlist" && r.wlAlso !== undefined) ? await waitTypes(rideOf(g.sessionId), rideData?.prices ?? [], hiddenTypes) : []] as const)).then((x) => new Map(x)),
+    Promise.all(groups.map(async (g) => [g.key, g.rows.some((r) => r.status === "waitlist" && r.wlAlso !== undefined) || typesOut(g.rows, sessions.get(g.sessionId), today, drawn).length ? await waitTypes(rideOf(g.sessionId), rideData?.prices ?? [], hiddenTypes) : []] as const)).then((x) => new Map(x)),
   ]);
   // the T100 race's bike is chosen on its ticket once its prices are out (card 61): the account's height leads the field, and
   // a type staff hid from the account is not offered
@@ -348,7 +349,7 @@ async function drawBookings({ params, searchParams }: Props) {
     const id = safetyEntry(rs, s, drawn);
     return id ? safetyHref(id, app, locale) : null;
   };
-  // Changing a booking happens in the booking app: Edit reopens its date there, as the app's own Edit does; Reschedule and
+  // Changing a booking happens in the booking app: Edit reopens its date there, as the app's own Edit does; a move and
   // Cancel open its My Bookings. (Victory Lap's and Arena Heros' details change in My Bookings there.)
   const EV: Record<string, string> = { jcc: "jcc", saturday: "community", swim: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", rm10k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community", ktbus: "community", fri: "community", t100r: "community", testride: "testride", alula: "community" };
   const appLink = (params: Record<string, string>) => {
@@ -394,7 +395,10 @@ async function drawBookings({ params, searchParams }: Props) {
     groups: { names: bw.groups, pace: bw.lvl.pace, km: ticketText.rtKm }, usualKm: { ...RIDE_GROUP_KM, ...FRI_GROUP_KM }, origin,
     // another circuit night to move to: open, not this one and not one the account is on
     moves: s?.kind === "jcc" && !!rideData?.sessions.some((x) => x.kind === "jcc" && x.id !== s.id && !x.full && x.left !== 0 && !groups.some((o) => o.sessionId === x.id) && !!bookableRide(x.id)),
+    otherType: typeOpen(typeOptions({ community: false, kind: "jcc", closedTypes: [] }, hiddenTypes), [...(s?.closedTypes ?? []), ...Object.entries(rideOf(g.sessionId)?.typePlaces ?? {}).filter(([, n]) => n === 0).map(([k]) => k)], typesOf.get(g.key) ?? []),
   });
+  // a ride staff called off, on its cancelled row: why, when they said, and the next date as the pop-up offers it (BookingNews)
+  const whyOff = { wind: pw.offWind, dust: pw.offDust, rain: pw.offRain, heat: pw.offHeat, venue: pw.offVenue };
 
   // ── What is ahead, soonest first ──
   const items: Ahead[] = groups.map((g, i) => {
@@ -535,7 +539,7 @@ async function drawBookings({ params, searchParams }: Props) {
                 {cancelled.map((g) => {
                   const s = sessions.get(g.sessionId), r = g.back && bookableRide(g.sessionId);
                   const again = g.back && r && mayReturn(s, drawn, true) ? { ids: g.back, session: g.sessionId, label: r.full || r.wait || r.left === 0 ? pw.regJoinWlBtn : pw.cxBackBtn, no: pw.cxBackNo, failed: pw.errConnection } : null;
-                  return <li key={g.key}><TicketCancelled locale={locale} date={g.date} session={s} name={rideName(s, g.sessionId)} by={g.by} at={g.at} again={again} t={ticketText} gather={S(d.gather)} start={S(d.start)} /></li>;
+                  return <li key={g.key}><TicketCancelled locale={locale} date={g.date} session={s} name={rideName(s, g.sessionId)} by={g.by} at={g.at} again={again} next={g.off ? nextOf(s) : null} why={g.off && s?.calledOff && s.offReason ? whyOff[s.offReason] : ""} t={ticketText} gather={S(d.gather)} start={S(d.start)} /></li>;
                 })}
               </ul>
             )}

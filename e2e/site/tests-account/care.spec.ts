@@ -36,7 +36,7 @@ test.describe("the feedback page (W03)", () => {
     await form.getByLabel("Mobile number").fill("0500000123");
     await form.getByRole("button", { name: "Send" }).click();
     await expect(form.getByRole("alert")).toHaveText("Pick which ride.");
-    await form.getByRole("button", { name: "Jeddah Corniche Circuit" }).click();
+    await form.getByRole("button", { name: "Open Sports Day" }).click();
     await form.getByRole("button", { name: "Send" }).click();
     await expect(form.getByRole("alert")).toHaveText("Pick a score from 1 to 10.");
     await expect(form.getByText("What went wrong? (optional)")).toHaveCount(0);

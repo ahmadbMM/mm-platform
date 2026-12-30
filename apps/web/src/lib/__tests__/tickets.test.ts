@@ -381,15 +381,15 @@ describe("a Run for Her ticket (ride_kind 'runher', 2026-10-05)", () => {
     expect(html).not.toContain("Helmets");
     expect(html).not.toContain("Riders"); // a ticket for one has no party heading (bk9): its number is said once
     expect(html).not.toContain(">Edit<");
-    expect(html).not.toContain("Reschedule");
+    expect(html).not.toContain("Move to another date");
     expect(html).toContain(">Cancel<");
-    // a circuit night keeps its own words: the queue number, the bike type, the helmet, Edit and Reschedule
+    // a circuit night keeps its own words: the queue number, the bike type, the helmet, Edit and Move to another date
     const ride = card(jcc, { type_preference: "Road", price: 75 }, "https://maps.app.goo.gl/jcc");
     expect(ride).toContain("Queue number");
     expect(ride).not.toMatch(/tk-km"/);
     expect(ride).toContain("Helmets");
     expect(ride).toContain(">Edit<");
-    expect(ride).toContain("Reschedule");
+    expect(ride).toContain("Move to another date");
     expect(ride).toContain("Get directions");
   });
 });
@@ -654,12 +654,12 @@ describe("a Victory Lap ticket (ride_kind 'vlap', 2026-10-17)", () => {
     expect(dbl).not.toContain("Payment:");
     expect(dbl).toContain("/site/victory-lap-dark.webp");
     expect(dbl).toContain("Jeddah Corniche Circuit");
-    // never the booth, a bike, a helmet, Edit or Reschedule; its details change in the booking app
+    // never the booth, a bike, a helmet, Edit or a move; its details change in the booking app
     expect(dbl).not.toContain("Pay at the booth");
     expect(dbl).not.toContain("You pay at the booth");
     expect(dbl).not.toContain("Helmets");
     expect(dbl).not.toContain(">Edit<");
-    expect(dbl).not.toContain("Reschedule");
+    expect(dbl).not.toContain("Move to another date");
     expect(dbl).toContain(">Change details<");
     expect(dbl).toContain(">Cancel<");
     // the partner by first name once they joined (customer_vl_teams)
@@ -945,7 +945,7 @@ describe("a DEFE 5KM Run ticket (ride_kind 'defe5k', 2026-10-18)", () => {
     expect(html).toMatch(/href="https:\/\/maps\.app\.goo\.gl\/defe"[^>]*>.*?Meeting point/);
     expect(html).not.toContain("Helmets");
     expect(html).not.toContain(">Edit<");
-    expect(html).not.toContain("Reschedule");
+    expect(html).not.toContain("Move to another date");
     expect(html).toContain(">Cancel<");
     expect(html).not.toContain("tk-wallet");
   });
