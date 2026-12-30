@@ -8,6 +8,7 @@ import { aheadDays, calendarRange, invalidateCalendar, STATUS_ICON } from "./cal
 import { MM_PHONE, MM_PHONE_TEXT, waLink } from "./contact";
 import { openFeedback, starRow } from "./feedback";
 import { addDays, hijriLabel, longDate, num, type Iso } from "./dates";
+import { countBlock } from "./counts";
 import { clear, h, uid } from "./dom";
 import { sharePlan } from "./share";
 import { icon } from "./icons";
@@ -46,15 +47,16 @@ export async function renderBookings(main: HTMLElement): Promise<void> {
   const waiting = canRequest(app.me!.user.role) ? awaitingFeedback([...(up.data || []), ...(past.data || [])], today).length : 0;
   if (waiting) main.append(note("info", tn("fbBanner", waiting)));
   if (!canRequest(app.me!.user.role)) main.append(note("info", t("readOnlyNote")));
-  main.append(section(main, t("upcoming"), upcoming, t("noUpcoming")), section(main, t("past"), before, t("noPast")));
+  main.append(section(main, t("upcoming"), upcoming, t("noUpcoming")), section(main, t("past"), before, t("noPast"),
+    before.some((r) => r.mine.more?.count) ? h("a", { class: "btn btn-secondary btn-small", href: "#counts" }, icon("list"), h("span", {}, t("monTitle"))) : null));
 }
 
-function section(main: HTMLElement, title: string, rows: Row[], empty: string): HTMLElement {
+function section(main: HTMLElement, title: string, rows: Row[], empty: string, tool: HTMLElement | null = null): HTMLElement {
   const id = uid("sec");
   const ul = h("ul", { class: "bookings" });
   if (!rows.length) ul.append(h("li", { class: "empty-row" }, empty));
   for (const r of rows) ul.append(card(main, r));
-  return h("section", { "aria-labelledby": id }, h("h2", { id }, title), ul);
+  return h("section", { "aria-labelledby": id }, tool ? h("div", { class: "sec-head" }, h("h2", { id }, title), tool) : h("h2", { id }, title), ul);
 }
 
 /** A card's button, told apart from the other cards' same-named ones by its date (the focus after its dialog, app.ts). */
@@ -89,6 +91,7 @@ function card(main: HTMLElement, r: Row): HTMLElement {
       : null,
     staff ? h("p", { class: "b-note" }, h("strong", {}, `${t("mmNote")}: `), staff) : null,
     m.note ? h("p", { class: "b-note" }, h("strong", {}, `${t("yourNote")}: `), m.note) : null,
+    countBlock(r, () => { invalidateCalendar(); void renderBookings(main); }),
     canRequest(role) ? feedbackBlock(main, r) : feedbackGiven(r),
     ridersSaid(r),
     cancellable(r.day, m, today) && canRequest(role)

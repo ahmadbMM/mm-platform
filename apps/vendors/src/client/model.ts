@@ -114,6 +114,13 @@ export type CalDay = {
   expect?: { low: number; high: number; fixed: boolean } | null;
 };
 
+/** A month's breakfasts for the page of agreed numbers: the day and the number both sides agreed to (null: not yet). */
+export function monthCounts(days: CalDay[], month: string): { rows: { day: Iso; agreed: number | null }[]; total: number } {
+  const rows = days.filter((d) => d.mine?.status === "confirmed" && d.day.startsWith(month))
+    .map((d) => ({ day: d.day, agreed: d.mine!.more?.count?.agreed ?? null }));
+  return { rows, total: rows.reduce((n, r) => n + (r.agreed ?? 0), 0) };
+}
+
 /** The riders who came, as MicroMobility knows them: the count both sides agreed to, else its own count, else those checked in. */
 export function cameCount(d: Pick<CalDay, "mine" | "started">): number | null {
   const c = d.mine?.more?.count;
@@ -475,6 +482,9 @@ export function errorKey(code: string): Key {
     case "BAD_EMAIL": return "errEmail";
     case "TOO_LONG": return "errTooLong";
     case "BAD_CR": return "errCr";
+    case "COUNT_CHANGED": return "errCountChanged";
+    case "COUNT_REASON": return "errCountReason";
+    case "COUNT_CLOSED": return "errCountClosed";
     default: return "errServer";
   }
 }

@@ -61,6 +61,8 @@ export const RPCS = new Set([
   "vendor_shared_ratings_mine",
   "vendor_logout_others",
   "vendor_team",
+  // 20261231171900
+  "vendor_count_say",
 ]);
 
 /** Error codes the database raises on purpose, with the status each one is answered with. */
@@ -97,6 +99,10 @@ const KNOWN: Record<string, number> = {
   BAD_INPUT: 400,
   // vendor_profile_save, once the database keeps it: a commercial registration number that is not 10 digits.
   BAD_CR: 400,
+  // 20261231171900: the riders counted.
+  COUNT_CHANGED: 409,
+  COUNT_REASON: 400,
+  COUNT_CLOSED: 409,
 };
 
 /** The status a code the database raises or answers on purpose takes, or null for any other text

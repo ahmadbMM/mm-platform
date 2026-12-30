@@ -6,6 +6,7 @@ import { app, busy, button, deviceLang, errorNote, field, note, savedLang, setLa
 import { afterBooking, dropKeptBooking, resumeBooking } from "./book";
 import { renderBookings } from "./bookings";
 import { invalidateCalendar, renderCalendar, resetCalendar } from "./calendar";
+import { renderCounts } from "./counts";
 import { mailLink, MM_EMAIL, pwWaLink } from "./contact";
 import { riyadhToday } from "./dates";
 import { clear, h, uid } from "./dom";
@@ -33,7 +34,7 @@ const VIEWS: { hash: string; key: Key; icon: IconName; owner?: boolean }[] = [
   { hash: "#team", key: "navTeam", icon: "users", owner: true },
 ];
 const myViews = () => VIEWS.filter((v) => !v.owner || app.me?.user.role === "owner");
-const currentView = () => (location.hash === "#privacy" ? "#privacy" : myViews().some((v) => v.hash === location.hash) ? location.hash : "#calendar");
+const currentView = () => (location.hash === "#privacy" || location.hash === "#counts" ? location.hash : myViews().some((v) => v.hash === location.hash) ? location.hash : "#calendar");
 
 /** What was typed on the sign-in form, kept while the page redraws (a language switch). */
 const draft = { login: "", password: "" };
@@ -277,10 +278,11 @@ function renderApp(): void {
   const name = app.lang === "ar" && me.venue.name_ar ? me.venue.name_ar : me.venue.name;
   const view = currentView();
   const nav = h("nav", { class: "tabs", "aria-label": t("mainNav") },
-    ...myViews().map((v) => h("a", { href: v.hash, class: "tab", "aria-current": v.hash === view ? "page" : null }, icon(v.icon), h("span", {}, t(v.key)))));
+    ...myViews().map((v) => h("a", { href: v.hash, class: "tab", "aria-current": v.hash === (view === "#counts" ? "#bookings" : view) ? "page" : null }, icon(v.icon), h("span", {}, t(v.key)))));
   const main = h("main", { id: "main", tabindex: "-1" });
   frame("app", header({ venue: name, signOut: true }), nav, main);
   if (view === "#bookings") void renderBookings(main);
+  else if (view === "#counts") void renderCounts(main);
   else if (view === "#insights") void renderInsights(main);
   else if (view === "#venue") renderVenue(main, loadMe);
   else if (view === "#team") void renderTeam(main);

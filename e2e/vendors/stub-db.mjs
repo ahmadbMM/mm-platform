@@ -39,6 +39,20 @@ let old = false; // a database before the round of 30 December 2026: none of its
 const feedbackOpen = (b) => b.status === "confirmed" && today >= b.day && today <= add(b.day, 14);
 const within48h = (day) => Date.parse(`${day}T00:00:00+03:00`) - Date.now() < 48 * 3600_000;
 
+// What _vendor_bk_more answers for a booking (rentals migration 20261231171900).
+function more(b) {
+  const c = b.count || {};
+  const counted = c.staff_n ?? dates.get(b.day).started ?? null;
+  const from = bookings.find((x) => x.id === b.moves_from);
+  const to = bookings.filter((x) => x.moves_from === b.id && x.status === (b.status === "confirmed" ? "pending" : "confirmed")).at(-1);
+  return {
+    moves_from_day: from && (b.status !== "pending" || from.status === "confirmed") ? from.day : null,
+    move_to_day: to && (b.status === "confirmed" || b.cancel_reason === "moved") ? to.day : null,
+    count: b.status === "confirmed" && b.day < today ? { counted, venue_n: c.venue_n ?? null, reason: c.reason || "", agreed: c.agreed ?? null, agreed_at: null, open: c.agreed == null } : null,
+    answered_at: b.answered_at || null,
+  };
+}
+
 const err = (res, message, status = 400) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify({ code: "P0001", message })); };
 const ok = (res, data) => { if (data === undefined) { res.writeHead(204); res.end(); return; } res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(data)); };
 
@@ -132,6 +146,7 @@ createServer((req, res) => {
     if (req.url === "/__calloff") { const b = bookings.at(-1); dates.get(b.day).off = true; return ok(res, b); }
     // A date's numbers: {day, booked, started, expect}. __old: the database before them.
     if (req.url === "/__day") { Object.assign(dates.get(a.day), a); return ok(res, { ok: true }); }
+    if (req.url === "/__booking") { Object.assign(bookings.find((x) => x.id === a.id), a); return ok(res, { ok: true }); }
     if (req.url === "/__old") { old = true; return ok(res, { ok: true }); }
     if (req.url === "/__sessions") return ok(res, { n: sessions.size });
     if (req.url === "/__bookings") return ok(res, bookings);
@@ -210,7 +225,7 @@ createServer((req, res) => {
           if (day < a.p_from || day > a.p_to) continue;
           const own = bookings.filter((x) => x.day === day);
           const b = own.find((x) => ["pending", "confirmed"].includes(x.status)) || own.at(-1);
-          const mine = b ? { ...b, feedback: feedback.get(b.id) || null, feedback_open: feedbackOpen(b) } : null;
+          const mine = b ? { ...b, feedback: feedback.get(b.id) || null, feedback_open: feedbackOpen(b), ...(old ? {} : { more: more(b) }) } : null;
           if (d.off && mine && ["pending", "confirmed"].includes(mine.status)) Object.assign(mine, { status: "cancelled", cancelled_by: "mm", cancel_reason: "ride_off", feedback_open: false });
           const live = mine && ["pending", "confirmed"].includes(mine.status);
           out.push({
@@ -267,6 +282,20 @@ createServer((req, res) => {
         };
         feedback.set(b.id, row);
         return ok(res, row);
+      }
+      case "vendor_count_say": {
+        if (old) return err(res, "no such function", 404);
+        if (!role("owner", "manager")) return err(res, "FORBIDDEN", 403);
+        const b = bookings.find((x) => x.id === a.p_booking);
+        if (!b) return err(res, "NOT_FOUND", 404);
+        const c = more(b).count;
+        if (!c?.open) return err(res, "COUNT_CLOSED");
+        if (!Number.isInteger(a.p_n) || a.p_n < 0 || a.p_n > 1000) return err(res, "BAD_INPUT");
+        const why = String(a.p_reason || "").trim();
+        if (a.p_agree !== false && c.counted !== a.p_n) return err(res, "COUNT_CHANGED");
+        if (a.p_agree === false && c.counted != null && c.counted !== a.p_n && !why) return err(res, "COUNT_REASON");
+        b.count = c.counted === a.p_n ? { ...b.count, agreed: a.p_n, venue_n: null, reason: "" } : { ...b.count, venue_n: a.p_n, reason: why };
+        return ok(res, more(b).count);
       }
       case "vendor_shared_ratings_mine":
         return ok(res, shared);

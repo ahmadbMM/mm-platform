@@ -36,6 +36,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 112px; } /* the sticky header and tabs */
 body { margin: 0; background: var(--bg); color: var(--ink); font-size: 16px; line-height: 1.5; }
 html[dir="ltr"] body { font-family: var(--mm-font-en); }
@@ -435,3 +436,18 @@ main.narrow .forgot .actions .btn { flex: 0 1 auto; min-height: 44px; }
 .started-label { margin: 0; font-size: 14px; font-weight: 700; color: var(--accent-hover); }
 .started-n { margin: 0; font-size: 15px; font-variant-numeric: tabular-nums; }
 .started-n strong { font-size: 34px; line-height: 1.15; letter-spacing: -.5px; }
+
+/* The riders counted after a breakfast, and the month's page --------------------------------------- */
+.count { border-top: 1px solid rgba(0, 0, 0, .08); margin-top: 12px; padding-top: 12px; }
+.count-n { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.count-n .icon { color: var(--accent); }
+.count .actions { margin-top: 8px; }
+.sec-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.sec-head h2 { margin: 0; }
+.month-pick { max-width: 320px; }
+.ins-table tfoot th, .ins-table tfoot td { border-bottom: 0; font-weight: 700; }
+@media print {
+  .bar, .tabs, .foot, .skip, main > .actions, .month-pick, main > h1 { display: none !important; }
+  body, main { background: #fff; padding: 0; }
+  .card { border: 0; padding: 0; }
+}
