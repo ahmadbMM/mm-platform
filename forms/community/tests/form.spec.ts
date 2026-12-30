@@ -1200,6 +1200,21 @@ for (const [what, code, address] of [
     expect(of('customer_handoff_create')).toHaveLength(1);
   });
 }
+// the website's page is kept for everyone, so whether a night is open comes a moment after it (2026-12-30)
+test('a circuit night the website says is open a moment later is offered all the same; a no, or no answer, changes nothing', async ({ page }) => {
+  for (const [answer, says] of [['yes', 'Book a circuit night'], ['no', 'Open the booking site'], ['fails', 'Open the booking site']]) {
+    const p = await page.context().newPage();
+    await p.addInitScript((a) => {
+      const later = new Promise((y, n) => setTimeout(() => (a === 'fails' ? n(new Error('x')) : y(a === 'yes')), 400));
+      let site: object = { night: later };
+      Object.defineProperty(window, 'MM_SITE_FORM', { get: () => site, set: (v: object) => { site = { ...v, night: later }; } });
+    }, answer);
+    await open(p, '?lang=en', {});
+    await p.waitForTimeout(900);
+    await expect(p.locator('#book-link'), answer).toHaveText(says);
+    await p.close();
+  }
+});
 test('no circuit night open: Open the booking site, signed in all the same; a member goes Home signed in', async ({ page }) => {
   await night(page, false);
   await open(page, '?lang=en', { customer_community_apply: () => json({ ok: true, updated: false, track: TRACK }), customer_handoff_create: () => json(HC) });
