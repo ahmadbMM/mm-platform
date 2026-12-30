@@ -55,6 +55,11 @@ for (const lang of ["en", "ar"] as const) {
     await expect(page.locator(".pg-missing h1")).toBeVisible();
     await expect(page.locator("title")).toHaveCount(1); // one title and one robots tag (Next adds the noindex)
     await expect(page.locator('meta[name="robots"]')).toHaveCount(1);
+    // the ways on (2026-12-30): Book a ride, Help and WhatsApp, and the site's search open under them
+    expect(await page.locator(".pg-missing .pg-actions a").evaluateAll((l) => l.map((a) => a.getAttribute("href")))).toEqual(["/experiences", "/help", expect.stringMatching(/^https:\/\/wa\.me\/\d+$/)]);
+    await page.locator(".mm-search-in input").fill(lang === "ar" ? "ساعات العمل" : "opening hours");
+    await expect(page.locator('.mm-search-in a[href="/#visit"]').first()).toBeVisible();
+    expect(await axe(page), "serious accessibility problems").toEqual([]);
   });
   // An address the proxy never sees (one segment with a dot) is never given a language: the
   // site-wide 404 (app/global-not-found.tsx), in the visitor's language, not Next's bare page.

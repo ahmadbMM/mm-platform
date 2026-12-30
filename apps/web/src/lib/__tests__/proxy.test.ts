@@ -233,6 +233,17 @@ describe("once the site is open", () => {
     expect(rewrittenTo(await call("/club"))).toBe("/en/club"); // the site is open: a page staff switched on opens
     expect((await call("/club")).headers.get("x-mm-no-page-cache")).toBeNull(); // known state: the edge may keep it
   });
+  it("sends a page staff switched off to its stand-in, in the language asked for", async () => {
+    // this content has the Club on and Help off: /workshop and /about have no live stand-in
+    const to = async (p: string) => redirectedTo(await call(p));
+    expect(await to("/ambassadors")).toBe("/club");
+    expect(await to("/bikes/road")).toBe("/store");
+    expect(await to("/terms")).toBe("/privacy");
+    expect(await to("/about")).toBe("/");
+    const ar = await call("/bikes?lang=ar");
+    expect(redirectedTo(ar)).toBe("/store");
+    expect(langCookie(ar)).toBe("ar"); // the shop then opens in Arabic (storeTarget reads it)
+  });
   it("marks a page drawn with no state ever read, so the edge never keeps that Coming Soon", async () => {
     resetSiteContent();
     vi.stubGlobal("fetch", vi.fn(async () => new Response("down", { status: 503 })));

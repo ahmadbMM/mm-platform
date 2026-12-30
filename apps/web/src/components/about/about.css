@@ -5,6 +5,7 @@ html:is([lang="ar"], [lang="ur"]) .ab-eyebrow { letter-spacing: 0; font-size: 13
 .ab-hero { padding: 90px 7vw 56px; max-width: 900px; }
 .ab-hero h1 { font-size: clamp(44px, 6vw, 88px); line-height: .92; letter-spacing: -3px; margin: 0 0 20px; }
 .ab-lead { color: #57605a; font-size: 19px; line-height: 1.7; margin: 0; max-width: 760px; text-wrap: pretty; }
+.ab-lead + .ab-lead { margin-top: 14px; }
 
 .ab-stats { padding: 0 7vw 56px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .ab-stats div { padding: 26px; border-radius: 24px; background: #fff; border: 1px solid rgba(0, 0, 0, .08); }
@@ -26,13 +27,13 @@ html:is([lang="ar"], [lang="ur"]) .ab-eyebrow { letter-spacing: 0; font-size: 13
 .ab-values h3 { margin: 0 0 8px; font-size: 20px; letter-spacing: -.4px; }
 .ab-values p { margin: 0; color: #57605a; font-size: 14px; line-height: 1.6; }
 
-.ab-tour { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
-.ab-tour > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.ab-tour-img { height: 210px; border-radius: 18px; background: #dfe5df center / cover no-repeat; }
-.ab-tour-cap { display: flex; gap: 10px; align-items: baseline; }
-.ab-num { color: #077a4b; font-size: 14px; }
-.ab-tour-cap strong:not(.ab-num) { font-size: 15px; display: block; }
-.ab-tour-cap span { color: #57605a; font-size: 13px; line-height: 1.5; }
+.ab-tour { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 14px; }
+.ab-tour > div { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 26px; border-radius: var(--mm-r-card); background: var(--mm-white); border: 1px solid rgba(0, 0, 0, .08); }
+.ab-tour-img { height: 210px; border-radius: var(--mm-r-ctl); background: var(--mm-n200) center / cover no-repeat; }
+.ab-tour-cap { flex: 1; }
+.ab-tour-cap h3 { margin: 0 0 6px; font-size: var(--mm-fs-20); letter-spacing: -.4px; }
+.ab-tour-cap p { margin: 0; color: var(--mm-n600); font-size: var(--mm-fs-15); line-height: 1.6; }
+.ab .ab-tour .ab-line { align-self: flex-start; }
 .ab-brands-h { margin-top: 44px; }
 .ab-brands { display: flex; gap: 12px; flex-wrap: wrap; }
 .ab-brands span { display: inline-flex; align-items: center; justify-content: center; padding: 14px 30px; border: 1px solid rgba(0, 0, 0, .12); border-radius: 14px; color: #2b332d;
@@ -112,7 +113,7 @@ html:is([lang="ar"], [lang="ur"]) .ab-company dt { letter-spacing: 0; font-size:
   .ab-vm > div > p:last-child { font-size: 16px; }
   .ab-sec h2 { font-size: 30px; letter-spacing: -1.4px; margin-bottom: 20px; }
   .ab-values, .ab-links { grid-template-columns: 1fr; }
-  .ab-values div { padding: 22px; }
+  .ab-values div, .ab-tour > div { padding: 22px; }
   .ab-contact-card { padding: 24px; border-radius: 26px; }
   .ab-map { border-radius: 26px; }
   .ab-jobs-form { padding: 16px; }

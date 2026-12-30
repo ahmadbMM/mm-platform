@@ -224,6 +224,13 @@ html:is([lang="ar"], [lang="ur"]) .mm-search-list p.mm-search-h { letter-spacing
 .mm-search-item { gap: 12px; }
 .mm-search-item > span:first-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .mm-search-item small { color: #57605a; font-size: 13px; font-weight: 400; line-height: 1.45; }
+.mm-search-list a > svg { flex: none; }
+/* the field open on the not-found page: its answers stand under it in the page */
+.mm-search-in { max-width: 680px; }
+.mm-search-in .mm-search-row { margin: 0; cursor: text; }
+.mm-search-in .mm-search-row input { min-height: 44px; box-sizing: border-box; }
+.mm-search-in .mm-search-row input::-webkit-search-cancel-button { display: none; }
+.mm-search-in .mm-search-list { margin: 10px 0 0; max-height: none; }
 
 /* ── Men only, women only or mixed (the owner, 2026-10-27; lib/session-gender.ts) ── */
 /* The chip a session wears wherever a page shows it - Experiences' dates, their Details and the booking summary,

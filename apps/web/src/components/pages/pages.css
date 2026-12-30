@@ -119,4 +119,6 @@ html:is([lang="ar"], [lang="ur"]) .pg-month { letter-spacing: 0; }
 /* The 404 and error pages (app/[locale]/not-found.tsx, error.tsx). */
 .pg-missing { min-height: 60vh; }
 .pg-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
+.pg-missing .pg-actions + .mm-search-in { margin-top: 36px; }
+@media (max-width: 480px) { .pg-missing .pg-actions .pg-btn { padding-inline: 18px; } } /* the three on one line of a phone */
 button.pg-btn { border: 0; cursor: pointer; font: inherit; font-weight: 700; font-size: 15px; }

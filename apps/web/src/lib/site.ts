@@ -103,7 +103,7 @@ export const SWITCHED_PAGES = ["experiences", "workshop", "business", "help", "a
 export type SwitchedPage = (typeof SWITCHED_PAGES)[number];
 
 /** A page is shown once staff switch it on - an explicit true, read the way the staff page reads
- *  it. Until then it is left out of the menus and its address goes to Home. */
+ *  it. Until then it is left out of the menus and its address goes to its stand-in (STAND_IN), else to Home. */
 export function pageOn(content: SiteContent | null, page: SwitchedPage): boolean {
   return TEST_OPEN || content?.[`page.${page}.visible`] === true;
 }
@@ -116,12 +116,24 @@ export function switchedPageOf(pathname: string): SwitchedPage | null {
   return m && (SWITCHED_PAGES as readonly string[]).includes(m[1]) ? (m[1] as SwitchedPage) : null;
 }
 
-/** Where a request for a page staff have not switched on goes: Home. An old /en/... or /ar/...
- *  address goes to /en or /ar, which next-intl sends on to Home in that language. */
+/** Where a page staff have not switched on sends its visitors meanwhile (the owner, 2026-12-30): the live page nearest to what
+ *  they came for. A page without one goes to Home, as does one whose stand-in is a switched page that is off itself. Once the
+ *  page is switched on its own address shows it again. */
+export const STAND_IN: Partial<Record<SwitchedPage, string>> = {
+  workshop: "/help#service", // Help's answer on booking a bike service
+  bikes: "/store", // the online store (proxy.ts storeTarget)
+  about: "/help",
+  terms: "/privacy",
+  ambassadors: "/club",
+};
+
+/** Where a request for a page staff have not switched on goes: its stand-in, else Home. An old /en/... or /ar/... address
+ *  keeps its language: next-intl sends /ar/help on to /help in Arabic, and /ar to Home. */
 export function hiddenPageTarget(pathname: string, content: SiteContent | null): string | null {
   const page = switchedPageOf(pathname);
   if (!page || pageOn(content, page)) return null;
-  return pathname.match(/^\/(?:en|ar)(?=\/)/)?.[0] ?? "/";
+  const lang = pathname.match(/^\/(?:en|ar)(?=\/)/)?.[0] ?? "", to = STAND_IN[page], its = to ? switchedPageOf(to.split("#")[0]) : null;
+  return to && (!its || pageOn(content, its)) ? lang + to : lang || "/";
 }
 
 /** The switched pages a visitor does not see, for the menus. Testimonials too, while their launch switch is off

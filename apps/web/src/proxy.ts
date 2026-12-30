@@ -278,7 +278,7 @@ async function answer(req: NextRequest) {
   // back to it. /store forwards to the shop before this runs (above), and the old /b/42 tag
   // address is redirected to /bikes/42 before this runs (next.config redirects).
   // Until Home exists the site is closed whatever staff have set, so nothing is read here yet.
-  // Once it is open, a page staff have not switched on (Website > Pages) goes to Home the same way.
+  // Once it is open, a page staff have not switched on (Website > Pages) goes to its stand-in, else to Home (lib/site.ts STAND_IN).
   // The state is the last good copy read (lib/memo.ts: this instance's, else the edge's), so a
   // database blip keeps the site as staff left it. Only with no copy anywhere is it read as Coming
   // Soon - and then the page is marked so the edge never keeps it for everyone (lib/page-cache.ts).
