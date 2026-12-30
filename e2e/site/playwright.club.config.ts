@@ -6,7 +6,7 @@ import { XP_V1 } from "./xp-state";
 // stub-club-db.mjs instead of a database - one Community member, her membership, the Community tab's read (hub_feed),
 // the Mentorship programme and her bookings, in memory - so the area draws from the server and its writes change the
 // stub, never anything real. Run: npx playwright test -c playwright.club.config.ts (PW_PORT / STUB_PORT when 3950 /
-// 8780 are taken). As with playwright.account.config.ts, the site e2e run (playwright.config.ts) does not run these, and
+// 8780 are taken). CI runs them beside the build, as playwright.account.config.ts's, and
 // development mode's own script rules are bypassed (bypassCSP).
 const PORT = Number(process.env.PW_PORT || 3950);
 const STUB = Number(process.env.STUB_PORT || 8780);
