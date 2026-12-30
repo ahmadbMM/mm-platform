@@ -524,7 +524,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-swim { --k-tint: var(--k-pool-tint); --k-ink: var(--k-pool-ink); --k-art: var(--art-pool); --k-motif: var(--motif-pool); }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-petromin { --k-tint: var(--k-pm-tint); --k-ink: var(--k-pm-ink); --k-art: var(--art-pm); --k-motif: var(--motif-pm); }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-fri { --k-tint:var(--k-fri-tint); --k-ink:var(--k-fri-ink); --k-art:var(--art2-fri); --k-motif:var(--motif2-fri); --kb:#9A3412; --ko:#FFFFFF; }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-saturday { --k-tint:var(--k-sat-tint); --k-ink:var(--k-sat-ink); --k-art:var(--art2-sat); --k-motif:var(--motif2-sat); --kb:#E6F7EF; --ko:#0B3D2C; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-saturday { --k-tint:var(--k-sat-tint); --k-ink:var(--k-sat-ink); --k-art:var(--art2-sat); --k-motif:var(--motif2-sat); --kb:#0B3D2C; --ko:#FFFFFF; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-wed { --k-tint:var(--k-wed-tint); --k-ink:var(--k-wed-ink); --k-art:var(--art2-wed); --k-motif:var(--motif2-wed); --kb:#2F4D68; --ko:#FFFFFF; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-swim { --k-tint:var(--k-pool-tint); --k-ink:var(--k-pool-ink); --k-art:var(--art2-pool); --k-motif:var(--motif2-pool); --kb:#0D7D8F; --ko:#FFFFFF; --k-tr:uppercase; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-workshop { --k-tint:var(--k-prep-tint); --k-ink:var(--k-prep-ink); --k-art:var(--art2-prep); --k-motif:var(--motif2-prep); --kb:#0F3F3C; --ko:#FFFFFF; }

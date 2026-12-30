@@ -53,7 +53,7 @@ export default function SiteFooter({ locale, c, hidden = [], booking = BOOKING_U
   const pays = slim ? [] : c.payments.filter((p) => p.logo);
   const hub = !slim && c.showroom && (
     <span key="hub" className="mm-foot-hub" role="img" aria-label={tx("Prepay at Showroom", "الدفع المسبق في المعرض")}>
-      <svg viewBox="0 0 223 223" width="30" height="30" aria-hidden="true"><path d="M27.5 189 V49.75 A14.75 14.75 0 0 1 57 49.75 V170.25 A14.75 14.75 0 0 0 86.5 170.25 V49.75 A14.75 14.75 0 0 1 116 49.75 V165 A24 24 0 0 0 140 189 H195" fill="none" stroke="currentColor" strokeWidth="23.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      <svg viewBox="0 0 223 223" width="30" height="30" aria-hidden="true"><path d="M 152.36 173.07 C 138.62 173.07 127.45 161.9 127.45 148.17 L 127.45 54.28 C 127.45 39.91 115.76 28.22 101.39 28.22 C 87.02 28.22 75.33 39.91 75.33 54.28 L 75.33 169.72 C 75.33 171.57 73.83 173.07 71.98 173.07 C 70.13 173.07 68.62 171.57 68.62 169.72 L 68.62 54.28 C 68.62 39.91 56.93 28.22 42.57 28.22 C 28.2 28.22 16.51 39.91 16.51 54.28 L 16.51 195.78 L 39.21 195.78 L 39.21 54.28 C 39.21 52.44 40.72 50.93 42.57 50.93 C 44.41 50.93 45.92 52.44 45.92 54.28 L 45.92 169.72 C 45.92 184.09 57.61 195.78 71.98 195.78 C 86.34 195.78 98.03 184.09 98.03 169.72 L 98.03 54.28 C 98.03 52.44 99.54 50.93 101.39 50.93 C 103.23 50.93 104.74 52.44 104.74 54.28 L 104.74 155.01 C 104.74 177.49 123.03 195.78 145.51 195.78 L 206.14 195.78 L 206.14 173.07 Z M 152.36 173.07" fill="currentColor" /></svg>
       <span><span lang="ar">الدفع المسبق</span><b lang="ar">في المعرض</b>{locale !== "ar" && <small>{tx("Prepay at Showroom", "الدفع المسبق في المعرض")}</small>}</span>
     </span>
   );

@@ -32,7 +32,7 @@
 
 /* the kinds' colours (the app's styles.css body:not(.view-staff) .ev-*) */
 .xh .ev-jcc { --kb: #0b1b3f; --ko: #fff; --k-art: var(--art2-jcc); --k-tint: #e8ecf7; --k-ink: #1e3a8a; }
-.xh .ev-saturday { --kb: #e6f7ef; --ko: #0b3d2c; --k-art: var(--art2-sat); --k-tint: #e6f2ec; --k-ink: #077a4b; }
+.xh .ev-saturday { --kb: #0b3d2c; --ko: #ffffff; --k-art: var(--art2-sat); --k-tint: #e6f2ec; --k-ink: #0f5a40; }
 .xh .ev-wed { --kb: #2f4d68; --ko: #ffffff; --k-art: var(--art2-wed); --k-tint: #ebeef1; --k-ink: #35566f; }
 .xh .ev-fri { --kb: #9a3412; --ko: #ffffff; --k-art: var(--art2-fri); --k-tint: #fcebe3; --k-ink: #ba3e0b; }
 .xh .ev-swim { --kb: #0d7d8f; --ko: #fff; --k-art: var(--art2-pool); --k-tint: #e3f2f4; --k-ink: #0a6573; }
@@ -119,6 +119,9 @@
 .xh-xs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .xh-xw { position: relative; display: flex; min-width: 0; }
 .xh .xh-x { position: relative; isolation: isolate; overflow: hidden; flex: 1; min-width: 0; min-height: 76px; box-sizing: border-box; display: flex; align-items: center; padding: 12px 16px; padding-inline-end: 58px; border: 1px solid var(--xh-line); border-radius: var(--xh-r); background: var(--kb, var(--xh-card)); color: var(--ko, var(--xh-ink)); text-decoration: none; text-align: start; box-shadow: var(--xh-pl-1); }
+/* the Saturday ride's two bubbles stand clear of the (i), as the app's (2026-12-30) */
+.xh .xh-x.ev-saturday > .k-art { background-size: auto 78%, auto; background-position: right 50px bottom 8px, 0 0; }
+.xh .xh-x.ev-saturday:not(.lock) > .k-art::after { background: linear-gradient(90deg, rgb(11 61 44 / .94) 0, rgb(11 61 44 / .8) 46%, transparent 66%); }
 .xh-x-c { display: flex; flex-direction: column; gap: 3px; min-width: 0; max-width: 74%; }
 .xh-x-t { font-size: 17px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; transform: skewX(var(--k-lean, 0deg)); transform-origin: 0 100%; }
 :is(:lang(ar), :lang(ur)) .xh-x-t { transform: none; line-height: 1.45; }

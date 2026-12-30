@@ -17,6 +17,8 @@ const GLYPH: Record<string, string> = {
   plan: "M7 5h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM9 3v4M15 3v4M9 13l2 2 4-4",
   hill: "M3 19L10 7l4 6 2-3 5 9z",
   drop: "M12 3.4s-6.1 6.7-6.1 11a6.1 6.1 0 0 0 12.2 0c0-4.3-6.1-11-6.1-11z",
+  // the Saturday ride's (2026-12-30): two speech bubbles
+  talk: "M4 5h11v7H9l-3 2.5V12H4zM18 9h2v7h-2v2.5L15 16h-4v-1.5",
   star: "M12 2.6 14.47 9.2 21.51 9.51 15.99 13.9 17.88 20.69 12 16.8 6.12 20.69 8.01 13.9 2.49 9.51 9.53 9.2Z",
   brush: "M19.4 3.4a1.9 1.9 0 0 1 2.7 2.7l-8.6 8.6-2.7-2.7z M10.2 12.6c-2.1-.2-3.9 1.4-4.1 3.5-.1 1.4-.8 2.4-2.3 2.9 1.2 1.1 2.7 1.6 4.3 1.5 2.6-.2 4.6-2.4 4.5-5z",
   // KAUST Triathlon Transport's (2026-12-02): a bus from the front
@@ -28,7 +30,7 @@ const DOTS: Record<string, [number, number, number][]> = {
 };
 /** One symbol a kind, the same on every screen (the owner, 2026-12-30; the booking app's KIND_IC). */
 const KIND_GLYPH: Record<string, string> = {
-  saturday: "people", wed: "fount", fri: "flag", jcc: "bike", swim: "wave", workshop: "plan", yoga: "lotus", farm: "barn", paint: "brush", blood: "drop",
+  saturday: "talk", wed: "fount", fri: "flag", jcc: "bike", swim: "wave", workshop: "plan", yoga: "lotus", farm: "barn", paint: "brush", blood: "drop",
   event: "star", testride: "bike", tyouth: "star", petromin: "drop", vlap: "flag", t100r: "flag", alula: "hill", ktri: "wave", ktbus: "bus",
   runher: "run", defe5k: "run", rm10k: "run", snd96: "flag", arena: "flag",
 };
