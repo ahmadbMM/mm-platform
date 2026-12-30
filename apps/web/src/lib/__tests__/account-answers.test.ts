@@ -481,7 +481,8 @@ describe("the page, drawn from what the database answered", () => {
 
 describe("Learn to ride's line about an earlier sign-up", () => {
   const w = LEARN.en, SENT = "2026-12-03T10:00:00Z";
-  const props = { locale: "en", formTitle: "", formSub: "", doneTitle: "", doneText: "", closedTitle: "", closedText: "", privacyVersion: "2026-12-08", privacyAskFrom: "2026-12-08", notice: "" };
+  const props = { locale: "en", formTitle: "", formSub: "", doneTitle: "", doneText: "", closedTitle: "", closedText: "", privacyVersion: "2026-12-08", privacyAskFrom: "2026-12-08", notice: "",
+    facts: { bring: "", dayPhone: "", circuit: "", circuitAge: 0, circuitLessons: 0, night: null, learn: null, signIn: true } };
   const button = (text: string): Is => (p) => p.className === "ln-go" && findAll(p.children, "span").some((x) => (x.props as Props).children === text);
   /** The form and its server: an account's id is its email, and `track` answers what each has sent before. */
   function learn(track: Record<string, () => Promise<Response>>) {

@@ -215,19 +215,19 @@ html:has(.ln-grid) { scroll-padding-top: 72px; }
 .ln-tk .ls-facts { margin: 0; display: grid; gap: 8px; }
 .ln-tk .ls-facts dt { font-weight: 700; }
 .ln-tk .ls-facts dd { margin: 2px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
-.ln-tk .ls-facts a { display: inline-flex; align-items: center; min-height: 44px; color: #077a4b; font-weight: 700; }
+.ln-tk .ls-facts a { display: inline-flex; align-items: center; min-height: 44px; color: var(--mm-green-ink); font-weight: 700; }
 .ln-tk .ls-go, .ln-next, .ln-kid-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .ln-tk .ls-go .ln-btn, .ln-next .ln-btn, .ln-kid-btns .ln-btn { flex: 1 1 140px; min-height: 48px; padding: 8px 16px; text-align: center; }
 .ln-tk > .ln-btn { margin-top: 10px; }
 .ln-next { margin: 0 0 14px; }
-.mm-site a.ln-btn-line { color: #1a1919; text-decoration: none; }
+.mm-site a.ln-btn-line { color: var(--mm-black); text-decoration: none; }
 /* Who is learning, with Change until the lesson is booked (TrackKids). */
 .ln-kids { margin: 4px 0 14px; }
-.ln-kids h3 { margin: 0 0 8px; font-size: 16px; }
+.ln-kids h3 { margin: 0 0 8px; font-size: var(--mm-fs-17); }
 .ln-kids ul { list-style: none; margin: 0 0 12px; padding: 0; border-top: 1px solid rgba(0, 0, 0, .1); }
 .ln-kids li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(0, 0, 0, .1); }
-.ln-kids li > div { min-width: 0; display: grid; gap: 2px; font-size: 14px; color: #57605a; }
-.ln-kids li b { font-size: 16px; color: #1a1919; overflow-wrap: anywhere; }
-.ln-kid-change { flex: none; min-height: 44px; padding: 0 16px; font-size: 14px; }
+.ln-kids li > div { min-width: 0; display: grid; gap: 2px; font-size: var(--mm-fs-14); color: var(--mm-n600); }
+.ln-kids li b { font-size: var(--mm-fs-17); color: var(--mm-black); overflow-wrap: anywhere; }
+.ln-kid-change { flex: none; min-height: 44px; padding: 0 16px; font-size: var(--mm-fs-14); }
 .ln-kid-edit { flex: 1; min-width: 0; padding: 4px 0; }
 .ln-kids .ln-add { margin: 0; }

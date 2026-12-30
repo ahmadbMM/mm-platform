@@ -287,7 +287,7 @@
 .bk-appt-end:empty { display: none; }
 /* a booked lesson: what to bring, the number to call on the day, directions and the calendar (components/learn/LessonLinks.tsx) */
 .bk-appt .ls { display: grid; gap: 12px; margin-top: 10px; }
-.bk-appt .ls-facts { margin: 0; display: grid; gap: 8px; font-size: 14px; color: var(--acm-ink-2); }
+.bk-appt .ls-facts { margin: 0; display: grid; gap: 8px; font-size: var(--mm-fs-14); color: var(--acm-ink-2); }
 .bk-appt .ls-facts dt { font-weight: 700; color: var(--acm-ink); }
 .bk-appt .ls-facts dd { margin: 2px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
 .bk-appt .ls-go { display: flex; flex-wrap: wrap; gap: 8px; }

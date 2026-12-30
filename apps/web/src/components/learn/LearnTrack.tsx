@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
 import { intlOf } from "@/i18n/locales";
+import { Link } from "@/i18n/navigation";
 import { circuitReady, learnFixUrl, readLearnTrack, riyadhParts, trackPath, type LearnTrack as Track, type TrackError } from "@/lib/learn-track";
 import { fmtClock, fmtDayDate } from "@/lib/tickets";
 import type { Bookable } from "@/lib/next-step";
@@ -110,13 +111,13 @@ export default function LearnTrack({ token, locale, facts, session }: LearnTrack
       )}
       {d.status === "done" && (facts.learn || d.own) && (
         <div className="ln-next">
-          {facts.learn && <a className="ln-btn ln-btn-line" href={facts.learn}>{w.again}</a>}
-          {d.own && facts.signIn && !session && <a className="ln-btn ln-btn-line" href="/account/learn">{w.levels}</a>}
+          {facts.learn && <Link className="ln-btn ln-btn-line" href={facts.learn}>{w.again}</Link>}
+          {d.own && facts.signIn && !session && <Link className="ln-btn ln-btn-line" href="/account/learn">{w.levels}</Link>}
         </div>
       )}
       {d.kids && (d.status === "pending" || d.status === "scheduled") && <TrackKids kids={d.kids} open={d.status === "pending"} adding={!!facts.learn} locale={locale} save={saveKid} />}
       {d.own === false && !session && facts.signIn && d.status === "pending" && (
-        <p className="ln-hint"><a className="ln-link" href={`/account?next=${encodeURIComponent(trackPath(token, locale))}`}>{w.see}</a></p>
+        <p className="ln-hint"><Link className="ln-link" href={`/account?next=${encodeURIComponent(trackPath(token, locale))}`}>{w.see}</Link></p>
       )}
       {d.fix ? (
         <div className="ln-tk ln-tk-fix">
