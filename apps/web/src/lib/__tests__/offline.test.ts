@@ -96,21 +96,35 @@ describe("the helper", () => {
     expect(await r.text()).toContain("/offline/page.js");
   });
   it("on My Bookings waits four seconds and passes over a server's error only while a ticket is kept", async () => {
+    const until = Date.now() + 3600e3;
     const h = helper(async () => new Response("down", { status: 502 }));
     await h.fire("install", {});
     expect((await (await h.get("/bookings"))!).status).toBe(502);
-    await h.fire("message", { data: { mm: "kept", on: true } });
+    await h.fire("message", { data: { mm: "kept", on: true, until } });
     expect((await (await h.get("/ar/bookings"))!).status).toBe(503);
     expect((await (await h.get("/club"))!).status).toBe(502);
     vi.useFakeTimers();
     const slow = helper(() => new Promise<Response>(() => {}));
-    await slow.fire("install", {}); await slow.fire("message", { data: { mm: "kept", on: true } });
+    await slow.fire("install", {}); await slow.fire("message", { data: { mm: "kept", on: true, until } });
     let got: Response | null = null; void slow.get("/bookings")!.then((r) => { got = r; });
     await vi.advanceTimersByTimeAsync(3900); expect(got).toBeNull();
     await vi.advanceTimersByTimeAsync(200); expect(got!.status).toBe(503);
     await slow.fire("message", { data: { mm: "kept", on: false } });
     let none: Response | null = null; void slow.get("/bookings")!.then((r) => { none = r; });
     await vi.advanceTimersByTimeAsync(9000); expect(none).toBeNull(); // nothing kept: the page is waited for
+  });
+  it("once the kept tickets' last day is over it waits for the network again, though no page of the site said so", async () => {
+    const until = Date.now() - 1;
+    const h = helper(async () => new Response("down", { status: 502 }));
+    await h.fire("install", {}); await h.fire("message", { data: { mm: "kept", on: true, until } });
+    expect((await (await h.get("/bookings"))!).status).toBe(502);
+    vi.useFakeTimers();
+    let answer: (r: Response) => void = () => {};
+    const slow = helper(() => new Promise<Response>((go) => { answer = go; }));
+    await slow.fire("install", {}); await slow.fire("message", { data: { mm: "kept", on: true, until } });
+    let got: Response | null = null; void slow.get("/bookings")!.then((r) => { got = r; });
+    await vi.advanceTimersByTimeAsync(6000); expect(got).toBeNull();
+    answer(new Response("live")); await vi.advanceTimersByTimeAsync(1); expect(await got!.text()).toBe("live");
   });
   it("switched off, it empties what it kept, takes itself away and answers nothing", async () => {
     const h = helper(dead, SW.replace("const ON = true;", "const ON = false;"));
@@ -149,6 +163,11 @@ describe("the tickets kept on the phone", () => {
     keepTickets([], of);
     expect(store.has(KEPT)).toBe(false);
     await vi.waitFor(() => expect(post.mock.calls.map((c) => (c[0] as { on: boolean }).on)).toEqual([true, true, false]));
+    // the helper is told when the last of them ends
+    post.mockClear();
+    const end = Date.now() + 9e6;
+    keepTickets([T("a", "x", end), T("b", "y")], of);
+    await vi.waitFor(() => expect(post).toHaveBeenCalledWith({ mm: "kept", on: true, until: end }));
   });
   it("are never kept under a sign-out, and go with every sign-in, sign-out and look at the sign-in form", async () => {
     keepTickets([T("a", "x")], { ...of, who: "out.1.a" });

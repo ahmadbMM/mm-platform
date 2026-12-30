@@ -16,7 +16,8 @@ test.beforeEach(async ({ request }) => {
   await request.post(`${STUB}/__reset`, { data: {} });
   const site = new URL(test.info().project.use.baseURL as string);
   const l = { is: "ok" } as Line;
-  const pageAsked = (r: IncomingMessage) => r.headers["sec-fetch-mode"] === "navigate" || r.headers["sec-fetch-dest"] === "document";
+  // a page load, or a page asked for by one of the site's own links
+  const pageAsked = (r: IncomingMessage) => r.headers["sec-fetch-mode"] === "navigate" || r.headers["sec-fetch-dest"] === "document" || !!r.headers.rsc;
   l.server = createServer((req, res) => {
     if (l.is === "dead") { req.socket.destroy(); return; }
     if (l.is === "slow" && pageAsked(req)) return; // taken, never answered
@@ -120,6 +121,58 @@ test("a weak signal and a server's error give the saved tickets on My Bookings, 
   await expect(page.locator("h1")).toHaveText("The server's own error");
 });
 
+test("on a weak signal a tap on the header's ticket comes to the saved tickets too", async ({ page, context }) => {
+  await signIn(context);
+  await seen(page);
+  await page.goto(`${line.url}/help`);
+  await page.waitForLoadState("networkidle").catch(() => undefined);
+  line.is = "slow";
+  await page.locator("a.mm-nav-tk").first().click();
+  await expect(page.locator(".card")).toHaveCount(2, { timeout: 15000 });
+  expect(new URL(page.url()).pathname).toBe("/bookings");
+});
+
+test("once the saved ticket's day is over the helper no longer stands in for a slow page", async ({ page, context }) => {
+  await signIn(context);
+  await seen(page);
+  // no page of the site is open as the day ends: the copy and the helper's word for it both run out by themselves
+  await page.goto(`${line.url}/robots.txt`);
+  await page.evaluate(async () => {
+    const k = JSON.parse(localStorage.getItem("mm_tk_kept")!); for (const t of k.t) t.u = Date.now() - 1000;
+    localStorage.setItem("mm_tk_kept", JSON.stringify(k));
+    await (await caches.open("mm-web-kept")).put("/offline/kept", new Response(String(Date.now() - 1000)));
+  });
+  line.is = "wrong";
+  await page.goto(`${line.url}/bookings`);
+  await expect(page.locator("h1")).toHaveText("The server's own error");
+  // and a copy the page itself refuses takes that word with it
+  line.is = "ok";
+  await seen(page);
+  await page.goto(`${line.url}/robots.txt`);
+  await page.evaluate(() => localStorage.setItem("mm_auth_gen", "in.999.zz~999.zz"));
+  line.is = "wrong";
+  await page.goto(`${line.url}/bookings`);
+  await expect(page.locator("h1")).toHaveText("No connection");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.locator("h1")).toHaveText("The server's own error");
+});
+
+test("a second tab does not keep the last account's tickets for the next one", async ({ page, context }) => {
+  await signIn(context);
+  await seen(page);
+  await page.locator('header a[data-nav][href="/"]').first().click();
+  await expect.poll(() => new URL(page.url()).pathname, { timeout: 60000 }).toBe("/");
+  await page.waitForTimeout(1000);
+  // another tab: this account signs out and another signs in (components/account/quiet.ts forgetQuiet)
+  const other = await context.newPage();
+  await other.goto(`${line.url}/robots.txt`);
+  await other.evaluate(async () => { localStorage.removeItem("mm_tk_kept"); await caches.delete("mm-web-kept"); localStorage.setItem("mm_auth_gen", "in.999.zz~999.zz"); });
+  await page.goBack();
+  await expect(page.locator("article.tk-card").first()).toBeVisible({ timeout: 60000 }); // drawn again from the tab's own memory
+  await page.waitForTimeout(1500);
+  expect(await keptIds(page)).toBeNull();
+});
+
 test("a sign-out leaves nothing for the next person, and another sign-in never sees the last one's", async ({ page, context }) => {
   await signIn(context);
   await seen(page);
@@ -169,6 +222,21 @@ test("a party and a waitlist say what they are: the waitlist shows no number", a
   await expect(wait).toBeVisible();
   await expect(wait.locator(".num")).toHaveCount(0);
   await expect(page.locator("main")).not.toContainText("SAR");
+});
+
+test("in a party partly on the waitlist the saved ticket says who waits", async ({ page, context, request }) => {
+  await request.post(`${STUB}/__reset`, { data: { scene: "manage", wait: "e-jcc2" } });
+  await signIn(context);
+  await asked(page);
+  await page.goto(`${line.url}/bookings`);
+  await expect.poll(() => keptIds(page), { timeout: 30000 }).toContain("e-jcc1");
+  expect(await helperReady(page)).toBe(true);
+  line.is = "dead";
+  await page.goto(`${line.url}/bookings`);
+  const card = page.locator('.card[data-id="e-jcc1"]');
+  await expect(card.locator(".num b")).toHaveText("#11");
+  await expect(card.locator(".who li").filter({ hasText: "Omar Khalid" }).locator(".w")).toHaveText(/^Waitlist\s+Waitlisted riders .*\d{1,2}(:\d\d)? (AM|PM)/);
+  await expect(card.locator(".who li").filter({ hasText: "Sara Khalid" }).locator(".w")).toHaveCount(0);
 });
 
 test("in Arabic the page is Arabic, right to left, in the site's own letters", async ({ page, context }) => {

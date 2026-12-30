@@ -14,7 +14,11 @@
   function cookie(name) {
     try { return document.cookie.split(";").map(function (p) { return p.trim(); }).filter(function (p) { return p.indexOf(name + "=") === 0; }).map(function (p) { return p.slice(name.length + 1); })[0] || ""; } catch { return ""; }
   }
-  function drop() { try { localStorage.removeItem(KEPT); } catch { /* storage off: nothing is kept */ } }
+  // The copy goes, and with it the helper's word that there is one (sw.js FLAG): My Bookings then waits for the network again.
+  function drop() {
+    try { localStorage.removeItem(KEPT); } catch { /* storage off: nothing is kept */ }
+    try { if (self.caches) caches.delete("mm-web-kept").catch(function () {}); } catch { /* no store */ }
+  }
 
   // The kept tickets, of the account signed in on this phone now and of no other: nothing once it signed out here or in the
   // booking app (the mark, the cookie), once another signed in, or as a hand-over from the booking app arrives.
@@ -63,7 +67,7 @@
         + '<p class="clk" role="timer" aria-live="off" aria-label="' + esc(w.clock) + '"><i></i><bdi dir="ltr" data-clk>' + CLOCK.format(new Date()) + "</bdi></p>";
     }
     if (x.line) h += '<p class="line">' + said(x.line) + "</p>";
-    if (x.who && x.who.length) h += '<ul class="who">' + x.who.map(function (r) { return "<li><bdi>" + esc(r[0]) + "</bdi>" + (r[1] ? "<span>" + esc(r[1]) + "</span>" : "") + "</li>"; }).join("") + "</ul>";
+    if (x.who && x.who.length) h += '<ul class="who">' + x.who.map(function (r) { return "<li><bdi>" + esc(r[0]) + "</bdi>" + (r[1] ? "<span>" + esc(r[1]) + "</span>" : "") + (r[2] ? '<span class="w">' + said(r[2]) + "</span>" : "") + "</li>"; }).join("") + "</ul>";
     return h + "</article>";
   }
 

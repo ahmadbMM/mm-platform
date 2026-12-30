@@ -7,7 +7,7 @@
 // content: its defaults), and a function it does not know answers as one the database does not have (404, PGRST202).
 // Test-only routes (POST /__reset, POST /__scene with any of {learner, freshBadge, tmAsk, member, owes}, GET /__state) set and
 // read the scene; they are not part of any real API.
-// POST /__reset {scene: "manage"} sets the scene the ticket's changes are tried on (tests-account/manage.spec.ts): the
+// POST /__reset {scene: "manage"} (with {wait: "<booking>"} that row is on the waitlist) sets the scene the ticket's changes are tried on (tests-account/manage.spec.ts): the
 // circuit night in five days held by Sara and Omar Khalid with an add-on and a locker, a night in six on its waitlist, two
 // more open nights to move to, the add-ons the night sells, and the lockers; customer_booking_update, customer_create_booking,
 // customer_addon_stock and the customer_locker_* functions change it as the database would, in outline; so does
@@ -758,9 +758,10 @@ createServer((req, res) => {
   req.on("end", () => {
     if (req.method === "OPTIONS") return send(res, 204);
     if (url.pathname === "/__reset") {
-      let scene = "";
-      try { scene = raw ? JSON.parse(raw).scene ?? "" : ""; } catch { scene = ""; }
+      let scene = "", wait = "";
+      try { ({ scene = "", wait = "" } = raw ? JSON.parse(raw) : {}); } catch { scene = ""; }
       st = scene === "manage" ? manageScene() : scene === "xp" ? xpScene() : fresh();
+      for (const b of st.bookings) if (b.id === wait) b.status = "waitlist"; // one row of a party left on the waitlist
       return send(res, 200, { ok: true });
     }
     // POST /__tix {sessions, bookings}: these sessions and bookings alone (the ticket look compared with the booking app's)

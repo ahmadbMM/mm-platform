@@ -9,15 +9,18 @@ import { keepTickets, type KeptTicket } from "@/lib/offline";
 // is kept, so a booking cancelled or changed here is gone or changed in the copy too, and a page with no ticket ahead keeps
 // none. A page whose bookings could not be read draws no KeepTickets, and the last copy stays.
 const here = new Map<string, KeptTicket>();
-let page: { locale: string; heading: string; at: string } | null = null;
+let page: { locale: string; heading: string; at: string; read: number } | null = null;
+// The sign-in each reading of the bookings first came under. Back can draw one again from the router's memory after another
+// account signed in from another tab: it is the last account's, and is not kept for this one.
+const under = new Map<number, string>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 function soon() {
   clearTimeout(timer);
   timer = setTimeout(() => {
     if (!page) return;
-    isQuiet(EM_QUIET); // an account handed over by the booking app is noted first (it drops the last one's copy)
-    keepTickets([...here.values()], { who: signMark(), ...page });
+    const { read, ...of } = page, who = signMark();
+    if (under.get(read) === who) keepTickets([...here.values()], { who, ...of });
   }, 300);
 }
 
@@ -31,11 +34,13 @@ export function KeepTicket({ ticket }: { ticket: KeptTicket }) {
   return null;
 }
 
-/** `at`: when the bookings were read, as the page says a day and a time. */
-export default function KeepTickets({ locale, heading, at }: { locale: string; heading: string; at: string }) {
+/** `read`: when the bookings were read; `at`: the same as the page says a day and a time. */
+export default function KeepTickets({ locale, heading, at, read }: { locale: string; heading: string; at: string; read: number }) {
   useEffect(() => {
-    page = { locale, heading, at }; soon();
+    isQuiet(EM_QUIET); // an account handed over by the booking app is noted first (it drops the last one's copy)
+    if (!under.has(read)) under.set(read, signMark());
+    page = { locale, heading, at, read }; soon();
     return () => { page = null; };
-  }, [locale, heading, at]);
+  }, [locale, heading, at, read]);
   return null;
 }

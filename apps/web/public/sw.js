@@ -13,7 +13,7 @@
 // MARK is the sum of the files in public/offline/: `node scripts/offline-mark.mjs` writes it after any change to them, so a
 // phone takes the new files (src/lib/__tests__/offline.test.ts fails until it has been run).
 const ON = true;
-const MARK = "79ae917dc2";
+const MARK = "7b6719037a";
 const CACHE = "mm-web-" + MARK, FLAG = "mm-web-kept", FLAG_AT = "/offline/kept";
 const FILES = ["/offline/page.css", "/offline/words.js", "/offline/page.js", "/vendor/qrcode-generator-1.5.2.js?off", "/site/logo-mark-dark.png?off",
   "/fonts/forms/space-grotesk-latin-400.woff2?off", "/fonts/forms/space-grotesk-latin-700.woff2?off"]; // ?off: this page's copy. The site's pages ask for the plain address, from the network as ever
@@ -47,8 +47,8 @@ async function offline(failed) {
     "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
   } });
 }
-/** Whether My Bookings kept a ticket on this phone: never which, nor whose. */
-const hasTicket = () => caches.open(FLAG).then((c) => c.match(FLAG_AT)).then(Boolean, () => false);
+/** Whether My Bookings kept a ticket on this phone that is still to be shown: until when, never which, nor whose. */
+const hasTicket = () => caches.open(FLAG).then((c) => c.match(FLAG_AT)).then((r) => (r ? r.text() : "0")).then((until) => Number(until) > Date.now(), () => false);
 
 async function page(request) {
   const net = fetch(request);
@@ -71,10 +71,10 @@ self.addEventListener("activate", (e) => e.waitUntil((async () => {
   if (!ON) await self.registration.unregister();
 })()));
 if (ON) {
-  // What the pages tell it (src/lib/offline.ts): a ticket is kept or none is any more, and that this phone reads Arabic.
+  // What the pages tell it (src/lib/offline.ts): a ticket is kept (until when) or none is any more, and that this phone reads Arabic.
   self.addEventListener("message", (e) => {
     const m = e.data || {};
-    if (m.mm === "kept") e.waitUntil(m.on ? caches.open(FLAG).then((c) => c.put(FLAG_AT, new Response("1"))) : caches.delete(FLAG));
+    if (m.mm === "kept") e.waitUntil(m.on ? caches.open(FLAG).then((c) => c.put(FLAG_AT, new Response(String(m.until || 0)))) : caches.delete(FLAG));
     if (m.mm === "rtl") e.waitUntil(caches.open(CACHE).then(async (c) => { if (!(await c.match(ARABIC[1]))) await c.addAll(ARABIC); }).catch(() => {}));
   });
   // No navigation preload: the browser would then ask twice for a page this script leaves alone, and some addresses under

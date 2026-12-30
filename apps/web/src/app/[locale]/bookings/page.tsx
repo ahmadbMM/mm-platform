@@ -605,7 +605,7 @@ async function drawBookings({ params, searchParams }: Props) {
       )}
       {!unread && <BookingNews locale={locale} />}
       {/* the tickets ahead, kept on the phone as they were read now, for a gate with no signal (lib/offline.ts) */}
-      {!unread && <KeepTickets locale={locale} heading={w.bookings} at={dayClock(drawn, locale, { weekday: "short", day: "numeric", month: "short" })} />}
+      {!unread && <KeepTickets locale={locale} heading={w.bookings} read={drawn} at={dayClock(drawn, locale, { weekday: "short", day: "numeric", month: "short" })} />}
     </div>
   );
 }

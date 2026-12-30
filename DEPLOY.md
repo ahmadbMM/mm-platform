@@ -300,7 +300,8 @@ ticked), open a page twice; the stylesheets' Initiator says `early-hints`.
 A phone that has opened the site once shows the site's own page when a page cannot be fetched, not the browser's error
 (2026-12-30). On My Bookings it is the rider's tickets as that page last read them, each marked "Saved copy" with the time, the
 code changing every 30 seconds as on the live ticket; everywhere else it says "No connection" with Try again. My Bookings also
-falls back to a saved ticket after four seconds without an answer, and in place of a server's error.
+falls back to a saved ticket after four seconds without an answer, and in place of a server's error. A tap on the header's
+ticket or the menu's Bookings waits four seconds for the site's own link, then opens the page as an address is (four more).
 
 - `apps/web/public/sw.js` is the browser's helper (a service worker). Every page is asked of the network first and is never
   kept. It stores the files of its own page (`public/offline/`, the QR library, the logo, the letters) and nothing of anyone's.

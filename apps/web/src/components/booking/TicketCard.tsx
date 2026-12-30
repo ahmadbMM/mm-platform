@@ -630,7 +630,9 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
       : !ready ? { st: hold ? t.awaitAppr : ahHeld ? t.ahHoldNote : ktbHeld && kbw ? kbw.holdNote : t.qrHold } : {}),
     ...(allWl ? (wlLine ? { line: wlLine } : {}) : green ? { line: green } : {}),
     ...(ready ? { code: { ref, ...(primary.ticketKey ? { key: primary.ticketKey } : {}), label: qrName, shown: refShown } } : {}),
-    who: rows.map((r) => [r.name, bikes && ticketTypeShown(s?.kind, r.type) ? typeName(r.type) : ""]),
+    // in a party partly on the waitlist, who waits, and when they collect, as on their row below
+    who: rows.map((r) => [r.name, bikes && ticketTypeShown(s?.kind, r.type) ? typeName(r.type) : "",
+      r.status === "waitlist" && !allWl ? [hideNum ? "" : t.waitlist, wlLine].filter(Boolean).join("\n") : undefined]),
   } : null;
   // A pass in the phone's wallet reads as a place held: none on a waitlist or before the code is out, and none on
   // the Arena Heros race, the Build Up Race, KAUST Triathlon Transport or the T100 race, which have no pass (the booking
