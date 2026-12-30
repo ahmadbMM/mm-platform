@@ -83,10 +83,10 @@ describe("the badges", () => {
     const slugs = list().map((x) => x.slug);
     expect(slugs).not.toContain("national_day_96");
     expect(slugs).not.toContain("back_on_track");
-    // the T100 races are one ladder, where its first level stood (T100, the list's order), shown as T25 until one is given
+    // the T100 races are one ladder, where its first level stood (T100, the list's order), shown as the Sprint until one is given
     // and so is each badge staff give with its levels (2026-10-12), shown as its first level until one is given
     // (the Marshal ladder is earned by leading rides since 2026-11-06, so it sits with the ride badges, not here)
-    expect(slugs.slice(-9)).toEqual(["pit_crew", "green_flag", "super_licence", "scrutineer", "champion", "spirit", "t25", "bike_owner", "volunteer"]);
+    expect(slugs.slice(-10)).toEqual(["pit_crew", "green_flag", "super_licence", "scrutineer", "champion", "spirit", "t100_sprint", "t100_run", "bike_owner", "volunteer"]);
   });
   it("put a badge staff gave first, with their note and the day", () => {
     const L = list({ ...empty, mine: [{ slug: "champion", note: "Won the hill climb", at: "2026-09-30T18:00:00Z" }] });
@@ -248,16 +248,16 @@ describe("badge ladders (the booking app's _bdgFold, 2026-10-09)", () => {
     expect(laps.lv!.map((x) => [x.slug, x.on])).toEqual([["first_lap", true], ["regular", false], ["podium", false], ["corniche25", false]]);
   });
   it("show a ladder not begun as its first level, with nothing reached", () => {
-    const L = badgeList([], new Map(), empty, today, null), t = L.find((x) => x.slug === "t25")!;
-    expect(t).toMatchObject({ on: false, lvN: 0, nx: { slug: "t25" }, manual: true });
-    expect(t.lv!.map((x) => x.slug)).toEqual(["t25", "t50", "t100"]);
+    const L = badgeList([], new Map(), empty, today, null), t = L.find((x) => x.slug === "t100_sprint")!;
+    expect(t).toMatchObject({ on: false, lvN: 0, nx: { slug: "t100_sprint" }, manual: true });
+    expect(t.lv!.map((x) => x.slug)).toEqual(["t100_sprint", "t100"]);
   });
-  it("give every level under one staff gave (T100 brings T50 and T25)", () => {
+  it("give every level under one staff gave (T100 brings the Sprint, not the run)", () => {
     const L = badgeList([], new Map(), { ...empty, mine: [{ slug: "t100", note: "Sub 4 hours", at: "2026-10-09T10:00:00Z" }] }, today, null);
     const t = L[0];
-    expect(t).toMatchObject({ slug: "t100", on: true, lvN: 3, nx: null, p: null, given: { note: "Sub 4 hours" } });
-    expect(t.lv!.map((x) => [x.slug, x.on])).toEqual([["t25", true], ["t50", true], ["t100", true]]);
-    expect(L.filter((x) => x.slug.startsWith("t") && /^t\d/.test(x.slug))).toHaveLength(1);
+    expect(t).toMatchObject({ slug: "t100", on: true, lvN: 2, nx: null, p: null, given: { note: "Sub 4 hours" } });
+    expect(t.lv!.map((x) => [x.slug, x.on])).toEqual([["t100_sprint", true], ["t100", true]]);
+    expect(L.filter((x) => /^t\d/.test(x.slug)).map((x) => [x.slug, x.on])).toEqual([["t100", true], ["t100_run", false]]);
     expect(closestBadges(L).map((x) => x.item.slug)).not.toContain("t100");
   });
   it("show Ironman 70.3 and 140.6 as one staff-given badge in two levels, on a red ribbon (the booking app, 2026-11-13)", () => {
@@ -281,6 +281,11 @@ describe("badge ladders (the booking app's _bdgFold, 2026-10-09)", () => {
     expect(t100).toContain('fill="#05274f"'); // T100's navy ribbon, and T100's own logo on the medal (2026-12-09)
     expect(t100).toContain('class="bdg-t1l"');
     expect(t100).not.toContain("#e31837");
+    for (const [icon, word] of [["t100_sprint", "SPRINT"], ["t100_run", "RUN"]]) {
+      const m = renderToStaticMarkup(createElement(Medal, { icon, color: "blue" }));
+      expect(m).toContain('class="bdg-t1l"');
+      expect(m).toContain(`>${word}</text>`);
+    }
     expect(RECORD.en.names.ironman_703[0]).toBe("Ironman 70.3 Finisher");
     expect(RECORD.ar.names.ironman_1406[0]).toBe("إنجاز آيرونمان 140.6");
   });
@@ -372,7 +377,7 @@ describe("badge ladders (the booking app's _bdgFold, 2026-10-09)", () => {
     expect(w.lv!.find((x) => x.slug === "grand_champion")).toMatchObject({ color: "red" });
   });
   it("climb a set of slugs held", () => {
-    expect([...climb(["t100", "marshal"])].sort()).toEqual(["marshal", "t100", "t25", "t50"]);
+    expect([...climb(["t100", "marshal"])].sort()).toEqual(["marshal", "t100", "t100_sprint"]);
     expect([...climb(["perfect_month"])].sort()).toEqual(["perfect_month", "perfect_week"]);
     expect([...climb(["first_lap"])]).toEqual(["first_lap"]);
   });

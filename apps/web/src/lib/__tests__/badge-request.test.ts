@@ -12,13 +12,13 @@ describe("badge requests", () => {
   const JPG = "data:image/jpeg;base64,/9j/4AAQ";
 
   it("offers every badge not held, earned by riding or given by staff, every ladder level not reached, and none without a catalogue", () => {
-    const cat = [sys("marshal"), sys("senior_marshal"), sys("first_lap", true), sys("national_day_96", true), sys("t25"), sys("t50"), sys("t100"), { slug: "bd_owl", icon: "moon", color: "purple", name: "Night Owl", system: false, auto: false }];
-    const list = badgeList([], new Map(), data(cat, [{ slug: "t25", at: "2026-11-01T10:00:00Z" }]), "2026-11-08", null);
+    const cat = [sys("marshal"), sys("senior_marshal"), sys("first_lap", true), sys("national_day_96", true), sys("t100_sprint"), sys("t100"), sys("t100_run"), { slug: "bd_owl", icon: "moon", color: "purple", name: "Night Owl", system: false, auto: false }];
+    const list = badgeList([], new Map(), data(cat, [{ slug: "t100_sprint", at: "2026-11-01T10:00:00Z" }]), "2026-11-08", null);
     // the list's order: a ladder begun first, then a ride badge (rentals 20261108230000), then the ones staff give;
     // National Day 96 stays hidden until held, so it is never offered
-    expect(askChoices(list).map((x) => x.slug)).toEqual(["t50", "t100", "first_lap", "marshal", "senior_marshal", "bd_owl"]);
+    expect(askChoices(list).map((x) => x.slug)).toEqual(["t100", "first_lap", "marshal", "senior_marshal", "t100_run", "bd_owl"]);
     const t = list.find((x) => x.lv?.some((y) => y.slug === "t100"))!;
-    expect(askTarget(t)?.slug).toBe("t50"); // the ladder's next level
+    expect(askTarget(t)?.slug).toBe("t100"); // the ladder's next level
     expect(askTarget(list.find((x) => x.slug === "first_lap")!)?.slug).toBe("first_lap"); // earned by riding, not yet
     const rode = badgeList([], new Map(), data(cat, [{ slug: "first_lap", at: "2026-11-01T10:00:00Z" }]), "2026-11-08", null);
     expect(canAsk(rode.find((x) => x.slug === "first_lap")!)).toBe(false); // held
@@ -32,11 +32,11 @@ describe("badge requests", () => {
       { id: 1, slug: "t100", status: "declined", at: "2026-11-01T10:00:00Z", decided_at: "2026-11-02T10:00:00Z", reply: "Send the certificate" },
       { id: 2, slug: "marshal", status: "pending", at: "2026-11-05T10:00:00Z" },
       { id: 3, slug: "Bad Slug", status: "pending", at: "2026-11-05T10:00:00Z" },
-      { id: 4, slug: "t50", status: "maybe", at: "2026-11-05T10:00:00Z" },
+      { id: 4, slug: "t100_sprint", status: "maybe", at: "2026-11-05T10:00:00Z" },
     ])!;
     expect(r.map((x) => x.id)).toEqual([2, 1]);
     expect(r[1]).toMatchObject({ status: "declined", reply: "Send the certificate", decidedAt: "2026-11-02T10:00:00Z" });
-    expect(lastReq(r, ["t25", "t50", "t100"])?.id).toBe(1);
+    expect(lastReq(r, ["t100_sprint", "t100"])?.id).toBe(1);
     expect(badgeReqs(null)).toBeNull();
     expect(badgeReqs({ error: "x" })).toBeNull();
   });

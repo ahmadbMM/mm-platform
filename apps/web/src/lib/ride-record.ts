@@ -65,7 +65,7 @@ export const BADGE_SYS: Record<string, [string, string]> = {
   first_lap: ["flag", "green"], regular: ["wheel", "teal"], podium: ["podium", "purple"], front_row: ["one", "gold"], carbon: ["bike", "silver"],
   streak: ["flame", "orange"], squad: ["people", "blue"], fuel: ["bottle", "red"], corniche25: ["wave", "blue"],
   marshal: ["shield", "orange"], pit_crew: ["wrench", "silver"], green_flag: ["wflag", "green"], super_licence: ["card", "purple"],
-  scrutineer: ["search", "teal"], champion: ["trophy", "gold"], spirit: ["heart", "red"], t100: ["t100", "gold"], t50: ["t50", "silver"], t25: ["t25", "orange"], ironman_703: ["ironman_703", "silver"], ironman_1406: ["ironman_1406", "gold"], kaust_triathlon: ["kaust_triathlon", "blue"], kaust_triathlon_visitor: ["kaust_tri_vis", "teal"],
+  scrutineer: ["search", "teal"], champion: ["trophy", "gold"], spirit: ["heart", "red"], t100: ["t100", "gold"], t100_sprint: ["t100_sprint", "blue"], t100_run: ["t100_run", "silver"], ironman_703: ["ironman_703", "silver"], ironman_1406: ["ironman_1406", "gold"], kaust_triathlon: ["kaust_triathlon", "blue"], kaust_triathlon_visitor: ["kaust_tri_vis", "teal"],
   // Summer Splash Jeddah 2026 (the booking app, 2026-12-08): given when staff link a rider's 5 KM or 2 KM result, held only
   summer_splash: ["summer_splash", "blue"],
   // Longest Ride Gold, Silver and Bronze: given and taken by the database as the Longest ride leaderboard moves (the booking
@@ -119,7 +119,7 @@ const GIVEN_SYS = ["marshal", "senior_marshal", "chief_marshal", "clerk_of_cours
   "green_flag", "clear_track", "track_guardian", "flag_bearer", "track_legend", "super_licence",
   "scrutineer", "tech_inspector", "chief_scrutineer", "tech_delegate", "chief_engineer",
   "champion", "hat_trick", "grand_champion", "dynasty", "world_champion",
-  "spirit", "fair_play", "heart_of_race", "ride_ambassador", "soul_of_ride", "t100", "t50", "t25",
+  "spirit", "fair_play", "heart_of_race", "ride_ambassador", "soul_of_ride", "t100", "t100_sprint", "t100_run",
   "bike_owner", "road_owner", "carbon_owner", "volunteer", "volunteer_10", "volunteer_25", "volunteer_50", "volunteer_100"];
 /** Badges staff give that a rider sees only once they hold one (BDG_HELD_ONLY): never greyed under Badges to earn,
  *  never offered to request (the booking app, 2026-11-12: Talent Scout, for helping someone from the community get a job anywhere,
@@ -138,7 +138,7 @@ export const heldOnly = (row: BadgeRow | null | undefined, def: boolean): boolea
  *  from any bike bought from us to a road bike, then a carbon road bike. */
 export const LADDERS: string[][] = [
   ["first_lap", "regular", "podium", "corniche25"], ["streak", "safety_car", "endurance"],
-  ["rolling_start", "tailwind", "momentum", "slipstream", "paceline", "peloton", "grand_tour", "hall_of_fame"], ["perfect_week", "perfect_month"], ["t25", "t50", "t100"],
+  ["rolling_start", "tailwind", "momentum", "slipstream", "paceline", "peloton", "grand_tour", "hall_of_fame"], ["perfect_week", "perfect_month"], ["t100_sprint", "t100"],
   ["ironman_703", "ironman_1406"], // Ironman 70.3 and 140.6, staff-given (the booking app, 2026-11-13)
   ["km20", "km40", "km70", "km100"], // the distance ladder (the booking app, 2026-10-16)
   // five levels each since 2026-10-12: 1/10/25/50/100, Champion's and Front Row's 1/5/10/25/50
