@@ -410,7 +410,9 @@ const en = {
   arrSent: "Sent to MicroMobility.",
   errPhoto: "This picture cannot be used. Choose another one.",
   offTitle: "No connection",
+  offBody: "Check your internet and try again.",
   srvTitle: "Something went wrong on our side",
+  srvBody: "Try again in a minute.",
 };
 
 export type Key = keyof typeof en;
@@ -813,7 +815,9 @@ const ar: Record<Key, string> = {
   arrSent: "تم الإرسال إلى مايكروموبيليتي.",
   errPhoto: "تعذّر استخدام هذه الصورة. يُرجى اختيار صورة أخرى.",
   offTitle: "لا يوجد اتصال",
+  offBody: "يُرجى التحقق من الإنترنت والمحاولة مرة أخرى.",
   srvTitle: "حدث خلل لدينا",
+  srvBody: "يُرجى المحاولة مرة أخرى بعد دقيقة.",
 };
 
 const ms: Record<Key, string> = {
@@ -1216,7 +1220,9 @@ const ms: Record<Key, string> = {
   arrSent: "Dihantar kepada MicroMobility.",
   errPhoto: "Gambar ini tidak boleh digunakan. Pilih gambar lain.",
   offTitle: "Tiada sambungan",
+  offBody: "Semak internet anda dan cuba lagi.",
   srvTitle: "Berlaku ralat di pihak kami",
+  srvBody: "Cuba lagi dalam seminit.",
 };
 
 export type Lang = "en" | "ar" | "ms";

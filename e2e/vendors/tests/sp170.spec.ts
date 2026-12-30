@@ -160,9 +160,9 @@ test("130: a confirmed date asks to move, stays until both are agreed, and then 
 test("140: grey cards while it loads; no answer shows the page with Try again; the icon and the manifest", async ({ page, request }) => {
   await page.route("**/api/rpc/vendor_me", (r) => r.abort());
   await page.goto("/");
-  await expect(page.locator("#boot-err")).toContainText("You are offline");
+  await expect(page.locator("#boot-err")).toContainText("No connection");
   await page.locator("select.lang").selectOption("ar");
-  await expect(page.locator("#boot-err h1")).toHaveText("لا يوجد اتصال بالإنترنت");
+  await expect(page.locator("#boot-err h1")).toHaveText("لا يوجد اتصال");
   await page.locator("select.lang").selectOption("en");
   await page.unroute("**/api/rpc/vendor_me");
   await page.locator("#boot-err").getByRole("button", { name: "Try again" }).click();
@@ -177,5 +177,5 @@ test("140: grey cards while it loads; no answer shows the page with Try again; t
   await expect(page.getByRole("heading", { name: "Breakfast calendar" })).toBeVisible();
   const m = await (await request.get("/manifest.webmanifest")).json();
   for (const i of m.icons) expect((await request.get(i.src)).headers()["content-type"]).toBe("image/png");
-  expect(await (await request.get("/offline.html")).text()).toContain("You are offline");
+  expect(await (await request.get("/offline.html")).text()).toContain("No connection");
 });

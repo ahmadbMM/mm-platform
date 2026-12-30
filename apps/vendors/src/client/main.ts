@@ -404,7 +404,7 @@ function renderBootErr(): void {
     h("section", { class: "card boot-err", id: "boot-err" },
       h("span", { class: "boot-ic", "aria-hidden": "true" }, icon(off ? "offline" : "again")),
       h("h1", {}, t(off ? "offTitle" : "srvTitle")),
-      h("p", { role: "alert" }, t(errorKey(bootErr))),
+      h("p", { role: "alert" }, t(off ? "offBody" : errorKey(bootErr) === "errServer" ? "srvBody" : errorKey(bootErr))),
       retry)));
 }
 
