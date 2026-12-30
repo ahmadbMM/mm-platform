@@ -57,7 +57,8 @@ async function seen(page: Page) {
   await page.goto(`${line.url}/bookings`);
   await expect.poll(() => keptIds(page), { timeout: 30000 }).toEqual(["e-sat1", "e-jcc1"]);
   expect(await helperReady(page)).toBe(true);
-  await expect.poll(() => page.evaluate(() => caches.has("mm-web-kept"))).toBe(true);
+  // the helper's word for this copy: an earlier one that has run out may still be there while the page writes its own
+  await expect.poll(() => page.evaluate(async () => { const r = await (await caches.open("mm-web-kept")).match("/offline/kept"); return r ? Number(await r.text()) > Date.now() : false; }), { timeout: 30000 }).toBe(true);
 }
 
 test("with no signal My Bookings shows the saved tickets, marked, with a code that changes", async ({ page, context }) => {
