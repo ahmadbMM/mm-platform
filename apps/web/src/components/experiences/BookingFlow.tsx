@@ -20,7 +20,9 @@ import {
 import { funnel, funnelDone, visitIn } from "@/lib/funnel";
 import { radioKey, tabStop } from "@/lib/radio-keys";
 import { riyalNum } from "@/components/booking/Sar";
-import { monthNames, natOptions, type NatOption } from "@/lib/nationality";
+import { natOptions, type NatOption } from "@/lib/nationality";
+import { dobError } from "@/lib/account-profile";
+import DobBoxes, { isDob } from "@/components/DobBoxes";
 import { rpcResult } from "@/lib/rpc-client";
 import { genderChip } from "@/lib/session-gender";
 import { ticketCue, type AddonItem as TicketAddonItem, type TicketRoute, type TicketRow, type TicketSession } from "@/lib/tickets";
@@ -2191,31 +2193,26 @@ function Pop({ modal, close, t, m, have, links, locale, sel, acct, vl, onGone, o
   );
 }
 
-// The profile page (_profileGate): the birth date as three pickers and the nationality, saved before the booking goes on;
+// The profile page (_profileGate): the birth date as three typed boxes (DobBoxes) and the nationality, saved before the booking goes on;
 // only what is asked (the nationality from the first booking, the birth date from the fourth). A community member's go
 // where the server asked for them.
 function ProfileForm({ t, locale, acct, community, ask, onSaved, onSignin, close }: {
   t: BookingText; locale: string; acct: BookAccount | null; community: boolean; ask: PgField[];
   onSaved: (v: { birth: string; nationality: string }) => void; onSignin: () => void; close: () => void;
 }) {
-  const init = /^\d{4}-\d{2}-\d{2}$/.test(acct?.birth ?? "") ? acct!.birth : "";
-  const [bd, setBd] = useState({ y: init.slice(0, 4), m: init.slice(5, 7), d: init.slice(8, 10) });
+  const [birth, setBirth] = useState(isDob(acct?.birth ?? "") ? acct!.birth : "");
   const [nat, setNat] = useState(acct?.nationality ?? "");
   const [nats, setNats] = useState<NatOption[]>([]);
-  const [months, setMonths] = useState<string[]>([]);
   const [errs, setErrs] = useState<{ b?: string; n?: string; net?: string }>({});
   const [saving, setSaving] = useState(false);
   // the names come from the browser's Intl (lib/nationality.ts: Saudi Arabia first and in its place), drawn once the pop-up is up
-  useEffect(() => { requestAnimationFrame(() => { setNats(natOptions(locale)); setMonths(monthNames(locale)); }); }, [locale]);
-  const year = new Date().getFullYear();
-  const years = Array.from({ length: 96 }, (_, i) => String(year - 5 - i));
-  const dim = bd.y && bd.m ? new Date(Number(bd.y), Number(bd.m), 0).getDate() : 31;
-  const birth = bd.y && bd.m && bd.d && Number(bd.d) <= dim ? `${bd.y}-${bd.m}-${bd.d}` : "";
+  useEffect(() => { requestAnimationFrame(() => { setNats(natOptions(locale)); }); }, [locale]);
+  const birthSays = (v: string) => { const e = v && dobError(v); return e ? (e === "birth_young" ? t.pgErrDobYoung : t.pgErrDob) : undefined; };
   const hb = ask.includes("birth"), hn = ask.includes("nat"), one = ask.length === 1;
   const filled = (!hb || !!birth) && (!hn || !!nat);
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    const n = { b: !hb || birth ? undefined : t.pgErrBirth, n: !hn || nat ? undefined : t.pgErrNat };
+    const n = { b: !hb ? undefined : birth ? birthSays(birth) : t.pgErrBirth, n: !hn || nat ? undefined : t.pgErrNat };
     setErrs(n);
     if (n.b || n.n) return;
     setSaving(true);
@@ -2224,7 +2221,7 @@ function ProfileForm({ t, locale, acct, community, ask, onSaved, onSignin, close
       const b = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (b.ok) { onSaved({ birth: hb ? birth : "", nationality: hn ? nat : "" }); return; }
       if (b.error === "signin") { onSignin(); return; }
-      setErrs(b.error === "birth" ? { b: t.pgErrBirth } : b.error === "nationality" ? { n: t.pgErrNat } : { net: b.error === "busy" ? t.promoMsg.busy : t.pgErrNet });
+      setErrs(b.error === "birth" ? { b: t.pgErrDob } : b.error === "nationality" ? { n: t.pgErrNat } : { net: b.error === "busy" ? t.promoMsg.busy : t.pgErrNet });
     } catch { setErrs({ net: t.pgErrNet }); }
     setSaving(false);
   };
@@ -2234,20 +2231,8 @@ function ProfileForm({ t, locale, acct, community, ask, onSaved, onSignin, close
         <button type="button" className="bk-x" onClick={close} aria-label={t.close}><Ic name="close" size={18} /></button></div>
       {hb && <div className="bk-field">
         <span className="bk-label" id="bk-pg-b">{t.birth}</span>
-        <div className="bk-dob" role="group" aria-labelledby="bk-pg-b">
-          <select aria-label={t.day} value={bd.d} disabled={saving} onChange={(e) => setBd({ ...bd, d: e.target.value })}>
-            <option value="">{t.day}</option>
-            {Array.from({ length: dim }, (_, i) => String(i + 1).padStart(2, "0")).map((d) => <option key={d} value={d}>{Number(d)}</option>)}
-          </select>
-          <select aria-label={t.month} value={bd.m} disabled={saving} onChange={(e) => setBd({ ...bd, m: e.target.value, d: bd.d && Number(bd.d) > (bd.y && e.target.value ? new Date(Number(bd.y), Number(e.target.value), 0).getDate() : 31) ? "" : bd.d })}>
-            <option value="">{t.month}</option>
-            {Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0")).map((mm, i) => <option key={mm} value={mm}>{months[i] ?? mm}</option>)}
-          </select>
-          <select aria-label={t.year} value={bd.y} disabled={saving} onChange={(e) => setBd({ ...bd, y: e.target.value, d: bd.d && Number(bd.d) > (e.target.value && bd.m ? new Date(Number(e.target.value), Number(bd.m), 0).getDate() : 31) ? "" : bd.d })}>
-            <option value="">{t.year}</option>
-            {years.map((y) => <option key={y} value={y}>{y}</option>)}
-          </select>
-        </div>
+        <DobBoxes className="bk-dob" idBase="bk-pg-birth" labelId="bk-pg-b" value={birth} words={{ day: t.day, month: t.month, year: t.year }} disabled={saving} invalid={!!errs.b}
+          onChange={(v) => { setBirth(v); setErrs((c) => ({ ...c, b: undefined })); }} onLeave={(v) => setErrs((c) => ({ ...c, b: birthSays(v) }))} />
         {errs.b && <p className="bk-ferr" role="alert">{errs.b}</p>}
       </div>}
       {hn && <div className="bk-field">

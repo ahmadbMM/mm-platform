@@ -63,6 +63,6 @@
   "src/components/xp/xp-app.css": { "hex": 2, "size": 1, "radius": 1, "weight": 0 },
   "src/components/xp/xp-book.css": { "hex": 4, "size": 4, "radius": 2, "weight": 0 },
   "src/components/xp/xp-home.css": { "hex": 10, "size": 8, "radius": 6, "weight": 0 },
-  "src/components/xp/xp-kinds.css": { "hex": 17, "size": 1, "radius": 3, "weight": 0 },
+  "src/components/xp/xp-kinds.css": { "hex": 16, "size": 1, "radius": 3, "weight": 0 },
   "src/components/xp/xp.css": { "hex": 22, "size": 2, "radius": 3, "weight": 1 }
 }

@@ -96,9 +96,9 @@ html:is([lang="ar"], [lang="ur"]) .bk-title { letter-spacing: 0; line-height: 1.
 .bk-field { margin-bottom: 16px; }
 .bk-field > label, .bk-label { display: block; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: #4a4843; margin-bottom: 6px; }
 .bk-hint { font-weight: var(--mm-fw-body); color: #6e6b63; }
-.bk-field input[type="text"], .bk-field input[type="number"], .bk-field select, .bk-promo input, .bk-dob select {
+.bk-field input[type="text"], .bk-field input[type="number"], .bk-field select, .bk-promo input {
   width: 100%; min-height: 48px; box-sizing: border-box; padding: 10px 12px; border: 1px solid rgba(26, 25, 25, .24); border-radius: 10px; background: #fff; color: #1a1919; font: inherit; font-weight: var(--mm-fw-body); font-size: 16px; }
-.bk-field input:focus, .bk-field select:focus, .bk-promo input:focus, .bk-dob select:focus { border-color: #077a4b; }
+.bk-field input:focus, .bk-field select:focus, .bk-promo input:focus { border-color: #077a4b; }
 .bk-field input[aria-invalid="true"] { border-color: #a33b2e; }
 .bk-types { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 @media (min-width: 480px) { .bk-types { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -229,7 +229,9 @@ html[dir="rtl"] .bk-x { margin: -8px 0 0 -10px; }
 .bk-sheet-media { aspect-ratio: 16 / 10; background: #f4f1ea; overflow: hidden; border-radius: 18px 18px 0 0; }
 .bk-sheet-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .bk-fixlist { margin: 0 0 16px; padding-inline-start: 20px; font-size: var(--mm-fs-14); line-height: 1.7; }
-.bk-dob { display: grid; grid-template-columns: 1fr 1.6fr 1.2fr; gap: 8px; }
+.bk-dob { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 8px; max-width: 320px; }
+.bk-field .bk-dob .dob-part { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: var(--mm-fs-13); color: var(--mm-ink-2); }
+.bk-field .bk-dob input[type="text"] { padding-inline: 8px; text-align: center; font-variant-numeric: tabular-nums; }
 .bk-pop .ac-form { margin-top: 4px; }
 .bk-pop .bk-field select { appearance: auto; }
 

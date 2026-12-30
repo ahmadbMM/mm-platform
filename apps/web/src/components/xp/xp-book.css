@@ -111,7 +111,7 @@ html:is([lang="ar"], [lang="ur"]) .xpb h1.bk-title { line-height: 1.4 !important
    wash with a green edge. Only the rebuilt steps (.xpb): the old /experiences page keeps its own look. ── */
 .xpb .bk-card { padding: 16px; border: 1px solid transparent; border-radius: var(--xa-r-card); background: var(--mm-white); box-shadow: var(--xa-pl-1); }
 .xpb .bk-field > label, .xpb .bk-label { font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: var(--mm-ink-2); }
-.xpb :is(.bk-field input[type="text"], .bk-field input[type="number"], .bk-field select, .bk-promo input, .bk-dob select, .bk-field textarea) {
+.xpb :is(.bk-field input[type="text"], .bk-field input[type="number"], .bk-field select, .bk-promo input, .bk-field textarea) {
   min-height: 46px; border: 1px solid var(--xa-line-3); border-radius: var(--xa-r-ctl); background: var(--mm-white); font-size: var(--mm-fs-17); }
 .xpb .bk-unit { font-size: var(--mm-fs-15); font-weight: var(--mm-fw-body); color: var(--mm-ink-3); }
 /* the number stepper: 44px boxes, 14px round, the number between them */

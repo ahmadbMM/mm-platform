@@ -12,13 +12,14 @@ import type { FlowWords } from "@/components/experiences/flow-words";
 import { Unfetched, Waiting } from "@/components/experiences/Unfetched";
 import { T as TICKET } from "@/components/booking/tickets.text";
 import { T as BOOK } from "@/components/experiences/Booking.text";
-import { nameTyped } from "@/lib/account-profile";
+import { dobError, nameTyped } from "@/lib/account-profile";
 import type { BookSession } from "@/lib/booking";
 import { RUN_KMS, RUN_MIN_AGE, isDefe, kindStep, runAgeOn, runNameParts, runShows, runnerCheck, type RunKm, type RunnerAccount, type RunnerField, type RunnerForm } from "@/lib/booking-kinds";
 import { EM_EMPTY, EM_RELS, emRead, emSplit, type EmError, type EmFields, type EmRel } from "@/lib/emergency";
 import { isRtl } from "@/i18n/locales";
 import { radioKey } from "@/lib/radio-keys";
-import { DobPick, KindFacts, KindPop, type XpKindApi } from "./XpKindParts";
+import DobBoxes from "@/components/DobBoxes";
+import { KindFacts, KindPop, type XpKindApi } from "./XpKindParts";
 import { glide } from "@/lib/motion";
 
 // A run's own step of the booking (the owner's pick XB02-A, 2026-12-01), as the booking app asks it (_runPanelHtml,
@@ -123,12 +124,14 @@ export function useRunner({ on, sel, locale, today, sess, onName, race, words: {
   };
   const nameMsg = (e: string) => (e === "name_chars" ? su.errNameChars : e === "name_short" ? su.errNameShort : su.errEnterName);
 
+  const dobMsg = (e: string) => (e === "birth_missing" ? t.pgErrBirth : e === "birth_young" ? t.pgErrDobYoung : t.pgErrDob);
+
   const next = (go: () => void) => {
     if (busy || !acct || !checked || race?.stop(acct)) return;
     if ("problem" in checked) {
       const p = checked.problem;
       if (p.error === "run_age") { setPop({ kind: "age" }); return; }
-      say(p.field, p.field === "km" ? w.errRunKm : p.field === "email" ? su.errEmail : p.field === "dob" ? t.pgErrBirth : nameMsg(p.error));
+      say(p.field, p.field === "km" ? w.errRunKm : p.field === "email" ? su.errEmail : p.field === "dob" ? dobMsg(p.error) : nameMsg(p.error));
       return;
     }
     let emNew: EmFields | null = null;
@@ -159,7 +162,7 @@ export function useRunner({ on, sel, locale, today, sess, onName, race, words: {
             if (e === "email_taken") say("email", su.errEmailTaken);
             else if (e === "email") say("email", su.errEmail);
             else if (e === "name_chars" || e === "name_short" || e === "name_missing") say("first", nameMsg(e));
-            else if (e.startsWith("birth")) say("dob", t.pgErrBirth);
+            else if (e.startsWith("birth")) say("dob", dobMsg(e));
             else say("all", e === "rate" || e === "busy" ? su.errTooMany : su.errConnection);
             return;
           }
@@ -248,7 +251,8 @@ export function useRunner({ on, sel, locale, today, sess, onName, race, words: {
         {show.dob && (
           <div className="bk-field" id="xpb-run-dob">
             <span className="bk-label" id="xpb-run-dob-l">{t.birth}</span>
-            <DobPick value={form.dob} onChange={(v) => set({ dob: v })} locale={locale} words={{ day: t.day, month: t.month, year: t.year }} disabled={busy} invalid={err?.field === "dob"} labelId="xpb-run-dob-l" />
+            <DobBoxes className="bk-dob" idBase="xpb-run-dob-in" labelId="xpb-run-dob-l" value={form.dob} words={{ day: t.day, month: t.month, year: t.year }} disabled={busy} invalid={err?.field === "dob"}
+              onChange={(v) => set({ dob: v })} onLeave={(v) => { const e = v && dobError(v, today); if (e) setErr({ field: "dob", msg: dobMsg(e) }); }} />
             {fe("dob")}
           </div>
         )}
