@@ -507,14 +507,16 @@ test("\"Sign in\" at the top of Your details unfolds the sign-in in place, and t
   await expect(form.getByRole("button", { name: "Forgot password?" })).toBeVisible();
   await form.getByRole("button", { name: "Sign in" }).click();
   // a missing box is said beside it, tied to it, with the keyboard on it (the booking app's UX round, 2026-12-08)
-  await expect(form.locator(".su-ferr")).toHaveText("Enter your email or mobile number.");
+  await expect(form.locator(".su-ferr")).toHaveText("Enter your phone number."); // Mobile first (the owner, 2026-12-30)
   await expect(form.locator("input").first()).toHaveAttribute("aria-invalid", "true");
   await expect(form.locator("input").first()).toBeFocused();
-  // a number typed without its country code brings the dial-code picker beside it; an email puts it away
+  // Mobile has the dial-code picker beside the box; an email filled in turns the switch to Email, which has none
+  await expect(form.getByRole("button", { name: "Mobile" })).toHaveAttribute("aria-pressed", "true");
   await form.locator("input").first().fill("0551234567");
   await expect(form.locator("select.em-cc")).toBeVisible();
   await form.locator("input").first().fill("sara@example.com");
   await expect(form.locator("select.em-cc")).toHaveCount(0);
+  await expect(form.getByRole("button", { name: "Email" })).toHaveAttribute("aria-pressed", "true");
   await form.locator('input[type="password"]').fill("not-the-password");
   await form.getByRole("button", { name: "Sign in" }).click();
   await expect(form.locator(".ac-err")).toHaveText("That email or mobile and password don't match.");

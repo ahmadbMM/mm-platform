@@ -180,14 +180,13 @@ async function drawAccount({ params, searchParams }: Props) {
   const site = resolvePage(siteSchema, content, L);
   const c = resolvePage(accountSchema, content, L);
   const app = navFrom(site).booking; // the booking app as staff set it
-  const handoff = (auth?: string) => bookingLink(`${app.replace(/[?#].*$/, "")}?handoff=site${auth ? `&auth=${auth}` : ""}`, locale);
   const here = page ? accHref(page) : accHref(view);
   const again = localHref(here, locale); // this page once more, when a read failed
 
   // (the header and the footer round every view are the layout's: ../layout.tsx)
   if (read === "unread") return unreadView(tx, again);
   // signed out: a company challenge's join link keeps its code on this device for the way back in (CompanyLink)
-  if (!acct) return <>{await signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin, handoff })}<CompanyLink signedIn={false} onPage={page === "company"} /></>;
+  if (!acct) return <>{await signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin })}<CompanyLink signedIn={false} onPage={page === "company"} /></>;
 
   const notice = await handoffNotice({ tx, acct, state: handoffState });
   const a = { p_id: acct.id, p_token: acct.token };

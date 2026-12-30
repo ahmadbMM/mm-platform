@@ -159,11 +159,11 @@ async function drawBookings({ params, searchParams }: Props) {
   const v2 = await xpOn(content); // the rebuilt Experiences, for this request
   const app = navFrom(site).booking; // the booking app as staff set it
   const book = bookingLink(app, locale);
-  const handoff = (auth?: string) => bookingLink(`${app.replace(/[?#].*$/, "")}?handoff=site${auth ? `&auth=${auth}` : ""}`, locale);
   const again = localHref("/bookings", locale);
   // (the header and the footer round every view are the layout's: layout.tsx)
   if (read === "unread") return unreadView(tx, again);
-  if (!acct) return signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin, handoff });
+  if (!acct) return signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin,
+    opens: tx("Sign in to see your bookings and tickets.", "يُرجى تسجيل الدخول لعرض الحجوزات والتذاكر.") });
 
   const notice = await handoffNotice({ tx, acct, state: handoffState });
   const a = { p_id: acct.id, p_token: acct.token };

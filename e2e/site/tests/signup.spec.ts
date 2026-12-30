@@ -197,3 +197,28 @@ test("a second emergency contact waits behind its button, and a next that leaves
   expect(sent).toHaveLength(1);
   expect(sent[0]).toMatchObject({ em2: { name: "Ali Saleh", cc: "+966", phone: "0553334444", rel: "parent" }, news: true });
 });
+
+test("the sign-in: Mobile first with the number pad and the dial code, Email with neither, and this device remembers the one picked", async ({ page }) => {
+  await stub(page);
+  await page.goto("/account?lang=en", { waitUntil: "networkidle" });
+  await expect(page.locator("h1")).toHaveText("Sign in");
+  await expect(page.locator(".ac-eyebrow, .ac-text")).toHaveCount(0); // the booking app's plain page: no small label, no line under the title
+  const form = page.locator("form.ac-form"), box = form.locator("input[autocomplete=username]"), dial = form.locator("select.em-cc");
+  const mobile = form.getByRole("button", { name: "Mobile", exact: true }), email = form.getByRole("button", { name: "Email", exact: true });
+  await expect(mobile).toHaveAttribute("aria-pressed", "true");
+  await expect(box).toHaveAttribute("inputmode", "tel");
+  await expect(dial).toBeVisible();
+  await email.click();
+  await expect(box).toHaveAttribute("inputmode", "email");
+  await expect(box).toBeFocused();
+  await expect(dial).toHaveCount(0);
+  expect(await axe(page)).toEqual([]);
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(email).toHaveAttribute("aria-pressed", "true");
+  // a saved sign-in fills whichever is picked: the switch follows what came
+  await box.fill("0551234567");
+  await expect(mobile).toHaveAttribute("aria-pressed", "true");
+  await expect(box).toHaveValue("0551234567");
+  await box.fill("sara@example.com");
+  await expect(email).toHaveAttribute("aria-pressed", "true");
+});

@@ -14,11 +14,8 @@ export const accountSchema = {
       id: "signin",
       label: bi("Sign in", "تسجيل الدخول"),
       fields: [
-        txt("eyebrow", 40, "Small label", "العبارة الصغيرة", "One account for everything", "حساب واحد لكل شيء"),
-        txt("title", 40, "Title", "العنوان", "Welcome back", "أهلاً بعودتك"),
-        long("text", 200, "Text", "النص", "Sign in with your MicroMobility account - the one you book rides with.", "تسجيل الدخول بحساب مايكروموبيليتي، الحساب نفسه المستخدم لحجز الجولات."),
-        long("create", 160, "New here", "جديد هنا", "New here? Create your account in the booking app - it takes a minute, and you come back here signed in.", "جديد هنا؟ أنشئ حسابك في تطبيق الحجز خلال دقيقة، وستعود إلى هنا مسجّلاً دخولك."),
-        long("forgot", 200, "Forgot your password", "نسيت كلمة المرور", "Forgot your password? Message us on WhatsApp from the phone number on your account. We will send you a temporary password, and you choose your own when you sign in.", "نسيت كلمة المرور؟ يُرجى مراسلتنا عبر واتساب من رقم الجوال المسجّل في حسابك. سنرسل لك كلمة مرور مؤقتة، وتختار كلمة مرورك عند تسجيل الدخول."),
+        // the booking app's plain page (the owner's pick of 2026-12-30): its title alone, no small label and no line under it
+        txt("title", 40, "Title", "العنوان", "Sign in", "تسجيل الدخول"),
       ],
     },
     {

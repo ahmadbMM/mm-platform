@@ -2,13 +2,16 @@
 
 import "./signup.css";
 import "./emergency.css";
+import "./signin.css";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { intlOf } from "@/i18n/locales";
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import { visit, visitIn, type NoWhy } from "@/lib/funnel";
-import { SIGNUP_PATH, forgotWaHref, herePath, idDialShown, safeNext, signinIdentifier, withNext } from "@/lib/signup";
+import { cameAtOnce, hasOwnCode, identKind, keepBy, keptBy, type SignInBy } from "@/lib/sign-in-by";
+import { SIGNUP_PATH, forgotWaHref, herePath, safeNext, signinIdentifier, withNext } from "@/lib/signup";
 import { cleanIdent } from "@/lib/account-profile";
 import { T } from "./SignIn.text";
+import { signInWords } from "./SignIn.words";
 import { signupWords } from "./Signup.words";
 import ChangePassword from "./ChangePassword";
 import DialSelect from "./DialSelect";
@@ -33,9 +36,12 @@ import Turnstile, { TURNSTILE_SITE_KEY, useCheckToken } from "./Turnstile";
 //
 // A real form (the booking app's UX round, 2026-12-08): the browser's submit sends it, Enter in the first box moves to
 // the password (or sends, when a password manager filled both), a missing box is said beside it (aria-invalid,
-// aria-describedby), and the box takes a mobile typed without its country code under a dial-code picker that shows
-// beside it then (lib/signup.ts idDialShown), its countries named in the reader's language.
-
+// aria-describedby).
+//
+// "Mobile" and "Email" above the one box (the owner's pick of 2026-12-30: Mobile first): Mobile opens the number pad with
+// the dial code beside it, Email the email keyboard, and this device opens on the one it last signed in with
+// (lib/sign-in-by.ts). It stays ONE box, the browser's "username", so a saved sign-in fills whichever is picked: what
+// arrives in it says which of the two it is, and the switch follows. Each way keeps what was typed under it.
 //
 // A refused try says why, at the box it is about, with the one button that helps (the booking app's, 2026-12-27; the
 // reasons are the server's, api/account whyRefused): nobody has that email or number: Create account, filled in; the
@@ -82,11 +88,15 @@ const clockOf = (until: string, locale: string) =>
  *  `start`: the email or mobile it opens with; `onCreate`: to Create account, with the one typed. */
 export function SignInBox({ locale, start = null, onCreate, onSignedIn, head, autoFocus = false }: { locale: string; start?: Carry | null; onCreate: (c: Carry) => void; onSignedIn: () => void; head?: React.ReactNode; autoFocus?: boolean }) {
   const t = useLocalize(T);
-  const w = signupWords(useTxLocale());
+  const lang = useTxLocale();
+  const w = signupWords(lang), sw = signInWords(lang);
   const pid = useId();
   const [forgot, setForgot] = useState(false);
   const [again, setAgain] = useState(0); // a new Turnstile check after a failed try
-  const [identifier, setIdentifier] = useState(start?.email || start?.phone || "");
+  const [typedBy, setTypedBy] = useState<Record<SignInBy, string>>({ phone: start?.phone || "", email: start?.email || "" });
+  const [picked, setPicked] = useState<SignInBy | null>(start ? (start.email ? "email" : "phone") : null);
+  const kept = useSyncExternalStore(never, keptBy, () => "phone" as const); // the page is drawn on Mobile, then as this device has it
+  const by = picked ?? kept, identifier = typedBy[by];
   const [cc, setCc] = useState(start?.cc || "+966");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -107,7 +117,28 @@ export function SignInBox({ locale, start = null, onCreate, onSignedIn, head, au
   useEffect(() => { if (filled) pwdBox.current?.focus({ preventScroll: true }); else if (autoFocus) idBox.current?.focus({ preventScroll: true }); }, [autoFocus, filled]);
   // the button that helps takes the keyboard; without one, the box the answer is about
   useEffect(() => { if (why) (fixBox.current ?? (why.at === "pwd" ? pwdBox : idBox).current)?.focus(); }, [why]);
-  const dial = idDialShown(identifier);
+  const dial = by === "phone" && !hasOwnCode(identifier);
+  /** The box's value, under the way it belongs to. */
+  const put = (to: SignInBy, v: string) => { setTypedBy((o) => ({ ...o, [by]: "", [to]: v })); setPicked(to); };
+  function onIdent(v: string) {
+    setWhy(null);
+    if (fieldErr?.at === "id") setFieldErr(null);
+    // an email in the number box is one at once; a number in the email box when it was filled in or pasted, else as the
+    // box is left (an address may begin with digits, and the keyboard must not change under the hand)
+    const kind = identKind(v);
+    const filledIn = document.activeElement !== idBox.current || cameAtOnce(identifier, v);
+    put(kind === "email" || (kind === "phone" && filledIn) ? kind : by, v);
+  }
+  const onIdentLeft = () => { if (by === "email" && identKind(identifier) === "phone") put("phone", identifier); };
+  function pick(to: SignInBy, tapped: boolean) {
+    if (to !== by) { setWhy(null); setFieldErr(null); }
+    keepBy(to);
+    // a tap goes on to the box, left first and its keyboard named before it is entered, so that a phone opens the other
+    // one; who works the switch by keyboard stays on it
+    const box = idBox.current;
+    if (tapped && box) { box.blur(); box.inputMode = to === "email" ? "email" : "tel"; box.focus({ preventScroll: true }); }
+    setPicked(to);
+  }
   /** The number with the code picked beside it, or as typed; kept together in a right-to-left line. */
   const typed = () => cleanIdent(signinIdentifier(identifier, cc));
   function reason(b: Refused): Why | null {
@@ -127,7 +158,7 @@ export function SignInBox({ locale, start = null, onCreate, onSignedIn, head, au
     if (busy || ck.held()) return;
     setErr(""); setFieldErr(null); setWhy(null);
     if (!identifier.trim() || !password) no("form");
-    if (!identifier.trim()) { setFieldErr({ at: "id", msg: t.errors.missingId }); idBox.current?.focus(); return; }
+    if (!identifier.trim()) { setFieldErr({ at: "id", msg: by === "email" ? w.errEmailRequired : w.errPhoneRequired }); idBox.current?.focus(); return; }
     if (!password) { setFieldErr({ at: "pwd", msg: t.errors.missingPwd }); pwdBox.current?.focus(); return; }
     const check = ck.token();
     if (TURNSTILE_SITE_KEY && !check) { setAgain((n) => n + 1); ck.hold(); return; } // a check that never loaded is fetched again; one still working is waited for
@@ -135,7 +166,7 @@ export function SignInBox({ locale, start = null, onCreate, onSignedIn, head, au
     try {
       const r = await signInFetch("/api/account", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: signinIdentifier(identifier, cc), password, check }) });
       const b = (await r.json().catch(() => ({}))) as Refused;
-      if (b.ok) { visitIn("pwd"); onSignedIn(); return; }
+      if (b.ok) { keepBy(by); visitIn("pwd"); onSignedIn(); return; }
       if (b.error === "must_change") {
         setPassword("");
         ck.clear(); // the check went with this try; the form draws a new one when it is back
@@ -145,6 +176,7 @@ export function SignInBox({ locale, start = null, onCreate, onSignedIn, head, au
       }
       const y = reason(b);
       no(y ? (b.why as NoWhy) : b.error === "slow" || b.error === "rate_limited" ? "many" : b.error === "locked" ? "locked" : "bad");
+      if (b.why === "shared") setPicked("email"); // a number two accounts share: the email box, ready for it
       if (y) setWhy(y); else setErr(t.errors[b.error || ""] || t.errors.generic);
       if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); } // a token is good for one try
     } catch {
@@ -154,7 +186,7 @@ export function SignInBox({ locale, start = null, onCreate, onSignedIn, head, au
     }
     setBusy(false);
   }
-  if (held) return <ChangePassword who={typed()} onDone={() => { visitIn("pwd"); onSignedIn(); }} onBack={() => setHeld(false)} />;
+  if (held) return <ChangePassword who={typed()} onDone={() => { keepBy(by); visitIn("pwd"); onSignedIn(); }} onBack={() => setHeld(false)} />;
   // (the check is drawn again with the form, so the one it had goes)
   if (forgot) return <ForgotPanel who={typed()} onBack={() => { ck.clear(); setForgot(false); }} />;
   const fix = why?.fix === "create" ? <button ref={fixBox} type="button" className="su-fix" onClick={() => onCreate(carryOf(identifier, cc))}>{w.create}</button>
@@ -163,14 +195,19 @@ export function SignInBox({ locale, start = null, onCreate, onSignedIn, head, au
   const under = (at: "id" | "pwd") => (fieldErr?.at === at ? <p className="su-ferr" id={`${pid}${at}-err`} role="alert">{fieldErr.msg}</p>
     : why?.at === at ? <><p className="su-ferr" id={`${pid}${at}-err`} role="alert">{why.msg}</p>{fix}</> : null);
   return (
-    <form ref={formBox} className="ac-form" onSubmit={submit} onKeyDown={enterNext} noValidate>
+    <form ref={formBox} className="ac-form si-form" onSubmit={submit} onKeyDown={enterNext} noValidate>
       {head}
       <div className="su-field">
-        <label htmlFor={`${pid}id`}>{t.id}</label>
+        <label id={`${pid}by`} htmlFor={`${pid}id`}>{t.id}</label>
+        <div className="su-pills" role="group" aria-labelledby={`${pid}by`}>
+          {(["phone", "email"] as const).map((k) => (
+            <button key={k} type="button" className="su-pill" aria-pressed={by === k} onClick={(e) => pick(k, e.detail > 0)}>{k === "phone" ? sw.mobile : sw.email}</button>
+          ))}
+        </div>
         <div className="em-phone" dir="ltr">
           {dial && <DialSelect locale={locale} className="su-input su-select em-cc" aria-label={w.dialCode} value={cc} onChange={(v) => { setCc(v); setWhy(null); }} />}
-          <input ref={idBox} id={`${pid}id`} value={identifier} onChange={(e) => { setIdentifier(e.target.value); setWhy(null); if (fieldErr?.at === "id") setFieldErr(null); }}
-            name="username" autoComplete="username" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} dir="ltr" maxLength={254}
+          <input ref={idBox} id={`${pid}id`} value={identifier} onChange={(e) => onIdent(e.target.value)} onBlur={onIdentLeft} placeholder={by === "email" ? w.phEmail : w.phPhone}
+            name="username" autoComplete="username" inputMode={by === "email" ? "email" : "tel"} autoCapitalize="none" autoCorrect="off" spellCheck={false} dir="ltr" maxLength={254}
             required aria-required="true" enterKeyHint="next" data-enter-go="" {...bad("id")} />
         </div>
         {under("id")}
@@ -181,7 +218,7 @@ export function SignInBox({ locale, start = null, onCreate, onSignedIn, head, au
           <button type="button" className="su-forgot" onClick={() => { setErr(""); setFieldErr(null); setWhy(null); setForgot(true); }}>{w.forgotLink}</button>
         </div>
         <PasswordBox inputRef={pwdBox} id={`${pid}pwd`} value={password} onChange={(e) => { setPassword(e.target.value); if (fieldErr?.at === "pwd") setFieldErr(null); if (why?.at === "pwd") setWhy(null); }}
-          name="password" autoComplete="current-password" dir="ltr" maxLength={200} required aria-required="true" enterKeyHint="go" {...bad("pwd")} />
+          name="password" placeholder={t.pwd} autoComplete="current-password" dir="ltr" maxLength={200} required aria-required="true" enterKeyHint="go" {...bad("pwd")} />
         {under("pwd")}
       </div>
       <Turnstile locale={locale} action="signin" onToken={ck.onToken} resetKey={again} />

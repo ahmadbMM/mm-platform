@@ -37,6 +37,8 @@ export const siteSchema = {
         { id: "email", type: "text", max: 80, mono: true, label: bi("Email", "البريد"), def: bi("info@micromobility.sa", "info@micromobility.sa") },
         { id: "phone", type: "text", max: 24, mono: true, label: bi("Phone (with +966)", "الجوال (مع ‎+966)"), def: bi("+966566668818", "+966566668818") },
         { id: "supportPhone", type: "text", max: 24, mono: true, label: bi("Tech support number (with +966)", "رقم الدعم الفني (مع ‎+966)"), def: bi("+966579543997", "+966579543997") },
+        // said on the Forgot password page of both sites (lib/support-hours.ts); empty until staff set it, and then nothing is said
+        { id: "supportHours", type: "text", max: 20, mono: true, optional: true, label: bi("Tech support answering hours", "ساعات الرد على رقم الدعم الفني"), hint: bi("Every day, Jeddah time, 24-hour clock, from and to: HH:MM-HH:MM. Said on the Forgot password page. Empty: no hours are said.", "كل يوم بتوقيت جدة وبنظام 24 ساعة، من وإلى: HH:MM-HH:MM. تظهر في صفحة نسيان كلمة المرور. الفارغ: لا تُذكر أي ساعات."), def: bi("", "") },
         { id: "communityPhone", type: "text", max: 24, mono: true, label: bi("Community and Saturday Social Ride inquiries number (with +966)", "رقم استفسارات المجتمع وجولة السبت الاجتماعية (مع ‎+966)"), def: bi("+966534423513", "+966534423513") },
         { id: "hoursText", type: "text", max: 80, label: bi("Opening hours, as shown", "ساعات العمل كما تظهر"), def: bi("Sat–Thu 2pm–10pm · Fri closed", "السبت–الخميس 2م–10م · الجمعة مغلق") },
         { id: "openHour", type: "number", min: 0, max: 23, step: 1, label: bi("Opens at (hour, 0–23)", "يفتح الساعة (٠–٢٣)"), hint: bi("Used for the live open / closed sign.", "يُستخدم لإشارة مفتوح / مغلق الحية."), def: 14 },

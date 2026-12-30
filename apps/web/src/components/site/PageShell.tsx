@@ -6,6 +6,7 @@ import PreviewBar from "@/components/site/PreviewBar";
 import RainBand from "@/components/site/RainBand";
 import { localeInfo } from "@/i18n/locales";
 import { BOOKING_URL, STORE_CART_URL } from "@/lib/links";
+import { SUPPORT_HOURS_META } from "@/lib/support-hours";
 import "@/components/site/site.css";
 
 // The frame every inner page shares: header, the page, footer, and the staff preview bar.
@@ -52,6 +53,8 @@ export function navFrom(site: Record<string, Sec>): { labels: Record<string, str
 export default function PageShell({ locale, site, preview, hidden = [], plain = false, hours, children }: { locale: string; site: Record<string, Sec>; preview: boolean; hidden?: string[]; plain?: boolean; hours?: ReactNode; children: ReactNode }) {
   return (
     <div className="mm-site" dir={localeInfo(locale).dir}>
+      {/* for the sign-in's Forgot password, wherever on the site it opens; nothing while staff have set no hours */}
+      {S(site.contact?.supportHours) && <meta name={SUPPORT_HOURS_META} content={S(site.contact?.supportHours)} />}
       <SiteNav locale={locale} hidden={hidden} {...navFrom(site)} noCart={plain} />
       <main id="mm-main" style={{ paddingTop: 52 }}><RainBand />{children}</main>
       <SiteFooter locale={locale} c={footerFrom(site)} hidden={hidden} booking={navFrom(site).booking} slim={plain} hours={hours ?? (S(site.contact?.hoursRam) ? <PublicHours hours={S(site.contact?.hoursText)} ram={S(site.contact?.hoursRam)} /> : undefined)} />

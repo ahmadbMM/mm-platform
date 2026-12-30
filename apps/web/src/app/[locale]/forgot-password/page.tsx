@@ -29,10 +29,9 @@ export default async function ForgotPasswordPage({ params, searchParams }: { par
   const site = resolvePage(siteSchema, content, asLocale(locale));
   return (
     <PageShell locale={locale} site={site} preview={previewing} hidden={hidden} plain>
-      <div className="ac">
+      <div className="ac ac-plain">
         <section className="ac-card">
-          <img src="/site/logo-dark.png" alt="MicroMobility" className="ac-logo" />
-          <ForgotPanel heading="h1" backHref={next || SIGNIN_PATH} />
+          <ForgotPanel heading="h1" backHref={next || SIGNIN_PATH} hours={site.contact.supportHours} now={new Date().getTime()} />
         </section>
       </div>
     </PageShell>
