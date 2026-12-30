@@ -36,6 +36,8 @@ import { viaOf } from "@/lib/race-news";
 import { rpcServer } from "@/lib/account";
 import { after } from "next/server";
 import { RESULTS_PATH, askRows, findMine, mayClaim, mergeRows, resultHref, resultIdParam, rowParam, titleOf } from "@/lib/results";
+import { fill } from "@/lib/fill";
+import { loadRaces, raceDay, raceName } from "@/lib/races";
 import { accountName, readNameRows, readResult, readResults, readRowsById } from "@/lib/results-server";
 
 // micromobility.sa/results: the Results section (the user, 2026-12-08: "search for the best way to visualize and display
@@ -67,8 +69,14 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const t = serverLocalize(T, locale);
   const content = await loadSiteContent();
   const closed = siteCanOpen() ? isComingSoon(content) : true;
-  const boards = one((await searchParams).part) === "leaderboards";
+  const sp = await searchParams, boards = one(sp.part) === "leaderboards";
   const title = boards ? boardWords(locale).title : t.title;
+  // a link to one race names it and its day (never one for members alone, which public_races leaves out)
+  const id = resultIdParam(sp.id), race = id === null ? undefined : (await loadRaces()).find((r) => r.id === id);
+  if (race) {
+    const named = fill(serverL(locale)("{race}, {day}: results", "{race}، {day}: النتائج"), { race: raceName(race, locale), day: raceDay(race.date, locale) });
+    return pageMeta({ path: resultHref(race.id), locale, title: `${named} · ${SITE_NAME}`, description: t.metaDesc, closed, noindex: true });
+  }
   // signed-in accounts only: nothing here is for search engines
   return pageMeta({ path: boards ? BOARD_PATH : RESULTS_PATH, locale, title: `${title} · ${SITE_NAME}`, description: t.metaDesc, closed, noindex: true });
 }

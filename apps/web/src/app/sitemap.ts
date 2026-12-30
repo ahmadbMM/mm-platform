@@ -10,6 +10,7 @@ import { SWITCHED_PAGES, loadJournalContent, loadSiteContent, pageOn } from "@/l
 import { pageState } from "@/lib/page-state";
 import { tmSitemapPaths } from "@/lib/testimonials";
 import { MERCH_PATH } from "@/lib/merch";
+import { loadRaces, racePath } from "@/lib/races";
 import { loadRides } from "@/lib/rides";
 import { loadSitemapDates, newestOf, savedAt } from "@/lib/sitemap-dates";
 import { riyadhClock } from "@/lib/workshop-days";
@@ -57,6 +58,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const [path, at] of xpSitemapChanged(content, sessions, now, dates)) changed.set(path, at);
   }
   // never race results nor the leaderboards (/results, /leaderboard): signed-in accounts only since 2026-12-08
+  // each past race's own page, which holds none of them (lib/races.ts)
+  paths.push(...(await loadRaces()).map(racePath));
   // the MMC x KAUST collection (anyone may open it; Home pins it while orders are open)
   paths.push(MERCH_PATH);
   paths.push(...tmSitemapPaths(content));

@@ -5,6 +5,8 @@ export type Rpcs = {
   ambassador_mine: { p_id: unknown; p_token: unknown };
   ambassador_portal: { p_code: unknown; p_phone: unknown };
   ambassador_redeem: { p_code: unknown; p_phone: unknown; p_item: unknown };
+  announce_ask_set: { p_id: unknown; p_token: unknown; p_kind: unknown; p_on: unknown };
+  announce_asks_mine: { p_id: unknown; p_token: unknown };
   answer_suggestions: { p_field: unknown };
   ask_code: { p_code: unknown };
   ask_list: { p_id?: unknown; p_token?: unknown };
@@ -340,6 +342,7 @@ export type Rpcs = {
   petromin_member: { p_id: unknown; p_token: unknown };
   promo_lookup: { p_code: unknown; p_id?: unknown; p_token?: unknown };
   public_feedback_send: { p: unknown };
+  public_races: Record<string, never>;
   public_rider_score: Record<string, never>;
   queue_num_update_guard: Record<string, never>;
   report_log_add: { p_report: unknown; p_prefix: unknown; p_title?: unknown; p_opts?: unknown; p_money?: unknown; p_via?: unknown; p_rows?: unknown; p_copy?: unknown };
@@ -380,6 +383,8 @@ export type Rpcs = {
   session_type_counts: { p_session: unknown };
   session_type_places: { p_session_id: unknown };
   sessions_public: Record<string, never>;
+  site_draft_get: Record<string, never>;
+  site_draft_put: { p: unknown };
   site_message_send: { p: unknown };
   sport_option_list: Record<string, never>;
   staff_access_reviewed: { p_note?: unknown };

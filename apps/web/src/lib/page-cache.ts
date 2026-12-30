@@ -97,7 +97,7 @@ const ACCOUNT = "mm_acct";
  *  imports and fails when one comes to read the request's cookies (lib/page-state.ts aside: the staff preview's cookie,
  *  which is never kept). Home, Experiences, the Club, results, live, merch, the survey, sign-up and the testimonials
  *  read it and stay off this list. */
-export const ACCOUNT_FREE_PAGES = ["about", "help", "terms", "privacy", "journal", "gallery", "business", "routes", "bikes", "ambassadors"] as const;
+export const ACCOUNT_FREE_PAGES = ["about", "help", "terms", "privacy", "journal", "gallery", "business", "routes", "bikes", "ambassadors", "races"] as const;
 const ACCOUNT_FREE = new RegExp(`^/(?:${ACCOUNT_FREE_PAGES.join("|")})(?:/|$)`);
 const privateCookies = (pathname: string) => (ACCOUNT_FREE.test(pathname) ? PRIVATE.filter((n) => n !== ACCOUNT) : PRIVATE);
 /** A request with the same cookie named twice in a way that matters: the key would read one, the site the other. */
