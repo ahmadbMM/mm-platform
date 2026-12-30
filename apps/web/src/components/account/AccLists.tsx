@@ -21,10 +21,12 @@ function dayOf(iso: string | null, locale: string): string {
  *  through and not counted; one on the house says so and costs nothing. */
 export function AccPurchases({ rows, total, w, locale, sarWord, next = null }: { rows: Purchase[]; total: number; w: AccWords; locale: string; sarWord: string; next?: EmptyNext | null }) {
   if (!rows.length) return <EmptyState next={next}>{w.purchEmpty}</EmptyState>;
-  const st = (r: Purchase) => (r.voided ? w.voided : r.refunded ? w.refunded : r.pay === "house" ? w.onHouse : r.pay === "paid" ? w.paid : r.pay === "pending" ? w.pending : "");
+  const st = (r: Purchase) => (r.voided ? w.voided : r.refunded ? w.refunded : r.due ? w.toPay : r.pay === "house" ? w.onHouse : r.pay === "paid" ? w.paid : r.pay === "pending" ? w.pending : "");
+  const due = rows.filter((r) => r.due && !r.voided && !r.refunded).reduce((s, r) => s + r.amount, 0);
   return (
     <div className="acm-card acm-card-list">
       <p className="acm-total"><Sar n={total} word={sarWord} /></p>
+      {due > 0 && <p><b>{w.toPay}: <Sar n={due} word={sarWord} /></b></p>}
       <ul className="acm-lines">
         {rows.map((r) => {
           const off = r.voided || r.refunded, s = st(r);
