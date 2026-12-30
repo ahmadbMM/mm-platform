@@ -1897,6 +1897,7 @@ test('the status page: invited to a ride, not approved, a link that leads nowher
   answer = { ok: true, first: 'كريم', lang: 'ar', status: 'approved', sent_at: '2026-10-20T08:00:00Z', updated_at: null, decided_at: '2026-10-23T08:00:00Z', fix: null, fix_done_at: null, ride: null };
   await page.goto(`/community/registration?track=${TRACK}&lang=ar`);
   await expect(page.locator('#track-title')).toHaveText('كريم، هذا طلبك');
+  await expect(page).toHaveTitle('كريم، هذا طلبك | مايكروموبيليتي'); // an Arabic tab ends with the Arabic name
   await expect(page.locator('#track-steps .tk-done b').last()).toHaveText('تمت الموافقة');
   // the ride's day and hours as the booking app writes them: no comma after the weekday, "5:45 ص"
   answer = { ...(answer as Record<string, unknown>), status: 'invited', ride: { date: '2026-10-31', day: 'Saturday', title: null, time: '05:45 - 06:15', cancelled: false } };

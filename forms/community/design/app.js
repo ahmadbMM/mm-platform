@@ -67,6 +67,8 @@
   function clean(v) { return String(v == null ? "" : v).replace(/[​-‏‪-‮⁦-⁩﻿ ]/g, " ").replace(/\s+/g, " ").trim(); }
   // A list in the reader's language: Arabic and Urdu join with their own comma.
   function listJoin(a) { return a.join(lang === "ar" || lang === "ur" ? "، " : ", "); }
+  // The company's name at the end of the tab's title: an Arabic page carries the Arabic one, as the site's own titles do.
+  function brand() { return lang === "ar" ? "مايكروموبيليتي" : "MicroMobility"; }
   // A value in its own direction inside the page's text (an email, a number, a handle in an Arabic line).
   function iso(s) { return "⁦" + s + "⁩"; }
 
@@ -1068,7 +1070,7 @@
     $("#acct-made").hidden = !(first2 && acct && acct.made);
     $("#acct-pending").hidden = !(first2 && acct && acct.pending);
     $("#acct-skip").hidden = !(first2 && $$("[data-skipped]").length);
-    document.title = (errsumOn ? tr("Error:") + " " : "") + titleOf(screen) + " | " + tr("Community membership") + " | MicroMobility";
+    document.title = (errsumOn ? tr("Error:") + " " : "") + titleOf(screen) + " | " + tr("Community membership") + " | " + brand();
   }
   $("#back").addEventListener("click", function () {
     if (busy) return;
@@ -1647,7 +1649,7 @@
     var who = p.email || (p.phone ? fmtPhone(p.phone) : "");
     $("#result-signin").textContent = who ? tr("You sign in with {id} and your password.", { id: iso(who) }) : "";
     $("#wa-help").href = HELP_WA;
-    document.title = tr("Application sent") + " | " + tr("Community membership") + " | MicroMobility";
+    document.title = tr("Application sent") + " | " + tr("Community membership") + " | " + brand();
     if (!repaint) { $("#success-title").focus({ preventScroll: true }); var c = $("#card"); if (c.getBoundingClientRect().top < 0) c.scrollIntoView({ block: "start" }); }
   }
   // The booking app, on Home or on the circuit's dates.
@@ -1996,7 +1998,7 @@
   function trackPaint() {
     var d = TRACK_D; if (!d) return;
     $("#track-title").textContent = d.first ? tr("{name}, your application", { name: d.first }) : tr("Your application");
-    document.title = $("#track-title").textContent + " | MicroMobility";
+    document.title = $("#track-title").textContent + " | " + brand();
     $("#track-sent").textContent = tr("Sent on {date}", { date: dayText(d.sent_at) }) + (d.updated_at ? " · " + tr("Updated on {date}", { date: dayText(d.updated_at) }) : "");
     var steps = [], acts = [];
     var add = function (state, title, body) { steps.push('<li class="tk-step tk-' + state + '"><span class="tk-dot" aria-hidden="true"></span><div><b>' + esc(title) + "</b>" + (body ? "<p>" + body + "</p>" : "") + "</div></li>"); };
