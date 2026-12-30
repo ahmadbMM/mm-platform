@@ -188,6 +188,17 @@ switched on it only reports, and the site's own policy stays in force. To switch
 Off again at once: delete the variable (it only reports again), or `STRICT_CSP` = `off` (no nonce and no strict policy at
 all). `e2e/site/tests/strict-csp.spec.ts` opens the pages under it in CI, on or off.
 
+A stubbed group of browser tests runs with the strict policy in force, through a small front that adds it as the live one does
+(`e2e/site/strict-front.mjs`): `STRICT_CSP=enforce npx playwright test -c playwright.booking.config.ts` in `e2e/site`.
+
+## Encrypted connections
+
+Every page tells the browser to use only encrypted connections for micromobility.sa, for a year
+(`src/lib/security-headers.ts`). `HSTS_ALL`, a variable of the front Worker as `STRICT_CSP` is, says it for the addresses below too
+(`src/lib/hsts.ts`): `subdomains` for a year, `preload` for two with the word the browsers' own list asks for. Unset, which is
+how it stands, nothing is said for them. A browser that heard it keeps it for the whole time, so it is set only with the
+owner's word.
+
 ## Monitoring
 
 - **Workers Logs** are on (`observability` in `apps/web/wrangler.jsonc`): dashboard > Workers & Pages >
