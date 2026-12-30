@@ -38,6 +38,7 @@ import "./xp.css";
 import "./XpList.css";
 import { xpListWords, xpPrivateMessage } from "./XpList.words";
 import { xpWords } from "./xp.words";
+import { searchTitle } from "@/lib/search-title";
 
 // /experiences while the rebuilt Experiences are on (app/[locale]/experiences/page.tsx hands over to this before it
 // draws anything of the old page), and /events, which is the same page in its calendar view (XB05-B). The owner's picks
@@ -71,7 +72,7 @@ export function xpListMeta(xp: XpPage, query: Query, home: XpHome = "/experience
   const name = tx("Experiences", "التجارب");
   return pageMeta({
     path: calendar ? "/experiences?view=calendar" : "/experiences", locale: xp.locale, closed: xp.closed,
-    title: calendar ? `${kindThemeWords(xp.locale).cal.cal} · ${name} · ${SITE_NAME}` : `${name} · ${SITE_NAME}`,
+    ...(calendar ? { title: `${kindThemeWords(xp.locale).cal.cal} · ${name} · ${SITE_NAME}` } : searchTitle(xp.content, xp.locale, "experiences", `${name} · ${SITE_NAME}`)),
     description: S(resolvePage(experiencesSchema, xp.content, xp.locale).hero.text),
   });
 }

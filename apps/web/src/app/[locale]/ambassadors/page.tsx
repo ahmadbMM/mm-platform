@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { searchTitle } from "@/lib/search-title";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import AmbassadorPortal from "@/components/ambassadors/AmbassadorPortal";
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("ambassadors");
   const a = resolvePage(ambassadorsSchema, content, asLocale(locale));
-  return pageMeta({ path: "/ambassadors", locale, title: `${S(a.hero.eyebrow)} · ${SITE_NAME}`, description: fill(S(a.hero.text), { discount: fmtNum(N(a.rules.discount), locale) }), closed });
+  return pageMeta({ path: "/ambassadors", locale, ...searchTitle(content, locale, "ambassadors", `${S(a.hero.eyebrow)} · ${SITE_NAME}`), description: fill(S(a.hero.text), { discount: fmtNum(N(a.rules.discount), locale) }), closed });
 }
 
 export default async function AmbassadorsPage({ params }: { params: Promise<{ locale: string }> }) {

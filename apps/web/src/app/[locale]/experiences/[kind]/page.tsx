@@ -1,3 +1,4 @@
+import { searchTitle } from "@/lib/search-title";
 import StoreHours from "@/components/site/StoreHours";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const at = xp && resolveXp(xp.sessions, kind);
   if (!xp || !at || !xpKindShown(at, xp.viewer)) return { robots: { index: false, follow: false } };
   const m = xpKindMeta(at, { name: xp.names[at.kind.kind], facts: xp.facts.kinds[at.kind.kind], locale, today: xp.today, every: xpKindWords(locale).every, words: xpWords(locale) });
-  return pageMeta({ path: m.path, locale, title: m.title, description: m.description, shareDescription: m.shareDescription, image: m.image, closed: xp.closed || m.noindex });
+  return pageMeta({ path: m.path, locale, ...searchTitle(xp.content, locale, at.kind.kind, m.title, "kinds"), description: m.description, shareDescription: m.shareDescription, image: m.image, closed: xp.closed || m.noindex });
 }
 
 export default async function XpKindPage({ params, searchParams }: Params) {

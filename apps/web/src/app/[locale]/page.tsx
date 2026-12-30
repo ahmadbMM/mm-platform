@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { searchTitle } from "@/lib/search-title";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
@@ -69,7 +70,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
     ? pageMeta({
         path: "/", locale, closed: s.closed,
         image: String(resolvePage(homeSchema, s.content, asLocale(locale)).entry.image || "") || undefined, // Home's own photo on a shared link
-        title: tx("MicroMobility - Premium Bikes, Experiences & Cycling Community in Jeddah", "مايكروموبيليتي - دراجات فاخرة وتجارب ومجتمع دراجات في جدة"),
+        ...searchTitle(s.content, locale, "home", tx("MicroMobility - Premium Bikes, Experiences & Cycling Community in Jeddah", "مايكروموبيليتي - دراجات فاخرة وتجارب ومجتمع دراجات في جدة")),
         description: tx("Exclusive KSA distributor of Battle, Alvas, Camp & Strauss. Bike store, experiences, workshop and cycling community in Jeddah.",
           "الموزع الحصري في السعودية لـ Battle وAlvas وCamp وStrauss. متجر دراجات وتجارب وورشة ومجتمع دراجات في جدة."),
       })

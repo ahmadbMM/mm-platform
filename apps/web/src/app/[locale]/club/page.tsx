@@ -1,3 +1,4 @@
+import { searchTitle } from "@/lib/search-title";
 import StoreHours from "@/components/site/StoreHours";
 import type { Metadata } from "next";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
@@ -61,7 +62,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("club");
   const c = resolvePage(clubSchema, content, asLocale(locale));
-  return pageMeta({ path: "/club", locale, title: `${S(c.hero.eyebrow)} · ${SITE_NAME}`, description: S(c.hero.text), closed });
+  return pageMeta({ path: "/club", locale, ...searchTitle(content, locale, "club", `${S(c.hero.eyebrow)} · ${SITE_NAME}`), description: S(c.hero.text), closed });
 }
 
 export default async function ClubPage({ params }: { params: Promise<{ locale: string }> }) {

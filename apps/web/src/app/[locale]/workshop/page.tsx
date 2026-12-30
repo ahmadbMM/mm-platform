@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { searchTitle } from "@/lib/search-title";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import WorkshopForm, { type Service } from "@/components/workshop/WorkshopForm";
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("workshop");
   const w = resolvePage(workshopSchema, content, asLocale(locale));
-  return pageMeta({ path: "/workshop", locale, title: `${S(w.intro.title).replace(/[.。।۔!]\s*$/, "")} · ${SITE_NAME}`, description: S(w.intro.text), closed, image: S(w.intro.image) || undefined });
+  return pageMeta({ path: "/workshop", locale, ...searchTitle(content, locale, "workshop", `${S(w.intro.title).replace(/[.。।۔!]\s*$/, "")} · ${SITE_NAME}`), description: S(w.intro.text), closed, image: S(w.intro.image) || undefined });
 }
 
 export default async function WorkshopPage({ params }: { params: Promise<{ locale: string }> }) {

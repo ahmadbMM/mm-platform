@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { searchTitle } from "@/lib/search-title";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import BusinessBody, { type BizLogo, type BizService } from "@/components/business/BusinessBody";
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("business");
   const b = resolvePage(businessSchema, content, asLocale(locale));
-  return pageMeta({ path: "/business", locale, title: `${S(b.hero.eyebrow)} · ${SITE_NAME}`, description: S(b.hero.text), closed, image: list(b.services.items).map((s) => S(s.image)).find(Boolean) }) // the first service's photo on a shared link;
+  return pageMeta({ path: "/business", locale, ...searchTitle(content, locale, "business", `${S(b.hero.eyebrow)} · ${SITE_NAME}`), description: S(b.hero.text), closed, image: list(b.services.items).map((s) => S(s.image)).find(Boolean) }) // the first service's photo on a shared link;
 }
 
 export default async function BusinessPage({ params }: { params: Promise<{ locale: string }> }) {

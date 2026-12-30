@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { searchTitle } from "@/lib/search-title";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import EmptyState from "@/components/site/EmptyState";
@@ -18,8 +19,8 @@ const S = (v: unknown) => (typeof v === "string" ? v : "");
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  const { j, closed, posts } = await journalState(locale);
-  return pageMeta({ path: "/journal", locale, title: `${S(j.hero.eyebrow)} · ${SITE_NAME}`, description: S(j.hero.text), closed, image: posts.find((p) => p.cover)?.cover }) // the newest article's cover on a shared link;
+  const { j, closed, posts, content } = await journalState(locale);
+  return pageMeta({ path: "/journal", locale, ...searchTitle(content, locale, "journal", `${S(j.hero.eyebrow)} · ${SITE_NAME}`), description: S(j.hero.text), closed, image: posts.find((p) => p.cover)?.cover }) // the newest article's cover on a shared link;
 }
 
 export default async function JournalPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ tag?: string }> }) {
