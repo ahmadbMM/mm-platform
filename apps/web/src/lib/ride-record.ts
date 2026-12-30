@@ -51,6 +51,8 @@ const KTRI_ID = /^\d{4}-\d\d-\d\d-kt(-|$)/;
 const RM_ID = /^\d{4}-\d\d-\d\d-rm(-|$)/;
 /** An AlUla Trail Race Trip's session id ('<date>-al', lib/alula.ts): its badge reads it when the session itself did not load. */
 const AL_ID = /^\d{4}-\d\d-\d\d-al(-|$)/;
+/** A Friday Ride's session id ('<date>-fr', lib/fri.ts): its ladder reads it when the session itself did not load. */
+const FRI_ID = /^\d{4}-\d\d-\d\d-fr(-|$)/;
 const VL_ID = /^\d{4}-\d\d-\d\d-vl(-|$)/;
 /** Which Victory Lap a booking's date was (the booking app's fVl, fVl2): 0 for no Victory Lap, else its edition. The
  *  session's kind, else its id's -vl, as a race over is not always among the sessions read; the edition by the
@@ -77,6 +79,8 @@ export const BADGE_SYS: Record<string, [string, string]> = {
   triple_crown: ["crown", "gold"], slipstream: ["wind", "green"], paceline: ["wind", "blue"], peloton: ["wind", "gold"],
   rolling_start: ["wind", "teal"], grand_tour: ["wind", "purple"], hall_of_fame: ["wind", "special"],
   tailwind: ["wind", "silver"], momentum: ["wind", "orange"], // the Saturday ladder's 2- and 3-ride steps (the booking app, 2026-11-13)
+  // the Friday Ride ladder: 1, 2, 3, 5, 10, 25, 50, 100 Friday Rides, the sun over the road (the booking app, 2026-12-30)
+  first_light: ["sunrise", "teal"], second_wind: ["sunrise", "silver"], breakaway: ["sunrise", "orange"], tempo: ["sunrise", "green"], echelon: ["sunrise", "blue"], road_captain: ["sunrise", "gold"], queen_stage: ["sunrise", "purple"], monument: ["sunrise", "special"],
   km20: ["road", "green"], km40: ["road", "blue"], km70: ["road", "purple"], km100: ["road", "gold"], // the distance ladder (2026-10-16)
   clean_sheet: ["calcheck", "green"], works_team: ["briefcase", "teal"],
   company_challenge: ["briefcase", "blue"], // Company Challenge: given by the database after the challenge's last day (the booking app, 2026-11-13)
@@ -139,7 +143,9 @@ export const heldOnly = (row: BadgeRow | null | undefined, def: boolean): boolea
  *  from any bike bought from us to a road bike, then a carbon road bike. */
 export const LADDERS: string[][] = [
   ["first_lap", "regular", "podium", "corniche25"], ["streak", "safety_car", "endurance"],
-  ["rolling_start", "tailwind", "momentum", "slipstream", "paceline", "peloton", "grand_tour", "hall_of_fame"], ["perfect_week", "perfect_month"], ["t100_sprint", "t100"],
+  ["rolling_start", "tailwind", "momentum", "slipstream", "paceline", "peloton", "grand_tour", "hall_of_fame"],
+  ["first_light", "second_wind", "breakaway", "tempo", "echelon", "road_captain", "queen_stage", "monument"], // the Friday Ride ladder (the booking app, 2026-12-30)
+  ["perfect_week", "perfect_month"], ["t100_sprint", "t100"],
   ["ironman_703", "ironman_1406"], // Ironman 70.3 and 140.6, staff-given (the booking app, 2026-11-13)
   ["km20", "km40", "km70", "km100"], // the distance ladder (the booking app, 2026-10-16)
   // five levels each since 2026-10-12: 1/10/25/50/100, Champion's and Front Row's 1/5/10/25/50
@@ -406,6 +412,9 @@ function rideBadges(all: RecordRow[], sessions: Map<string, RecordSession>, data
   // the Saturday ladder (Slipstream, Paceline, Peloton) counts Saturday rides alone: a run (kind
   // 'runher') or any other community event is a kind of its own, never a Saturday ride
   for (const [id] of doneN) { const x = ses(id); if (!x) continue; kinds.add(x.kind); if (x.kind === "saturday") comm++; if (x.kind === "petromin") corp++; }
+  // the Friday Ride ladder (the booking app, 2026-12-30): Friday Rides ridden, each day once; one whose session did not load
+  // counts by its id's -fr once done, as the ride is free and only the session says so
+  const fri = new Set(rows.filter((r) => { const x = ses(r.sessionId); return x ? x.kind === "fri" && rode(r) : r.status === "done" && FRI_ID.test(r.sessionId); }).map((r) => r.sessionId)).size;
   for (let i = 1; i < dates.length; i++) if (Date.parse(dates[i]) - Date.parse(dates[i - 1]) >= 60 * 864e5) gap = true;
   // the distance ladder (the booking app, 2026-10-16: "a badge for the distance in one ride not the total of kilometers"):
   // the longest single bike ride ridden, any ride any day (the booking app's _rideKm, the owner 2026-10-17: "open for
@@ -494,6 +503,8 @@ function rideBadges(all: RecordRow[], sessions: Map<string, RecordSession>, data
     { s: "tailwind", on: comm >= 2, p: P(comm, 2) }, { s: "momentum", on: comm >= 3, p: P(comm, 3) }, // the 2nd and 3rd Saturday rides (new features build F1)
     { s: "slipstream", on: comm >= 5, p: P(comm, 5) }, { s: "paceline", on: comm >= 10, p: P(comm, 10) },
     { s: "peloton", on: comm >= 25, p: P(comm, 25) }, { s: "grand_tour", on: comm >= 50, p: P(comm, 50) }, { s: "hall_of_fame", on: comm >= 100, p: P(comm, 100) },
+    // the Friday Ride ladder (2026-12-30), the Saturday ladder's steps
+    ...([["first_light", 1], ["second_wind", 2], ["breakaway", 3], ["tempo", 5], ["echelon", 10], ["road_captain", 25], ["queen_stage", 50], ["monument", 100]] as const).map(([s, n]) => ({ s, on: fri >= n, p: P(fri, n) })),
     // the longest Saturday social ride ridden: 20 / 40 / 70 / 100 km (2026-10-16)
     ...[20, 40, 70, 100].map((n) => ({ s: `km${n}`, on: km >= n, p: P(Math.floor(km), n) })),
     { s: "works_team", on: corp >= 3, p: P(corp, 3) },

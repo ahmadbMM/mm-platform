@@ -38,6 +38,8 @@ export const GLYPH: Record<string, string> = {
   "profile": "<circle cx=\"10\" cy=\"7.6\" r=\"4\"/><path d=\"M2.8 20.5c0-4.1 3.2-7 7.2-7 1.5 0 2.9.4 4 1.1-.9 1-1.5 2.4-1.5 3.9 0 .7.1 1.4.4 2z\"/><circle class=\"o\" cx=\"17.6\" cy=\"17.4\" r=\"4.9\"/><path class=\"s\" d=\"M15.4 17.5l1.6 1.6 3-3.2\"/>",
   "return": "<path class=\"s\" d=\"M19.4 12.8A7.5 7.5 0 1 1 16.9 6.3\"/><path d=\"M20.6 3.2v6.6H14z\"/><path class=\"o\" d=\"M12 8.2a3.8 3.8 0 1 1 0 7.6 3.8 3.8 0 0 1 0-7.6Z\"/>",
   "beacon": "<path class=\"s o\" d=\"M12 1.8v3M4 5l2.2 2.2M20 5l-2.2 2.2M1.5 12.4h3M19.5 12.4h3\"/><path d=\"M6.8 19.2v-5.4a5.2 5.2 0 0 1 10.4 0v5.4z\"/><path class=\"o\" d=\"M3.5 19.2h17v2.6h-17z\"/>",
+  // the Friday Ride ladder (2026-12-30): the sun coming up over the road
+  "sunrise": "<path class=\"s o\" d=\"M12 3v2.8M4.6 6.4l2 2M19.4 6.4l-2 2M1.8 13.6h2.8M19.4 13.6h2.8\"/><path d=\"M6.4 16.2a5.6 5.6 0 0 1 11.2 0z\"/><path class=\"s\" d=\"M2.2 19.6h19.6\"/>",
   "wind": "<path class=\"s\" d=\"M2.5 8.5h11a3 3 0 1 0-3-3M2.5 13h15.5a3 3 0 1 1-3 3\"/><path class=\"s o\" d=\"M2.5 17.5h7\"/>",
   "calcheck": "<rect class=\"o\" x=\"3\" y=\"4.5\" width=\"18\" height=\"16.5\" rx=\"2.2\"/><path d=\"M3 8.5h18v2H3z\"/><path class=\"s\" d=\"M8 2.5v4M16 2.5v4M8.3 15.4l2.5 2.5 5.2-5.2\"/>",
   "briefcase": "<rect class=\"o\" x=\"2.5\" y=\"7\" width=\"19\" height=\"13.5\" rx=\"1.8\"/><path class=\"s\" d=\"M9 7V5.3A1.3 1.3 0 0 1 10.3 4h3.4A1.3 1.3 0 0 1 15 5.3V7\"/><path d=\"M2.5 12h19v2h-19zM10.4 10.6h3.2v4.8h-3.2z\"/>",

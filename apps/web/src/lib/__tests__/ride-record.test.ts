@@ -327,6 +327,21 @@ describe("badge ladders (the booking app's _bdgFold, 2026-10-09)", () => {
     expect(c).toMatchObject({ slug: "slipstream", lvN: 4, p: "6/10", nx: { slug: "paceline" } });
     expect(closestBadges([c])[0]).toMatchObject({ show: { slug: "paceline" }, n: 6, of: 10 });
   });
+  it("count Friday Rides up their own ladder, one whose session did not load by its id's -fr (the booking app, 2026-12-30)", () => {
+    const FRI = ["first_light", "second_wind", "breakaway", "tempo", "echelon", "road_captain", "queen_stage", "monument"];
+    const find = (r: Parameters<typeof badgeList>[0], s: Parameters<typeof badgeList>[1], first: string) => badgeList(r, s, empty, today, null).find((x) => x.lv?.some((y) => y.slug === first))!;
+    const { r, s } = rides(6, "fri");
+    const c = find(r, s, "first_light");
+    expect(c.lv!.map((x) => x.slug)).toEqual(FRI);
+    expect(c.lv!.map((x) => [x.icon, x.color].join(" "))).toEqual(["teal", "silver", "orange", "green", "blue", "gold", "purple", "special"].map((k) => `sunrise ${k}`));
+    expect(c).toMatchObject({ slug: "tempo", lvN: 4, p: "6/10", nx: { slug: "echelon" } });
+    expect(find(r, s, "rolling_start")).toMatchObject({ on: false, p: "0/1" });
+    const sat = rides(3, "saturday");
+    expect(find(sat.r, sat.s, "first_light")).toMatchObject({ slug: "first_light", on: false, p: "0/1" });
+    const gone = [{ ...r[0], sessionId: "2026-12-18-fr" }, { ...r[1], sessionId: "2026-12-25-fr", status: "noshow" as string as (typeof r)[number]["status"] }];
+    expect(find(gone, new Map(), "first_light")).toMatchObject({ slug: "first_light", lvN: 1, p: "1/2" });
+    for (const x of FRI) for (const L of [RECORD.en, RECORD.ar]) expect(L.names[x].every(Boolean)).toBe(true);
+  });
   it("give the second and third Saturday rides a step each, Tailwind and Momentum (the booking app, new features build F1, 2026-11-13)", () => {
     const sat = (n: number, kind: RecordSession["kind"] = "saturday") => {
       const { r, s } = rides(n, kind);
