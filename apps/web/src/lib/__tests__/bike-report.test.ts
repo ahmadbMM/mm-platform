@@ -33,6 +33,7 @@ describe("who may report, and until when (_brpEnd, _brpRows)", () => {
     expect(reportEnd(late)).toBe(Date.parse("2099-03-03T22:00:00Z"));
     expect(reportEnd({ ...jcc, times: null })).toBe(Date.parse("2099-03-01T08:00:00Z")); // 9 to 11 without times
     expect(reportEnd({ ...jcc, times: ["19:00", "19:00"] })).toBe(Date.parse("2099-03-01T16:00:00Z")); // one time is its own end
+    expect(reportEnd({ ...jcc, kind: "vlap", times: ["16:00", "16:00"] })).toBe(Date.parse("2099-03-01T20:59:00Z")); // a Victory Lap's is its doors: the day's end
   });
   it("waits 6 hours on a Saturday ride and 3 on every other (the owner, 2026-12-25)", () => {
     expect(AFTER).toBe(3 * 3600e3);

@@ -160,6 +160,22 @@ test("the header's language menu switches the page's language and direction", as
   expect(errors.filter((e) => !/^Failed to fetch RSC payload for .*Falling back to browser navigation/.test(e)), "script errors").toEqual([]);
 });
 
+// The words typed are found in any order, and Arabic however it is spelled (lib/fold.ts, 2026-12-30: it looked for the exact letters)
+for (const [lang, name, typed, first] of [["en", "Search", "booking cancel", "Can I cancel my booking?"], ["ar", "بحث", "الغاء حجز", "هل يمكنني إلغاء حجزي؟"]] as const) {
+  test(`the header's search finds an answer by its words in ${lang}`, async ({ page }) => {
+    const { errors } = await open(page, `/about?lang=${lang}`);
+    await page.getByRole("button", { name, exact: true }).first().click();
+    const box = page.getByRole("dialog", { name, exact: true });
+    await box.getByRole("textbox").fill(typed);
+    const hit = box.locator("a.mm-search-item").first();
+    await expect(hit.locator("strong")).toHaveText(first);
+    await expect(hit).toHaveAttribute("href", "/help#rides");
+    await box.getByRole("textbox").fill("zzqq");
+    await expect(box.locator("a")).toHaveCount(0);
+    expect(errors, "script errors").toEqual([]);
+  });
+}
+
 test("pages send the security headers", async ({ request }) => {
   const h = (await request.get("/about?lang=en")).headers();
   // only the site itself and the staff page (its iPhone preview) may frame a page

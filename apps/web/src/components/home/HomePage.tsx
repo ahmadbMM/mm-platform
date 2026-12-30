@@ -11,6 +11,7 @@ import FitQuiz, { type QuizText } from "@/components/home/FitQuiz";
 import OpenNow from "@/components/home/OpenNow";
 import ReviewsStrip, { type Review } from "@/components/home/ReviewsStrip";
 import LazyMap from "@/components/home/LazyMap";
+import { storeMap } from "@/lib/structured-data";
 import LazyBackgrounds from "@/components/site/LazyBackgrounds";
 import { ArrowIcon } from "@/components/site/Icons";
 import Stars from "@/components/testimonials/Stars";
@@ -116,7 +117,7 @@ export default function HomePage({ locale, home, site, preview, hidden = [], lea
         {survey && !surveyFeatured(survey) && <SurveyHome locale={locale} data={survey} />}
         <section className="hm-top" aria-labelledby="hm-top-title">
           {topImg && (
-            <img className="hm-top-img" src={sized(topImg, 1280)} srcSet={srcSet(topImg)} sizes="100vw" alt="" width={2000} height={1333}
+            <img className="hm-top-img" src={sized(topImg, 1280)} srcSet={srcSet(topImg)} sizes="(max-width: 760px) 170vw, 100vw" alt="" width={2000} height={1333}
               fetchPriority="high" style={{ objectPosition: `${focus(e.focusX, 50)}% ${focus(e.focusY, 62)}%` }} />
           )}
           <span className="hm-top-shade" aria-hidden="true" />
@@ -247,7 +248,7 @@ export default function HomePage({ locale, home, site, preview, hidden = [], lea
               {S(contact.mapsHref) && <a href={S(contact.mapsHref)} target="_blank" rel="noopener noreferrer" className="dark">{S(v.directions)}</a>}
             </div>
           </div>
-          <LazyMap title={S(v.title)} src="https://www.google.com/maps?q=Micromobility+Jeddah+Saudi+Arabia&output=embed" />
+          <LazyMap title={S(v.title)} src={storeMap(contact, locale)} />
         </section>
       </main>
       <SiteFooter locale={locale} c={footer} hidden={hidden} booking={book0} hours={<StoreHours site={site} />} />

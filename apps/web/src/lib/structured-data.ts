@@ -55,6 +55,14 @@ function pinOf(c: Sec, pin: string, map: string): object | undefined {
   return S(c[pin]) === first(pin) && S(c[map]) !== first(map) ? undefined : geoData(c[pin]);
 }
 
+const MAP_LANG: Record<string, string> = { tl: "fil", zh: "zh-CN" }; // where Google writes one of the site's languages another way
+/** The map on Home: the store's pin up close, by the same rule as the store's place in the page's data (an address staff moved
+ *  without its pin has none); without a pin, the search by name it always was, which showed the whole city. */
+export function storeMap(c: Sec, locale: string): string {
+  const at = pinOf(c, "mapsPin", "mapsHref") as { latitude: number; longitude: number } | undefined;
+  return `https://www.google.com/maps?q=${at ? `${at.latitude},${at.longitude}&z=16` : "Micromobility+Jeddah+Saudi+Arabia"}&hl=${MAP_LANG[locale] ?? locale}&output=embed`;
+}
+
 const hoursData = (days: readonly string[], open: number, close: number): object[] | undefined =>
   days.length && Number.isFinite(open) && Number.isFinite(close)
     ? [{ "@type": "OpeningHoursSpecification", dayOfWeek: days.map((d) => `https://schema.org/${d}`), opens: hour(open), closes: hour(close) }]

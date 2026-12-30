@@ -3,6 +3,8 @@ import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { serverL } from "@/i18n/dicts";
 import FormPage from "@/components/forms/FormPage";
 import PetrominSiteForm from "@/components/forms/PetrominSiteForm";
+import * as form from "@/forms/site/petromin.markup";
+import { markupIn } from "@/lib/form-markup";
 
 // micromobility.sa/petromin - the Petromin and Petrolube employees' bike registration as a page of the website (the user,
 // 2026-11-09): the site's header, footer and languages around the form forms/petromin builds, which keeps every rule
@@ -23,8 +25,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function PetrominPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   return (
-    <FormPage locale={locale} plain>
-      <PetrominSiteForm lang={locale} />
+    <FormPage locale={locale}>
+      <PetrominSiteForm lang={locale} markup={markupIn(form, locale)} />
     </FormPage>
   );
 }

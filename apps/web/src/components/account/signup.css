@@ -36,6 +36,7 @@
   padding: 12px 14px; background: #fff; color: #1a1919; font: inherit; font-size: 16px; font-weight: 400;
 }
 .su-input::placeholder { color: #8a928c; }
+.su-input { text-overflow: ellipsis; } /* a hint longer than its box ends in dots, not in half a word ("Enter your phone nu") */
 .su-input:focus { border-color: #077a4b; }
 .su-input[aria-invalid="true"] { border-color: #b3261e; }
 select.su-input {

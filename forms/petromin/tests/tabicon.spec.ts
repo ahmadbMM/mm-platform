@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 // this one path, so the answer was a redirect to another company's site. The mark is carried
 // inline, like every other image here: the Worker serves one path and nothing beside it, so a
 // linked file would be fetched from that same forward.
-test('the tab carries the Micromobility mark, inline', async ({ page }) => {
+test('the tab carries the MicroMobility mark, inline', async ({ page }) => {
   await page.goto('/petromin', { waitUntil: 'domcontentloaded' });
   const icon = page.locator('link[rel="icon"]');
   await expect(icon).toHaveCount(1);

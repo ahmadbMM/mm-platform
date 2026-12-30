@@ -1,5 +1,6 @@
 import { ksaAt, type TicketRow, type TicketSession } from "./tickets";
 import { ENTRY_ID } from "./rating";
+import { lastTime } from "./last-time";
 import { problemOf } from "./ticket-plus-read";
 
 // "Report a bike problem" on My Account's ticket (the booking app's new features build F15, 2026-11-13: _brpEnd, _brpRows,
@@ -24,9 +25,10 @@ export const BRP_QUIET_MS = 10 * 6e4;
 export const brpAfterMs = (s: Pick<TicketSession, "kind">): number => (s.kind === "saturday" ? 6 : 3) * 3600e3;
 
 /** The session's last moment as the server reads it (the booking app's _brpEnd, _session_window): its window's end, an
- *  end before its start being the next day's; a single time is its own end; a session without times runs 9 to 11. */
-export function reportEnd(s: Pick<TicketSession, "date" | "times">): number {
-  const [a, z] = s.times ?? ["09:00", "11:00"];
+ *  end before its start being the next day's; a single time is its own end, but for a Victory Lap's (lastTime); a session
+ *  without times runs 9 to 11. */
+export function reportEnd(s: Pick<TicketSession, "date" | "times"> & Partial<Pick<TicketSession, "kind">>): number {
+  const [a, z] = s.times ? [s.times[0], lastTime(s.kind, s.times)] : ["09:00", "11:00"];
   const from = ksaAt(s.date, a), to = ksaAt(s.date, z);
   return Number.isFinite(to) ? (to < from ? to + 864e5 : to) : from;
 }

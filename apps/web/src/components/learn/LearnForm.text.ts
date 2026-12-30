@@ -17,7 +17,7 @@ export const T = {
     // Two steps (the owner, 2026-09-30): the account - made here with the booking app's sign-up, or
     // signed in to - then the lesson.
     stepsLabel: "Steps", step1: "Your account", step2: "The lesson",
-    haveQ: "Do you already have a Micromobility account?", haveYes: "Yes, I have an account", haveNo: "No, I'm new", back: "Back",
+    haveQ: "Do you already have a MicroMobility account?", haveYes: "Yes, I have an account", haveNo: "No, I'm new", back: "Back",
     loading: "Loading…",
     signinTitle: "Sign in to your account", identifier: "Email or mobile number", password: "Password",
     signin: "Sign in",

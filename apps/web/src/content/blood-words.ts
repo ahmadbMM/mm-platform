@@ -9,9 +9,9 @@ import type { L } from "@/i18n/tx";
 // except in the free ride's own words (bldCause, bldReward*).
 
 /** The kind's name in English: a session staff titled just this reads in the page's language (lib/rides.ts sessionName). */
-export const BLOOD_NAME = "Micromobility Blood Donation";
+export const BLOOD_NAME = "MicroMobility Blood Donation";
 /** The kind's name in the page's language (evBloodName), for lib/rides.ts kindNames' readers. */
-export const bloodName = (tx: L): string => tx("Micromobility Blood Donation", "مايكروموبيليتي التبرع بالدم");
+export const bloodName = (tx: L): string => tx("MicroMobility Blood Donation", "مايكروموبيليتي التبرع بالدم");
 
 export { BLOOD_PLATE_SIZE, bloodPlate } from "./blood-plate";
 /** The owner's picture of a donor's arm that fills the card (2026-11-04; the booking app's .bld-card-img). */

@@ -1,7 +1,7 @@
 import { fill as fillAt } from "@/i18n/tx";
 import { fill } from "./fill";
 import { oneTime, type RideKind, type RideSession } from "./rides";
-import { hasBreakfast, meetsAt, RUN_KMS, venueOf, venueText } from "./tickets";
+import { hasBreakfast, meetsAt, RUN_KMS, venueOf, venueText, type VenueWords } from "./tickets";
 import { vlConfig, vlDivKm, vlDivNames, type VlDiv, type VlRace } from "./vlap";
 import { ahConfig, type AhDiv, type AhRace } from "./arena";
 import { BU_KM } from "./rm10k";
@@ -144,7 +144,7 @@ export function infoArena(s: Pick<RideSession, "kind" | "vl">, t: { races: Recor
  *  Dhahban), never "Meeting point" (lib/tickets.ts venueOf). The KAUST Triathlon (2026-11-22) is at KAUST Urban Beach, or
  *  the place staff named, with that place's map (the booking app's _ownMapUrl); the Tee Painting Workshop (2026-11-23) at Red
  *  Mug Caffe, or the place staff named, with its map. */
-export function infoPlace(s: Pick<RideSession, "kind" | "approval" | "location" | "meetUrl">, t: { meetingPoint: string; venueCircuit: string; venueJyc: string; venueGymnation?: string; venueProm?: string }, circuitMap: string): { name: string; map: string | null } {
+export function infoPlace(s: Pick<RideSession, "kind" | "approval" | "location" | "meetUrl">, t: VenueWords, circuitMap: string): { name: string; map: string | null } {
   const approval = !!s.approval, meetUrl = s.meetUrl ?? null;
   const v = venueOf({ approval, meetUrl, location: s.location ?? null, kind: s.kind });
   let map: string | null = null;

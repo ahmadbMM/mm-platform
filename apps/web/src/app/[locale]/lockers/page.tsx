@@ -3,6 +3,8 @@ import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { serverL } from "@/i18n/dicts";
 import FormPage from "@/components/forms/FormPage";
 import LockersSiteForm from "@/components/forms/LockersSiteForm";
+import * as form from "@/forms/site/lockers.markup";
+import { markupIn } from "@/lib/form-markup";
 
 // micromobility.sa/lockers - a locker reserved from a drawing of the cabinet, as a page of the website (the user,
 // 2026-11-09): the site's header, footer and languages around the page forms/lockers builds, which keeps every rule and
@@ -20,7 +22,7 @@ export default async function LockersPage({ params }: { params: Promise<{ locale
   const { locale } = await params;
   return (
     <FormPage locale={locale}>
-      <LockersSiteForm lang={locale} />
+      <LockersSiteForm lang={locale} markup={markupIn(form, locale)} />
     </FormPage>
   );
 }

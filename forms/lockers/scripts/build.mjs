@@ -116,5 +116,5 @@ const lang = langPacks({ name: 'lockers', SHARED, FORM_T });
 // as forms/petromin/scripts/merge-design.mjs leaves it out (the page on its own keeps the file as it ships).
 const qrSite = QR_JS.replace(/\n\(function \(factory\) \{[\s\S]*\}\(function \(\) \{\s*return qrcode;\s*\}\)\);\s*$/, '\n');
 if (qrSite === QR_JS) { console.error('the QR generator changed shape: its module wrapper was not found'); process.exit(1); }
-emitSite({ name: 'lockers', design: resolve(root, 'design'), body: siteBody, css, scripts: [lang.shared, 'var FORM_T = {};\n', KEY_JS, ACCOUNT_JS, qrSite, js], images: siteImages, packs: lang.packs });
+emitSite({ name: 'lockers', design: resolve(root, 'design'), body: siteBody, css, scripts: [lang.shared, 'var FORM_T = {};\n', KEY_JS, ACCOUNT_JS, qrSite, js], images: siteImages, packs: lang.packs, langs: lang.langs, say: lang.say });
 console.log(`src/page.html written (${(html.length / 1024).toFixed(0)} KB, ${keys.size} strings x ${SHARED.LANGS.length} languages), and the website's page for it (apps/web/src/forms/site/lockers.*). Commit them all; the website serves them from its next deploy.`);

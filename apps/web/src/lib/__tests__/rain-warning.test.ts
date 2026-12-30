@@ -13,8 +13,9 @@ import { T as TICKET } from "@/components/booking/tickets.text";
 import { clientDict, serverLocalize } from "@/i18n/dicts";
 import { TxProvider } from "@/i18n/TxProvider";
 import { TRANSLATED } from "@/i18n/locales";
-import { rainAhead, rainAny, rainNext, rainOf, rainOn, rainWatch, rainWindow, type RainWindow } from "../rain-warning";
-import { loadRainWindows, rainQuery, resetRainWindows } from "../rain-warning-data";
+import { RAIN_STALE_MS, rainAhead, rainAny, rainList, rainNext, rainOf, rainOn, rainStale, rainWatch, rainWindow, type RainWindow } from "../rain-warning";
+import { loadRainWindows, rainQuery, readRainWindows, resetRainWindows } from "../rain-warning-data";
+import { GET as rainRoute } from "@/app/api/rain/route";
 import { ticketRow, ticketSession, type TicketRow } from "../tickets";
 
 // The rain warning (the owner, 2026-12-27: "put a warning today in the website until 11 pm that not to speed today in the
@@ -303,22 +304,67 @@ describe("the band's read", () => {
     vi.stubGlobal("fetch", db([rowOf()]));
     const on = await RainBand();
     expect(on).not.toBeNull();
-    expect((on as ReactElement<{ windows: RainWindow[]; drawn: boolean }>).props).toEqual({ windows: [W], drawn: true });
+    expect((on as ReactElement<{ windows: RainWindow[]; drawn: boolean }>).props).toEqual({ windows: [W], drawn: true, at: NOW });
     expect(inWords(on as ReactElement)).toContain(`<strong>${EN}</strong>`);
     // an hour before it starts: not drawn, but the page knows when to
     resetRainWindows();
     vi.setSystemTime(F - 3_600_000);
     const before = await RainBand();
-    expect((before as ReactElement<{ windows: RainWindow[]; drawn: boolean }>).props).toEqual({ windows: [W], drawn: false });
+    expect((before as ReactElement<{ windows: RainWindow[]; drawn: boolean }>).props).toEqual({ windows: [W], drawn: false, at: F - 3_600_000 });
     expect(inWords(before as ReactElement)).toBe("");
-    // after it ended, and with no warning at all: nothing, not even the component
+    // after it ended, and with no warning at all: nothing to see, and the page's browser may still ask for one set later
     resetRainWindows();
     vi.setSystemTime(U);
-    expect(await RainBand()).toBeNull();
+    expect(inWords((await RainBand()) as ReactElement)).toBe("");
     resetRainWindows();
     vi.stubGlobal("fetch", db([]));
     vi.setSystemTime(NOW);
+    const none = (await RainBand()) as ReactElement<{ windows: RainWindow[]; drawn: boolean; at: number }>;
+    expect(none.props).toEqual({ windows: [], drawn: false, at: NOW });
+    expect(inWords(none)).toBe("");
+    // a site that reads none (the browser checks) draws nothing at all
+    vi.stubEnv("MM_TEST_SITE_OPEN", "1");
     expect(await RainBand()).toBeNull();
+  });
+});
+
+describe("a page whose warnings are old asks for them again", () => {
+  const NOW = F + 60_000;
+  it("once they are over two minutes old, or its clock is wrong", () => {
+    expect(RAIN_STALE_MS).toBe(120_000);
+    expect(rainStale(NOW, NOW + 120_000)).toBe(false);
+    expect(rainStale(NOW, NOW + 120_001)).toBe(true);
+    expect(rainStale(NOW, NOW - 300_000)).toBe(true);
+  });
+  it("reads an answer's warnings, and changes nothing for anything that is not one", () => {
+    expect(rainList({ w: [W] })).toEqual([W]);
+    expect(rainList({ w: [W, { f: U, u: F }, { f: "x", u: U }, null] })).toEqual([W]);
+    expect(rainList({ w: [] })).toEqual([]);
+    for (const bad of [null, "w", {}, { ok: false }, { w: "x" }]) expect(rainList(bad)).toBeNull();
+  });
+  it("GET /api/rain gives them as they are now, for half a minute, and a 503 when nothing could be read", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
+    vi.stubEnv("MM_TEST_SITE_OPEN", "");
+    const row = (o: Record<string, unknown> = {}) => ({ id: "2026-12-28", status: "open", cancelled_at: null, bike_slots: slots(), ...o });
+    let rows: unknown[] = [];
+    vi.stubGlobal("fetch", async () => Response.json(rows));
+    const first = await rainRoute();
+    expect([first.status, first.headers.get("cache-control"), await first.json()]).toEqual([200, "public, max-age=30", { w: [] }]);
+    // staff set one: a minute later the same instance answers with it, though it still holds the copy without
+    rows = [row()];
+    vi.setSystemTime(NOW + 61_000);
+    expect(await (await rainRoute()).json()).toEqual({ w: [W] });
+    // unreadable, with no copy held: the page keeps what it has
+    resetRainWindows();
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 503 }));
+    const down = await rainRoute();
+    expect([down.status, down.headers.get("cache-control"), await down.json()]).toEqual([503, "no-store", { ok: false }]);
+    resetRainWindows();
+    expect(await readRainWindows()).toBeNull();
+    expect(await loadRainWindows()).toEqual([]);
   });
 });
 

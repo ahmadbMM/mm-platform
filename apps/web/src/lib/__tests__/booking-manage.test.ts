@@ -49,6 +49,12 @@ describe("a booking's live rows", () => {
     expect(sessionEnded("2026-11-18", ["21:00", "00:30"], "2026-11-19T00:30")).toBe(true);
     expect(sessionEnded("2026-11-20", null, "2026-11-19T23:00")).toBe(false);
     expect(sessionEnded("2026-11-19", null, "2026-11-19T11:00")).toBe(true); // 9-11 when it has no window
+    // one time alone is over at it, but on a Victory Lap, whose one time is the doors: over with its day
+    expect(sessionEnded("2027-01-02", ["19:00", "19:00"], "2027-01-02T19:00", "defe5k")).toBe(true);
+    expect(sessionEnded("2027-01-02", ["16:00", "16:00"], "2027-01-02T16:00", "vlap")).toBe(false);
+    expect(sessionEnded("2027-01-02", ["16:00", "16:00"], "2027-01-02T22:40", "vlap")).toBe(false);
+    expect(sessionEnded("2027-01-02", ["16:00", "16:00"], "2027-01-03T00:00", "vlap")).toBe(true);
+    expect(sessionEnded("2027-01-02", ["16:00", "17:15"], "2027-01-02T17:15", "vlap")).toBe(true); // its first heat is said
   });
 });
 

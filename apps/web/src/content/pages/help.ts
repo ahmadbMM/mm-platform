@@ -20,6 +20,14 @@ const answers = <I extends string>(id: I, en: string, ar: string, def: ReturnTyp
   def,
 });
 
+// The shipped answer to "How do I book a bike service?" sends people to the Workshop page, which leads to Home while it is
+// switched off.
+const SERVICE_ON_PAGE = "Request it on the Workshop page:";
+/** A tab's questions as a visitor reads them. `byMessage`, given while the Workshop page is off, stands in for that one shipped
+ *  answer (known by its English, whatever the page's language), never for one staff wrote. */
+export const helpAnswers = <T extends { a: string }>(items: readonly T[], english: readonly { a: string }[], byMessage: string | null): T[] =>
+  items.map((x, i) => (byMessage && english[i]?.a.startsWith(SERVICE_ON_PAGE) ? { ...x, a: byMessage } : x));
+
 export const HELP_TOPICS = ["faq", "rides", "delivery", "returns", "warranty"] as const;
 
 export const helpSchema = {
@@ -48,8 +56,6 @@ export const helpSchema = {
             ["Thu Al-Nurayn St, Al Sharafeyah, Jeddah. Saturday to Thursday, 2pm to 10pm; closed on Friday.", "شارع ذي النورين، الشرفية، جدة. من السبت إلى الخميس، من 2 ظهراً حتى 10 مساءً، والجمعة مغلق."]),
           qa(["How do I book a bike service?", "كيف أحجز صيانة لدراجتي؟"],
             ["Request it on the Workshop page: pick the service and a day, and the team calls to confirm. Your reference number lets you follow your bike until it is ready.", "اطلبها من صفحة الورشة: اختر الخدمة واليوم، وسيتصل بك الفريق للتأكيد. وبرقم طلبك تتابع دراجتك حتى تجهز."]),
-          qa(["How do I book a ride?", "كيف أحجز رحلة؟"],
-            ["Choose a ride on the Experiences page and book your place online; you'll find it under Bookings.", "اختر رحلة من صفحة التجارب واحجز مكانك أونلاين، وستجدها في «الحجوزات»."]),
         ]),
         txt("ridesTab", 30, "Tab 2: name", "التبويب ٢: الاسم", "Rides & bookings", "الجولات والحجوزات"),
         answers("rides", "Tab 2: questions", "التبويب ٢: الأسئلة", [

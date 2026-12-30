@@ -1,6 +1,6 @@
 import { bi, type PageSchema } from "@/content/types";
 
-// The business page (B2B.dc.html): what Micromobility does for companies, the clients and
+// The business page (B2B.dc.html): what MicroMobility does for companies, the clients and
 // partners, and an enquiry form that lands in the staff page's Messages. Service photos are the
 // brand's own where the design used stock. Partners add Battle and Alvas from the company
 // profile. The design's "24/7 fleet support" is left out until it is a promise staff make.

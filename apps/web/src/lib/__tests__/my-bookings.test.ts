@@ -56,7 +56,7 @@ describe("the cancelled bookings (the booking app's _mrCancelled)", () => {
     expect(draw("staff")).toContain(">Cancelled by us<");
     // when it was cancelled, in Riyadh time (2026-11-20); nothing when the row carries no stamp
     const at = (x: string | undefined, t = TICKET.en, locale = "en") => renderToStaticMarkup(createElement(TicketCancelled, { locale, date: "2099-03-01", session: jcc, name: "Open Sports Day", by: "customer", at: x, t, gather: "Gathering", start: "Start" }));
-    expect(at("2099-02-28T11:32:00+00:00")).toContain('<p class="tk-cx-at">Cancelled: <bdi>28 Feb 2099, 14:32</bdi></p>');
+    expect(at("2099-02-28T11:32:00+00:00")).toContain('<p class="tk-cx-at">Cancelled: <bdi>28 Feb 2099, 2:32 PM</bdi></p>');
     expect(at("2099-02-28T11:32:00+00:00", TICKET.ar, "ar")).toContain('<p class="tk-cx-at">ملغي: <bdi>');
     expect(html).not.toContain("tk-cx-at");
     expect(at("")).not.toContain("tk-cx-at");

@@ -100,7 +100,9 @@ test("a circuit night for two, one saved rider ticked and one added in place: ri
   await expect(sess.locator(".xpb-strip-p")).toHaveText("2 of 3");
   await expect(sess).toContainText("Open Sports Day");
   await expect(sess).toContainText("8 PM – 10 PM");
-  await expect(sess).not.toContainText(/20\d\d/); // the day without the year
+  const y = day(3).slice(0, 4);
+  if (y === day(0).slice(0, 4)) await expect(sess).not.toContainText(/20\d\d/); // the day without the year, while it is this one
+  else await expect(sess).toContainText(y);
   await expect(sess.getByRole("link", { name: "Change" })).toHaveAttribute("href", "/experiences/open-sports-day");
 
   // the account holder leads, ticked, with their saved height; the saved rider waits unticked with theirs and their usual bike

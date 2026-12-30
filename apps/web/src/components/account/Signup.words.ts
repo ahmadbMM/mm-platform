@@ -97,7 +97,7 @@ export const SIGNUP_WORDS: Record<Locale, SignupWords> = {
     phPhone: "رقم جوالك",
     dialCode: "رمز الدولة",
     password: "كلمة المرور",
-    phPassword: "8 أحرف على الأقل",
+    phPassword: "\u200f8 أحرف على الأقل", // the mark first: the box is typed left to right, and read "أحرف على الأقل 8" without it
     show: "إظهار كلمة المرور",
     hide: "إخفاء كلمة المرور",
     height: "الطول",

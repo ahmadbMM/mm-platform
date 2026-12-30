@@ -29,7 +29,7 @@ import { isRun, rideWord } from "../rating";
 import { BADGE_SYS, HELD_ONLY, badgeList, recordRows, type BadgeData, type RecordSession } from "../ride-record";
 import { FEATURE_OK, FEATURED_KINDS, featuredOf, kindNames, rideKind, sessionName, toSession, upcoming } from "../rides";
 import { SG_KINDS, genderChip, genderText } from "../session-gender";
-import { codeReady, hasBreakfast, icsPlace, isRaceRegKind, kindById, placeLink, rideEndsAt, rowTime, ticketCue, ticketGroups, ticketRow, ticketSession, venueOf, venueText, type TicketRow } from "../tickets";
+import { codeReady, hasBreakfast, icsFor, icsPlace, isRaceRegKind, kindById, placeLink, rideEndsAt, rowTime, ticketCue, ticketGroups, ticketRow, ticketSession, venueOf, venueText, type TicketRow } from "../tickets";
 import { xpKindFor, xpKindOf, xpSeenBy } from "../xp/kinds";
 import { xpDateAct } from "../xp/kind-view";
 import { buildXpSessions, xpKindShown, resolveXp, xpPublic, xpTime } from "../xp/session";
@@ -260,6 +260,20 @@ describe("where", () => {
     const mapped = ticketSession({ ...MEN, meet_url: "https://maps.app.goo.gl/example" })!;
     expect(venueText(venueOf(mapped), VENUE)).toBe("AlUla");
     expect(placeLink(mapped, "https://dir.example.test/jcc")).toBe("https://maps.app.goo.gl/example");
+  });
+  it("is said in the page's language, as Jeddah and KAUST Urban Beach are, a map search still as staff wrote it", () => {
+    const t = ticketSession(MEN)!;
+    expect(venueText(venueOf(t), TICKET.ar)).toBe("العلا");
+    expect(venueText(venueOf(t), TICKET.en)).toBe("AlUla");
+    const at = (kind: string) => venueText(venueOf({ kind, approval: false, meetUrl: null, location: null }), TICKET.ar);
+    expect([at("t100r"), at("ktri")]).toEqual(["جدة", "الشاطئ الحضري في كاوست"]);
+    for (const other of ["constructor", "Red Mug Caffe"]) expect(venueText({ kind: "text", text: other }, TICKET.ar)).toBe(other);
+  });
+  it("is whole days in the calendar, the last one the day of check-out, told the morning before", () => {
+    const ics = icsFor(ticketSession({ ...MEN, hide_queue: false })!, "AlUla Trail Race Trip", "AlUla");
+    expect(ics).toContain("DTSTART;VALUE=DATE:20270121");
+    expect(ics).toContain("DTEND;VALUE=DATE:20270124"); // the day after the last one, as the format asks
+    expect(ics).toContain("TRIGGER:-PT4H");
   });
 });
 

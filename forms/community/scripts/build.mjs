@@ -122,5 +122,6 @@ const siteCss = css.replace(/@font-face \{ font-family: "(Space Grotesk|IBM Plex
   .replace(/"Space Grotesk"/g, 'var(--cs-font-en)').replace(/"IBM Plex Sans Arabic"/g, 'var(--cs-font-ar)');
 if (/@font-face \{ font-family: "(Space Grotesk|IBM)/.test(siteCss)) throw new Error('the site copy still declares the site\'s own faces');
 emitSite({ name: 'community', design: resolve(root, 'design'), body: siteBody, css: siteCss, scripts: [siteShared, 'var FORM_T = {};\n', KEY_JS, ACCOUNT_JS, js], images: siteImages,
-  packs: { dir: '/forms/community/lang/', files: packFiles } });
+  packs: { dir: '/forms/community/lang/', files: packFiles },
+  langs: SHARED.LANGS.map((l) => l.code), say: (code, kind, key) => (kind === 'site' ? SHARED.SITE_T[code]?.[key] : code === 'en' ? key : FORM_T[code]?.[key]) });
 console.log(`src/page.html written (${(html.length / 1024).toFixed(0)} KB, ${keys.size} strings x ${SHARED.LANGS.length} languages). Commit both; the website serves the page from its next deploy.`);

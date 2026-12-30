@@ -207,7 +207,7 @@ export default function AskScreen({ locale, slug, screenKey, initial, asked, qr,
         )}
       </main>
       <footer className="ask-scr-strip">
-        <span className="ask-scr-mark" role="img" aria-label="Micromobility" />
+        <span className="ask-scr-mark" role="img" aria-label="MicroMobility" />
         <p className="ask-scr-join">
           <span className="ask-scr-url mm-lat" dir="ltr">{link.replace(/^https?:\/\//, "")}</span>
         </p>

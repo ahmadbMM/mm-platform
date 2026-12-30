@@ -4,7 +4,7 @@ import { createElement, type ComponentProps, type ReactElement } from "react";
 // @ts-expect-error -- react-dom/server ships without type declarations here
 import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import {
-  RESULTS_PATH, ageGroups, behindFirst, bodyOf, contestName, contestStats, eventOf, findMine, fold, gapText, legKeys, legShares,
+  RESULTS_PATH, ageGroups, behindFirst, bodyOf, contestName, contestStats, eventOf, findMine, gapText, legKeys, legShares,
   metaLine, nameKey, readCard, readDetail, readGet, readList, readPopup, readPost, refusalOf, resultDate, resultHref, resultIdParam,
   filterPosts, resultsYear, rowMatches, safeLink, safePhoto, searchRows, seenId, standingCols, timeSecs, titleOf, viewRows, type RaceDetail,
   average, behindAgeFirst, certUrl, clockText, strongestLeg, vsAverage,
@@ -14,6 +14,7 @@ import {
   ageRank, clockAt, countryList, rowClock, sortTime,
   lapCountText, lapLines, lapsText,
 } from "../results";
+import { fold } from "../fold";
 import { accountName, readMyResultsFor, readNameRows, readResult, readResults } from "../results-server";
 import { POST as rowsPOST } from "../../app/api/account/results/rows/route";
 import { boardSorts, cleanRows, fsKey, kmMark, mergeRows, placeAt, readBigStats, readRowsPage, rowsAsk, sortValue, type BoardView } from "../results";

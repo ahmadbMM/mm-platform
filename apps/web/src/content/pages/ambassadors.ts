@@ -129,8 +129,8 @@ export const ambassadorsSchema = {
         txt("title", 50, "Title", "العنوان", "Already an ambassador?", "سفير بالفعل؟"),
         long("text", 200, "Text", "النص", "Open your card with your code and the mobile number you applied with.", "افتح بطاقتك بكودك ورقم الجوال الذي قدّمت به."),
         long("share", 240, "WhatsApp message ({code} is the ambassador's code)", "رسالة واتساب ({code} هو كود السفير)",
-          "Use my code {code} for {discount}% off your next ride or bike service at Micromobility: micromobility.sa",
-          "استخدم كودي {code} واحصل على خصم {discount}٪ على رحلتك أو صيانة دراجتك القادمة في Micromobility: micromobility.sa"),
+          "Use my code {code} for {discount}% off your next ride or bike service at MicroMobility: micromobility.sa",
+          "استخدم كودي {code} واحصل على خصم {discount}٪ على رحلتك أو صيانة دراجتك القادمة في MicroMobility: micromobility.sa"),
       ],
     },
     {

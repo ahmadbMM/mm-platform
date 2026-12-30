@@ -75,12 +75,12 @@ html[dir="rtl"] .xa .bk-ic-flip { transform: scaleX(-1); }
   transform: skewX(var(--k-lean, 0deg)); transform-origin: 0 100%; }
 /* !important: the site gives every Arabic heading 1.15 that way (site.css), too tight for a title on two lines */
 html:is([lang="ar"], [lang="ur"]) .xa .xa-hero-t { transform: none; line-height: 1.45 !important; }
-.xa-hero-s { margin: 0; font-size: var(--mm-fs-15); font-weight: 600; line-height: 1.35; opacity: .92; }
+.xa-hero-s { margin: 0; font-size: var(--mm-fs-15); font-weight: 600; line-height: 1.35; opacity: .92; text-shadow: 0 0 5px var(--kb), 0 0 10px var(--kb); }
 .xa-hero .xpk-proof { margin: 0; font-size: 13.5px; color: inherit; opacity: .92; }
 .xa-hero .xpk-proof-own { color: inherit; }
 .xa-hero .xpk-proof svg { color: #f5c451; }
 .xa-hero .xpk-proof { flex-direction: column; align-items: flex-start; row-gap: 2px; }
-.xa-hero .xpk-proof > * + *::before { content: none; }
+.xa-hero .xpk-proof > :not(:last-child)::after { content: none; } /* one under the other here: no dot between them */
 .xa .xa-hero .xpk-proof a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .xa .xpk-chips { margin: 12px 0 0; }
 
@@ -176,6 +176,9 @@ html:is([lang="ar"], [lang="ur"]) .xa-card-time { letter-spacing: 0; }
   color: var(--ko, #fff); font-family: var(--xa-fh); font-size: var(--mm-fs-20); font-weight: 800; line-height: 1.1; overflow: hidden; transform: skewX(var(--k-lean, 0deg)); transform-origin: 0 100%; }
 html:is([lang="ar"], [lang="ur"]) .xa-band-t { font-size: var(--mm-fs-17); transform: none; line-height: 1.35; }
 .xa-wrap:has(.xa-band) .xa-i { bottom: auto; top: 92px; }
+/* its tick stands on the band, as in the booking app: in the time's row it lay under the (i), a ring in a ring (2026-12-30) */
+.xa-card.has-band .xa-tick { position: absolute; z-index: 1; top: 12px; inset-inline-end: 14px; background: var(--mm-white); }
+.xa-card.has-band.on .xa-tick { background: var(--xa-go); box-shadow: 0 0 0 2px var(--mm-white); }
 /* the Build Up Race's band is taller: its whole course over the heat, its name under it on the band's red (kind-art.css --rt-rmb) */
 .xa-card.has-band.ev-rm10k { padding-top: 134px; }
 .xa-card.ev-rm10k > :is(.xa-band, .xa-band-t) { height: 120px; }

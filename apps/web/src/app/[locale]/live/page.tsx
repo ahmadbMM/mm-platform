@@ -66,10 +66,10 @@ async function drawLive({ params, searchParams }: Props) {
     return (
       <div className="ac">
         <section className="ac-card">
-          <img src="/site/logo-dark.png" alt="Micromobility" className="ac-logo" />
+          <img src="/site/logo-dark.png" alt="MicroMobility" className="ac-logo" />
           <p className="ac-eyebrow">{title}</p>
           <h1>{S(c.signin.title)}</h1>
-          <p className="ac-text">{tx("Sign in with your Micromobility account to see where your ride is.", "يُرجى تسجيل الدخول بحساب مايكروموبيليتي لمعرفة أين وصلت جولتك.")}</p>
+          <p className="ac-text">{tx("Sign in with your MicroMobility account to see where your ride is.", "يُرجى تسجيل الدخول بحساب مايكروموبيليتي لمعرفة أين وصلت جولتك.")}</p>
           {/* Create account and Forgot password are the sign-in's own, on this site (the user, 2026-11-19) */}
           <SignIn locale={locale} />
         </section>

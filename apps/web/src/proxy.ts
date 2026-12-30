@@ -40,7 +40,7 @@ export function defeTarget(pathname: string, params: URLSearchParams): string | 
 // micromobility.sa/store opens the online store (a hosted Salla shop, on its own domain), at the
 // address staff set (Website > Whole site > Other addresses), in Arabic when the visitor reads Arabic
 // or no language is known, and in English for every other of the site's languages (the shop has only
-// the two; bug hunt 2026-11-18). Before Coming Soon, so the shop is reachable while the site is
+// the two; bug hunt 2026-11-18). The language is the one asked for or last picked, else the browser's. Before Coming Soon, so the shop is reachable while the site is
 // closed. Temporary (307): the shop's address can change without browsers keeping the old one.
 const STORE_PATH = /^\/(?:(en|ar)\/)?store\/?$/;
 export async function storeTarget(pathname: string, req: NextRequest): Promise<string | null> {
@@ -51,7 +51,9 @@ export async function storeTarget(pathname: string, req: NextRequest): Promise<s
   const base = (/^https:\/\//i.test(href) ? href : STORE_URL).replace(/\/+$/, "");
   const lang = m[1] || askedLang(req.nextUrl.searchParams) || req.cookies.get(LANG_COOKIE.name)?.value;
   const known = !!lang && (routing.locales as readonly string[]).includes(lang);
-  return `${base}/${known && lang !== "ar" ? "en" : "ar"}`;
+  // a first visit: the language the browser asks for, as every page of the site follows it
+  const first = known ? lang : /^\s*([a-z]{2,3})\b/i.exec(req.headers.get("accept-language") ?? "")?.[1].toLowerCase() ?? "ar";
+  return `${base}/${first === "ar" ? "ar" : "en"}`;
 }
 
 // The Saturday ride's posters (the user, 2026-12-15: the codes "under micromobility.sa not the experiences subdomain").
@@ -110,6 +112,20 @@ const RESULTS_PAGE = /^(?:\/(?:en|ar))?\/(?:results|leaderboard)\/?$/;
  *  address in lower case; null for any other address. Only the path changes: a screen's key (?k=) is kept as written. */
 export function askLower(pathname: string): string | null {
   return /^\/ask(?:\/|$)/i.test(pathname) && pathname !== pathname.toLowerCase() ? pathname.toLowerCase() : null;
+}
+
+/** Any other address with a capital in it (/Experiences off a poster, a phone's keyboard, a link typed by hand) is the same
+ *  page in lower case, where no address of the site has one; null for an address without. What is written as %D8 stays as it
+ *  is, and so do its questions (?ref=...). It was "not found" until the full hunt of 2026-12-30. */
+export function lowerAddress(pathname: string): string | null {
+  const low = pathname.replace(/%[0-9A-Fa-f]{2}|[A-Z]+/g, (m) => (m[0] === "%" ? m : m.toLowerCase()));
+  return low === pathname ? null : low;
+}
+
+/** /community, the start of the membership form's address and no page of its own: the Club, which says what the community is and
+ *  how to join, or the form itself while the Club is switched off. */
+export function communityTarget(pathname: string, clubOn: boolean): string | null {
+  return /^(?:\/(?:en|ar))?\/community\/?$/.test(pathname) ? (clubOn ? "/club" : "/community/registration") : null;
 }
 
 // A staff phone tapping a bike's chip goes to the staff app, not the bike's page (owner,
@@ -220,6 +236,8 @@ async function answer(req: NextRequest) {
   // /?claim=<token> (app/[locale]/page.tsx draws the card there, whatever the site's state).
   const claim = claimTarget(pathname, searchParams);
   if (claim) return NextResponse.redirect(new URL(claim, req.url), 307);
+  const low = lowerAddress(pathname);
+  if (low) return NextResponse.redirect(new URL(low + req.nextUrl.search, req.url), 308);
   if (pathname === "/") {
     const code = searchParams.get("bike");
     if (code && /^\d{1,6}$/.test(code)) {
@@ -265,6 +283,8 @@ async function answer(req: NextRequest) {
   // database blip keeps the site as staff left it. Only with no copy anywhere is it read as Coming
   // Soon - and then the page is marked so the edge never keeps it for everyone (lib/page-cache.ts).
   const closed = siteCanOpen() ? isComingSoon(content) : true;
+  const community = communityTarget(pathname, !closed && hiddenPageTarget("/club", content) === null);
+  if (community) return keepLang(NextResponse.redirect(new URL(community, req.url), 307));
   const soon = closed ? comingSoonTarget(pathname) : hiddenPageTarget(pathname, content);
   // A signed-in staff member previewing the site (lib/preview.ts) passes; the preview page itself
   // must always load, since it is how preview starts.

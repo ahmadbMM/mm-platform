@@ -1,4 +1,5 @@
 import { LOCALE_CODES, intlOf } from "@/i18n/locales";
+import { dayClock } from "./clock";
 import { toAsciiDigits } from "./digits";
 
 // "Ask" (micromobility.sa/ask): MicroMobility's own audience questions - a page of questions that people answer
@@ -43,11 +44,9 @@ export function askText(locale: string, en: unknown, ar: unknown): string {
 /** The language an answer is sent in (ask_send's p_lang): the page's, when it is one of the site's. */
 export const askLang = (v: unknown): string => ((LOCALE_CODES as readonly string[]).includes(String(v)) ? String(v) : "en");
 
-/** A closing or opening time as the page writes it, in Jeddah's time and the reader's language: "Wed 18 Nov, 21:00". */
+/** A closing or opening time as the page writes it, in Jeddah's time and the reader's language: "Wed 18 Nov, 9 PM". */
 export function askWhen(iso: string | null | undefined, locale: string): string {
-  const t = iso ? Date.parse(iso) : NaN;
-  if (Number.isNaN(t)) return "";
-  return new Intl.DateTimeFormat(intlOf(locale), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Riyadh" }).format(t);
+  return dayClock(iso, locale, { weekday: "short", day: "numeric", month: "short" });
 }
 
 /** A number in a result, with the reader's decimal mark and Latin digits: 3.4, "3,4". */

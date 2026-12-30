@@ -85,6 +85,9 @@ jobs:
           TO_KEY: ${{ vars.STAGING_SUPABASE_ANON_KEY }}
         run: node scripts/point-forms.mjs
       - run: pnpm --filter web exec opennextjs-cloudflare build
+      # Every letter above Latin-1 in the Worker's script as an escape: one left as it is makes V8 hold the whole script at two
+      # bytes a character (apps/web/scripts/plain-bundle.mjs; DEPLOY.md "Limits", Memory).
+      - run: node apps/web/scripts/plain-bundle.mjs apps/web/.open-next
       # The site's own pages in a browser, English and Arabic, desktop and phone, with an
       # accessibility check (e2e/site). Runs on the build above, open whatever the real site's
       # switch says (MM_TEST_SITE_OPEN); it only reads the database's public content.

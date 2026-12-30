@@ -23,6 +23,7 @@ import { codeWords } from "./Code.words";
 import { BLOOD_PLATE_SIZE, bloodPlate } from "@/content/blood-plate";
 import type { BloodWords } from "@/content/blood-words";
 import { intlOf } from "@/i18n/locales";
+import { dayClock } from "@/lib/clock";
 import { fill } from "@/lib/fill";
 import { vlDivKm, vlDivName, vlEdOf, vlIsDbl } from "@/lib/vlap";
 import { ahDivName, ahHold } from "@/lib/arena";
@@ -1165,10 +1166,9 @@ export function TicketCancelled({ locale, date, session: s, name, by, at, t, gat
   const d = new Date(`${date}T00:00:00Z`);
   const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { ...o, timeZone: "UTC" }).format(d);
   const when = timesText(s?.times, !!s?.gathers, (x) => fmtClock(x, locale), s?.kind === "farm" ? { gather: t.fhArrive, start: t.fhDinner } : { gather, start });
-  // when it was cancelled, in Riyadh time, as the booking app's In / Out lines say theirs ("Cancelled: 20 Nov 2026, 14:32";
+  // when it was cancelled, in Riyadh time, as the booking app's In / Out lines say theirs ("Cancelled: 20 Nov 2026, 2:32 PM";
   // the user, 2026-11-20: "whenever anyone cancels their booking show the time of cancellation too")
-  const atMs = at ? Date.parse(at) : NaN;
-  const stamp = Number.isFinite(atMs) ? new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Riyadh" }).format(new Date(atMs)) : "";
+  const stamp = dayClock(at, locale, { day: "2-digit", month: "short", year: "numeric" });
   return (
     <div className="tk-cx">
       <p className="tk-cx-top"><span className="tk-cx-n">{name}</span><span className={`tk-cx-chip${by === "staff" ? " us" : " you"}`}>{none ? none : by === "staff" ? t.cxByUs : by === "customer" ? t.cxByYou : t.cancelled}</span></p>

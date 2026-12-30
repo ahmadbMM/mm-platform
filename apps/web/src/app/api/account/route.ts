@@ -6,7 +6,7 @@ import { HANDOFF_COOKIE } from "@/lib/handoff";
 import { keepDrop, keepSignIn } from "@/lib/keep";
 import { jsonBody } from "@/lib/capped-body";
 
-// Sign in (POST {identifier, password}) and out (DELETE) with a Micromobility account. The
+// Sign in (POST {identifier, password}) and out (DELETE) with a MicroMobility account. The
 // password goes to the booking app's own customer_login (which meters failed tries per email /
 // mobile and per account); the session it hands back is kept in an HttpOnly cookie. Only this
 // site's own pages may call it, a connection gets a few tries a minute, and a Turnstile check

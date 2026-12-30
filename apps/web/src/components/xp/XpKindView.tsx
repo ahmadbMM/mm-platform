@@ -155,7 +155,8 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
     { k: "who", label: kw.who, value: src ? x.who || xpWho(src, { everyone: kw.everyone, members: words.members, gender: words.gender }) : null },
     { k: "host", label: kw.host, value: src?.host || facts.host },
     // where it is paid is this site's own booking's, said where a price is (a free session has nothing to pay)
-    { k: "pay", label: kw.pay, value: at.kind.here && src?.priceFrom != null && !src.free ? x.general.payRow : "" },
+    // (a Victory Lap date paid on its organiser's website says that instead: the owner's 2nd Edition, 2026-12-28)
+    { k: "pay", label: kw.pay, value: src?.pay ?? (at.kind.here && src?.priceFrom != null && !src.free ? x.general.payRow : "") },
   ];
   const more: XpFact[] = [
     { k: "included", label: kw.included, value: facts.included },
@@ -241,6 +242,7 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
           ...(s.collect ? [{ k: "collect", label: kw.collect, value: clock(s.collect) }] : []),
           ...(where ? [{ k: "where", label: kw.where, value: rich ? <PlacePop p={rich.p} w={rich.w} className="xa-dlg-place">{where}</PlacePop> : where }] : []),
           ...(s.free || s.priceFrom != null ? [{ k: "price", label: kw.price, value: <Price s={s} words={words} /> }] : []),
+          ...(s.pay ? [{ k: "pay", label: kw.pay, value: s.pay }] : []),
           { k: "who", label: kw.who, value: (x.whoOf ? (s.members ? x.whoOf.members : x.whoOf.open) : x.who) || xpWho(s, { everyone: kw.everyone, members: words.members, gender: words.gender }) },
           ...(s.host ? [{ k: "host", label: kw.host, value: s.host }] : []),
           ...(pt && P ? [{ k: "onDate", label: P.w.ptLbl, value: pt }] : []),

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENT_OF, infoWho, membersOnlyDate, rentsBikes } from "../event-info";
 import { FEATURE_OK, FEATURED_KINDS, kindNames, loadRides, resetRides, rideKind, sessionRows, toSession, type RideSession } from "../rides";
 import { resetSiteContent } from "../site";
+import { memoSettled } from "../memo";
 import { isNonBike } from "../bike-kinds";
 import { liveSession, payableOnline } from "../booking-server";
 import { MEMBERS_EYES } from "../farm";
@@ -142,6 +143,35 @@ describe("the switch (site_content 't100.on')", () => {
     sw.on = false;
     resetSiteContent();
     expect((await loadRides(f as unknown as typeof fetch, NOW + 1000))?.sessions.map((s) => s.kind)).toEqual(["saturday"]);
+  });
+  // One slow read of the staff's content took the race off the site for a minute, and off every neighbour at the edge: its
+  // own page answered "not found" (seen on 2026-12-30). A content that does not answer says neither on nor off.
+  it("a content that does not answer keeps the race a copy held, is never the edge's copy, and is asked again soon", async () => {
+    const put = vi.fn(async () => {}), g = globalThis as { caches?: unknown }, had = g.caches;
+    g.caches = { default: { match: async () => undefined, put } };
+    const ridesPut = () => put.mock.calls.filter((c) => String((c as unknown[])[0]).includes("/rides/")).length;
+    try {
+      const sw: { on: boolean | null | "down" } = { on: "down" };
+      const f = db([SAT, T1], sw);
+      const kinds = async (at: number) => { await loadRides(f as unknown as typeof fetch, at); await memoSettled(); return (await loadRides(f as unknown as typeof fetch, at))?.sessions.map((s) => s.kind).sort(); };
+      // nothing held: the race is not told, the list is no whole one, and ten seconds later it is asked again
+      expect(await kinds(NOW)).toEqual(["saturday"]);
+      expect(ridesPut()).toBe(0);
+      sw.on = true;
+      resetSiteContent();
+      expect(await kinds(NOW + 5_000)).toEqual(["saturday"]);
+      expect(await kinds(NOW + 11_000)).toEqual(["saturday", "t100r"]);
+      expect(ridesPut()).toBe(1);
+      // held: the next read's content is down, and the race stays with its date
+      sw.on = "down";
+      resetSiteContent();
+      expect(await kinds(NOW + 80_000)).toEqual(["saturday", "t100r"]);
+      expect(ridesPut()).toBe(1);
+      // staff switch it off: it leaves as soon as that is read
+      sw.on = false;
+      resetSiteContent();
+      expect(await kinds(NOW + 81_000)).toEqual(["saturday"]);
+    } finally { g.caches = had; }
   });
   it("My Account's ticket has no session for it while it is off, so nothing asks about it", async () => {
     const f = db([T1], { on: false });

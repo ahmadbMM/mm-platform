@@ -31,7 +31,7 @@ export const DATE_STYLES = {
   workshopDay: { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" },
   /** A line of an ambassador's points: "5 Oct 2026". */
   ledgerDay: { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Riyadh" },
-  /** When a workshop job is booked for: "Mon 5 Oct, 17:00". */
+  /** When a workshop job is booked for, in every language but English (lib/clock dayClock writes that one). */
   booked: { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Riyadh" },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 

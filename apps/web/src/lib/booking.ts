@@ -7,7 +7,7 @@
 // rides and coerce a booking past capacity onto the waitlist; nothing here can make a booking
 // cheaper or let one through that the database would refuse.
 import type { NewRouteView } from "./new-route";
-import { typeOffered } from "./bike-kinds";
+import { isNonBike, typeOffered } from "./bike-kinds";
 import type { RideKind } from "./rides";
 import { genderOk, type SessionGender } from "./session-gender";
 import { codeKindOf } from "./tickets";
@@ -323,6 +323,11 @@ export const codeOne = (code: string) => codeKindOf(code) !== "promo";
 /** A referral code (RW-, RF-, RB-) is good only on a paid circuit ride or a Petromin night (_refCodeSessOk). */
 export const refCodeKind = (code: string) => ["rw", "rf", "rb"].includes(codeKindOf(code));
 export const refCodeSessOk = (s: Pick<BookSession, "free" | "kind">) => !s.free && (s.kind === "jcc" || s.kind === "petromin");
+/** A blood donor's or a volunteer's free ride (BD-, VL-) is refused for sure on a community session that is not a Petromin
+ *  night (the database's _blood_code_guard; the app says so as the code is typed). A Petromin night is the server's to judge. */
+export const freeCodeSessOk = (s: Pick<BookSession, "kind">) => s.kind === "jcc" || s.kind === "snd96" || s.kind === "petromin";
+/** Work points (WP-) are taken off a bike: never on a free session, one without bikes, or one priced by the seat (_wpSessOk). */
+export const workCodeSessOk = (s: Pick<BookSession, "id" | "kind" | "free" | "seat">) => !s.free && s.seat == null && !isNonBike(s.kind, s.id);
 
 /** One rider's price on the review: free, on the house, an amount, or a range (no type yet). */
 export type PriceLine = { kind: "free" } | { kind: "house" } | { kind: "sar"; n: number } | { kind: "range"; lo: number; hi: number };

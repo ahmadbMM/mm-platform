@@ -27,6 +27,7 @@ import { newRouteOf } from "./new-route";
 import { rideGroupKm } from "./kind-theme";
 import { rowPlus, sessPlus, type RowPlus, type SessPlus } from "./ticket-plus-read";
 import { rainOf, type RainWindow } from "./rain-warning";
+import { clockAt, fmtClock } from "./clock";
 
 export type TicketStatus = "waiting" | "waitlist" | "active" | "done";
 /** An add-on line on a booking (the booking app's entryAddons): the inventory item, how many, and
@@ -792,10 +793,21 @@ export function venueOf(s: (Pick<TicketSession, "approval" | "meetUrl" | "locati
   return !loc || loc === "JCC" ? { kind: "circuit" } : loc === "JYC" ? { kind: "jyc" } : loc === AH_VENUE ? { kind: "gym" } : loc === BU_VENUE ? { kind: "prom" } : { kind: "text", text: loc };
 }
 
+/** The words a page has for the venues; one it has none for is said as staff wrote it. */
+export type VenueWords = { meetingPoint: string; venueCircuit: string; venueJyc: string; venueGymnation?: string; venueProm?: string; venueJed?: string; venueAlu?: string; venueKub?: string };
+/** The places staff write in English that a page says in its reader's language (the booking app's VENUE_WORD, 2026-12-30):
+ *  the T100 race's Jeddah, the trail race trip's AlUla, the KAUST Triathlon's beach. A map search still goes by the place as
+ *  written (ticketLinks). */
+const PLACE_WORDS = new Map<string, "venueJed" | "venueAlu" | "venueKub">([["Jeddah", "venueJed"], ["AlUla", "venueAlu"], ["KAUST Urban Beach", "venueKub"]]);
+
 /** The venue in the page's words (the ticket's meetingPoint, venueCircuit, venueJyc and venueGymnation; Gymnation,
  *  Tahlia Street as staff wrote it when the page has no words for it). */
-export function venueText(v: Venue, t: { meetingPoint: string; venueCircuit: string; venueJyc: string; venueGymnation?: string; venueProm?: string }): string {
-  return v.kind === "meet" ? t.meetingPoint : v.kind === "circuit" ? t.venueCircuit : v.kind === "jyc" ? t.venueJyc : v.kind === "gym" ? t.venueGymnation || AH_VENUE : v.kind === "prom" ? t.venueProm || BU_VENUE : v.text;
+export function venueText(v: Venue, t: VenueWords): string {
+  if (v.kind === "text") {
+    const word = PLACE_WORDS.get(v.text);
+    return (word && t[word]) || v.text;
+  }
+  return v.kind === "meet" ? t.meetingPoint : v.kind === "circuit" ? t.venueCircuit : v.kind === "jyc" ? t.venueJyc : v.kind === "gym" ? t.venueGymnation || AH_VENUE : t.venueProm || BU_VENUE;
 }
 
 /** A ride that meets at a point staff set (sessions.meet_url) rather than at the circuit (_meetsAt):
@@ -934,12 +946,7 @@ export function ticketStages(rows: TicketRow[], bikes: boolean, bikeName: string
   const done = rows.length > 0 && rows.every((r) => r.status === "done");
   const ins = rows.map((r) => r.checkedInAt).filter((x): x is string => !!x).sort();
   const outs = rows.map((r) => r.checkedOutAt).filter((x): x is string => !!x).sort();
-  const hm = (iso: string | undefined) => {
-    if (!iso) return "";
-    try {
-      return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit" }).format(new Date(iso)); // as the booking app writes it (its en-GB): 18:23
-    } catch { return ""; }
-  };
+  const hm = (iso: string | undefined) => clockAt(iso, locale); // as the booking app writes it: 6:23 PM
   const handed = rows.some((r) => !!r.bikeId); // a bike the public key cannot name still counts
   const stages: Stage[] = [
     { key: "booked", on: true, sub: "" },
@@ -981,19 +988,7 @@ export function queueNumbers(rows: TicketRow[]): string {
   return consecutive ? `#${nums[0]}–${nums[nums.length - 1]}` : nums.map((q) => `#${q}`).join(", ");
 }
 
-/** A time of day as the rider reads it: "9 PM" / "5:45 AM" in English, as the booking app writes
- *  it; every other language in its own clock (Latin digits, as everywhere on the site). */
-export function fmtClock(hhmm: string, locale: string): string {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
-  if (!m) return hhmm;
-  const d = new Date(Date.UTC(2000, 0, 1, Number(m[1]), Number(m[2])));
-  const en = locale === "en";
-  try {
-    return new Intl.DateTimeFormat(en ? "en-US" : intlOf(locale), {
-      hour: "numeric", minute: en && m[2] === "00" ? undefined : "2-digit", timeZone: "UTC", ...(en ? { hour12: true } : {}),
-    }).format(d);
-  } catch { return hhmm; }
-}
+export { fmtClock };
 
 /** A day and its date, with the year or without it. */
 function dayDate(iso: string, locale: string, year: boolean): string {
@@ -1118,7 +1113,10 @@ export function icsFor(s: TicketSession, summary: string, place: string, now: Da
   const date = s.date.replace(/-/g, "");
   const win = rideWindow(s);
   const [sMin, eMin] = win ?? [0, 1440];
-  const dayAfter = new Date(Date.UTC(+date.slice(0, 4), +date.slice(4, 6) - 1, +date.slice(6, 8) + 1)).toISOString().slice(0, 10).replace(/-/g, "");
+  // the AlUla Trail Race Trip is its whole stay, to the evening of its check-out (it was its first day alone; the booking
+  // app's downloadBookingICS, 2026-12-30), and its reminder comes the evening before, at eight
+  const last = (s.stay?.out ?? s.date).replace(/-/g, "");
+  const dayAfter = new Date(Date.UTC(+last.slice(0, 4), +last.slice(4, 6) - 1, +last.slice(6, 8) + 1)).toISOString().slice(0, 10).replace(/-/g, "");
   // The ride's hour is Jeddah's: written without a zone, a calendar read it in the phone's own (a
   // phone set to London put a 21:00 ride at 21:00 London). So the times go out in UTC, as the booking
   // app's do since 2026-10-04 (KSA is UTC+3 all year); minutes past 1440 land on the next day.
@@ -1139,7 +1137,7 @@ export function icsFor(s: TicketSession, summary: string, place: string, now: Da
     ...(pin ? [`GEO:${pin.replace(",", ";")}`, `X-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-APPLE-RADIUS=100;X-TITLE="${where.replace(/["\r\n]/g, " ")}":geo:${pin}`] : []),
     `DESCRIPTION:${esc([words.desc, ...(booking.more ?? [])].filter(Boolean).join("\n") + told)}`,
     ...(booking.url && /^https:\/\//i.test(booking.url) ? [`URL:${booking.url}`] : []),
-    ...(win ? icsAlarms(s.date, sMin, now.getTime()) : []).flatMap((x) => ["BEGIN:VALARM", `TRIGGER:${x}`, "ACTION:DISPLAY", `DESCRIPTION:${esc(booking.alarm || words.alarm)}`, "END:VALARM"]),
+    ...(win ? icsAlarms(s.date, sMin, now.getTime()) : s.stay ? ["-PT4H"] : []).flatMap((x) => ["BEGIN:VALARM", `TRIGGER:${x}`, "ACTION:DISPLAY", `DESCRIPTION:${esc(booking.alarm || words.alarm)}`, "END:VALARM"]),
     "END:VEVENT", "END:VCALENDAR",
   ].map(icsFold).join("\r\n");
 }

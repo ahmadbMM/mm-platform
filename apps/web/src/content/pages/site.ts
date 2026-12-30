@@ -21,7 +21,7 @@ export const siteSchema = {
         // The two branches' pins are the places their two directions links open on Google Maps (the store's also stands on the
         // About page's map); they and the second branch's days and hours are for search engines (lib/structured-data.ts).
         { id: "mapsPin", type: "text", max: 40, mono: true, optional: true, label: bi("Store map pin", "موقع المتجر على الخريطة"), hint: bi("Latitude,longitude, for search engines (21.5242616,39.1902854).", "خط العرض,خط الطول، لمحركات البحث (21.5242616,39.1902854)."), def: bi("21.5242616,39.1902854", "21.5242616,39.1902854") },
-        { id: "jccName", type: "text", max: 80, optional: true, label: bi("Second branch name", "اسم الفرع الثاني"), def: bi("Micromobility JCC Pop-up", "متجر مايكروموبيليتي المؤقت في JCC") },
+        { id: "jccName", type: "text", max: 80, optional: true, label: bi("Second branch name", "اسم الفرع الثاني"), def: bi("MicroMobility JCC Pop-up", "متجر مايكروموبيليتي المؤقت في JCC") },
         { id: "jccAddress", type: "text", max: 120, optional: true, label: bi("Second branch address", "عنوان الفرع الثاني"), def: bi("Jeddah Corniche Circuit", "حلبة كورنيش جدة") },
         { id: "jccHref", type: "link", label: bi("Second branch directions link", "رابط اتجاهات الفرع الثاني"), def: "https://maps.app.goo.gl/RgRGuy6gDT4F6Lve8" },
         { id: "jccPin", type: "text", max: 40, mono: true, optional: true, label: bi("Second branch map pin", "موقع الفرع الثاني على الخريطة"), hint: bi("Latitude,longitude, for search engines (21.6246875,39.1068125).", "خط العرض,خط الطول، لمحركات البحث (21.6246875,39.1068125)."), def: bi("21.6246875,39.1068125", "21.6246875,39.1068125") },
@@ -99,7 +99,7 @@ export const siteSchema = {
         { id: "vat", type: "text", max: 40, mono: true, label: bi("VAT number", "الرقم الضريبي"), def: bi("312555068900003", "312555068900003") },
         { id: "cr", type: "text", max: 40, optional: true, mono: true, label: bi("Commercial registration", "السجل التجاري"), hint: bi("As on the registration certificate. Empty hides it.", "كما في شهادة التسجيل. الفارغ يخفيه."), def: bi("1009107240", "1009107240") },
         // From the company's registration, VAT and national-address certificates (owner, 2026-09-25).
-        { id: "legalName", type: "text", max: 120, label: bi("Legal name", "الاسم النظامي"), def: bi("Micromobility Company Ltd.", "شركة التنقل الدقيق المحدودة") },
+        { id: "legalName", type: "text", max: 120, label: bi("Legal name", "الاسم النظامي"), def: bi("MicroMobility Company Ltd.", "شركة التنقل الدقيق المحدودة") },
         { id: "unified", type: "text", max: 40, mono: true, label: bi("Unified number", "الرقم الموحد"), def: bi("7041881512", "7041881512") },
         { id: "address", type: "text", max: 160, label: bi("Registered address", "العنوان المسجل"), def: bi("7933 Ibn Anuq Al Fedha St, Al Mansurah, Riyadh 12692 (additional no. 2987)", "7933 شارع ابن عنق الفضة، حي المنصورة، الرياض 12692 (الرقم الإضافي 2987)") },
         { id: "shortAddress", type: "text", max: 20, mono: true, label: bi("National short address", "العنوان المختصر"), def: bi("RCMA7933", "RCMA7933") },
@@ -136,7 +136,7 @@ export const siteSchema = {
           id: "explore", type: "list", maxItems: 10, label: bi("Column 2: links", "العمود ٢: الروابط"),
           item: [{ id: "label", type: "text", max: 40, label: bi("Text", "النص"), def: bi("", "") }, { id: "href", type: "link", label: bi("Link", "الرابط"), def: "" }],
           def: [
-            [["Gallery", "المعرض"], "/gallery"], [["Ambassadors Program", "برنامج السفراء"], "/ambassadors"], [["Micromobility Club", "نادي مايكروموبيليتي"], "/club"],
+            [["Gallery", "المعرض"], "/gallery"], [["Ambassadors Program", "برنامج السفراء"], "/ambassadors"], [["MicroMobility Club", "نادي مايكروموبيليتي"], "/club"],
             [["For Business", "للشركات"], "/business"], [["Events", "الفعاليات"], "/events"], [["Routes", "المسارات"], "/routes"], [["Journal", "المدونة"], "/journal"],
           ].map(([[e, a], h]) => ({ label: bi(e as string, a as string), href: { href: h as string } })),
         },

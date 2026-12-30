@@ -21,7 +21,7 @@ import { forgetQuiet, forgetSignup } from "./quiet";
 import { forgetUnread } from "./pending-any";
 import Turnstile, { TURNSTILE_SITE_KEY, useCheckToken } from "./Turnstile";
 
-// Sign in with a Micromobility account: email or mobile, and the password. The page reloads
+// Sign in with a MicroMobility account: email or mobile, and the password. The page reloads
 // signed in; the session stays in an HttpOnly cookie this script never sees. A password staff
 // issued (a temporary one) is replaced first: the sign-in answers must_change, and the form gives
 // way to ChangePassword until the rider has chosen their own.

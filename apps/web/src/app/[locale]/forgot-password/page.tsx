@@ -31,7 +31,7 @@ export default async function ForgotPasswordPage({ params, searchParams }: { par
     <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
       <div className="ac">
         <section className="ac-card">
-          <img src="/site/logo-dark.png" alt="Micromobility" className="ac-logo" />
+          <img src="/site/logo-dark.png" alt="MicroMobility" className="ac-logo" />
           <ForgotPanel heading="h1" backHref={next || SIGNIN_PATH} />
         </section>
       </div>

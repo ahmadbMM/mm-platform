@@ -58,11 +58,11 @@ export default function SiteFooter({ locale, c, hidden = [], booking = BOOKING_U
   const hub = !slim && c.showroom && (
     <span key="hub" className="mm-foot-hub" role="img" aria-label={tx("Prepay at Showroom", "الدفع المسبق في المعرض")}>
       <svg viewBox="0 0 223 223" width="30" height="30" aria-hidden="true"><path d="M27.5 189 V49.75 A14.75 14.75 0 0 1 57 49.75 V170.25 A14.75 14.75 0 0 0 86.5 170.25 V49.75 A14.75 14.75 0 0 1 116 49.75 V165 A24 24 0 0 0 140 189 H195" fill="none" stroke="currentColor" strokeWidth="23.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-      <span><span lang="ar">الدفع المسبق</span><b lang="ar">في المعرض</b><small>{tx("Prepay at Showroom", "الدفع في المعرض")}</small></span>
+      <span><span lang="ar">الدفع المسبق</span><b lang="ar">في المعرض</b>{locale !== "ar" && <small>{tx("Prepay at Showroom", "الدفع المسبق في المعرض")}</small>}</span>
     </span>
   );
   // The design sets the showroom mark before the last payment mark (tabby).
-  const strip = pays.map((p) => <img key={p.name + p.logo} src={p.logo} alt={p.name} className={`pay-${p.name.toLowerCase().replace(/[^a-z]/g, "")}`} />);
+  const strip = pays.map((p) => <img key={p.name + p.logo} src={p.logo} alt={p.name} loading="lazy" decoding="async" className={`pay-${p.name.toLowerCase().replace(/[^a-z]/g, "")}`} />);
   if (hub) strip.splice(Math.max(0, strip.length - 1), 0, hub);
   return (
     <footer className="mm-foot" dir={localeInfo(locale).dir}>
@@ -72,7 +72,7 @@ export default function SiteFooter({ locale, c, hidden = [], booking = BOOKING_U
           <div className="mm-foot-brand">
             <span className="mm-foot-mark" role="img" aria-label="micromobility" />
             {c.contact.address && <p><span>{tx("Store", "المتجر")}:</span> {c.contact.address}</p>}
-            {c.contact.jccAddress && <p><span>{c.contact.jccName || tx("Micromobility JCC Pop-up", "متجر JCC المؤقت")}:</span> {c.contact.jccAddress}</p>}
+            {c.contact.jccAddress && <p><span>{c.contact.jccName || tx("MicroMobility JCC Pop-up", "متجر JCC المؤقت")}:</span> {c.contact.jccAddress}</p>}
             {c.contact.email && <p><span>{tx("Email", "البريد")}:</span> <a href={`mailto:${c.contact.email}`}>{c.contact.email}</a></p>}
             {c.contact.phone && <p><span>{tx("Phone", "الجوال")}:</span> <a href={`tel:${c.contact.phone.replace(/\s/g, "")}`} className="mm-lat">{showPhone(c.contact.phone)}</a></p>}
             {c.contact.supportPhone && <p><span>{tx("Tech support", "الدعم الفني")}:</span> <a href={`https://wa.me/${c.contact.supportPhone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="mm-lat">{showPhone(c.contact.supportPhone)}</a></p>}
@@ -99,7 +99,7 @@ export default function SiteFooter({ locale, c, hidden = [], booking = BOOKING_U
             </div>
           ))}
         </div>
-        {row.length > 0 && <nav className="mm-foot-row" aria-label={tx("Sections", "الأقسام")}>{row.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}</nav>}
+        {row.length > 0 && <div className="mm-foot-row">{row.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}</div>}
         <div className="mm-foot-up"><ToTop label={tx("Back to top", "العودة للأعلى")} /></div>
         {!slim && c.trust.length > 0 && (
           <div className="mm-foot-trust">

@@ -13,5 +13,5 @@ export async function postTicket<T = Record<string, unknown>>(ask: TicketAsk): P
   } catch { return { ok: false, error: "network" }; }
 }
 
-/** A time keeps its AM/PM beside it when the line wraps ("10:00 م", never "م" alone on the next line). */
+/** A time keeps its AM/PM beside it when the line wraps ("10 م", never "م" alone on the next line). */
 export const hourKept = (s: string) => s.replace(/(\d) (?=[AP]M\b|[صم](?:\s|$))/g, "$1\u00a0");

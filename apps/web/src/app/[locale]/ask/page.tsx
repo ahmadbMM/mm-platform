@@ -44,7 +44,7 @@ export default async function AskListPage({ params, searchParams }: { params: Pr
               </li>
             ))}
           </ul>
-        ) : <p className="ask-open-none">{t.nothing}</p>}
+        ) : !signedOut && <p className="ask-open-none">{t.nothing}</p>}
         {signedOut && (
           <section className="ask-box" aria-labelledby="ask-signin">
             <h2 id="ask-signin">{tx("Sign in to your account", "تسجيل الدخول إلى حسابك")}</h2>

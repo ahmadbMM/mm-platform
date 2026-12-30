@@ -15,7 +15,7 @@ const panel = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}
   <rect x="0" y="0" width="${PANEL}" height="${H}" fill="#1A1919"/>
   <rect x="${PANEL}" y="0" width="120" height="${H}" fill="url(#fade)"/>
   <g transform="translate(64 78) scale(0.52)">${mark}</g>
-  <text x="68" y="300" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="64" fill="#FFFFFF" letter-spacing="-1">Micromobility</text>
+  <text x="68" y="300" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="64" fill="#FFFFFF" letter-spacing="-1">MicroMobility</text>
   <text x="70" y="360" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="28" fill="#B9C0BA">Bikes · Experiences · Community</text>
   <text x="70" y="402" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="28" fill="#B9C0BA">Jeddah, Saudi Arabia</text>
   <text x="70" y="468" font-family="Geeza Pro, Noto Sans Arabic, sans-serif" font-size="34" font-weight="700" fill="#03FF89">مايكروموبيليتي · جدة</text>

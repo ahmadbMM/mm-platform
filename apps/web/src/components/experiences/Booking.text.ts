@@ -160,7 +160,7 @@ export const T = {
     ride: "Ride",
     // signing in first
     signTitle: "Sign in to book",
-    signSub: "Sign in with your Micromobility account. You’ll come back to this ride.",
+    signSub: "Sign in with your MicroMobility account. You’ll come back to this ride.",
     signCreate: "Create an account",
     // commMembersTitle commMembersMsg commApplyBtn
     membersTitle: "Community members only",

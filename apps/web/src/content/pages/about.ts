@@ -1,7 +1,7 @@
 import { bi, type PageSchema } from "@/content/types";
 
 // About & Contact (About.dc.html). The story, the numbers, the vision, mission and values are the
-// company profile's own (Profile - Micromobility.pdf, 2026); the design's timeline and team were
+// company profile's own (Profile - MicroMobility.pdf, 2026); the design's timeline and team were
 // placeholders ("[Year]", "[Name]"), and its test loop, trade-ins, parking and nutrition brands
 // were examples, so they are left out. The contact details come from the site-wide content.
 // "Join the team" sends an application that lands in the staff page's Messages (kind jobs).
@@ -21,7 +21,7 @@ export const aboutSchema = {
         txt("eyebrow", 40, "Small label", "العبارة الصغيرة", "About us", "من نحن"),
         txt("title", 60, "Title", "العنوان", "The home of cycling in Jeddah.", "بيت الدراجات في جدة."),
         long("text", 320, "Text", "النص",
-          "Since 2016, Micromobility has been a Saudi company specialising in bicycles and modern mobility. Today we're a store, a workshop, a rental fleet and a riding community - building cycling culture on the Red Sea coast, one ride at a time.",
+          "Since 2016, MicroMobility has been a Saudi company specialising in bicycles and modern mobility. Today we're a store, a workshop, a rental fleet and a riding community - building cycling culture on the Red Sea coast, one ride at a time.",
           "منذ 2016، مايكروموبيليتي شركة سعودية متخصصة في الدراجات ووسائل التنقل الحديثة. اليوم نحن متجر وورشة وأسطول تأجير ومجتمع ركوب - نبني ثقافة الدراجات على ساحل البحر الأحمر، رحلة برحلة."),
         {
           id: "numbers", type: "list", maxItems: 4, label: bi("Numbers", "الأرقام"),
@@ -42,7 +42,7 @@ export const aboutSchema = {
       fields: [
         txt("visionTitle", 40, "Vision: title", "الرؤية: العنوان", "Our vision", "رؤيتنا"),
         long("vision", 300, "Vision: text", "الرؤية: النص",
-          "To make Micromobility products a global standard of strength, precision and reliability, representing excellence and performance in the field of bicycles.",
+          "To make MicroMobility products a global standard of strength, precision and reliability, representing excellence and performance in the field of bicycles.",
           "أن تصبح منتجات مايكروموبيليتي معياراً عالمياً في القوة والدقة والموثوقية، لتمثل معياراً للتميز والأداء في مجال الدراجات."),
         txt("missionTitle", 40, "Mission: title", "الرسالة: العنوان", "Our mission", "رسالتنا"),
         long("mission", 300, "Mission: text", "الرسالة: النص",

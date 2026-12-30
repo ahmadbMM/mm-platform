@@ -43,6 +43,20 @@ export const rainAny = (ws: readonly RainWindow[], now: number): boolean => ws.s
 export const rainAhead = (ws: readonly RainWindow[], now: number): RainWindow[] =>
   ws.filter((w) => now < w.u).sort((a, b) => a.f - b.f || a.u - b.u);
 
+/** How old the warnings a page holds may be before its browser asks for them again (components/site/RainWarning.tsx): a page
+ *  kept at the edge may be hours old after a quiet spell, and one left open is as old as its drawing, so a warning staff
+ *  have just set was missing on them and one they ended early stood until its old end (the full hunt of 2026-12-30). */
+export const RAIN_STALE_MS = 120_000;
+/** Whether warnings read at `at` are asked for again at `now`: a device whose clock is wrong asks too. */
+export const rainStale = (at: number, now: number): boolean => Math.abs(now - at) > RAIN_STALE_MS;
+
+/** The warnings in an answer of /api/rain; null for anything that is not one, which changes nothing on the page. */
+export function rainList(v: unknown): RainWindow[] | null {
+  const w = v && typeof v === "object" ? (v as { w?: unknown }).w : null;
+  if (!Array.isArray(w)) return null;
+  return (w as (RainWindow | null)[]).flatMap((x) => (x && Number.isFinite(x.f) && Number.isFinite(x.u) && x.u > x.f ? [{ f: x.f, u: x.u }] : []));
+}
+
 /** How long from `now` until one of them next starts or ends, in milliseconds; null when nothing is left to happen. */
 export function rainNext(ws: readonly RainWindow[], now: number): number | null {
   const next = ws.flatMap((w) => [w.f, w.u]).filter((t) => t > now).sort((a, b) => a - b)[0];

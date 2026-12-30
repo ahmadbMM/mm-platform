@@ -356,7 +356,8 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   };
   const ahFormat = tx("Teams of two (two men or two women) · 7 stations · medals included", "فرق من شخصين (رجلان أو امرأتان) · 7 محطات · الميداليات مشمولة");
   const ahWhen = tx("With a break for prayer", "مع استراحة للصلاة");
-  const venueWords = { meetingPoint: tx("Meeting point", "نقطة التجمع"), venueCircuit: tx("Jeddah Corniche Circuit", "حلبة كورنيش جدة"), venueJyc: tx("Jeddah Yacht Club", "نادي جدة لليخوت"), venueGymnation: tx("Gymnation, Tahlia Street", "Gymnation، شارع التحلية"), venueProm: tx("Jeddah Promenade", "بروميناد جدة") };
+  const venueWords = { meetingPoint: tx("Meeting point", "نقطة التجمع"), venueCircuit: tx("Jeddah Corniche Circuit", "حلبة كورنيش جدة"), venueJyc: tx("Jeddah Yacht Club", "نادي جدة لليخوت"), venueGymnation: tx("Gymnation, Tahlia Street", "Gymnation، شارع التحلية"), venueProm: tx("Jeddah Promenade", "بروميناد جدة"),
+    venueJed: tx("Jeddah", "جدة"), venueAlu: tx("AlUla", "العلا"), venueKub: tx("KAUST Urban Beach", "الشاطئ الحضري في كاوست") };
   const clock = (hhmm: string) => fmtClock(hhmm, locale);
   // The Saturday ride's breakfast spot (and Run for Her's, 2026-10-14), told at a time staff choose (the owner,
   // 2026-10-06; lib/tickets.ts spotHeld): until then its card and Details say when; its meeting point shows (never

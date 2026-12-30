@@ -164,7 +164,8 @@ describe("times and dates", () => {
     expect(fmtClock("21:00", "en")).toBe("9 PM");
     expect(fmtClock("05:45", "en")).toBe("5:45 AM");
     expect(fmtClock("21:00", "de")).toBe("21:00");
-    expect(fmtClock("21:00", "ar")).toMatch(/9:00\s*م/);
+    expect(fmtClock("21:00", "ar")).toMatch(/^9\s*م$/);
+    expect(fmtClock("05:45", "ar")).toMatch(/^5:45\s*ص$/);
     expect(fmtDayDate("2099-03-01", "en")).toBe("Sunday · 1 Mar 2099");
     expect(fmtDayDate("2099-09-27", "en")).toMatch(/^[A-Z][a-z]+day · 27 Sept? 2099$/);
   });
@@ -265,13 +266,13 @@ describe("the ride night", () => {
     expect(at([{}]).cur).toBe(0);
     const inn = at([{ status: "active", checkedInAt: "2099-03-01T17:40:00Z" }]);
     expect(inn.cur).toBe(1);
-    expect(inn.stages[1].sub).toBe("20:40"); // as the booking app writes it (en-GB)
+    expect(inn.stages[1].sub).toBe("8:40 PM"); // as the booking app writes it, and as the ride's own hours read
     expect(at([{ status: "active", bikeId: "b1" }], true, "B-12").stages[2]).toEqual({ key: "bike", on: true, sub: "B-12" });
     expect(at([{ status: "active", bikeId: "b1" }]).stages[2].on).toBe(true); // a bike the site cannot name still counts
     const done = at([{ status: "done", bikeId: "b1", checkedOutAt: "2099-03-01T19:05:00Z" }], true, "B-12");
     expect(done.cur).toBe(3);
     expect(done.stages[2].sub).toBe("");
-    expect(done.stages[3].sub).toBe("22:05");
+    expect(done.stages[3].sub).toBe("10:05 PM");
     expect(at([{}], false).stages.map((x) => x.key)).toEqual(["booked", "in", "done"]);
   });
   it("keeps tonight's finished ride, and nothing still ahead", () => {

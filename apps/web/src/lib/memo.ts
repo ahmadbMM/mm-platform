@@ -59,6 +59,8 @@ export type MemoOptions<T> = {
   keep?: Keep<T>;
   /** How long a read that gave nothing (null, with no copy) is held before it is tried again; the ttl when not given. */
   failTtl?: number;
+  /** Asked once the read is in: how long its copy is served when only a part of it could be read, or null for the ttl. */
+  partTtl?: () => number | null;
   /** Wait for the read once the copy is past the ttl, instead of taking the copy as it is: for a reader that comes once an
    *  hour and is nobody's page load (the sitemap), which would otherwise always be given what was true an hour ago. The
    *  copy still stands in when the read fails or takes longer than the wait. */
@@ -132,6 +134,8 @@ async function run<T>(slot: Slot<T>, o: MemoOptions<T>, now: number): Promise<T 
     const fresh = await o.read(slot.value);
     if (fresh !== null) {
       slot.value = fresh;
+      const part = o.partTtl?.();
+      if (part != null) at = now - o.ttl + part;
       if (o.keep) await o.keep.write(fresh, now);
     } else if (slot.value === null && o.keep) {
       slot.value = await o.keep.read();

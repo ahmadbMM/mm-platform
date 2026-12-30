@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useDialogFocus } from "@/components/site/use-dialog-focus";
+import { askedFor, bestOf, fold, foundAt, matchScore, type Asked } from "@/lib/fold";
 import { NAV_LINKS } from "@/lib/links";
 import { useL } from "@/i18n/TxProvider";
 import { localeInfo } from "@/i18n/locales";
@@ -12,6 +13,7 @@ import { ArrowIcon, CloseIcon } from "@/components/site/Icons";
 // The header's search (SiteNav.dc.html): finds this site's pages by their names - in English,
 // Arabic and the page's language - and by what they are about, and, below them, the answers and
 // articles whose words match (app/[locale]/search-index.ts, asked for once when search opens).
+// Matched as lib/fold.ts reads it: the words in any order, Arabic however it is spelled, best first.
 // Pages staff have switched off are not offered.
 const EXTRA = [
   { key: "privacy", href: "/privacy", ...phrase("Privacy Notice", "إشعار الخصوصية") },
@@ -39,12 +41,15 @@ const WORDS: Record<string, string> = {
   terms: "conditions rules legal policy returns refund الشروط الأحكام سياسة استرجاع",
 };
 const MAX_ITEMS = 8;
-const snippet = (text: string, needle: string) => {
+/** Some 120 letters of an answer around what was typed, cut between words. */
+const snippet = (text: string, asked: Asked) => {
   const t = text.replace(/\s+/g, " ").trim();
-  const i = needle ? t.toLowerCase().indexOf(needle) : -1;
-  const start = i > 40 ? i - 40 : 0;
-  const s = t.slice(start, start + 120);
-  return (start ? "…" : "") + s + (start + 120 < t.length ? "…" : "");
+  const i = foundAt(t, asked);
+  const gap = i > 40 ? t.indexOf(" ", i - 40) + 1 : 0;
+  const start = i <= 40 ? 0 : gap > 0 && gap <= i ? gap : i - 40;
+  const cut = t.lastIndexOf(" ", start + 120);
+  const end = start + 120 >= t.length ? t.length : cut > Math.max(i, start) ? cut : start + 120;
+  return (start ? "…" : "") + t.slice(start, end) + (end < t.length ? "…" : "");
 };
 
 // back: the button that opened the search, which takes the focus again when it closes.
@@ -53,13 +58,13 @@ export default function SiteSearch({ locale, hidden, labels = {}, onClose, back 
   const tx = useL();
   const info = localeInfo(locale);
   const [q, setQ] = useState("");
-  const [items, setItems] = useState<SearchItem[]>([]);
+  const [items, setItems] = useState<(SearchItem & { t: string; rest: string })[]>([]);
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
   useDialogFocus(box, true, { first: input, back });
   useEffect(() => {
     let gone = false;
-    searchIndex(locale).then((x) => { if (!gone) setItems(x); }).catch(() => {});
+    searchIndex(locale).then((x) => { if (!gone) setItems(x.map((i) => ({ ...i, t: fold(i.title), rest: fold(`${i.text} ${i.words ?? ""}`) }))); }).catch(() => {});
     return () => { gone = true; };
   }, [locale]);
   useEffect(() => {
@@ -68,9 +73,9 @@ export default function SiteSearch({ locale, hidden, labels = {}, onClose, back 
     return () => document.removeEventListener("keydown", esc);
   }, [onClose]);
   const pages = [...NAV_LINKS, ...EXTRA].filter((p) => !hidden.includes(p.key));
-  const needle = q.trim().toLowerCase();
-  const found = needle ? pages.filter((p) => `${labels[p.key] ?? ""} ${p.en} ${p.ar} ${tx(p.en, p.ar)} ${WORDS[p.key] ?? ""}`.toLowerCase().includes(needle)) : pages;
-  const answers = needle.length > 1 ? items.filter((x) => `${x.title} ${x.text} ${x.words ?? ""}`.toLowerCase().includes(needle)).slice(0, MAX_ITEMS) : [];
+  const asked = askedFor(q);
+  const found = q.trim() ? bestOf(pages, (p) => matchScore(asked, fold(`${labels[p.key] ?? ""} ${p.en} ${p.ar} ${tx(p.en, p.ar)}`), fold(WORDS[p.key] ?? ""))) : pages;
+  const answers = asked.all.length > 1 ? bestOf(items, (x) => matchScore(asked, x.t, x.rest)).slice(0, MAX_ITEMS) : [];
   return (
     <div ref={box} className="mm-search" role="dialog" aria-modal="true" aria-label={tx("Search", "بحث")} dir={info.dir}>
       <div className="mm-search-box">
@@ -88,7 +93,7 @@ export default function SiteSearch({ locale, hidden, labels = {}, onClose, back 
               <p className="mm-search-h">{tx("Answers and articles", "إجابات ومقالات")}</p>
               {answers.map((x, i) => (
                 <a key={x.href + i} href={x.href} onClick={onClose} className="mm-search-item">
-                  <span><strong>{x.title}</strong>{x.text && <small>{snippet(x.text, needle)}</small>}</span>
+                  <span><strong>{x.title}</strong>{x.text && <small>{snippet(x.text, asked)}</small>}</span>
                   <ArrowIcon size={16} />
                 </a>
               ))}

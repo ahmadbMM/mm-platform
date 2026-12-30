@@ -8,12 +8,13 @@ import { heldState } from "@/lib/held";
 import { KTRI_REG_URL, ktriOut } from "@/lib/ktri";
 import { KTB_PRICE } from "@/lib/ktbus";
 import { mfAt } from "@/lib/members-first";
+import { vlConfig, vlKamin, vlPayLine } from "@/lib/vlap";
 import { oneTime, sessionName, upcoming, type RideKind, type RideOther, type RidePrice, type RideSession } from "@/lib/rides";
 import { intlOf } from "@/i18n/locales";
 import { eventCity, type EventCity } from "@/lib/structured-data";
 import { SG_KINDS } from "@/lib/session-gender";
 import type { BringKey, Privacy } from "@/lib/ticket-plus-read";
-import { dayWord, fmtClock, fmtDayNoYear, meetHeld, type TicketRow } from "@/lib/tickets";
+import { dayWord, fmtClock, fmtDayNoYear, meetHeld, type TicketRow, type VenueWords } from "@/lib/tickets";
 import { xpKindFor, xpKindOf, xpKindsOfCard, xpSeenBy, type XpKind, type XpSlug, type XpUnit } from "./kinds";
 
 // One session record (the owner's pick XF20, 2026-12-01): what every row, hero, kind page, share preview and
@@ -70,10 +71,13 @@ export type XpSession = {
   collect?: string;
   /** Where it is by name, its map link, and its pin ("lat,lng") when staff gave the kind one and the date names no
    *  place of its own; and its city, when the place says one (lib/structured-data.ts eventCity). */
-  place?: { name: string; map: string | null; pin: string | null; city?: EventCity };
+  place?: { name: string; map: string | null; pin: string | null; city?: EventCity; /** Named by its meeting point alone: no place to say in a shared link (lib/xp/kind-meta.ts). */ meet?: true };
   /** The price said, in SAR: absent when nothing is said (a free date, or a price this visitor is not told). `from`
    *  when the bike type changes it. `unit` is what it is per; null on a free date and where no price is said. */
   priceFrom?: number;
+  /** How it is paid where that is not here: a Victory Lap date registered and paid on its organiser's website
+   *  (lib/vlap.ts vlKamin), said to those who may book it; it says no price of ours. */
+  pay?: string;
   from: boolean;
   unit: XpUnit | null;
   free: boolean;
@@ -155,10 +159,12 @@ export type XpBuildInput = {
   names: Record<RideKind, string>;
   enNames: Record<RideKind, string>;
   /** The venues' names in the page's language, and the circuit's map link. */
-  venue: { meetingPoint: string; venueCircuit: string; venueJyc: string; venueGymnation?: string; venueProm?: string };
+  venue: VenueWords;
   circuitMap: string;
   /** The two words of a stay in the page's language (content/alula-words.ts stayWords): English when not given. */
   stay?: { checkIn: string; checkOut: string };
+  /** What a date paid on the organiser's website says of its payment, in the page's language (XpSession.pay). */
+  payThere?: string;
 };
 
 /** A day as a stay says it, "21 Jan", in the page's language (the booking app's shortDate). */
@@ -279,8 +285,9 @@ export function buildXpSessions(c: XpBuildInput): XpSession[] {
       ...xpTimes(s, fact?.minutes ?? 0),
       ...(s.stay ? { stay: { ...s.stay, text: stayText(s.stay, c.stay ?? { checkIn: "Check-in", checkOut: "Check-out" }, (iso) => stayDay(iso, c.locale)) } } : {}),
       ...(s.collect ? { collect: s.collect } : {}),
-      place: { name: placeName, map: at.map, pin: unnamed && !s.meetUrl && fact?.pin ? fact.pin : null, ...(city ? { city } : {}) },
+      place: { name: placeName, map: at.map, pin: unnamed && !s.meetUrl && fact?.pin ? fact.pin : null, ...(city ? { city } : {}), ...(placeName === c.venue.meetingPoint ? { meet: true as const } : {}) },
       ...xpPrice(s, c.prices, c.viewer),
+      ...(vlKamin(s) && (c.viewer.vlap || member) && c.payThere ? { pay: vlPayLine(vlConfig(s.vl, s.id), c.locale, c.payThere) } : {}),
       ...xpStatus(s, c),
       // a Saturday ride taken by code is anyone's with a code, member or not
       members: byCode ? false : s.members,

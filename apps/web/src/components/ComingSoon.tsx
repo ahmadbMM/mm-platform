@@ -6,7 +6,7 @@ import "@/app/[locale]/coming-soon.css";
 export default function ComingSoon({ eyebrow, title, sub }: { eyebrow: string; title: string; sub: string }) {
   return (
     <main className="cs">
-      <span className="cs-mark" role="img" aria-label="Micromobility" />
+      <span className="cs-mark" role="img" aria-label="MicroMobility" />
       <div className="cs-shade" aria-hidden="true" />
       <div className="cs-body">
         <span className="cs-eyebrow">

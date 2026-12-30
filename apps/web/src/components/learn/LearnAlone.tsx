@@ -17,7 +17,7 @@ export default function LearnAlone({ locale, company, notice, children }: { loca
   return (
     <div className="mm-site ln-alone" dir={localeInfo(locale).dir}>
       <header className="ln-top">
-        <span className="ln-top-mark" role="img" aria-label="Micromobility" />
+        <span className="ln-top-mark" role="img" aria-label="MicroMobility" />
         <LangToggle lang={locale} label={tx("Language", "اللغة")} />
       </header>
       <main id="mm-main">{children}</main>
