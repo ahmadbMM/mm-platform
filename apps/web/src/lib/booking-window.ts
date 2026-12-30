@@ -2,7 +2,7 @@ import { intlOf } from "@/i18n/locales";
 import type { L } from "@/i18n/tx";
 import { fill } from "./fill";
 import type { SiteContent } from "./site";
-import { fmtClock } from "./tickets";
+import { dayText, fmtClock } from "./clock";
 import { durText, opensIn, riyadhMs } from "./opens-in";
 
 // The booking window (site_content 'booking.window' = {"days": N, "at": "HH:MM"}, Riyadh time; set
@@ -76,7 +76,7 @@ export function opensText(sessionDate: string, w: BookingWindow, locale: string,
     const ws = opensInWords(tx);
     return fill(ws.opensIn.replace("{0}", "{left}"), { left: durText(left, ws) });
   }
-  const date = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${o.day}T00:00:00Z`));
+  const date = dayText(new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${o.day}T00:00:00Z`)), locale);
   return o.at
     ? fill(tx("Booking opens {date} at {time}", "يبدأ الحجز {date} في {time}"), { date, time: fmtClock(o.at, locale) })
     : fill(tx("Booking opens {date}", "يبدأ الحجز {date}"), { date });

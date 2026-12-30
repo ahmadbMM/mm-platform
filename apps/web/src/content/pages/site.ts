@@ -40,7 +40,7 @@ export const siteSchema = {
         // said on the Forgot password page of both sites (lib/support-hours.ts); empty until staff set it, and then nothing is said
         { id: "supportHours", type: "text", max: 20, mono: true, optional: true, label: bi("Tech support answering hours", "ساعات الرد على رقم الدعم الفني"), hint: bi("Every day, Jeddah time, 24-hour clock, from and to: HH:MM-HH:MM. Said on the Forgot password page. Empty: no hours are said.", "كل يوم بتوقيت جدة وبنظام 24 ساعة، من وإلى: HH:MM-HH:MM. تظهر في صفحة نسيان كلمة المرور. الفارغ: لا تُذكر أي ساعات."), def: bi("", "") },
         { id: "communityPhone", type: "text", max: 24, mono: true, label: bi("Community and Saturday Social Ride inquiries number (with +966)", "رقم استفسارات المجتمع وجولة السبت الاجتماعية (مع ‎+966)"), def: bi("+966534423513", "+966534423513") },
-        { id: "hoursText", type: "text", max: 80, label: bi("Opening hours, as shown", "ساعات العمل كما تظهر"), def: bi("Sat–Thu 2pm–10pm · Fri closed", "السبت–الخميس 2م–10م · الجمعة مغلق") },
+        { id: "hoursText", type: "text", max: 80, label: bi("Opening hours, as shown", "ساعات العمل كما تظهر"), def: bi("Sat–Thu 2pm–10pm · Fri closed", "من السبت إلى الخميس، 2\u00a0م\u00a0-\u00a010\u00a0م\u00a0· الجمعة:\u00a0مغلق") },
         { id: "openHour", type: "number", min: 0, max: 23, step: 1, label: bi("Opens at (hour, 0–23)", "يفتح الساعة (٠–٢٣)"), hint: bi("Used for the live open / closed sign.", "يُستخدم لإشارة مفتوح / مغلق الحية."), def: 14 },
         { id: "closeHour", type: "number", min: 1, max: 24, step: 1, label: bi("Closes at (hour, 1–24)", "يغلق الساعة (١–٢٤)"), def: 22 },
         { id: "fridayClosed", type: "toggle", label: bi("Closed on Fridays", "مغلق يوم الجمعة"), def: true },

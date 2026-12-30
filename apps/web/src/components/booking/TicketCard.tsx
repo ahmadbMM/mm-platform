@@ -25,7 +25,7 @@ import { codeWords } from "./Code.words";
 import { BLOOD_PLATE_SIZE, bloodPlate } from "@/content/blood-plate";
 import type { BloodWords } from "@/content/blood-words";
 import { intlOf } from "@/i18n/locales";
-import { dayClock } from "@/lib/clock";
+import { dayClock, dayText } from "@/lib/clock";
 import { fill } from "@/lib/fill";
 import { vlDivKm, vlDivName, vlEdOf, vlIsDbl } from "@/lib/vlap";
 import { ahDivName, ahHold } from "@/lib/arena";
@@ -536,7 +536,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   const ics = s ? icsFor(s, `${name} - ${f({ weekday: "long" })}`, pin ? P?.place?.name || venueText(venue, t) : icsPlace(s), undefined, {
     id: primary.id, url: links.bookings ? `${links.bookings}?tk=${encodeURIComponent(primary.id)}` : null, pin,
     more: P && pw ? [group1.join(" · "), P.place?.pin && !meetHeld(s, now) && P.place.url ? `${pw.meetPointLbl}: ${P.place.url}` : ""] : [],
-    ...(pw ? { alarm: pw.icsAlarm.replace("{0}", [name, f({ weekday: "short", day: "numeric", month: "short" }), s.times ? clock(s.times[0]) : "", meetHeld(s, now) ? "" : venueText(venue, t)].filter(Boolean).join(" · ")) } : {}),
+    ...(pw ? { alarm: pw.icsAlarm.replace("{0}", [name, dayText(f({ weekday: "short", day: "numeric", month: "short" }), locale), s.times ? clock(s.times[0]) : "", meetHeld(s, now) ? "" : venueText(venue, t)].filter(Boolean).join(" · ")) } : {}),
   }, { ...t, locale }) : "";
   // men only, women only or mixed (the booking app's _sgChip): none on a session that did not load
   const sg = s ? genderChip(s, { male: t.sgMale, female: t.sgFemale, mixed: t.sgMixed }) : null;
@@ -823,7 +823,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
             {P && (() => { const g = groupFacts(s, r.rideGroup, P.groups, P.usualKm); return g.length > 0 && <p className="tk-line tk-grp">{g.map((x, i) => <span key={i}>{i > 0 && " · "}<bdi>{x}</bdi></span>)}</p>; })()}
             {pw && (() => { const x = setAside(r, s, bikeNames?.get(r.bikeId ?? "") ?? null, pw); return x && <p className="tk-line tk-aside"><Tick /><bdi>{x}</bdi></p>; })()}
             {P?.origin && pw && toSend.includes(r.id) && (
-              <TicketSend id={r.id} name={r.name} origin={P.origin} when={[name, `${f({ weekday: "short", day: "numeric", month: "short" })}${when ? ` · ${when}` : ""}`].join("\n")} w={{ close: mw.close }}
+              <TicketSend id={r.id} name={r.name} origin={P.origin} when={[name, `${dayText(f({ weekday: "short", day: "numeric", month: "short" }), locale)}${when ? ` · ${when}` : ""}`].join("\n")} w={{ close: mw.close }}
                 t={{ send: pw.mtSend, fresh: pw.mtNew, end: pw.mtEnd, out: pw.mtOut, ended: pw.mtEnded, no: pw.mtNo, busy: pw.mtBusy, failed: pw.errConnection, copied: pw.vtCopied, msg: pw.mtMsg }} />
             )}
             {r.status === "waitlist" && !allWl && wlLine && <p className="tk-wl-collect row">{wlLine}</p>}

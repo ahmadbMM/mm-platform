@@ -195,7 +195,7 @@ function ownFacts(kind: RideKind, locale: string): { k: string; label: string; v
       { k: "bikes", label: tx("Bike collection", "استلام الدراجة"), value: tx("Sharafeyah branch · Thursday 3 Dec, during working hours", "فرع الشرفية · الخميس 3 ديسمبر، خلال ساعات العمل") },
       { k: "races", label: tx("Races", "السباقات"), value: fill(tx("Olympic {0} · Sprint {1} · Future Champs {2}", "الأولمبي {0} · السريع {1} · أبطال المستقبل {2}"), clock(KTRI_RACES[0].start), clock(KTRI_RACES[1].start), clock(KTRI_RACES[4].start)) },
       { k: "fees", label: tx("Race entry", "رسوم السباق"), value: fill(tx("Individual {0} · Relay team {1} · Future Champs {2}", "فردي {0} · فريق تتابع {1} · أبطال المستقبل {2}"), sar(KTRI_RACES[0].fee), sar(KTRI_RACES[2].fee), sar(KTRI_RACES[4].fee)) },
-      { k: "closes", label: tx("Registration closes", "يغلق التسجيل"), value: tx("Wed 2 Dec · 11:50 PM", "الأربعاء 2 ديسمبر · 11:50 م") },
+      { k: "closes", label: tx("Registration closes", "يغلق التسجيل"), value: tx("Wed 2 Dec · 11:50 PM", "الأربعاء 2 ديسمبر · 11:50\u00a0م") },
       { k: "gate", label: tx("Gate pass", "تصريح الدخول"), value: tx("Not living at KAUST? After you register, apply for your gate pass with the link the organisers send you. Without it you cannot enter KAUST.", "للقادمين من خارج كاوست: بعد التسجيل، يُطلب تصريح الدخول عبر الرابط الذي يرسله المنظمون. لا يمكن دخول كاوست دونه.") },
     ];
   }

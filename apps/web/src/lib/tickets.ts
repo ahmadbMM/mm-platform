@@ -27,7 +27,7 @@ import { newRouteOf } from "./new-route";
 import { rideGroupKm } from "./kind-theme";
 import { rowPlus, sessPlus, type RowPlus, type SessPlus } from "./ticket-plus-read";
 import { rainOf, type RainWindow } from "./rain-warning";
-import { clockAt, fmtClock } from "./clock";
+import { clockAt, clockSpan, dayText, fmtClock } from "./clock";
 
 export type TicketStatus = "waiting" | "waitlist" | "active" | "done";
 /** An add-on line on a booking (the booking app's entryAddons): the inventory item, how many, and
@@ -1173,7 +1173,7 @@ export function fmtDayShort(iso: string, locale: string): string {
   const d = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return iso;
   const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { ...o, timeZone: "UTC" }).format(d);
-  return locale === "en" ? `${f({ weekday: "short" })} ${f({ day: "numeric", month: "short" })}` : f({ weekday: "short", day: "numeric", month: "short" });
+  return locale === "en" ? `${f({ weekday: "short" })} ${f({ day: "numeric", month: "short" })}` : dayText(f({ weekday: "short", day: "numeric", month: "short" }), locale);
 }
 
 /** Which of the tickets ahead are drawn whole (XA02-B): the soonest one, and every one for today (or still running from
@@ -1187,7 +1187,7 @@ export function wholeTickets(ahead: readonly { key: string; date: string }[], to
  *  start and the end; "" when the session has none. */
 export function rowTime(s: Pick<TicketSession, "times" | "gathers"> | undefined, clock: (hhmm: string) => string): string {
   if (!s?.times) return "";
-  return s.gathers || oneTime(s.times) ? clock(s.times[0]) : `${clock(s.times[0])} – ${clock(s.times[1])}`;
+  return s.gathers || oneTime(s.times) ? clock(s.times[0]) : clockSpan(clock(s.times[0]), clock(s.times[1]));
 }
 
 /** The kind a session's id carries (the booking app's _sessIdSuffix: '<date>-kt' the KAUST Triathlon, '-pw' a Petromin

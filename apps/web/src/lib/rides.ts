@@ -18,6 +18,7 @@ import type { Rpcs } from "./rpc-names";
 import { publicKeyHeaders } from "./public-key";
 import { vlKamin } from "./vlap";
 import { lastTime, oneTime } from "./last-time";
+import { clockSpan } from "./clock";
 
 // The rides a visitor can book, read from the booking system itself: the bike prices
 // (ride_prices) and the sessions still ahead (sessions). Both are tables the booking app reads
@@ -424,11 +425,11 @@ export function fewAtOf(slots: unknown): number {
 export { lastTime, oneTime };
 
 /** A session's times as a page writes them: "gathering a · start b" on a ride that gathers, the start
- *  alone on a session with one time, else the window "a – b". `clock` writes a time in the page's clock. */
+ *  alone on a session with one time, else the window "a – b" ("a - b" in Arabic). `clock` writes a time in the page's clock. */
 export function timesText(t: readonly [string, string] | null | undefined, gathers: boolean, clock: (hhmm: string) => string, w: { gather: string; start: string }): string {
   if (!t) return "";
   if (gathers && !oneTime(t)) return `${w.gather} ${clock(t[0])} · ${w.start} ${clock(t[1])}`;
-  return oneTime(t) ? clock(t[0]) : `${clock(t[0])} – ${clock(t[1])}`;
+  return oneTime(t) ? clock(t[0]) : clockSpan(clock(t[0]), clock(t[1]));
 }
 
 /** When bikes go out, as the booking app's sessionCollectTime: the session's own _collect, or 45

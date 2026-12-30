@@ -4,7 +4,7 @@ import "./signup.css";
 import "./emergency.css";
 import "./signin.css";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { intlOf } from "@/i18n/locales";
+import { clockAt } from "@/lib/clock";
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import { visit, visitIn, type NoWhy } from "@/lib/funnel";
 import { cameAtOnce, hasOwnCode, identKind, keepBy, keptBy, type SignInBy } from "@/lib/sign-in-by";
@@ -82,7 +82,7 @@ type Refused = { ok?: boolean; error?: string; why?: string; n?: number; until?:
 type Why = { at: "id" | "pwd" | "all"; msg: string; fix: "create" | "wa" | null };
 /** When a lock ends, in Jeddah's time and the page's clock, rounded up to the minute. */
 const clockOf = (until: string, locale: string) =>
-  new Intl.DateTimeFormat(intlOf(locale), { timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit" }).format(Math.ceil(Date.parse(until) / 60_000) * 60_000);
+  clockAt(Math.ceil(Date.parse(until) / 60_000) * 60_000, locale);
 
 /** The sign-in's form, on /account and unfolded in place on Experiences' Your details (components/xp/XpDetails.tsx).
  *  `start`: the email or mobile it opens with; `onCreate`: to Create account, with the one typed. */

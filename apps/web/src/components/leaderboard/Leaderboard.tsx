@@ -15,6 +15,7 @@ import EmptyState, { type EmptyNext } from "@/components/site/EmptyState";
 import { boardWords } from "./Leaderboard.words";
 import { fill } from "@/i18n/tx";
 import { onBackdrop } from "@/lib/backdrop";
+import { spanDash } from "@/lib/clock";
 import { gpxDay, isGpx, readGpxProof } from "@/lib/gpx-proof";
 import { readProof, type Proof } from "@/lib/proof-file";
 import { shareDay, type ShareSubject } from "@/lib/share-picture";
@@ -245,7 +246,7 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, own = 
   }
 
   const status = (x: Claim) => (x.source === "staff" ? w.stStaff : x.status === "approved" ? w.stOk : x.status === "declined" ? w.stNo : w.stWait);
-  const when = (x: Claim) => (!x.d ? w.noDate : x.kind === "total" && x.from ? `${shareDay(x.from, locale)} – ${shareDay(x.d, locale)}` : shareDay(x.d, locale));
+  const when = (x: Claim) => (!x.d ? w.noDate : x.kind === "total" && x.from ? `${shareDay(x.from, locale)}${spanDash(locale)}${shareDay(x.d, locale)}` : shareDay(x.d, locale));
   const pills = <T extends string | null>(list: [T, string][], on: T, go: (v: T) => void, label: string, cls = "") => (
     <div className={`lb-sw${cls}`} role="group" aria-label={label}>
       {list.map(([v, t]) => <button key={v ?? "-"} type="button" className={`lb-sb${v === on ? " active" : ""}`} aria-pressed={v === on} onClick={() => go(v)}>{t}</button>)}

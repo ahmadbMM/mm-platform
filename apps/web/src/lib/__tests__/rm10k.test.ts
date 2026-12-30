@@ -470,7 +470,7 @@ describe("its ticket (My Account)", () => {
     const html = card({ race_reg: "yes" }, s, true);
     expect(html).toContain("بروميناد جدة");
     expect(html).toContain('<span class="bu-bib-k">استلام رقم السباق والعُدّة</span>');
-    expect(html).toContain("<b>غداً</b> · <bdi>الجمعة 25 ديسمبر</bdi> · <bdi>2–10 م</bdi>");
+    expect(html).toContain("<b>غداً</b> · <bdi>الجمعة 25 ديسمبر</bdi> · <bdi>2\u00a0م - 10\u00a0م</bdi>");
     expect(html).toContain("<span>قرية السباق، بروميناد جدة</span>");
     expect(html).toContain("سبق أن أكّدت تسجيلك في السباق عبر صفحته الرسمية.");
   });

@@ -85,6 +85,7 @@ import { rideNewsOf, unreadCommOf, unreadOf, updLang, updateWhere, updatesOf } f
 import { ladderOf } from "@/lib/learn-ladder";
 import { profilePct } from "@/lib/ride-record";
 import { fmtDayDate } from "@/lib/tickets";
+import { spanDash } from "@/lib/clock";
 import { serverL, serverLocalize } from "@/i18n/dicts";
 import { phrase } from "@/i18n/tx";
 import { LOCALES, intlOf, localeInfo } from "@/i18n/locales";
@@ -431,7 +432,7 @@ async function drawAccount({ params, searchParams }: Props) {
         }
         case "company": {
           if (down(cochR)) return failed;
-          const when = Object.fromEntries(cochRows.map((r) => [r.id, [r.starts, r.ends].filter((d) => /^\d{4}-\d{2}-\d{2}/.test(d)).map((d) => fmtDayDate(d.slice(0, 10), locale)).join(" – ")]));
+          const when = Object.fromEntries(cochRows.map((r) => [r.id, [r.starts, r.ends].filter((d) => /^\d{4}-\d{2}-\d{2}/.test(d)).map((d) => fmtDayDate(d.slice(0, 10), locale)).join(spanDash(locale))]));
           // with nothing to show the page says so, unless a join link's code is being joined with (AccCompany)
           return <AccCompany w={w} rows={cochOn ? cochRows : []} open={cochOn && coch?.open === true} when={when} empty={walletWords(locale).empty} />;
         }

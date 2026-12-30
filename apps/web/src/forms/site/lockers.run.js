@@ -4,7 +4,7 @@
 // @ts-nocheck
 export default function run(site) {
   window.MM_SITE_FORM = site;
-  window.MM_FORM_PACKS = {"dir":"/forms/lockers/lang/","files":{"ar":"ar.80f03b5f79.json","id":"id.3fc9615466.json","ms":"ms.67b1f8eca7.json","de":"de.ee35a39274.json","es":"es.22899456ac.json","fr":"fr.aa03b93d8d.json","pt":"pt.ff44899019.json","tl":"tl.081878779e.json","ru":"ru.a2e402501b.json","ur":"ur.aa0b29c70c.json","hi":"hi.1c9651cfde.json","ne":"ne.9d9945bfc1.json","bn":"bn.b5ab312e4a.json","zh":"zh.4f2bce61ab.json","ja":"ja.7ee5225d52.json"}};
+  window.MM_FORM_PACKS = {"dir":"/forms/lockers/lang/","files":{"ar":"ar.773386bdfc.json","id":"id.3fc9615466.json","ms":"ms.67b1f8eca7.json","de":"de.ee35a39274.json","es":"es.22899456ac.json","fr":"fr.aa03b93d8d.json","pt":"pt.ff44899019.json","tl":"tl.081878779e.json","ru":"ru.a2e402501b.json","ur":"ur.aa0b29c70c.json","hi":"hi.1c9651cfde.json","ne":"ne.9d9945bfc1.json","bn":"bn.b5ab312e4a.json","zh":"zh.4f2bce61ab.json","ja":"ja.7ee5225d52.json"}};
   var box = document.querySelector(".mmf-lockers");
   function left() { return !!box && !box.isConnected; }
   var go = function (pack) {
@@ -2779,6 +2779,9 @@ var qrcode = function() {
   function site(key) { return (SH.SITE_T[lang] && SH.SITE_T[lang][key]) || SH.SITE_T.en[key] || key; }
   function langInfo(code) { for (var i = 0; i < SH.LANGS.length; i++) if (SH.LANGS[i].code === code) return SH.LANGS[i]; return SH.LANGS[0]; }
   function locale() { return langInfo(lang).locale; }
+  // Arabic hours and days as the booking app writes them: "الخميس 7 يناير" with no comma after the weekday, "9 م" without
+  // ":00", the ص or م never alone on the next line (the website's lib/clock.ts).
+  function arTime(s) { return lang !== "ar" ? s : s.replace(/^([^\s\d،]+)،\s/, "$1 ").replace(/(\d):00(?=\s[صم])/g, "$1").replace(/(\d)\s(?=[صم](?:\s|$))/g, "$1\u00a0"); }
   // Arabic-Indic, Persian, Devanagari (hi, ne) and Bengali digits as Latin ones, as forms/shared/account.js reads them.
   function toAscii(s) { return String(s == null ? "" : s).replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); }).replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); }).replace(/[०-९]/g, function (c) { return String(c.charCodeAt(0) - 0x0966); }).replace(/[০-৯]/g, function (c) { return String(c.charCodeAt(0) - 0x09E6); }); }
   function clean(v) { return String(v == null ? "" : v).replace(/[​-‏‪-‮⁦-⁩﻿ ]/g, " ").replace(/\s+/g, " ").trim(); }
@@ -2892,7 +2895,7 @@ var qrcode = function() {
   function isDay(s) { return /^\d{4}-\d{2}-\d{2}$/.test(String(s || "")); }
   function dateOf(iso, o) {
     if (!isDay(iso)) return "";
-    try { return new Intl.DateTimeFormat(locale(), Object.assign({ timeZone: "UTC" }, o)).format(new Date(iso + "T12:00:00Z")); }
+    try { return arTime(new Intl.DateTimeFormat(locale(), Object.assign({ timeZone: "UTC" }, o)).format(new Date(iso + "T12:00:00Z"))); }
     catch (e) { return iso; }
   }
   // "Tonight", else "Tue 11 Nov" (the pills); the review and the summary say the whole date.
@@ -2908,10 +2911,10 @@ var qrcode = function() {
   var SLOTS = { early: ["e"], late: ["l"], both: ["e", "l"], pm: ["e", "l"] };
   function clock(h) {
     var en = lang === "en";
-    try { return new Intl.DateTimeFormat(en ? "en-US" : locale(), Object.assign({ hour: "numeric", timeZone: "UTC" }, en ? { hour12: true } : {})).format(new Date(Date.UTC(2000, 0, 1, h))); }
+    try { return arTime(new Intl.DateTimeFormat(en ? "en-US" : locale(), Object.assign({ hour: "numeric", timeZone: "UTC" }, en ? { hour12: true } : {})).format(new Date(Date.UTC(2000, 0, 1, h)))); }
     catch (e) { return (h % 12 || 12) + (h < 12 ? " AM" : " PM"); }
   }
-  function spanOf(p) { var s = SPANS[p]; return s ? clock(s[0]) + " – " + clock(s[1]) : ""; }
+  function spanOf(p) { var s = SPANS[p]; return s ? clock(s[0]) + (lang === "ar" ? " - " : " – ") + clock(s[1]) : ""; }
   function overlap(a, b) { return (SLOTS[a] || []).some(function (s) { return (SLOTS[b] || []).indexOf(s) >= 0; }); }
   function byNumber(a, b) { var x = parseInt(a, 10), y = parseInt(b, 10); return x === y || isNaN(x) || isNaN(y) ? String(a).localeCompare(String(b)) : x - y; }
 

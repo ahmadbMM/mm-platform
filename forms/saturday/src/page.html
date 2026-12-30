@@ -5685,6 +5685,9 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   function site(key) { return (SH.SITE_T[lang] && SH.SITE_T[lang][key]) || SH.SITE_T.en[key] || key; }
   function langInfo(code) { for (var i = 0; i < SH.LANGS.length; i++) if (SH.LANGS[i].code === code) return SH.LANGS[i]; return SH.LANGS[0]; }
   function locale() { return langInfo(lang).locale; }
+  // Arabic hours and days as the booking app writes them: "الخميس 7 يناير" with no comma after the weekday, "9 م" without
+  // ":00", the ص or م never alone on the next line (the website's lib/clock.ts).
+  function arTime(s) { return lang !== "ar" ? s : s.replace(/^([^\s\d،]+)،\s/, "$1 ").replace(/(\d):00(?=\s[صم])/g, "$1").replace(/(\d)\s(?=[صم](?:\s|$))/g, "$1\u00a0"); }
   // Arabic-Indic, Persian, Devanagari (hi, ne) and Bengali digits as Latin ones, as forms/shared/account.js reads them.
   function toAscii(s) { return String(s == null ? "" : s).replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); }).replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); }).replace(/[०-९]/g, function (c) { return String(c.charCodeAt(0) - 0x0966); }).replace(/[০-৯]/g, function (c) { return String(c.charCodeAt(0) - 0x09E6); }); }
   function clean(v) { return String(v == null ? "" : v).replace(/[​-‏‪-‮⁦-⁩﻿ ]/g, " ").replace(/\s+/g, " ").trim(); }
@@ -5703,7 +5706,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   function closesAt(r) { var t = r && r.code_closes_at ? Date.parse(r.code_closes_at) : NaN; return isNaN(t) ? 0 : t; }
   function closesText(r) {
     var t = closesAt(r); if (!t) return "";
-    try { return new Intl.DateTimeFormat(locale(), { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(t)); }
+    try { return arTime(new Intl.DateTimeFormat(locale(), { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(t))); }
     catch (e) { return String(r.code_closes_at); }
   }
   // A ride's start in ms, Riyadh's time: its date and the first hour of the bike pickup (0 when not known).
@@ -5816,7 +5819,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   var codeMissed = null; // the soonest ride the checked code has closed on, while it still books a later one
   function dateOf(r, o) {
     if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(r.session_date || "")) return "";
-    try { return new Intl.DateTimeFormat(locale(), Object.assign({ timeZone: "UTC" }, o)).format(new Date(r.session_date + "T12:00:00Z")); }
+    try { return arTime(new Intl.DateTimeFormat(locale(), Object.assign({ timeZone: "UTC" }, o)).format(new Date(r.session_date + "T12:00:00Z"))); }
     catch (e) { return r.session_date; }
   }
   // The bike pickup: sessions.bike_slots' "_time" ("05:45 - 06:15").
@@ -5829,6 +5832,13 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     if (!p.length) return null;
     return p.map(function (x) { return x.length === 4 ? "0" + x : x; });
   }
+  // The pickup's hours as the page shows them: in Arabic "5:45 ص - 6:15 ص", else the clock's own "05:45 – 06:15".
+  function hourText(x) {
+    if (lang !== "ar") return x;
+    try { return arTime(new Intl.DateTimeFormat(locale(), { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(new Date("2000-01-01T" + x + ":00Z"))); }
+    catch (e) { return x; }
+  }
+  function pickupText(p) { return "<bdi>" + esc(p.map(hourText).join(lang === "ar" ? " - " : " – ")) + "</bdi>"; }
   function meetOf(r) { var u = r && r.meet_url; return typeof u === "string" && /^https:\/\/[^\s"'<>]+$/.test(u) ? u : ""; }
   // The booking window staff set (site_content 'booking.window' = {days, at}, which anyone may read; the booking app reads
   // it the same way): a ride more than `days` ahead opens to riders on the day it comes within reach, at `at` in Riyadh's
@@ -5866,7 +5876,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   function whenText(day, at) {
     var o = { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" };
     if (at) { o.hour = "numeric"; o.minute = "2-digit"; }
-    try { return new Intl.DateTimeFormat(locale(), o).format(new Date(day + "T" + (at || "12:00") + ":00+03:00")); }
+    try { return arTime(new Intl.DateTimeFormat(locale(), o).format(new Date(day + "T" + (at || "12:00") + ":00+03:00"))); }
     catch (e) { return day + (at ? " " + at : ""); }
   }
   // When a ride opens for booking (sessions.opens_at, or the booking window when later), in Riyadh's time.
@@ -5874,7 +5884,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var w = bwOpens(r), o = r && r.opens_at ? Date.parse(r.opens_at) : NaN;
     if (w && !(o > Date.parse(w.day + "T" + (w.at || "00:00") + ":00+03:00"))) return whenText(w.day, w.at);
     if (!r || !r.opens_at) return "";
-    try { return new Intl.DateTimeFormat(locale(), { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(r.opens_at)); }
+    try { return arTime(new Intl.DateTimeFormat(locale(), { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(r.opens_at))); }
     catch (e) { return String(r.opens_at); }
   }
   // The ride the landing describes: the one picked, else the soonest that takes bookings, else the soonest coming.
@@ -5914,7 +5924,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var f = "";
     if (r) {
       f += fact(tr("Date"), esc(dateOf(r, { weekday: "long", day: "numeric", month: "long" })));
-      var p = pickupOf(r); if (p) f += fact(tr("Bike pickup"), "<bdi dir=\"ltr\">" + esc(p.join(" – ")) + "</bdi>");
+      var p = pickupOf(r); if (p) f += fact(tr("Bike pickup"), pickupText(p));
       var m = meetOf(r); if (m) f += fact(tr("Meeting point"), '<a class="d-link" href="' + esc(m) + '" target="_blank" rel="noopener">' + esc(tr("Open in Maps")) + "</a>");
       // Before a code is typed the date is the next ride's: a coming ride with a name of its own (a partner's) has its date
       // under it, so its riders do not take the sooner date for theirs (the user, 2026-12-30: "show that sweat army is on
@@ -7326,7 +7336,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   function bikeRow(b) { return b === "Any" ? "" : row(tr("Bike"), esc(b === "Own" ? tr("My own bike") : "—")); }
   function rideWhen(r) {
     var p = pickupOf(r), d = dateOf(r, { weekday: "short", day: "numeric", month: "short" });
-    return d ? esc(d) + (p ? ' · <bdi dir="ltr">' + esc(p[0]) + "</bdi>" : "") : "—";
+    return d ? esc(d) + (p ? ' · <bdi>' + esc(hourText(p[0])) + "</bdi>" : "") : "—";
   }
   function row(k, v) { return "<div><dt>" + esc(k) + "</dt><dd>" + v + "</dd></div>"; }
   function shirtRow(s) { return s ? row(tr("T-shirt size"), '<bdi dir="ltr">' + esc(s) + "</bdi>") : ""; }
@@ -7435,7 +7445,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     $("#done-title").textContent = wl ? tr("You're on the waitlist") : tr("Your request is in");
     $("#done-text").textContent = wl ? tr("This ride is full. If a place opens, it goes to the waitlist in order, and My Bookings shows it.") : tr("The team chooses the riders for every Saturday ride. Once the list is published, My Bookings shows whether your place is confirmed.");
     $("#done-sum").innerHTML = row(tr("Date"), esc(dateOf(booked.ride, { weekday: "long", day: "numeric", month: "long" }) || "—")) +
-      (p ? row(tr("Bike pickup"), '<bdi dir="ltr">' + esc(p.join(" – ")) + "</bdi>") : "") +
+      (p ? row(tr("Bike pickup"), pickupText(p)) : "") +
       row(tr("Group"), esc(groupName(booked.group))) + bikeRow(booked.bike) + shirtRow(booked.shirt) + row(tr("Ride code"), codeCell(booked.code)) + row(tr("Price"), esc(priceTxt(booked.ride)));
     paintHub();
   }

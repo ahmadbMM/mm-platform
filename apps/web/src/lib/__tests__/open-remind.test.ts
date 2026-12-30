@@ -129,7 +129,7 @@ describe("the calendar file (_icsBody with _ormCal's event)", () => {
   it("says when in Riyadh, in the page's language", () => {
     expect(remindWhen(AT, "en")).toBe("Thu 19 Nov · 9 AM");
     expect(remindWhen(Date.parse("2099-11-19T15:30:00Z"), "en")).toBe("Thu 19 Nov · 6:30 PM");
-    expect(remindWhen(AT, "ar")).toMatch(/19 نوفمبر · 9 ص$/);
+    expect(remindWhen(AT, "ar")).toBe("الخميس 19 نوفمبر · 9\u00a0ص");
     expect(remindWhen(NaN, "en")).toBe("");
   });
 });

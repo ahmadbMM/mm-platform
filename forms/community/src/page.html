@@ -5447,6 +5447,9 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   function site(key) { return (SH.SITE_T[lang] && SH.SITE_T[lang][key]) || SH.SITE_T.en[key] || key; }
   function langInfo(code) { for (var i = 0; i < SH.LANGS.length; i++) if (SH.LANGS[i].code === code) return SH.LANGS[i]; return SH.LANGS[0]; }
   function locale() { return langInfo(lang).locale; }
+  // Arabic hours and days as the booking app writes them: "الخميس 7 يناير" with no comma after the weekday, "9 م" without
+  // ":00", the ص or م never alone on the next line (the website's lib/clock.ts).
+  function arTime(s) { return lang !== "ar" ? s : s.replace(/^([^\s\d،]+)،\s/, "$1 ").replace(/(\d):00(?=\s[صم])/g, "$1").replace(/(\d)\s(?=[صم](?:\s|$))/g, "$1\u00a0"); }
   function rtl() { return !!langInfo(lang).rtl; }
   function toAscii(s) { return String(s == null ? "" : s).replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); }).replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); }).replace(/[०-९]/g, function (c) { return String(c.charCodeAt(0) - 0x0966); }).replace(/[০-৯]/g, function (c) { return String(c.charCodeAt(0) - 0x09E6); }); }
   function clean(v) { return String(v == null ? "" : v).replace(/[​-‏‪-‮⁦-⁩﻿ ]/g, " ").replace(/\s+/g, " ").trim(); }
@@ -5746,11 +5749,18 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var p = isoDate.split("-").map(Number), t = todayKsa().split("-").map(Number);
     var a = t[0] - p[0]; if (t[1] < p[1] || (t[1] === p[1] && t[2] < p[2])) a--; return a;
   }
+  // A ride's hours as staff wrote them ("05:45 - 06:15"); in Arabic "5:45 ص - 6:15 ص".
+  function hoursText(v) {
+    if (lang !== "ar") return v;
+    return String(v).replace(/\d{1,2}:\d{2}/g, function (x) {
+      try { return arTime(new Date("2000-01-01T" + ("0" + x).slice(-5) + ":00Z").toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit", timeZone: "UTC" })); } catch (e) { return x; }
+    }).replace(/\s*[-–]\s*/, " - ");
+  }
   function dayText(v, weekday) {
     var d = /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? new Date(v + "T12:00:00Z") : new Date(v);
     if (isNaN(d)) return "";
     var o = { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Riyadh" }; if (weekday) o.weekday = "long";
-    try { return d.toLocaleDateString(locale(), o); } catch (e) { return d.toISOString().slice(0, 10); } // Gregorian, Latin digits where the site uses them
+    try { return arTime(d.toLocaleDateString(locale(), o)); } catch (e) { return d.toISOString().slice(0, 10); } // Gregorian, Latin digits where the site uses them
   }
 
   /* ── Phone: country code + number, E.164 out, Google's libphonenumber mobile patterns (the
@@ -7393,7 +7403,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     }
     else if (d.status === "approved") { add("done", tr("Approved"), esc(dayText(d.decided_at)) + ". " + esc(tr("Welcome to the community. You can now book the community rides on the booking site."))); acts.push(openSite()); }
     else if (d.status === "invited") {
-      var rd = d.ride || {}, when = [dayText(rd.date, true), rd.time ? iso(rd.time) : "", rd.title || ""].filter(Boolean).join(" · ");
+      var rd = d.ride || {}, when = [dayText(rd.date, true), rd.time ? iso(hoursText(rd.time)) : "", rd.title || ""].filter(Boolean).join(" · ");
       add("done", tr("Invited to a ride"), (when ? esc(when) + ". " : "") + esc(rd.cancelled ? tr("That ride was cancelled. Our team will be in touch.") : tr("Your place is in {tab} on the booking site.", { tab: site("tabMyRides") })));
       acts.push(openSite());
     } else if (d.status === "rejected") add("end", tr("Not approved this time"), esc(tr("Thank you for applying. We could not approve your application this time.")));

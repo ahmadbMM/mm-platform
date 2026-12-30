@@ -1,6 +1,7 @@
 import { isNonBike } from "./bike-kinds";
 import { hereWindow, newSeats } from "./ticket-plus";
 import type { OffReason } from "./ticket-plus-read";
+import { clockSpan } from "./clock";
 import { fmtClock, type TicketRow, type TicketSession, venueOf } from "./tickets";
 
 // The two pop-ups that tell a rider what happened since they last looked (the owner's picks 18 and 21, 2026-12-25; the booking
@@ -44,7 +45,7 @@ export function newsSaid(n: NewsRow, s: TicketSession, rows: readonly TicketRow[
   }
   const was = (x: string) => (x ? w.caFixWas.replace("{0}", x) : "");
   const out: NewsSaid["rows"] = [], add = (label: string, a: string, z: string) => { if (a) out.push({ label, now: a, was: was(z) }); };
-  const hm = (v: string) => v.split("-").map((x) => x.trim()).filter((x) => /^\d{1,2}:\d{2}$/.test(x)), f = (l: string[]) => l.map((x) => fmtClock(x, o.locale)).join(" – ");
+  const hm = (v: string) => v.split("-").map((x) => x.trim()).filter((x) => /^\d{1,2}:\d{2}$/.test(x)), f = (l: string[]) => l.map((x) => fmtClock(x, o.locale)).reduce((a, z) => (a ? clockSpan(a, z) : z), "");
   if (n.now.date) add(w.dateLabel, o.day(n.now.date), n.was.date ? o.day(n.was.date) : "");
   if (n.now.time) {
     const A = hm(n.now.time), Z = hm(n.was.time);

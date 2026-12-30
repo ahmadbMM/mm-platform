@@ -1898,6 +1898,11 @@ test('the status page: invited to a ride, not approved, a link that leads nowher
   await page.goto(`/community/registration?track=${TRACK}&lang=ar`);
   await expect(page.locator('#track-title')).toHaveText('كريم، هذا طلبك');
   await expect(page.locator('#track-steps .tk-done b').last()).toHaveText('تمت الموافقة');
+  // the ride's day and hours as the booking app writes them: no comma after the weekday, "5:45 ص"
+  answer = { ...(answer as Record<string, unknown>), status: 'invited', ride: { date: '2026-10-31', day: 'Saturday', title: null, time: '05:45 - 06:15', cancelled: false } };
+  await page.reload();
+  await expect(page.locator('#track-steps .tk-step').last()).toContainText('السبت 31 أكتوبر 2026');
+  await expect(page.locator('#track-steps .tk-step').last()).toContainText('5:45 ص - 6:15 ص');
 });
 
 test('a signed-in account with a waiting application is given its status page; this device names one sent before', async ({ page }) => {

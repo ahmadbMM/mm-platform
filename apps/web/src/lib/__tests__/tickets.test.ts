@@ -974,7 +974,7 @@ describe("a DEFE 5KM Run ticket (ride_kind 'defe5k', 2026-10-18)", () => {
   it("has the booking app's words in Arabic", () => {
     expect(TICKET.ar.defeRegQ).toBe("هل سجّلت في السباق؟");
     expect(TICKET.ar.defeRegYesNote).toBe("سبق أن أكّدت تسجيلك في السباق عبر موقع دفء.");
-    expect(TICKET.ar.defeKitTxt).toBe("جدة بارك · الأربعاء 21 أكتوبر · 4–10 م");
+    expect(TICKET.ar.defeKitTxt).toBe("جدة بارك · الأربعاء 21 أكتوبر · 4\u00a0م - 10\u00a0م");
     expect(DEFE_RACE_URL).toBe("https://in.njuko.com/defe5k?utm_id=97760_v0_s00_e0_tv5");
     expect(DEFE_RACE_CODE).toBe("MICRO50");
     expect(TICKET.ar.defeRegNoNote).toBe("المشاركة في السباق تتطلب التسجيل عبر دفء.");

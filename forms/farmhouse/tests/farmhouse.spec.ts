@@ -409,6 +409,8 @@ test('in Arabic the page reads right to left, the night in its Arabic names, the
   await code(page);
   await page.click('#back-land');
   await expect(page.locator('#facts')).toContainText('فارم هاوس، ذهبان');
+  await expect(page.locator('#facts')).toContainText('الخميس 19 نوفمبر'); // no comma after the weekday
+  await expect(page.locator('#facts')).toContainText('4:30 م');
   await expect(page.locator('#facts')).toContainText('الوصول');
   await expect(page.locator('#facts')).toContainText('العشاء');
   await page.click('#go');

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
-import { intlOf } from "@/i18n/locales";
+import { clockAt } from "@/lib/clock";
 import type { LiveAnswer, LivePosition } from "@/lib/live";
 import { T } from "./LiveMap.text";
 
@@ -165,10 +165,7 @@ export default function LiveMap({ sessionId, locale, until = null }: Props) {
     }
   }, [positions, mapState, recenter, t.leader, t.sweeper]);
 
-  const clock = (iso: string) => {
-    const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? "" : new Intl.DateTimeFormat(intlOf(locale), { hour: "numeric", minute: "2-digit", timeZone: "Asia/Riyadh" }).format(d);
-  };
+  const clock = (iso: string) => clockAt(iso, locale);
   const kmh = (ms: number | null) => (ms === null ? "" : t.speed(String(Math.round(ms * 3.6))));
   const words = { signin: t.signin, not_booked: t.notBooked, unavailable: t.unavailable, network: t.network };
   const note = ended ? t.ended : !answer ? "" : answer.ok ? (answer.positions.length ? "" : t.noPosition) : words[answer.error];

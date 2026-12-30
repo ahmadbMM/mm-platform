@@ -1,5 +1,6 @@
 import { intlOf } from "@/i18n/locales";
 import { fill as fillAt } from "@/i18n/tx";
+import { dayText } from "@/lib/clock";
 import { membersOnlyDate, rentsBikes } from "@/lib/event-info";
 import { fmtSar } from "@/lib/fill";
 import type { RideKind } from "@/lib/rides";
@@ -28,7 +29,7 @@ const fmt = (date: string, locale: string, o: Intl.DateTimeFormatOptions): strin
 export function xpShortDay(date: string, locale: string, today?: string): string {
   const year = !!today && date.slice(0, 4) !== today.slice(0, 4);
   const day = fmt(date, locale, { weekday: "short", day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) });
-  return locale === "en" ? day.replace(",", "") : day; // "Sat, 2 Jan 2027" reads "Sat 2 Jan 2027", as the short form does
+  return locale === "en" ? day.replace(",", "") : dayText(day, locale); // "Sat, 2 Jan 2027" reads "Sat 2 Jan 2027", as the short form does
 }
 
 /** A day as the booking app heads its dates on "Choose your ride" (its sess-day-h, 2026-12-20): "Today", "Tomorrow" or

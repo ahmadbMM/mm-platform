@@ -1,6 +1,7 @@
 import { serverLocalize } from "@/i18n/dicts";
 import { intlOf } from "@/i18n/locales";
 import type { Locale } from "@/lib/content";
+import { clockSpan, dayText, fmtClock } from "@/lib/clock";
 import { fmtNum } from "@/lib/fill";
 import { localHref } from "@/lib/links";
 import { announcementsOf, isBirthday, type MemberArea, type MemberTitle, type MemberUpcoming } from "@/lib/members";
@@ -149,7 +150,7 @@ export default function MembersArea({ locale, L, area: a, count, nameOf, bookAt,
   const ask = serverLocalize(ASK_T, locale);
   const N = (n: number) => fmtNum(n, locale);
   const arrow = <ArrowIcon size={15} />;
-  const day = (d: string, o: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long" }) => new Intl.DateTimeFormat(intlOf(locale), { ...o, timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
+  const day = (d: string, o: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long" }) => dayText(new Intl.DateTimeFormat(intlOf(locale), { ...o, timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`)), locale);
   const since = a.since ? new Intl.DateTimeFormat(intlOf(locale), { month: "long", year: "numeric", timeZone: "Asia/Riyadh" }).format(new Date(a.since)) : "";
   const tw = riderTitleWords(locale), held = count ? riderTitle(count.rides) : null, look = held?.key === "legend" ? 2 : held && held.key !== "newcomer" ? 1 : 0;
   const anns = announcementsOf(a.announcements, L);
@@ -157,7 +158,7 @@ export default function MembersArea({ locale, L, area: a, count, nameOf, bookAt,
   const report = hub?.post ? <ReportCard p={hub.post} locale={locale} w={cw} /> : null;
   const when = (time: string | null) => {
     const m = /^(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})$/.exec(time || "");
-    return m ? <bdi dir="ltr">{m[1]} – {m[2]}</bdi> : time ? <bdi dir="ltr">{time}</bdi> : null;
+    return m ? <bdi>{clockSpan(fmtClock(m[1], locale), fmtClock(m[2], locale))}</bdi> : time ? <bdi>{fmtClock(time, locale)}</bdi> : null;
   };
   // The three parts (2026-11-20, as the app's tab): Sessions, Challenges and Club, behind a switch (ClubParts.tsx). The card,
   // its title bar and the birthday greeting stay above them (/account's "Open my card" lands on the card). A part with

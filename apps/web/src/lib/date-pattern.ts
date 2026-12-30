@@ -31,7 +31,7 @@ export const DATE_STYLES = {
   workshopDay: { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" },
   /** A line of an ambassador's points: "5 Oct 2026". */
   ledgerDay: { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Riyadh" },
-  /** When a workshop job is booked for, in every language but English (lib/clock dayClock writes that one). */
+  /** When a workshop job is booked for, in every language but English and Arabic (lib/clock dayClock writes those two). */
   booked: { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Riyadh" },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 
@@ -47,9 +47,10 @@ export function datePattern(locale: string, o: Intl.DateTimeFormatOptions): Date
   const sp = (s: string) => s.replace(/ /g, " ");
   // 3 February 2001, 04:05: single digits show whether the language pads a number ("05" or "5").
   const at = (month: number, day: number, hour = 4) => new Date(Date.UTC(2001, month, day, hour, 5));
-  const parts: DatePart[] = f.formatToParts(at(1, 3)).map((p) => (PARTS.includes(p.type)
+  // Arabic has no comma after the weekday (lib/clock dayText).
+  const parts: DatePart[] = f.formatToParts(at(1, 3)).map((p, i, all) => (PARTS.includes(p.type)
     ? { t: p.type as Part, ...(/^0\d/.test(p.value) ? { pad: true as const } : {}) }
-    : { t: "lit", v: sp(p.value) }));
+    : { t: "lit", v: locale === "ar" && all[i - 1]?.type === "weekday" ? " " : sp(p.value) }));
   const word = (d: Date, type: Part) => sp(f.formatToParts(d).find((p) => p.type === type)?.value ?? "");
   const has = (type: Part) => parts.some((p) => p.t === type);
   return {
