@@ -20,6 +20,10 @@ dialog.shr-dlg::backdrop { background: rgba(26, 25, 25, .5); }
 .shr-sw input:checked + .shr-sw-box { background: #077a4b; }
 .shr-sw input:checked + .shr-sw-box::after { inset-inline-start: 21px; }
 .shr-sw-txt { font-size: 14px; font-weight: 700; }
+/* A race badge with no result linked (2026-12-30): the ask to link it first, and the way to the race. */
+.shr-link { margin: 14px 0 0; font-size: var(--mm-fs-13); line-height: 1.45; text-align: start; }
+.shr-link p { margin: 0 0 8px; }
+.shr-find { text-decoration: none; }
 .shr-acts { display: grid; gap: 10px; margin-top: 14px; }
 .shr-go, .shr-x { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .shr-go { border: 0; background: #077a4b; color: #fbf9f4; }

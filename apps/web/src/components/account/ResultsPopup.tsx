@@ -128,7 +128,11 @@ export function RacePopup({ r, onShown, onClose }: { r: RaceShow; onShown: () =>
   const sw = shareWords(locale);
   const [share, setShare] = useState(false);
   const p = r.post, m = r.medal, mine = r.links[0];
-  if (share && m) return <ShareImage sub={badgeSubject({ slug: m.slug, name: m.name, icon: m.icon, color: m.color, levels: null, lvN: 0 }, sw.badge, "")} first={r.first} locale={locale} onDone={onClose} />;
+  // the medal's picture can carry their own time from the linked result; with none linked on a post with its whole race, the
+  // share pop-up asks for that first (2026-12-30; lib/badge-times.ts)
+  const mt = mine && mine.status === "linked" ? myFigures(mine).time : "";
+  const race = !p ? null : mt && /^\d/.test(mt) ? { rid: p.id, status: "linked" as const, t: mt } : mine?.status === "claimed" ? { rid: p.id, status: "claimed" as const, t: "" } : !mine && p.detailed ? { rid: p.id, status: "none" as const, t: "" } : null;
+  if (share && m) return <ShareImage sub={badgeSubject({ slug: m.slug, name: m.name, icon: m.icon, color: m.color, levels: null, lvN: 0, race }, sw.badge, "")} first={r.first} locale={locale} onDone={onClose} />;
   const dt = resultDate(p ? p.date : m?.at.slice(0, 10) ?? null, locale), ev = p ? pick(locale, p.event, p.eventAr) : "";
   return (
     <Gate onShown={onShown} onClose={onClose} label="rs-race-h">

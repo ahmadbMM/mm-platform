@@ -162,6 +162,9 @@ dialog.badge-pop-box.sp-alula { --al-clay: #b9713f; border-top-color: var(--al-c
 .badge-pop-d { font-size: var(--mm-fs-14); font-weight: 600; }
 .badge-pop-note { margin-top: 12px !important; padding: 9px 11px; border-radius: var(--mm-r-chip); background: var(--mm-sand); font-size: var(--mm-fs-13); font-style: italic; overflow-wrap: anywhere; }
 .badge-pop-earned { margin-top: 12px !important; font-size: var(--mm-fs-13); font-weight: 800; color: var(--mm-green-ink); }
+/* A race badge's time from the account's linked result (2026-12-30; lib/badge-times.ts). */
+.badge-pop-time { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px !important; font-size: var(--mm-fs-13); }
+.badge-pop-time bdi { font-weight: 800; font-variant-numeric: tabular-nums; }
 .badge-pop-prog { margin-top: 12px !important; font-size: var(--mm-fs-15); font-weight: 700; color: var(--mm-green-ink); font-variant-numeric: tabular-nums; }
 .badge-pop-close { width: 100%; height: 44px; margin-top: 14px; border-radius: var(--mm-r-tile); border: 1px solid var(--mm-line-2); background: var(--mm-white); font: inherit; font-size: var(--mm-fs-13); font-weight: 700; color: var(--mm-black); cursor: pointer; }
 /* Badge ladders (the booking app's "Badge ladders", 2026-10-09): a tile's level dots under its name, out

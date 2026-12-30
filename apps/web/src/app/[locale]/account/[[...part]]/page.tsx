@@ -64,6 +64,7 @@ import ArriveHelp from "@/components/account/ArriveHelp";
 import { shareWords } from "@/components/account/BadgeShare.words";
 import { arriveWords } from "@/components/account/ArriveHelp.words";
 import { loadBadgeData, loadBikeTypes, loadOpenKinds, loadRecordSessions } from "@/lib/ride-record-data";
+import { badgeRaces } from "@/lib/badge-times";
 import { myRecords } from "@/lib/my-records";
 import MyRecords from "@/components/account/MyRecords";
 import { anniversaryOf, annivLine, triedKinds } from "@/lib/landmarks";
@@ -542,15 +543,17 @@ async function drawAccount({ params, searchParams }: Props) {
     const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, testride: TESTRIDE_NAME, t100r: T100_NAME };
     const ticketText = serverLocalize(TICKET, locale);
     const anyBikes = p === "stats" ? record.filter((r) => r.type === "Any" && r.bikeId && (r.status === "done" || r.status === "active")).map((r) => r.bikeId as string) : [];
-    const [helperRaw, openKinds, bikeTypes] = await Promise.all([
+    // timesRaw: a race badge's time, for the Badges page alone (my_badge_times, rentals 20261230190000; a database without it: none)
+    const [helperRaw, openKinds, bikeTypes, timesRaw] = await Promise.all([
       rpcServer<unknown>("customer_helper_path", a), p === "stats" ? loadOpenKinds(today, acct) : Promise.resolve(null),
-      anyBikes.length ? loadBikeTypes(anyBikes) : Promise.resolve(new Map<string, string>())]);
+      anyBikes.length ? loadBikeTypes(anyBikes) : Promise.resolve(new Map<string, string>()),
+      p === "badges" ? rpcServer<unknown>("my_badge_times", a) : Promise.resolve(null)]);
     const helper = helperPathOf(helperRaw.data);
     const dur = { h: ticketText.durH, hm: ticketText.durHM, m: ticketText.durM };
     if (p === "badges") return (allBadges.length > 0 || helper) && (
       <section className="ac-sec" aria-label={recordText.badges}>
         <RideRecord part="badges" locale={locale} stats={null} led={0} badges={allBadges} t={recordText} typeName={typeName} dur={dur} reqs={badges.requests ?? null}
-          share={{ first: firstNameOf(acct.name), rode: shareDays(record, recSessions) }} />
+          share={{ first: firstNameOf(acct.name), rode: shareDays(record, recSessions), races: badgeRaces(timesRaw?.data) }} />
         {helper && <HelperPath locale={locale} path={helper} />}
       </section>
     );

@@ -6,6 +6,7 @@ import { fill } from "@/lib/fill";
 import { fill as fillAt } from "@/i18n/tx";
 import { closestBadges, ladderLevel, type BadgeItem, type RideStats } from "@/lib/ride-record";
 import { intlOf } from "@/i18n/locales";
+import type { BadgeRace } from "@/lib/badge-times";
 
 // My Account's record, as the booking app's account page draws it (91816da and the badges before
 // it): Your rides - the last 26 weeks as a strip, rides this year, the favourite bike type, the
@@ -17,7 +18,8 @@ import { intlOf } from "@/i18n/locales";
 // "badges" the closest badges and the grid; without it, both.
 // With `share` (the Badges part; the booking app's Share, new features build F12, 2026-11-13) an earned badge's popup
 // offers its picture, dated the day staff or the database gave it, else the day the rider's rides reached it (`rode`,
-// lib/share-days.ts), else not dated.
+// lib/share-days.ts), else not dated. `races`: each race badge's results post and the account's result in it
+// (lib/badge-times.ts, 2026-12-30): the popup shows a linked time, and the picture can carry it.
 // With `helper` (a community member's helper days, the booking app's Helper path line, new features build F23, 2026-11-13;
 // HelperPath.tsx helperLine) Your rides says them under Rides led, its people glyph beside them.
 export type RecordText = (typeof T)["en"];
@@ -26,7 +28,7 @@ type Props = {
   typeName: (type: string) => string; dur: { h: string; hm: string; m: string };
   reqs?: BadgeReq[] | null;
   part?: "stats" | "badges";
-  share?: { first: string; rode: Record<string, string> } | null;
+  share?: { first: string; rode: Record<string, string>; races?: Record<string, BadgeRace> } | null;
   helper?: string | null;
 };
 
@@ -61,7 +63,7 @@ export default function RideRecord({ locale, stats, led, badges, t, typeName, du
       season: x.season?.curTo ? fillAt(t.seasonOpen, day(x.season.curTo)) : x.season?.next ? fillAt(t.seasonSoon, day(x.season.next)) : null,
       ask: reqs ? askTarget(x)?.slug ?? null : null,
       askSlugs: reqs ? (x.lv ?? [x]).filter(canAsk).map((y) => y.slug) : [],
-      ...(share && x.on ? { day: day(x.given ? x.given.at : share.rode[x.slug]) } : {}),
+      ...(share && x.on ? { day: day(x.given ? x.given.at : share.rode[x.slug]), race: share.races?.[x.slug] ?? null } : {}),
     };
   });
   const choices: AskChoice[] = reqs ? askChoices(badges).map((y) => { const [name, how] = words(y); return { slug: y.slug, name, how, icon: y.icon, color: y.color, level: ladderLevel(y.slug) }; }) : [];
