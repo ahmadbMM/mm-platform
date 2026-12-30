@@ -327,6 +327,7 @@ input[type="checkbox"] { width: 24px; height: 24px; margin: 0; flex: none; accen
 .badge-next { display: flex; gap: 12px; align-items: center; padding: 12px 14px; background: var(--card-2); border-radius: 18px; }
 .badge-next > .ic { color: var(--go); }
 .badge-next-t { display: grid; gap: 8px; flex: 1; min-width: 0; font-size: var(--fs-15); font-weight: 500; }
+.points-t { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: var(--fs-15); }
 .bar { height: 8px; border-radius: 999px; background: var(--card-3); overflow: hidden; }
 .bar i { display: block; height: 100%; border-radius: inherit; background: var(--go); width: 0; }
 .bar .w5 { width: 5%; } .bar .w10 { width: 10%; } .bar .w15 { width: 15%; } .bar .w20 { width: 20%; } .bar .w25 { width: 25%; }

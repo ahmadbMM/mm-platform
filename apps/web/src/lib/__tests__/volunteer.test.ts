@@ -18,6 +18,8 @@ afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 const req = (cookie?: string) => new Request("https://micromobility.sa/api/account/volunteer-portal", { headers: cookie ? { cookie } : {} });
 const signedIn = `${ACCOUNT_COOKIE}=${encodeSession({ id: "c1", token: "tok-0123456789abcdef" })}`;
 
+const LV = [{ points: 5, pct: 50 }, { points: 10, pct: 100 }]; // the work points' rewards
+
 describe("the volunteering card", () => {
   it("shows for hours, for a volunteer, and when staff promote an open opportunity; not otherwise", () => {
     expect(volunteerCardShows(null)).toBe(false);
@@ -26,6 +28,8 @@ describe("the volunteering card", () => {
     expect(volunteerCardShows({ status: "applied" })).toBe(true);
     expect(volunteerCardShows({ promote: true, open_count: 0 })).toBe(false);
     expect(volunteerCardShows({ promote: true, open_count: 1 })).toBe(true);
+    expect(volunteerCardShows({ hours: 0, points: null })).toBe(false);
+    expect(volunteerCardShows({ hours: 0, points: { points: 0, levels: LV } })).toBe(true); // a part-timer with nothing volunteered
   });
   it("has its words in every language the site speaks, with the hours' place kept", () => {
     for (const l of LOCALES) {
@@ -45,6 +49,12 @@ describe("the volunteering card", () => {
     expect([1, 6].map((n) => hoursText(n, "de"))).toEqual(["1 Stunde", "6 Stunden"]);
     expect(hoursText(6, "ja")).toBe("6時間");
     expect(hoursText(6, "xx")).toBe("6 hours"); // a language the site does not speak reads English
+  });
+  it("draws the work points as a bar to the next discount", () => {
+    const bar = (points: number) => (renderUntyped(createElement(VolunteerCard, { locale: "en", me: { hours: 0, points: { points, levels: LV } } })) as string).match(/<div class="ac-wp">.*?<\/div><progress[^>]*>/)?.[0] ?? "";
+    expect(bar(3)).toMatch(/Points: 3\/5<.*50% off a bike.*max="5" value="3"/);
+    expect(bar(7)).toMatch(/Points: 7\/10<.*100% off a bike.*max="10" value="7"/);
+    expect(bar(12)).toMatch(/Points: 12<.*100% off a bike.*max="10" value="10"/);
   });
   it("lists a record as the event, its day, then the hours", () => {
     const render = (el: ReactElement) => renderUntyped(el) as string;
