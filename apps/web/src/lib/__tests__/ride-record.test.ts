@@ -86,7 +86,7 @@ describe("the badges", () => {
     // the T100 races are one ladder, where its first level stood (T100, the list's order), shown as the Sprint until one is given
     // and so is each badge staff give with its levels (2026-10-12), shown as its first level until one is given
     // (the Marshal ladder is earned by leading rides since 2026-11-06, so it sits with the ride badges, not here)
-    expect(slugs.slice(-10)).toEqual(["pit_crew", "green_flag", "super_licence", "scrutineer", "champion", "spirit", "t100_sprint", "t100_run", "bike_owner", "volunteer"]);
+    expect(slugs.slice(-10)).toEqual(["perfect_week", "pit_crew", "green_flag", "scrutineer", "champion", "spirit", "t100_sprint", "t100_run", "bike_owner", "volunteer"]);
   });
   it("put a badge staff gave first, with their note and the day", () => {
     const L = list({ ...empty, mine: [{ slug: "champion", note: "Won the hill climb", at: "2026-09-30T18:00:00Z" }] });
@@ -147,7 +147,33 @@ describe("the badges", () => {
   });
   it("say when a dated badge opens", () => {
     const season = { slug: "winter_series", rule: { rides: 6, windows: [{ from: "12-01", to: "02-29" }] } };
-    expect(list({ ...empty, seasons: [season] }).find((x) => x.slug === "winter_series")).toMatchObject({ on: false, p: "0/6", season: { curTo: null, next: "2026-12-01" } });
+    const at = (day: string) => badgeList(rows, ses, { ...empty, seasons: [season] }, day, null).find((x) => x.slug === "winter_series");
+    // out of sight until a week before it starts and once it is over (the booking app, 2026-12-30), open in between
+    expect(list({ ...empty, seasons: [season] }).find((x) => x.slug === "winter_series")).toBeUndefined();
+    expect(at("2026-11-23")).toBeUndefined();
+    expect(at("2026-11-24")).toMatchObject({ on: false, p: "0/6", season: { curTo: null, next: "2026-12-01" } });
+    expect(at("2027-01-10")).toMatchObject({ on: false, season: { curTo: "2027-02-29" } });
+    expect(at("2027-03-01")).toBeUndefined();
+    // earned, it stays all year
+    const one = { slug: "autumn", rule: { rides: 2, windows: [{ from: "2026-09-01", to: "2026-09-30" }] } };
+    expect(badgeList(rows, ses, { ...empty, seasons: [one] }, "2027-05-01", null).find((x) => x.slug === "autumn")).toMatchObject({ on: true });
+  });
+  it("show Super Licence (Learn to ride) only to its holders, and the ALVAS TT as the level over Carbon Club (the booking app, 2026-12-30)", () => {
+    const cat = [{ slug: "super_licence", auto: false }, { slug: "carbon", auto: true }, { slug: "alvas_tt", icon: "alvas_tt", color: "purple", auto: false }];
+    const L = list({ ...empty, catalog: cat });
+    expect(L.map((x) => x.slug)).not.toContain("super_licence");
+    expect(L.find((x) => x.slug === "carbon")).toMatchObject({ on: false, nx: { slug: "carbon" } });
+    const held = list({ ...empty, catalog: cat, mine: [{ slug: "super_licence" }, { slug: "alvas_tt" }] });
+    expect(held.map((x) => x.slug)).toContain("super_licence");
+    expect(held.find((x) => x.slug === "alvas_tt")).toMatchObject({ on: true, lvN: 2, nx: null, icon: "alvas_tt" });
+    expect([...climb(["alvas_tt"])].sort()).toEqual(["alvas_tt", "carbon"]);
+    const svg = renderToStaticMarkup(createElement(Medal, { icon: "alvas_tt", color: "purple" }));
+    expect(svg).toContain(">ALVAS TT</text>");
+    expect(svg).not.toContain("<g");
+    for (const l of ["fr", "es", "pt", "de", "id", "ms", "tl", "ru", "zh", "ja", "hi", "ne", "bn", "ur"]) {
+      const n = serverLocalize(RECORD, l).names.alvas_tt;
+      for (const i of [0, 1, 2]) { expect(n[i], `${l} ${i}`).toContain("ALVAS TT"); expect(n[i], `${l} ${i}`).not.toBe(RECORD.en.names.alvas_tt[i]); }
+    }
   });
   it("bring the two begun with the least left forward", () => {
     expect(closestBadges(list()).map((x) => [x.show.slug, x.n, x.of])).toEqual([["regular", 4, 5], ["pole_position", 4, 5]]);

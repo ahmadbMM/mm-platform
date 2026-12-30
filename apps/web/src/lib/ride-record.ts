@@ -63,6 +63,7 @@ export function vlEdition(sessionId: string, sessions: Map<string, RecordSession
 
 export const BADGE_SYS: Record<string, [string, string]> = {
   first_lap: ["flag", "green"], regular: ["wheel", "teal"], podium: ["podium", "purple"], front_row: ["one", "gold"], carbon: ["bike", "silver"],
+  alvas_tt: ["alvas_tt", "purple"], // Rode the ALVAS TT Bike: the bike itself (Medal.tsx), given by staff, the level over Carbon Club (2026-12-30)
   streak: ["flame", "orange"], squad: ["people", "blue"], fuel: ["bottle", "red"], corniche25: ["wave", "blue"],
   marshal: ["shield", "orange"], pit_crew: ["wrench", "silver"], green_flag: ["wflag", "green"], super_licence: ["card", "purple"],
   scrutineer: ["search", "teal"], champion: ["trophy", "gold"], spirit: ["heart", "red"], t100: ["t100", "gold"], t100_sprint: ["t100_sprint", "blue"], t100_run: ["t100_run", "silver"], ironman_703: ["ironman_703", "silver"], ironman_1406: ["ironman_1406", "gold"], kaust_triathlon: ["kaust_triathlon", "blue"], kaust_triathlon_visitor: ["kaust_tri_vis", "teal"],
@@ -116,15 +117,15 @@ export const BADGE_SYS: Record<string, [string, string]> = {
  *  database has no catalogue. */
 const GIVEN_SYS = ["marshal", "senior_marshal", "chief_marshal", "clerk_of_course", "race_director",
   "pit_crew", "pit_boss", "crew_chief", "team_manager", "team_principal",
-  "green_flag", "clear_track", "track_guardian", "flag_bearer", "track_legend", "super_licence",
+  "green_flag", "clear_track", "track_guardian", "flag_bearer", "track_legend",
   "scrutineer", "tech_inspector", "chief_scrutineer", "tech_delegate", "chief_engineer",
   "champion", "hat_trick", "grand_champion", "dynasty", "world_champion",
   "spirit", "fair_play", "heart_of_race", "ride_ambassador", "soul_of_ride", "t100", "t100_sprint", "t100_run",
-  "bike_owner", "road_owner", "carbon_owner", "volunteer", "volunteer_10", "volunteer_25", "volunteer_50", "volunteer_100"];
+  "alvas_tt", "bike_owner", "road_owner", "carbon_owner", "volunteer", "volunteer_10", "volunteer_25", "volunteer_50", "volunteer_100"];
 /** Badges staff give that a rider sees only once they hold one (BDG_HELD_ONLY): never greyed under Badges to earn,
  *  never offered to request (the booking app, 2026-11-12: Talent Scout, for helping someone from the community get a job anywhere,
- *  "only visible for its holders"). */
-export const HELD_ONLY = new Set(["lr_gold", "lr_silver", "lr_bronze", "kaust_triathlon", "kaust_triathlon_visitor", "summer_splash", "company_challenge", "talent_scout", "swim_instructor", "national_day_96", "run_for_her", "defe_5k", "victory_lap", "victory_lap_2", "defe_ride", "blood_donor", "blood_visitor", "farmhouse_night", "tee_painting", "alula_trip", "rm_buildup", "back_on_track", "microvan"]);
+ *  "only visible for its holders"; 2026-12-30: Super Licence, Learn to ride's badge, "only for its earners show it"). */
+export const HELD_ONLY = new Set(["lr_gold", "lr_silver", "lr_bronze", "kaust_triathlon", "kaust_triathlon_visitor", "summer_splash", "company_challenge", "talent_scout", "swim_instructor", "national_day_96", "run_for_her", "defe_5k", "victory_lap", "victory_lap_2", "defe_ride", "blood_donor", "blood_visitor", "farmhouse_night", "tee_painting", "alula_trip", "rm_buildup", "back_on_track", "microvan", "super_licence"]);
 /** Whether only a badge's holders see it (the booking app's _bdgHeldOnly, 2026-11-12: "add a switch to all badges that has
  *  to do with the visibility of the badges to customers and members"): the catalogue's held_only, staff's switch in
  *  Community > Badges, else the start the app keeps (def): HELD_ONLY, the ride badges rideBadges marks hide. */
@@ -145,7 +146,7 @@ export const LADDERS: string[][] = [
   ["marshal", "senior_marshal", "chief_marshal", "clerk_of_course", "race_director"], ["pit_crew", "pit_boss", "crew_chief", "team_manager", "team_principal"],
   ["green_flag", "clear_track", "track_guardian", "flag_bearer", "track_legend"], ["scrutineer", "tech_inspector", "chief_scrutineer", "tech_delegate", "chief_engineer"],
   ["champion", "hat_trick", "grand_champion", "dynasty", "world_champion"], ["spirit", "fair_play", "heart_of_race", "ride_ambassador", "soul_of_ride"],
-  ["front_row", "pole_position", "pole_master", "grid_leader", "pole_legend"], ["bike_owner", "road_owner", "carbon_owner"],
+  ["front_row", "pole_position", "pole_master", "grid_leader", "pole_legend"], ["bike_owner", "road_owner", "carbon_owner"], ["carbon", "alvas_tt"],
   // the hours ladder (the booking app, 2026-11-06 review, VL14): Volunteer, then 10 / 25 / 50 / 100 hours
   ["volunteer", "volunteer_10", "volunteer_25", "volunteer_50", "volunteer_100"],
   // friends who rode with the rider's invite (the booking app, 2026-11-08): 1 / 3 / 5 / 10
@@ -207,7 +208,7 @@ export function weekStreak(dates: string[], today: string): number {
 }
 
 /** A dated badge's rule (_bdgSeason): YYYY-MM-DD windows once, MM-DD every year. */
-export function seasonProgress(rule: BadgeRow["rule"], dates: string[], today: string): { on: boolean; rides: number; cur: number | null; curTo: string | null; next: string | null } {
+export function seasonProgress(rule: BadgeRow["rule"], dates: string[], today: string): { on: boolean; rides: number; cur: number | null; curTo: string | null; next: string | null; near: boolean } {
   const rides = Math.min(99, Math.max(1, Number(rule?.rides) || 1)), inst: [string, string][] = [];
   const y1 = Number(today.slice(0, 4)), y0 = Math.min(y1, ...dates.map((d) => Number(d.slice(0, 4))).filter(Boolean)) - 1;
   for (const w of rule?.windows ?? []) {
@@ -221,7 +222,9 @@ export function seasonProgress(rule: BadgeRow["rule"], dates: string[], today: s
     best = Math.max(best, n);
     if (today >= f && today <= to) { cur = n; curTo = to; } else if (f > today && (!next || f < next)) next = f;
   }
-  return { on: best >= rides, rides, cur, curTo, next };
+  // near: open, or a week or less from opening (the user, 2026-12-30: hide the seasonal badges "until before a week from their start")
+  const wk = new Date(Date.parse(`${today}T00:00:00Z`) + 7 * 864e5).toISOString().slice(0, 10);
+  return { on: best >= rides, rides, cur, curTo, next, near: cur != null || (!!next && next <= wk) };
 }
 
 /** Perfect Week and Perfect Month (_bdgPerfect): every session of a week (two or more) ridden. */
@@ -463,7 +466,7 @@ function rideBadges(all: RecordRow[], sessions: Map<string, RecordSession>, data
   // the Marshal ladder is earned by leading rides too (the booking app, 2026-11-06); staff still give it by hand
   const led = ledRides(all, sessions);
   const P = (n: number, of: number) => `${Math.min(n, of)}/${of}`, pct = profile ? profilePct(profile) : 0;
-  type B = { s: string; on: boolean; p?: string | null; hide?: boolean; row?: BadgeRow; season?: BadgeItem["season"]; gv?: boolean };
+  type B = { s: string; on: boolean; p?: string | null; hide?: boolean; /** a dated badge out of its season */ off?: boolean; row?: BadgeRow; season?: BadgeItem["season"]; gv?: boolean };
   const list: B[] = [
     ...(profile ? [{ s: "complete_profile", on: pct >= 100, p: `${pct}%` }] : []),
     { s: "national_day_96", on: nd96, hide: true },
@@ -505,7 +508,7 @@ function rideBadges(all: RecordRow[], sessions: Map<string, RecordSession>, data
       .map(([k, s]) => ({ s, on: (data.referralRode as number) >= k, p: P(data.referralRode as number, k) }))),
     ...data.seasons.filter((b) => b && b.slug && b.rule).map((b) => {
       const r = seasonProgress(b.rule, dates, today);
-      return { s: b.slug, on: r.on, p: P(r.cur ?? 0, r.rides), row: b, season: { curTo: r.cur != null ? r.curTo : null, next: r.next } };
+      return { s: b.slug, on: r.on, p: P(r.cur ?? 0, r.rides), row: b, off: !r.near, season: { curTo: r.cur != null ? r.curTo : null, next: r.next } };
     }),
   ];
   return list;
@@ -529,7 +532,7 @@ export function badgeList(rows: RecordRow[], sessions: Map<string, RecordSession
   const ride = rideBadges(rows, sessions, data, today, profile).map((r) => {
     const g = given.get(r.s);
     if (!(r.gv && g)) given.delete(r.s); // a Marshal level staff gave stays among the given ones, sorted first
-    return { x: item(r.s, r.on || !!g, { p: r.p ?? null, given: g ? { note: g.note ?? null, at: g.at ?? null } : null, season: r.season ?? null, row: g ?? r.row ?? null }), hide: heldOnly(cat?.get(r.s), !!r.hide || HELD_ONLY.has(r.s)) && !r.on && !g };
+    return { x: item(r.s, r.on || !!g, { p: r.p ?? null, given: g ? { note: g.note ?? null, at: g.at ?? null } : null, season: r.season ?? null, row: g ?? r.row ?? null }), hide: (heldOnly(cat?.get(r.s), !!r.hide || HELD_ONLY.has(r.s)) || !!r.off) && !r.on && !g };
   });
   const manual = (cat ? [...cat.values()].filter((b) => !b.auto && !heldOnly(b, HELD_ONLY.has(b.slug))).map((b) => b.slug) : GIVEN_SYS).map((s) => ({ x: item(s, false, { manual: true }), hide: false }));
   const staffGiven = [...given.values()].map((g) => ({ x: item(g.slug, true, { given: { note: g.note ?? null, at: g.at ?? null }, row: g }), hide: false }));
