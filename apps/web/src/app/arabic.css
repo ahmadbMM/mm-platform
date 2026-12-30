@@ -28,10 +28,9 @@ html:is(:lang(ar), :lang(ur)) :is(
 /* a map's own words: as large as its drawing has room for */
 html:is(:lang(ar), :lang(ur)) :is(.tk-rtp-map text, .lv .maplibregl-ctrl-attrib) { font-size: 12px; }
 /* the ones that grow with their box keep growing */
-html:is(:lang(ar), :lang(ur)) .hm-hero-meta .hm-coord { font-size: clamp(12px, 1.1vw, 15px); }
 html:is(:lang(ar), :lang(ur)) .t1h-c span { font-size: max(12px, min(14px, 4.4cqi)); }
 html:is(:lang(ar), :lang(ur)) .ask-page .ask-pin-cell { font-size: max(12px, min(3.1cqw, 13px)); }
-html:is(:lang(ar), :lang(ur)) .ask-page :is(.ask-dist-mark, .ask-heat[data-wide] tbody td, .ask-tile-val, .ask-bub-val) { font-size: max(12px, .75em); }
+html:is(:lang(ar), :lang(ur)) .ask-page :is(.ask-dist-mark, .ask-heat[data-wide] tbody td, .ask-tile-val, .ask-bub-val) { font-size: max(var(--mm-fs-12), .75em); }
 
 /* ── A label or a name: 1.3 ── */
 html:is(:lang(ar), :lang(ur)) :is(

@@ -19,7 +19,7 @@ html:is([lang="ar"], [lang="ur"]) .xp-col h1 { letter-spacing: 0; line-height: 1
 html[lang="ar"] .xp-col h1 { line-height: 1.35 !important; }
 
 /* Sessions under their day (XL02-B). */
-.xp-day-h { margin: 24px 0 8px; font-size: 13px; font-weight: 700; color: #57605a; }
+.xp-day-h { margin: 24px 0 8px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); color: #57605a; }
 .xp-day-h:first-child { margin-top: 0; }
 .xp-rows { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 
@@ -32,15 +32,15 @@ html[lang="ar"] .xp-col h1 { line-height: 1.35 !important; }
 /* (behind @supports, not on a second line of the rule: xp-app.css says why) */
 @supports (color: color-mix(in srgb, red 10%, white)) { .xp-row-mark { background: color-mix(in srgb, var(--xp-k, #077a4b) 12%, #fff); } }
 .xp-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.xp-row-name { font-size: 15px; font-weight: 700; letter-spacing: -.2px; line-height: 1.25; overflow-wrap: anywhere; }
+.xp-row-name { font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong); letter-spacing: -.2px; line-height: 1.25; overflow-wrap: anywhere; }
 html:is([lang="ar"], [lang="ur"]) .xp-row-name { letter-spacing: 0; line-height: 1.5; }
-.xp-row-sub { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 2px; font-size: 13px; line-height: 1.35; color: #57605a; }
+.xp-row-sub { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 2px; font-size: var(--mm-fs-13); line-height: 1.35; color: #57605a; }
 .xp-row-time { white-space: nowrap; }
-.xp-row-end { flex: none; max-width: 46%; text-align: end; font-size: 13px; font-weight: 700; line-height: 1.3; }
+.xp-row-end { flex: none; max-width: 46%; text-align: end; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); line-height: 1.3; }
 .xp-row-end:empty { display: none; }
 
 /* The status as a word (StatusWord.tsx): each colour reads 4.5:1 or more on white, and none stands without its words. */
-.xp-status { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.xp-status { display: inline-flex; align-items: center; gap: 5px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); white-space: nowrap; }
 .xp-status svg { flex: none; }
 .xp-status.few, .xp-status.held-waitlist, .xp-status.held-reserved { color: #7a5a10; }
 .xp-status.full, .xp-status.waitlist { color: #a33b2e; }
@@ -52,10 +52,10 @@ html:is([lang="ar"], [lang="ur"]) .xp-row-name { letter-spacing: 0; line-height:
 .xp-price.free { color: #06603b; }
 
 /* A plain fact line and the one action, for the pages' first drafts. */
-.xp-line { margin: 0 0 8px; font-size: 15px; line-height: 1.5; color: #1a1919; }
+.xp-line { margin: 0 0 8px; font-size: var(--mm-fs-15); line-height: 1.5; color: #1a1919; }
 .xp-line.quiet { color: #57605a; }
 .xp-go { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border-radius: 999px; background: #077a4b; color: #fbf9f4;
-  font-size: 15px; font-weight: 700; text-decoration: none; }
+  font-size: var(--mm-fs-15); font-weight: var(--mm-fw-title); text-decoration: none; }
 /* The site styles every link in its page to inherit its colour (.mm-site a); the button keeps its own. */
 .mm-site .xp-go { color: #fbf9f4; }
 .xp-go:hover { background: #06603b; }
