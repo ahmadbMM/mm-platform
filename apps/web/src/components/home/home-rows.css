@@ -1,0 +1,20 @@
+/* The slim rows at the top of Home (T100Row.tsx, MerchHome.tsx): one line each, its words from the headline's own edge and the
+   arrow at the other, over a hero that then ends with the first screen, so the headline and Book a ride are on it (the
+   owner's pick 1, 2026-12-30). `--hm-rows`: how many of the two there are (HomePage.tsx). */
+.mm-site a.hm-row { --hm-row-pad: clamp(22px, 6vw, 96px); position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 6px var(--hm-row-pad); color: var(--mm-white); text-decoration: none; }
+.hm-row-arw { flex: none; margin-inline-start: auto; transition: transform .3s ease; }
+.hm-row:hover .hm-row-arw { transform: translateX(4px); }
+[dir="rtl"] .hm-row-arw { transform: scaleX(-1); }
+[dir="rtl"] .hm-row:hover .hm-row-arw { transform: scaleX(-1) translateX(4px); }
+.hm-top.hm-top-rows { min-height: min(calc(100vh - 52px - var(--hm-rows) * 52px), 860px); }
+@supports (height: 1svh) { .hm-top.hm-top-rows { min-height: min(calc(100svh - 52px - var(--hm-rows) * 52px), 860px); } }
+@media (max-width: 760px) {
+  .mm-site a.hm-row { --hm-row-pad: 20px; }
+  .hm-top.hm-top-rows { min-height: min(calc(100vh - 52px - var(--hm-rows) * 52px), 720px); }
+  @supports (height: 1svh) { .hm-top.hm-top-rows { min-height: min(calc(100svh - 52px - var(--hm-rows) * 52px), 720px); } }
+}
+/* a short or a narrow phone: the words reach higher up the photo, so the shade behind them does too */
+@media (max-width: 760px) and (max-height: 720px), (max-width: 374px) {
+  .hm-top.hm-top-rows .hm-top-shade { background: linear-gradient(to top, rgba(13, 16, 13, .9) 0%, rgba(13, 16, 13, .74) 50%, rgba(13, 16, 13, .56) 84%, rgba(13, 16, 13, .34) 100%); }
+}
+@media (forced-colors: active) { .hm-row { border-bottom: 1px solid CanvasText; } }

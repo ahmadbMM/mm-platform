@@ -141,26 +141,12 @@ html:is([lang="ar"], [lang="ur"]) .mc-kicker { letter-spacing: 0; font-size: 13p
 .mc-facts dd { margin: 0; font-weight: 600; }
 .mc-facts a { display: inline-flex; align-items: center; gap: 6px; color: #065f3b; font-weight: 700; }
 
-/* Home: the card pinned at the top (MerchHome.tsx), and the pop-up shown once (rating.css .rg-gate, centred). */
-.mch-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; margin: 0; padding: 16px clamp(16px, 5vw, 72px); background: #141414; color: #fbf9f4; text-decoration: none; overflow: hidden; }
-.mch-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(3, 255, 137, .12), transparent 60%); pointer-events: none; }
-[dir="rtl"] .mch-card::after { background: linear-gradient(270deg, rgba(3, 255, 137, .12), transparent 60%); }
-.mch-txt { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.mch-k { color: #03ff89; font-size: 11.5px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
-html:is([lang="ar"], [lang="ur"]) .mch-k { letter-spacing: 0; font-size: 12.5px; }
-.mch-card .mch-t, .mch-card .mch-t bdi { color: #fbf9f4; }
-.mch-t { font-size: clamp(20px, 3vw, 28px); font-weight: 800; letter-spacing: -.6px; line-height: 1.1; }
-.mch-s { color: rgba(251, 249, 244, .86); font-size: 14px; line-height: 1.45; }
-.mch-side { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; }
-.mch-art { width: 92px; height: 100px; object-fit: cover; border-radius: 12px; display: block; }
-.mch-go { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #03ff89; color: #1a1919; font-weight: 700; font-size: 14px; white-space: nowrap; }
-.mch-card:hover .mch-go { background: #3bffa2; }
-@media (max-width: 640px) {
-  .mch-card { grid-template-columns: minmax(0, 1fr) auto; padding: 14px 16px; }
-  .mch-go { display: none; }
-  .mch-art { width: 64px; height: 70px; }
-  .mch-s { font-size: 13px; }
-}
+/* Home: the collection's slim row at the top (MerchHome.tsx, home/home-rows.css), and the pop-up shown once (rating.css
+   .rg-gate, centred). */
+.mch-card { --mch-bg: #141414; background: linear-gradient(90deg, rgba(3, 255, 137, .12), transparent 60%) var(--mch-bg); }
+[dir="rtl"] .mch-card { background: linear-gradient(270deg, rgba(3, 255, 137, .12), transparent 60%) var(--mch-bg); }
+.mch-t { min-width: 0; font-size: var(--mm-fs-17); font-weight: 800; letter-spacing: -.3px; line-height: 1.2; overflow-wrap: anywhere; }
+.mch-card .hm-row-arw { color: var(--mc-ac-dk, var(--mm-green-neon)); }
 .mch-pop { align-items: stretch; text-align: start; padding: 0; overflow: hidden; }
 .mch-pop-art { width: 100%; aspect-ratio: 823 / 600; object-fit: cover; object-position: center 62%; display: block; background: #141414; }
 .mch-pop-in { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px 20px; }
@@ -189,9 +175,6 @@ html:is([lang="ar"], [lang="ur"]) .mch-k { letter-spacing: 0; font-size: 12.5px;
 .mc-ac .mc-place input { accent-color: var(--mc-ac); }
 .mc-ac .mc-copy { border-color: color-mix(in srgb, var(--mc-ac) 50%, transparent); }
 .mc-ac .mc-pic .mc-badge, .mc-ac .mc-o.st-handed .mc-pill { background: var(--mc-ac); color: #fbf9f4; }
-.mch-ac.mch-card .mch-k { color: var(--mc-ac-dk); }
-.mch-ac.mch-card .mch-go { background: var(--mc-ac-dk); }
-.mch-ac.mch-card:hover .mch-go { background: color-mix(in srgb, var(--mc-ac-dk) 85%, #fff); }
 .mch-ac .mch-pop-go { background: var(--mc-ac); border-color: var(--mc-ac); color: #fbf9f4; }
 
 /* "See the collection" is a link, so the site's `.mm-site a { color: inherit }` gave it the dark ink on the green: white,

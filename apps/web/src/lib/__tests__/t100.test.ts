@@ -1,5 +1,5 @@
-import { T100_HOME_LANGS, t100HomeWords } from "../../components/t100/T100Home.words";
-import { T100_EMPTY, readT100, t100Home, t100Missing, t100Needs, t100Parts, t100Pick, t100TypeOf, type T100Form } from "../t100";
+import { T100_HOME_LANGS, T100_LEFT_LANGS, t100DaysLeft, t100HomeWords } from "../../components/t100/T100Home.words";
+import { T100_EMPTY, readT100, t100Days, t100Home, t100Missing, t100Needs, t100Parts, t100Pick, t100TypeOf, type T100Form } from "../t100";
 import { routing } from "../../i18n/routing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENT_OF, infoWho, membersOnlyDate, rentsBikes } from "../event-info";
@@ -383,8 +383,21 @@ describe("the countdown on Home", () => {
     expect(t100Home({ "t100.on": true, "t100.at": "2027-04-24T06:00:00+03:00" }, now)).toEqual({ at: Date.parse("2027-04-24T06:00:00+03:00"), now, open: true });
     expect(t100Home({ "t100.on": true, "t100.at": "soon" }, now)!.at).toBe(Date.parse("2027-04-23T00:00:00+03:00"));
     expect(t100Home({ "t100.on": true }, Date.parse("2027-04-25T00:00:00+03:00"))).toBeNull();
-    expect(t100Parts(now + 90061000, now)).toEqual([1, 1, 1, 1]);
-    expect(t100Parts(now - 5, now)).toEqual([0, 0, 0, 0]);
+  });
+  it("counts days and hours until the last day, then hours and minutes, never seconds (the owner's pick 77)", () => {
+    expect(t100Parts(now + 90061000, now)).toEqual([{ u: "d", n: 1 }, { u: "h", n: 1 }]);
+    expect(t100Parts(now + 86400_000, now)).toEqual([{ u: "d", n: 1 }, { u: "h", n: 0 }]);
+    expect(t100Parts(now + 86399_000, now)).toEqual([{ u: "h", n: 23 }, { u: "m", n: 59 }]);
+    expect(t100Parts(now - 5, now)).toEqual([{ u: "h", n: 0 }, { u: "m", n: 0 }]);
+  });
+  it("says the days left on Home's slim row, the day's word on the last one, and that it has come (pick 1)", () => {
+    const at = Date.parse("2027-04-23T00:00:00+03:00"), on = (iso: string) => t100Days(at, Date.parse(`${iso}+03:00`));
+    expect([on("2026-12-30T12:00:00"), on("2027-04-21T09:00:00"), on("2027-04-22T00:00:00"), on("2027-04-22T00:01:00"), on("2027-04-22T23:59:00"), on("2027-04-23T00:00:00")]).toEqual([113, 1, 1, "tomorrow", "tomorrow", "now"]);
+    expect(t100Days(Date.parse("2027-04-23T06:00:00+03:00"), Date.parse("2027-04-23T01:00:00+03:00"))).toBe("today");
+    expect([1, 2, 5, 13, 100, 113].map((n) => t100DaysLeft("ar", n))).toEqual(["بقي يوم واحد", "بقي يومان", "بقيت 5 أيام", "بقي 13 يومًا", "بقي 100 يوم", "بقي 113 يومًا"]);
+    expect([1, 3, 21, 113].map((n) => t100DaysLeft("ru", n))).toEqual(["Остался 1 день", "Осталось 3 дня", "Остался 21 день", "Осталось 113 дней"]);
+    expect([t100DaysLeft("en", 1), t100DaysLeft("en", 113)]).toEqual(["1 day left", "113 days left"]);
+    expect([...T100_LEFT_LANGS].sort()).toEqual([...routing.locales].sort());
   });
   it("speaks all the site's languages, with Latin digits", () => {
     expect([...T100_HOME_LANGS].sort()).toEqual([...routing.locales].sort());

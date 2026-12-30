@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { MERCH_POP } from "../xp-state";
 
 // The MMC x KAUST collection (micromobility.sa/merch; the owner, 2026-12-02; rentals migration 2026120212xxxx_merch_kaust):
-// Home's card at the very top and its pop-up once, centred; the page signed out (the full and the member price, Sign in to
+// Home's slim row at the very top and its pop-up once, centred; the page signed out (the full and the member price, Sign in to
 // order) and signed in (Sara's member price with the full one struck through, a sold-out size that cannot be picked, the
 // order, where to collect it, the bank details, the receipt required, Send, My orders and Cancel). Against
 // stub-account-db.mjs; nothing real is read or written.
@@ -25,13 +25,14 @@ const tee = (page: Page) => page.locator("article.mc-item").filter({ has: page.g
 test.describe("Home", () => {
   test.use({ storageState: MERCH_POP });
 
-  test("the card sits at the very top of Home; the pop-up is for a signed-in rider who has booked, once, centred, then never again", async ({ page }) => {
+  test("the collection's row sits at the very top of Home; the pop-up is for a signed-in rider who has booked, once, centred, then never again", async ({ page }) => {
     await start(page, { cookie: false });
     await page.goto("/");
     const card = page.locator("a.mch-card");
     await expect(card).toBeVisible();
     await expect(card).toContainText("MMC x KAUST");
     await expect(card).toHaveAttribute("href", "/merch");
+    expect((await card.boundingBox())!.height).toBeLessThanOrEqual(56); // a slim row (2026-12-30)
     // the first thing in the page's main part
     expect(await page.locator("#mm-main").evaluate((m) => m.firstElementChild?.className)).toContain("mch-card");
     const pop = page.getByRole("dialog", { name: "MMC x KAUST" });

@@ -83,10 +83,18 @@ export function t100Home(content: Record<string, unknown> | null | undefined, no
   const at = Number.isNaN(set) ? Date.parse(T100_AT) : set;
   return now < at + 2 * 864e5 ? { at, now, open } : null;
 }
-/** Days, hours, minutes and seconds left, none below zero. */
-export function t100Parts(at: number, now: number): [number, number, number, number] {
-  const s = Math.max(0, Math.floor((at - now) / 1000));
-  return [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60];
+/** What the countdown shows: days and hours until the last day, then hours and minutes, none below zero. Never seconds (the
+ *  owner's pick 77, 2026-12-30: a box that moved all the time, unasked). */
+export function t100Parts(at: number, now: number): { u: "d" | "h" | "m"; n: number }[] {
+  const m = Math.max(0, Math.floor((at - now) / 60_000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
+  return d ? [{ u: "d", n: d }, { u: "h", n: h }] : [{ u: "h", n: h }, { u: "m", n: m % 60 }];
+}
+/** What the slim row on Home says of the time left: the days, as the countdown counts them; on the last one the day's word
+ *  (Riyadh's own days), and "now" once the moment has come. */
+export function t100Days(at: number, now: number): number | "tomorrow" | "today" | "now" {
+  if (now >= at) return "now";
+  const d = Math.floor((at - now) / 864e5), day = (ms: number) => Math.floor((ms + 3 * 3600e3) / 864e5);
+  return d || (day(at) > day(now) ? "tomorrow" : "today");
 }
 
 // ── The bike, asked later on the ticket (card 61; rentals migration 20261227230000, the booking app's _t1BikeOpen) ───────

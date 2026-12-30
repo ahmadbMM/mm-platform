@@ -52,6 +52,7 @@ import { createServer } from "node:http";
 
 const PORT = Number(process.env.STUB_PORT || 8797);
 const CONTENT = Object.entries(JSON.parse(process.env.CONTENT || "{}")).map(([key, value]) => ({ key, value, updated_at: "2026-12-25T00:00:00Z" }));
+const RIDE_PRICES = JSON.parse(process.env.RIDE_PRICES || "[]"); // the bike fares (ride_prices rows), for a run that shows a price
 const pad = (n) => String(n).padStart(2, "0");
 const ksa = () => new Date(Date.now() + 3 * 3600e3);
 const iso = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
@@ -758,6 +759,7 @@ createServer((req, res) => {
     if (url.pathname === "/__state") return send(res, 200, st);
     if (url.pathname === "/__fn") { try { st.fn = { ...st.fn, ...JSON.parse(raw || "{}") }; } catch { /* as it was */ } return send(res, 200, { ok: true }); }
     if (url.pathname === "/rest/v1/site_content" && CONTENT.length) return send(res, 200, CONTENT);
+    if (url.pathname === "/rest/v1/ride_prices") return send(res, 200, RIDE_PRICES);
     if (url.pathname === "/__care") {
       try { const o = JSON.parse(raw || "{}"); if (typeof o.fb === "string") st.care.fb = o.fb; if (Array.isArray(o.mine)) st.care.mine = o.mine; } catch { /* the scene as it was */ }
       return send(res, 200, st.care);

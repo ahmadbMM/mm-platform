@@ -5,7 +5,8 @@ import { T100_INFO_URL, type T100HomeData, type T100Mine } from "@/lib/t100";
 import { t100BikeWords } from "@/content/t100-bike.words";
 import { localHref } from "@/lib/links";
 
-// The Saudi Arabia T100 countdown on Home (the booking app's _t1LandHtml; the user, 2026-12-09: "a timer to be shown the
+// The Saudi Arabia T100 countdown on Experiences, the booking app's Home as the site draws it (the site's own Home has the slim
+// T100Row.tsx instead since the owner's pick 1, 2026-12-30) (the booking app's _t1LandHtml; the user, 2026-12-09: "a timer to be shown the
 // first thing in the landing page", "make the t100 countdown live but hide the session"): T100's own logo, the race, its
 // days and the timer, the whole card one link. Once registration is on (site_content 't100.on') it leads to the race's page
 // here; with the countdown alone ('t100.countdown') it says Registration opens soon and leads to T100's own page. No bike
@@ -25,7 +26,7 @@ export default function T100Home({ locale, data, href, mine = null }: { locale: 
             <span className="t1h-k"><bdi>{w.kicker}</bdi><bdi>{w.dates}</bdi></span>
           </div>
           <span className="t1h-h">{w.title}</span>
-          <T100Timer at={data.at} first={data.now} w={{ aria: w.aria, d: w.d, h: w.h, m: w.m, s: w.s, now: w.now }} />
+          <T100Timer at={data.at} first={data.now} w={{ aria: w.aria, d: w.d, h: w.h, m: w.m, now: w.now }} />
           {tr && (
             <a className="t1h-tr" href={localHref(tr.href, locale)}>
               <span className="t1h-tr-c"><span className="t1h-tr-k">{b.train}</span><b><bdi>{tr.name}</bdi></b><bdi>{tr.when}</bdi></span><Arw />
@@ -44,7 +45,7 @@ export default function T100Home({ locale, data, href, mine = null }: { locale: 
           <span className="t1h-k"><bdi>{w.kicker}</bdi><bdi>{w.dates}</bdi></span>
         </span>
         <span className="t1h-h">{w.title}</span>
-        <T100Timer at={data.at} first={data.now} w={{ aria: w.aria, d: w.d, h: w.h, m: w.m, s: w.s, now: w.now }} />
+        <T100Timer at={data.at} first={data.now} w={{ aria: w.aria, d: w.d, h: w.h, m: w.m, now: w.now }} />
         <span className="t1h-foot">
           <span className="t1h-who">{w.who}</span>
           <span className="t1h-cta">{open ? w.cta : w.soon}

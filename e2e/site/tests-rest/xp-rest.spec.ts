@@ -207,20 +207,40 @@ for (const lang of ["en", "ar"]) {
 
   test(`the T100 card (${lang}): My race and the next session to train at, for a registered rider alone`, async ({ page }) => {
     await start(page, { lang, bookings: [SEAT()] });
-    for (const at of ["/experiences", "/"]) {
-      await page.goto(at);
-      const card = page.locator("[data-t100-card]");
-      await expect(card).toHaveAttribute("data-t100-card", "mine");
-      await expect(card.locator("a.t1h-hit")).toHaveAttribute("href", "/bookings");
-      await expect(card.locator("a.t1h-hit")).toHaveCSS("color", "rgb(2, 22, 45)"); // dark on the mint
-      await expect(card.locator("a.t1h-tr")).toHaveAttribute("href", new RegExp(`/experiences/open-sports-day/${day(3)}$`));
-      await card.scrollIntoViewIfNeeded();
-      await shot(page, `t100-card-${at === "/" ? "home" : "list"}-${lang}`);
+    // Home's slim row opens the rider's bookings (the owner's picks 1 and 77, 2026-12-30)
+    await page.goto("/");
+    const row = page.locator("[data-t100-card]");
+    await expect(row).toHaveAttribute("data-t100-card", "mine");
+    await expect(row).toHaveAttribute("href", "/bookings");
+    expect((await row.boundingBox())!.height).toBeLessThanOrEqual(56);
+    await shot(page, `t100-card-home-${lang}`);
+    expect(await noSideScroll(page)).toBe(true);
+    await page.goto("/experiences");
+    const card = page.locator("[data-t100-card]");
+    await expect(card).toHaveAttribute("data-t100-card", "mine");
+    await expect(card.locator("a.t1h-hit")).toHaveAttribute("href", "/bookings");
+    await expect(card.locator("a.t1h-hit")).toHaveCSS("color", "rgb(2, 22, 45)"); // dark on the mint
+    await expect(card.locator("a.t1h-tr")).toHaveAttribute("href", new RegExp(`/experiences/open-sports-day/${day(3)}$`));
+    await card.scrollIntoViewIfNeeded();
+    await shot(page, `t100-card-list-${lang}`);
+    expect(await noSideScroll(page)).toBe(true);
+    // two boxes, never seconds; the days lead from the reading side
+    const x = await page.locator(".t1h-c").evaluateAll((l) => l.map((e) => e.getBoundingClientRect().x));
+    expect(x).toHaveLength(2);
+    expect(lang === "ar" ? x[0] > x[1] : x[0] < x[1]).toBe(true);
+  });
+
+  test(`Home's Coming up (${lang}): the dates anyone can book, for a rider and a visitor alike, never the race or a members' ride`, async ({ page }) => {
+    for (const signedIn of [true, false]) {
+      await page.context().clearCookies();
+      await start(page, { lang, signedIn });
+      await page.goto("/");
+      const rows = page.locator(".hm-up-d");
+      await expect(rows).toHaveCount(1);
+      await expect(rows.locator(".hm-up-t")).toHaveAttribute("href", `/experiences/open-sports-day/${day(3)}`);
+      await expect(rows.locator(".hm-up-go")).toHaveAttribute("href", `/experiences/open-sports-day/${day(3)}/book`);
       expect(await noSideScroll(page)).toBe(true);
     }
-    // days lead from the reading side
-    const x = await page.locator(".t1h-c").evaluateAll((l) => l.map((e) => e.getBoundingClientRect().x));
-    expect(lang === "ar" ? x[0] > x[3] : x[0] < x[3]).toBe(true);
   });
 
   test(`after a race (${lang}): one pop-up, remembered on the account, and the dot on Results for the rest`, async ({ page }) => {
