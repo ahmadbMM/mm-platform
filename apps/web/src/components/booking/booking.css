@@ -89,6 +89,7 @@
 .tk-when .tk-route { color: var(--mm-black); }
 /* the place's name is the way there (TicketVenue): underlined in its own colour, 44px to the finger without moving a line */
 .tk-when .tk-venue-a { margin: -16px -6px -10px; padding: 16px 6px 10px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.tk-when .tk-venue-a:has(+ .tk-cw) { margin-inline-end: 7px; } /* its 6px and these keep the 13px the dot stands in */
 /* today's code: 224px with its white tile, centred under the number */
 .tk-qr-big { display: flex; justify-content: center; padding: 0 24px 16px; }
 .tk-body { padding: 2px 18px 0; }
