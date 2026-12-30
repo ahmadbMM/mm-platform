@@ -256,5 +256,5 @@ html:is([lang="ar"], [lang="ur"]) .xa-band-t { font-size: var(--mm-fs-17); trans
 .xa .xa-ann-go { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 22px; box-sizing: border-box; border: 0; border-radius: var(--mm-r-pill); background: var(--xa-go); color: var(--mm-white); font: inherit; font-size: var(--mm-fs-15); font-weight: 700; line-height: 1.25; text-align: center; text-decoration: none; cursor: pointer; }
 .xa .xa-ann-go:disabled { opacity: .6; cursor: default; }
 .xa-ann-on { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 48px; margin: 0; font-size: var(--mm-fs-15); font-weight: 700; color: var(--xa-go); }
-.xa-ann-on button { min-height: 44px; min-width: 44px; padding: 0 10px; border: 0; border-radius: var(--mm-r-pill); background: none; color: var(--xa-ink-2); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.xa-ann-on button { min-height: 44px; min-width: 44px; padding: 0; text-align: start; border: 0; border-radius: var(--mm-r-pill); background: none; color: var(--xa-ink-2); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .xa-ann-said { margin: 6px 0 0; font-size: var(--mm-fs-14); font-weight: 600; color: var(--mm-amber); }
