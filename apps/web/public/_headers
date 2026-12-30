@@ -6,6 +6,13 @@
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
 
+# The helper for a phone with no signal (public/sw.js) and its page: the browser asks each time whether they changed, so a
+# new one, or the one that takes it off every phone, is there with the next page opened.
+/sw.js
+  Cache-Control: no-cache
+/offline/*
+  Cache-Control: no-cache
+
 # The site's own photos and logos keep their names across builds; a day is safe.
 /site/*
   Cache-Control: public, max-age=86400

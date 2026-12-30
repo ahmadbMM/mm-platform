@@ -1,6 +1,7 @@
 import { sayOut } from "@/lib/ahead";
 import { visitIn, visitOut } from "@/lib/funnel";
 import { signupFresh } from "@/lib/signup-keep";
+import { dropKept } from "@/lib/offline";
 import { endOwn, keepOn, keepOut } from "./keep-turn";
 
 // The pop-ups' quiet windows (EmergencyGateLoader, SportGateLoader, WaiverGateLoader, ShareGateLoader, RaceGateLoader, RatingGateLoader): a signed-in
@@ -56,6 +57,7 @@ export function noteDrawn(): void { drawnUnder = signMark(); }
  *  (`opening`: the page was drawn signed out then), not when the rider later looks at the sign-in form, which would make
  *  Back start again a page they had typed in. Nothing when someone signed in or out while the answer was on its way. */
 export function saidSignedOut(asked: string, opening: boolean): void {
+  if (signMark() === asked) dropKept(); // also where the mark never said "in" (signed in before there were marks)
   if (signedOut(asked) || signMark() !== asked) return;
   forgetQuiet("form");
   if (opening) noteDrawn();
@@ -119,6 +121,7 @@ export function isQuiet(key: string): boolean {
 
 /** `now`: an account signed in ("in"), one signed out ("out"), or the sign-in form was shown ("form": nobody is signed in). */
 export function forgetQuiet(now: "in" | "out" | "form" = "in"): void {
+  dropKept(); // the ticket kept for no signal is the last account's (lib/offline.ts)
   try {
     sessionStorage.removeItem(EM_QUIET);
     sessionStorage.removeItem(SPORT_QUIET);

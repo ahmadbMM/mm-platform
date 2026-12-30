@@ -67,6 +67,8 @@ import { RH_BIZ } from "@/lib/ride-help";
 import PlacePop from "@/components/place/PlacePop";
 import "./ticket-plus.css";
 import "@/components/place/place.css";
+import { KeepTicket } from "./KeepTicket";
+import { keptUntil, type KeptTicket } from "@/lib/offline";
 import TicketAgain from "./TicketAgain";
 import TicketSend from "./TicketSend";
 import TicketWait from "./TicketWait";
@@ -610,6 +612,17 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
     const h = r.height ?? 0;
     return { h: h > 0 ? h : null, z: h > 0 ? (h <= 144 ? typeName("Kids") : heightToSize(h, r.type)) : r.size ?? "" };
   };
+  // this ticket as the phone keeps it for a gate with no signal (lib/offline.ts, 2026-12-30): what the desk and the rider need
+  // there, in the words drawn here; no money, nothing to press
+  const kept: KeptTicket | null = P && !none ? {
+    id: primary.id, on: `${primary.date} ${s?.times?.[0] ?? ""}`, u: keptUntil(s?.stay?.out || primary.date), name, day, time: stay || whenFace, place: venueSaid,
+    ...(!hideNum && !allWl ? { num: [rows.length === 2 ? (bikes ? t.bikes2 : t.party2) : rows.length > 2 ? (bikes ? t.bikesN : t.partyN)(String(rows.length)) : numLabel, num] } : {}),
+    ...(srChip && srw && "cancelled" in srChip ? { st: srw.cancelled } : active ? { st: t.stIn, go: true } : allWl ? { st: t.wlOnList }
+      : !ready ? { st: hold ? t.awaitAppr : ahHeld ? t.ahHoldNote : ktbHeld && kbw ? kbw.holdNote : t.qrHold } : {}),
+    ...(allWl ? (wlLine ? { line: wlLine } : {}) : green ? { line: green } : {}),
+    ...(ready ? { code: { ref, ...(primary.ticketKey ? { key: primary.ticketKey } : {}), label: qrName, shown: refShown } } : {}),
+    who: rows.map((r) => [r.name, bikes && ticketTypeShown(s?.kind, r.type) ? typeName(r.type) : ""]),
+  } : null;
   return (
     <article className={`tk-card ev-${donor ? "blood" : ktbus ? "ktri ev-ktbus" : s?.kind ?? "jcc"}${look ? ` tk-${look}` : ""}${look === "live" && onDay ? " tk-today" : ""}`} data-session={primary.sessionId}>
       {/* the session's drawing across the top (the booking app's _tkArt, 2026-12-30) */}
@@ -1169,6 +1182,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
           the Arena Heros race, the Build Up Race, KAUST Triathlon Transport or the T100 race, which have no pass (the booking
           app's _walletOk; Victory Lap, the DEFE run and the blood drive have theirs since 2026-12-25); Apple's on an Apple device, Google's elsewhere (WalletButton). */}
       {wallet && !past && !allWl && ready && !bu && !arena && !ktbus && !al && s?.kind !== "t100r" && <div className="tk-actions tk-wal"><WalletButton bookingId={wallet.bookingId} groupIds={wallet.groupIds} /></div>}
+      {kept && <KeepTicket ticket={kept} />}
     </article>
   );
 }

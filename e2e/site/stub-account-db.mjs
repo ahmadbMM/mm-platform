@@ -480,7 +480,7 @@ const SESSIONS = () => [
 ];
 const BOOKINGS = () => [
   { id: "e-sat1", session_id: "s-sat", session_date: day(2), session_day: wd(day(2)), status: "waiting", queue_num: 4, price: 0, paid: false, name: "Sara Khalid", type_preference: "Hybrid" },
-  { id: "e-jcc1", session_id: "s-jcc", session_date: day(5), session_day: wd(day(5)), status: "waiting", queue_num: 11, price: 75, paid: false, name: "Sara Khalid", type_preference: "Hybrid" },
+  { id: "e-jcc1", session_id: "s-jcc", session_date: day(5), session_day: wd(day(5)), status: "waiting", queue_num: 11, price: 75, paid: false, name: "Sara Khalid", type_preference: "Hybrid", ticket_key: "0123456789abcdef0123456789abcdef" },
   { id: "e-old1", session_id: "s-old", session_date: day(-12), session_day: wd(day(-12)), status: "done", queue_num: 7, price: 75, paid: true, name: "Sara Khalid", type_preference: "Hybrid", rating_detail: {} },
   { id: "e-cx1", session_id: "s-cx", session_date: day(9), session_day: wd(day(9)), status: "cancelled", cancelled_by: "customer", queue_num: 3, price: 75, paid: false, name: "Sara Khalid", type_preference: "Hybrid" },
 ];

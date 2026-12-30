@@ -14,6 +14,7 @@ import BackFresh from "@/components/account/BackFresh";
 import CountrySearch from "@/components/site/CountrySearch";
 import GoLine from "@/components/site/GoLine";
 import Vitals from "@/components/site/Vitals";
+import Offline from "@/components/site/Offline";
 import { AHEAD_RULES } from "@/lib/ahead";
 import { layoutTitle } from "@/lib/staging";
 import "../globals.css";
@@ -74,6 +75,7 @@ export default async function LocaleLayout({
         <BackFresh />
         <GoLine />
         <Vitals />
+        <Offline />
         {BEACON && <Script src="https://static.cloudflareinsights.com/beacon.min.js" strategy="afterInteractive" data-cf-beacon={JSON.stringify({ token: BEACON })} />}
       </body>
     </html>

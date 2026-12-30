@@ -21,6 +21,7 @@ import type { TicketPlus } from "@/components/booking/TicketPlusParts";
 import { xpHomeMoreWords } from "@/components/xp/XpHomeMore.words";
 import TicketCard, { TicketCancelled } from "@/components/booking/TicketCard";
 import TicketFold from "@/components/booking/TicketFold";
+import KeepTickets from "@/components/booking/KeepTicket";
 import TicketRecap, { type Recap } from "@/components/booking/TicketRecap";
 import { bookDay, countLine, inDays, soonText, soonWords } from "@/components/booking/Soon.words";
 import { xpWords } from "@/components/xp/xp.words";
@@ -83,6 +84,7 @@ import { anyoneAhead, loadTicketSessions } from "@/lib/tickets-data";
 import { bikeReport, bikeSwap } from "@/lib/bike-report";
 import { loadBikeNames } from "@/lib/ride-record-data";
 import { walletOf } from "@/lib/wallet";
+import { dayClock } from "@/lib/clock";
 import { riyadhClock } from "@/lib/workshop-days";
 import { riyadhParts, upcomingJobs, workshopJobsOf, wsIn } from "@/lib/workshop-mine";
 import { serverL, serverLocalize } from "@/i18n/dicts";
@@ -598,6 +600,8 @@ async function drawBookings({ params, searchParams }: Props) {
         </section>
       )}
       {!unread && <BookingNews locale={locale} />}
+      {/* the tickets ahead, kept on the phone as they were read now, for a gate with no signal (lib/offline.ts) */}
+      {!unread && <KeepTickets locale={locale} heading={w.bookings} at={dayClock(drawn, locale, { weekday: "short", day: "numeric", month: "short" })} />}
     </div>
   );
 }
