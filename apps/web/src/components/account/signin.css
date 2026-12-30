@@ -16,6 +16,14 @@
 .si-form input { text-overflow: ellipsis; }
 .si-form input::placeholder { color: var(--mm-ink-3); font-weight: 500; opacity: 1; }
 .si-form .em-phone > select.em-cc { width: 100px; min-height: 48px; padding-block: 10px; line-height: 1.5; border-radius: var(--mm-r-ctl); font-size: var(--mm-fs-17); }
+/* a small phone: the dial code gives the number room for its hint, whole in every language; inside a card on the smallest,
+   the hints are a step smaller too */
+@media (max-width: 380px) {
+  .si-form .em-phone { gap: 6px; }
+  .si-form .em-phone > select.em-cc { width: 82px; padding-inline-start: 10px; }
+  .si-form .em-phone > input { padding-inline: 10px; }
+}
+@media (max-width: 355px) { .si-form:not(.ac-plain .si-form) input::placeholder { font-size: var(--mm-fs-13); } }
 .si-form :is(.su-field, .su-pwd-lbl) > label { font-size: var(--mm-fs-13); font-weight: 600; color: var(--mm-ink-2); }
 .si-form .su-forgot { margin-inline-end: -4px; font-weight: 600; }
 :is(.si-form, .ac-plain) .ac-go { min-height: 48px; }

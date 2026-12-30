@@ -206,7 +206,7 @@ export function SignInBox({ locale, start = null, onCreate, onSignedIn, head, au
         </div>
         <div className="em-phone" dir="ltr">
           {dial && <DialSelect locale={locale} className="su-input su-select em-cc" aria-label={w.dialCode} value={cc} onChange={(v) => { setCc(v); setWhy(null); }} />}
-          <input ref={idBox} id={`${pid}id`} value={identifier} onChange={(e) => onIdent(e.target.value)} onBlur={onIdentLeft} placeholder={by === "email" ? w.phEmail : w.phPhone}
+          <input ref={idBox} id={`${pid}id`} value={identifier} onChange={(e) => onIdent(e.target.value)} onBlur={onIdentLeft} placeholder={by === "email" ? w.email : sw.mobilePh}
             name="username" autoComplete="username" inputMode={by === "email" ? "email" : "tel"} autoCapitalize="none" autoCorrect="off" spellCheck={false} dir="ltr" maxLength={254}
             required aria-required="true" enterKeyHint="next" data-enter-go="" {...bad("id")} />
         </div>
