@@ -5,6 +5,7 @@ import { useLocalize } from "@/i18n/TxProvider";
 import { intlOf } from "@/i18n/locales";
 import type { LiveAnswer, LivePosition } from "@/lib/live";
 import { T } from "./LiveMap.text";
+import { netSay } from "@/lib/net-words";
 
 // The live ride map: where the ride leader (and the sweeper) is, from /api/live every ten seconds,
 // drawn with MapLibre GL on OpenStreetMap's raster tiles - no Google Maps key. The library comes
@@ -170,7 +171,7 @@ export default function LiveMap({ sessionId, locale, until = null }: Props) {
     return Number.isNaN(d.getTime()) ? "" : new Intl.DateTimeFormat(intlOf(locale), { hour: "numeric", minute: "2-digit", timeZone: "Asia/Riyadh" }).format(d);
   };
   const kmh = (ms: number | null) => (ms === null ? "" : t.speed(String(Math.round(ms * 3.6))));
-  const words = { signin: t.signin, not_booked: t.notBooked, unavailable: t.unavailable, network: t.network };
+  const words = { signin: t.signin, not_booked: t.notBooked, unavailable: t.unavailable, network: netSay(t.network) };
   const note = ended ? t.ended : !answer ? "" : answer.ok ? (answer.positions.length ? "" : t.noPosition) : words[answer.error];
 
   return (
@@ -179,7 +180,7 @@ export default function LiveMap({ sessionId, locale, until = null }: Props) {
       {shown && (
         <div className="lv-map-wrap">
           <div ref={box} className="lv-map" aria-label={t.leader} />
-          {mapState !== "ready" && <p className="lv-map-note">{mapState === "failed" ? t.mapFailed : t.loading}</p>}
+          {mapState !== "ready" && <p className="lv-map-note">{mapState === "failed" ? netSay(t.mapFailed) : t.loading}</p>}
         </div>
       )}
       {positions.length > 0 && (

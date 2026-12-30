@@ -2,6 +2,7 @@ import { filled } from "./filled";
 import { LOCALE_CODES, intlOf, isRtl, type Locale } from "@/i18n/locales";
 import { dictOf } from "@/i18n/dicts";
 import { fill, tr } from "@/i18n/tx";
+import { OURS } from "./net-words";
 // The bike page carries its own language rather than a locale segment: the NFC chips hold
 // /b/42 and must keep holding it, so language is a preference on the device, not part of the
 // tag URL. It speaks every language the site does (i18n/locales.ts): English and Arabic are
@@ -38,7 +39,7 @@ const EN: Dict = {
   specs: "Specification",
   service: "Service",
   errTitle: "We can’t load this bike right now",
-  errBody: "Something went wrong at our end. Check your connection and try again.",
+  errBody: OURS.en,
   errCta: "Try again",
   unknownTitle: "We don’t recognise this tag",
   unknownBody: "This sticker isn’t linked to a bike yet.",
@@ -70,7 +71,7 @@ const AR: Dict = {
   specs: "المواصفات",
   service: "الصيانة",
   errTitle: "لا يمكننا تحميل بيانات هذه الدراجة الآن",
-  errBody: "حدث خلل لدينا. تحقق من اتصالك وحاول مرة أخرى.",
+  errBody: OURS.ar,
   errCta: "إعادة المحاولة",
   unknownTitle: "لا نتعرف على هذه الشريحة",
   unknownBody: "هذا الملصق غير مرتبط بدراجة بعد.",

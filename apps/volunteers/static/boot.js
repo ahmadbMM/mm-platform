@@ -34,8 +34,10 @@
     main.id = "main";
     main.className = "page";
     main.setAttribute("role", "alert");
-    main.appendChild(card("en", "The portal could not load", "Check your connection, then try again.", "Try again"));
-    main.appendChild(card("ar", "تعذّر تحميل البوابة", "تحقق من اتصالك بالإنترنت، ثم حاول مرة أخرى.", "حاول مرة أخرى"));
+    // no connection, when the phone says so, else our own trouble: the two sentences every site has (packages/net-words)
+    var off = navigator.onLine === false;
+    main.appendChild(off ? card("en", "No connection", "Check your internet and try again.", "Try again") : card("en", "Something went wrong on our side", "Try again in a minute.", "Try again"));
+    main.appendChild(off ? card("ar", "لا يوجد اتصال", "يُرجى التحقق من الإنترنت والمحاولة مرة أخرى.", "حاول مرة أخرى") : card("ar", "حدث خلل لدينا", "يُرجى المحاولة مرة أخرى بعد دقيقة.", "حاول مرة أخرى"));
     app.textContent = "";
     app.appendChild(main);
   }

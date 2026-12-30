@@ -138,7 +138,7 @@ export function say(e: Pick<Err, "code" | "detail"> & { status?: number }): stri
   }
   if (e.code === "VOL_GENDER") return t(S.prof?.gender ? "errGender" : "errGenderUnknown");
   if (Object.prototype.hasOwnProperty.call(map, e.code)) return t(map[e.code]);
-  return t(e.code === "NETWORK" || e.status === 0 ? "errConnection" : "errServer");
+  return t(e.code === "NETWORK" ? "errConnection" : "errServer");
 }
 /** The answers that mean the work page is no longer theirs. */
 export const lost = (code: string) => /^VOL_(CLOSED|NOT_VOLUNTEER|NOT_ACCEPTED|ACCOUNT|AGREE|TOKEN)$/.test(code);
@@ -173,7 +173,7 @@ export async function load(): Promise<void> {
   if (w !== writes) return load(); // an answer was saved meanwhile: this read may be from before it
   if (overNow(m)) { endSession(); S.boot = ""; return; } // the sign-in, not "a fault on our side"
   if (m.ok) { S.me = m.data && m.data.signedIn !== false ? m.data : null; unreadSince(asked); }
-  S.boot = m.ok || S.me ? "" : m.code === "NETWORK" || m.status === 0 ? "offline" : "server";
+  S.boot = m.ok || S.me ? "" : m.code === "NETWORK" ? "offline" : "server";
   if (!S.me) { S.prof = null; S.opps = null; S.err = ""; return; }
   if (p.ok) S.prof = asProf(p.data);
   S.err = o.ok ? "" : say(o);

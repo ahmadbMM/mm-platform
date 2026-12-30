@@ -34,8 +34,8 @@ const en = {
   errBadLogin: "That email, mobile number or password is not right.",
   errLocked: "Too many tries. For your safety, sign-in is paused; try again in 15 minutes.",
   errRateLimit: "Too many tries from this connection. Wait a minute and try again.",
-  errNetwork: "We could not reach the server. Check your connection and try again.",
-  errServer: "Something went wrong on our side. Try again in a moment.",
+  errNetwork: "No connection. Check your internet and try again.",
+  errServer: "Something went wrong on our side. Try again in a minute.",
   errInput: "Some of the details are not valid. Check them and try again.",
   errSession: "Your session has ended. Please sign in again.",
 
@@ -369,8 +369,8 @@ const ar: Record<Key, string> = {
   errBadLogin: "البريد الإلكتروني أو رقم الجوال أو كلمة المرور غير صحيحة.",
   errLocked: "محاولات كثيرة. أوقفنا الدخول مؤقتًا لحمايتك؛ حاول مرة أخرى بعد 15 دقيقة.",
   errRateLimit: "محاولات كثيرة من هذا الاتصال. انتظر دقيقة ثم حاول مرة أخرى.",
-  errNetwork: "تعذّر الوصول إلى الخادم. تحقق من اتصالك وحاول مرة أخرى.",
-  errServer: "حدث خطأ من جهتنا. حاول مرة أخرى بعد قليل.",
+  errNetwork: "لا يوجد اتصال. يُرجى التحقق من الإنترنت والمحاولة مرة أخرى.",
+  errServer: "حدث خلل لدينا. يُرجى المحاولة مرة أخرى بعد دقيقة.",
   errInput: "بعض البيانات غير صحيحة. راجعها وحاول مرة أخرى.",
   errSession: "انتهت جلستك. سجّل الدخول مرة أخرى.",
 
@@ -694,8 +694,8 @@ const ms: Record<Key, string> = {
   errBadLogin: "E-mel, nombor telefon atau kata laluan itu tidak betul.",
   errLocked: "Terlalu banyak cubaan. Demi keselamatan anda, log masuk dihentikan buat sementara; cuba lagi dalam 15 minit.",
   errRateLimit: "Terlalu banyak cubaan daripada sambungan ini. Tunggu seminit dan cuba lagi.",
-  errNetwork: "Kami tidak dapat menghubungi pelayan. Semak sambungan anda dan cuba lagi.",
-  errServer: "Berlaku ralat di pihak kami. Cuba lagi sebentar nanti.",
+  errNetwork: "Tiada sambungan. Semak internet anda dan cuba lagi.",
+  errServer: "Berlaku ralat di pihak kami. Cuba lagi dalam seminit.",
   errInput: "Sebahagian butiran tidak sah. Semak dan cuba lagi.",
   errSession: "Sesi anda telah tamat. Sila log masuk semula.",
 

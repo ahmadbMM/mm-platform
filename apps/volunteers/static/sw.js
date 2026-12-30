@@ -46,8 +46,8 @@ self.addEventListener("activate", (e) => {
 });
 
 const OFFLINE = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-  + '<title>MicroMobility Volunteers</title></head><body><main><h1>You are offline</h1><p>Connect to the internet, then open the portal again.</p>'
-  + '<h1 lang="ar" dir="rtl">أنت غير متصل بالإنترنت</h1><p lang="ar" dir="rtl">اتصل بالإنترنت، ثم افتح البوابة من جديد.</p></main></body></html>';
+  + '<title>MicroMobility Volunteers</title></head><body><main><h1>No connection</h1><p>Check your internet and try again.</p>'
+  + '<h1 lang="ar" dir="rtl">لا يوجد اتصال</h1><p lang="ar" dir="rtl">يُرجى التحقق من الإنترنت والمحاولة مرة أخرى.</p></main></body></html>';
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;

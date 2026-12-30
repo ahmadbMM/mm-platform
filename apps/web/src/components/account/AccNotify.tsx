@@ -8,6 +8,7 @@ import type { UpdKind } from "@/lib/account-notify";
 import type { NotifyWords } from "./Notify.words";
 import AccIcon, { type AccIconName } from "./AccIcon";
 import { postAcc } from "./AccForm";
+import { netSay } from "@/lib/net-words";
 
 // My Account > Notifications and Updates, as the booking app has them (its Notifications page, 2026-11-13; rider-updates.js;
 // lib/account-notify.ts): the way to Updates (its row with how many are unread), then Ride news - the rider's own yes or no
@@ -45,7 +46,7 @@ export function RideNews({ w, initial, errConn, errBusy }: { w: NotifyWords; ini
     setBusy(false);
     if (b.ok && typeof b.rideNews === "boolean") { setOn(b.rideNews); router.refresh(); return; }
     if (b.error === "signin") { window.location.reload(); return; }
-    setErr(b.error === "busy" ? errBusy : errConn);
+    setErr(b.error === "busy" ? errBusy : netSay(errConn, b.error));
   }
   return (
     <section className="acm-card acm-rn" aria-labelledby="acm-rn-h">

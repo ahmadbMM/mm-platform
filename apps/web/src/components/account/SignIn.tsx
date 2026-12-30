@@ -20,6 +20,7 @@ import { signInFetch } from "./keep-turn";
 import { forgetQuiet, forgetSignup } from "./quiet";
 import { forgetUnread } from "./pending-any";
 import Turnstile, { TURNSTILE_SITE_KEY, useCheckToken } from "./Turnstile";
+import { netSay } from "@/lib/net-words";
 
 // Sign in with a MicroMobility account: email or mobile, and the password. The page reloads
 // signed in; the session stays in an HttpOnly cookie this script never sees. A password staff
@@ -147,9 +148,9 @@ export function SignInBox({ locale, start = null, onCreate, onSignedIn, head, au
       no(y ? (b.why as NoWhy) : b.error === "slow" || b.error === "rate_limited" ? "many" : b.error === "locked" ? "locked" : "bad");
       if (y) setWhy(y); else setErr(t.errors[b.error || ""] || t.errors.generic);
       if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); } // a token is good for one try
-    } catch {
+    } catch (e) {
       no("net");
-      setErr(t.errors.generic);
+      setErr(netSay(t.errors.generic, e));
       if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); } // the server may have spent the token before the answer was lost
     }
     setBusy(false);

@@ -53,19 +53,19 @@
 @font-face { font-family: "Noto Sans Bengali"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("/fonts/forms/noto-sans-bengali-bengali-wght.woff2") format("woff2"); unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC, U+A8F1; }
 
 :root {
-  --paper: #fbf9f4; --card: #ffffff; --card-2: #f4f1ea; --card-3: #ece8df;
-  --ink: #1a1919; --ink-2: #4a4843; --ink-3: #6e6b63;
-  --line: rgba(26, 25, 25, 0.12); --line-2: rgba(26, 25, 25, 0.24); --line-3: rgba(26, 25, 25, 0.48);
-  --go: #077a4b; --go-2: #06603b; --go-wash: rgba(7, 122, 75, 0.08); --go-ring: rgba(7, 122, 75, 0.18);
-  --neon: #03ff89;
-  --amber: #8a5c14; --amber-wash: rgba(185, 138, 26, 0.1);
-  --red: #a33b2e; --red-line: rgba(163, 59, 46, 0.4); --red-wash: rgba(163, 59, 46, 0.06);
-  --scrim: rgba(26, 25, 25, 0.36);
+  --paper: #FBF9F4; --card: #FFFFFF; --card-2: #F4F1EA; --card-3: #ECE8DF;
+  --ink: #1A1919; --ink-2: #4A4843; --ink-3: #6E6B63;
+  --line: rgba(26, 25, 25, .12); --line-2: rgba(26, 25, 25, .24); --line-3: rgba(26, 25, 25, .48);
+  --go: #077A4B; --go-2: #06603B; --go-wash: rgba(7, 122, 75, .08); --go-ring: rgba(7, 122, 75, .18);
+  --neon: #03FF89;
+  --amber: #8A5C14; --amber-wash: rgba(185, 138, 26, 0.1);
+  --red: #A33B2E; --red-line: rgba(163, 59, 46, 0.4); --red-wash: rgba(163, 59, 46, 0.06);
+  --scrim: rgba(26, 25, 25, .36);
   --r-ctl: 14px; --r-card: 26px; --r-sheet: 32px; --r-hero: 36px;
-  --lq-1: 0 1px 2px rgba(64, 52, 44, 0.06), 0 2px 6px rgba(64, 52, 44, 0.05);
-  --lq-2: 0 1px 2px rgba(64, 52, 44, 0.05), 0 4px 10px rgba(64, 52, 44, 0.06), 0 12px 28px rgba(64, 52, 44, 0.07);
-  --lq-3: 0 2px 4px rgba(64, 52, 44, 0.05), 0 8px 16px rgba(64, 52, 44, 0.06), 0 16px 32px rgba(64, 52, 44, 0.07), 0 32px 64px rgba(64, 52, 44, 0.09);
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --lq-1: 0 1px 2px rgba(64, 52, 44, .06), 0 2px 6px rgba(64, 52, 44, .05);
+  --lq-2: 0 1px 2px rgba(64, 52, 44, .05), 0 4px 10px rgba(64, 52, 44, .06), 0 12px 28px rgba(64, 52, 44, .07);
+  --lq-3: 0 2px 4px rgba(64, 52, 44, .05), 0 8px 16px rgba(64, 52, 44, .06), 0 16px 32px rgba(64, 52, 44, .07), 0 32px 64px rgba(64, 52, 44, .09);
+  --ease: cubic-bezier(.2, .8, .2, 1);
   --font: "Space Grotesk", "IBM Plex Sans Arabic", system-ui, sans-serif;
   --font-arabic: "IBM Plex Sans Arabic", "Space Grotesk", system-ui, sans-serif;
   --font-devanagari: "Noto Sans Devanagari", "Space Grotesk", system-ui, sans-serif;
@@ -190,7 +190,7 @@ html[dir="rtl"] .screen { animation-name: screen-in-rtl; }
 .banner[hidden] { display: none; }
 .banner-text { flex: 1; min-width: 12em; }
 .banner-close { min-height: 40px; padding: 0 14px; border: 1px solid var(--red-line); border-radius: 999px; background: transparent; color: var(--red); font-size: 13px; font-weight: 600; }
-.banner-act { flex: none; min-height: 40px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 999px; background: var(--red); color: #fff; font-size: 13px; font-weight: 600; }
+.banner-act { flex: none; min-height: 40px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 999px; background: var(--red); color: #FFFFFF; font-size: 13px; font-weight: 600; }
 .banner-act[hidden] { display: none; }
 
 /* Fields */
@@ -203,7 +203,7 @@ input {
   height: 50px; width: 100%; padding: 0 16px; border-radius: var(--r-ctl);
   border: 1px solid var(--line-3); background: var(--card); color: var(--ink); font: inherit; font-size: 16px; font-weight: 400;
   -moz-appearance: textfield; appearance: textfield;
-  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+  transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
 }
 input.short { max-width: 140px; }
 input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
@@ -236,7 +236,7 @@ input:focus { outline: none; border-color: var(--go); box-shadow: 0 0 0 3px var(
 .cc-wrap {
   position: relative; display: inline-flex; align-items: center; justify-content: space-between; gap: 6px; flex: none; width: 104px;
   height: 50px; padding: 0 12px 0 14px; border-radius: var(--r-ctl); border: 1px solid var(--line-3); background: var(--card);
-  cursor: pointer; transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+  cursor: pointer; transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
 }
 .cc-wrap:hover { border-color: var(--ink-2); }
 .cc-wrap:focus-within { border-color: var(--go); box-shadow: 0 0 0 3px var(--go-ring); }
@@ -257,7 +257,7 @@ input:focus { outline: none; border-color: var(--go); box-shadow: 0 0 0 3px var(
 /* Instagram: the @ stays in the box */
 .affix {
   display: flex; align-items: center; height: 50px; border-radius: var(--r-ctl); border: 1px solid var(--line-3); background: var(--card);
-  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+  transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
 }
 .affix:hover { border-color: var(--ink-2); }
 .affix:focus-within { border-color: var(--go); box-shadow: 0 0 0 3px var(--go-ring); }
@@ -302,7 +302,7 @@ select { font: inherit; }
 .sel-wrap select {
   appearance: none; -webkit-appearance: none; width: 100%; height: 50px; padding: 0 40px 0 16px; border-radius: var(--r-ctl);
   border: 1px solid var(--line-3); background: var(--card); color: var(--ink); font-size: 16px; cursor: pointer;
-  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+  transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
 }
 html[dir="rtl"] .sel-wrap select { padding: 0 16px 0 40px; }
 .sel-wrap select:hover { border-color: var(--ink-2); }
@@ -316,7 +316,7 @@ html[dir="rtl"] .sel-wrap select { padding: 0 16px 0 40px; }
   position: relative; min-height: 48px; padding: 8px 14px; border-radius: var(--r-ctl);
   border: 1px solid var(--line-3); background: var(--card); color: var(--ink);
   font-size: 15px; font-weight: 500; line-height: 1.3; text-align: center;
-  transition: background 0.2s var(--ease), border-color 0.2s var(--ease), box-shadow 0.2s var(--ease), transform 0.15s var(--ease);
+  transition: background .2s var(--ease), border-color .2s var(--ease), box-shadow .2s var(--ease), transform .15s var(--ease);
 }
 .tile:hover { border-color: var(--ink-2); }
 .tile:active { transform: scale(0.98); }
@@ -342,11 +342,11 @@ html[dir="rtl"] .chip { padding: 0 12px 0 4px; }
 .tick-row { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 8px 0; cursor: pointer; user-select: none; }
 .tick {
   flex: none; width: 24px; height: 24px; margin-top: 1px; border-radius: 7px; border: 2px solid var(--line-3); background: var(--card);
-  display: grid; place-items: center; transition: background 0.15s, border-color 0.15s;
+  display: grid; place-items: center; transition: background .15s, border-color .15s;
 }
 .tick:focus-visible { outline: 2px solid var(--go); outline-offset: 3px; }
 .tick[aria-checked="true"] { background: var(--go); border-color: var(--go); }
-.tick[aria-checked="true"]::after { content: ""; width: 6px; height: 11px; margin-top: -3px; border-right: 2.5px solid #fff; border-bottom: 2.5px solid #fff; transform: rotate(45deg); }
+.tick[aria-checked="true"]::after { content: ""; width: 6px; height: 11px; margin-top: -3px; border-right: 2.5px solid #FFFFFF; border-bottom: 2.5px solid #FFFFFF; transform: rotate(45deg); }
 .tick-lbl { font-size: 15px; color: var(--ink-2); line-height: 1.45; }
 .field.invalid .tick { border-color: var(--red); }
 .pv-link { display: inline; padding: 0; border: 0; background: none; color: var(--go); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -385,10 +385,10 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
 .submit {
   display: flex; align-items: center; justify-content: center; gap: 10px;
   width: 100%; min-height: 48px; padding: 0 22px; margin-top: 6px; border: 0; border-radius: 999px;
-  background: var(--go); color: #fff; font-weight: 600; font-size: 15px; text-align: center;
-  transition: background 0.2s var(--ease), transform 0.15s var(--ease);
+  background: var(--go); color: #FFFFFF; font-weight: 600; font-size: 15px; text-align: center;
+  transition: background .2s var(--ease), transform .15s var(--ease);
 }
-.submit:hover { background: var(--go-2); color: #fff; }
+.submit:hover { background: var(--go-2); color: #FFFFFF; }
 .submit:active { transform: scale(0.98); }
 /* at work (aria-busy): the shared ring, packages/design-tokens/busy.css, which the build puts before these styles */
 .submit-line { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-3); }
@@ -402,11 +402,11 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
 .success { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding-bottom: 28px; }
 .success[hidden] { display: none; }
 .check {
-  width: 60px; height: 60px; border-radius: 50%; background: var(--go); color: #fff;
+  width: 60px; height: 60px; border-radius: 50%; background: var(--go); color: #FFFFFF;
   display: grid; place-items: center; margin-bottom: 4px;
   animation: check-pop 0.4s var(--ease) both;
 }
-.check path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: check-draw 0.4s 0.2s ease-out forwards; }
+.check path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: check-draw 0.4s .2s ease-out forwards; }
 @keyframes check-pop { from { transform: scale(0.7); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes check-draw { to { stroke-dashoffset: 0; } }
 .success .title { margin: 0; }
@@ -443,7 +443,7 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
   background: var(--go-wash); color: var(--go-2);
 }
 .acct-note[hidden] { display: none; }
-.acct-check { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--go); color: #fff; }
+.acct-check { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--go); color: #FFFFFF; }
 .acct-title { display: block; font-size: 15px; font-weight: 600; }
 .acct-sub { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-2); }
 .si-temp { align-items: flex-start; background: var(--amber-wash); color: var(--amber); }
@@ -2200,7 +2200,8 @@ var FORM_T = {
   "Tell us whether this is your WhatsApp number": "يُرجى تحديد ما إذا كان هذا رقمك على واتساب",
   "Choose one": "اختيار واحد",
   "Please tell us how you heard about us.": "يُرجى تحديد كيف سمعت عنا.",
-  "Could not reach the server. Please try again.": "تعذّر الوصول إلى الخادم. يُرجى المحاولة مرة أخرى.",
+  "No connection. Check your internet and try again.": "لا يوجد اتصال. يُرجى التحقق من الإنترنت والمحاولة مرة أخرى.",
+  "Something went wrong on our side. Try again in a minute.": "حدث خلل لدينا. يُرجى المحاولة مرة أخرى بعد دقيقة.",
   "Too many applications from this network. Please try again in a few minutes.": "وصلت طلبات كثيرة من هذه الشبكة. يُرجى المحاولة مرة أخرى بعد بضع دقائق.",
   "Loading...": "جارٍ التحميل...",
   "Your account has been created": "تم إنشاء حسابك",
@@ -2375,7 +2376,8 @@ var FORM_T = {
   "Tell us whether this is your WhatsApp number": "Dites-nous si c’est votre numéro WhatsApp",
   "Choose one": "Choisissez",
   "Please tell us how you heard about us.": "Dites-nous comment vous nous avez connus.",
-  "Could not reach the server. Please try again.": "Impossible de joindre le serveur. Veuillez réessayer.",
+  "No connection. Check your internet and try again.": "Pas de connexion. Vérifiez votre connexion Internet et réessayez.",
+  "Something went wrong on our side. Try again in a minute.": "Un problème est survenu de notre côté. Réessayez dans une minute.",
   "Too many applications from this network. Please try again in a few minutes.": "Trop de demandes depuis ce réseau. Réessayez dans quelques minutes.",
   "Loading...": "Chargement...",
   "Your account has been created": "Votre compte a été créé",
@@ -2550,7 +2552,8 @@ var FORM_T = {
   "Tell us whether this is your WhatsApp number": "Dinos si este es tu número de WhatsApp",
   "Choose one": "Elige una opción",
   "Please tell us how you heard about us.": "Dinos cómo nos conociste, por favor.",
-  "Could not reach the server. Please try again.": "No se pudo conectar con el servidor. Inténtalo de nuevo.",
+  "No connection. Check your internet and try again.": "Sin conexión. Revisa tu internet e inténtalo de nuevo.",
+  "Something went wrong on our side. Try again in a minute.": "Algo salió mal de nuestro lado. Inténtalo de nuevo en un minuto.",
   "Too many applications from this network. Please try again in a few minutes.": "Demasiadas solicitudes desde esta red. Inténtalo de nuevo en unos minutos.",
   "Loading...": "Cargando...",
   "Your account has been created": "Tu cuenta se ha creado",
@@ -2725,7 +2728,8 @@ var FORM_T = {
   "Tell us whether this is your WhatsApp number": "Diga-nos se este é o seu número de WhatsApp",
   "Choose one": "Escolha uma opção",
   "Please tell us how you heard about us.": "Conte-nos como você nos conheceu.",
-  "Could not reach the server. Please try again.": "Não foi possível conectar ao servidor. Tente novamente.",
+  "No connection. Check your internet and try again.": "Sem conexão. Verifique sua internet e tente novamente.",
+  "Something went wrong on our side. Try again in a minute.": "Algo deu errado do nosso lado. Tente novamente em um minuto.",
   "Too many applications from this network. Please try again in a few minutes.": "Muitas solicitações a partir desta rede. Tente novamente em alguns minutos.",
   "Loading...": "Carregando...",
   "Your account has been created": "Sua conta foi criada",
@@ -2900,7 +2904,8 @@ var FORM_T = {
   "Tell us whether this is your WhatsApp number": "ہمیں بتائیں کہ کیا یہ آپ کا WhatsApp نمبر ہے",
   "Choose one": "ایک منتخب کریں",
   "Please tell us how you heard about us.": "براہ کرم بتائیں آپ کو ہمارے بارے میں کیسے پتا چلا۔",
-  "Could not reach the server. Please try again.": "سرور تک رسائی نہیں ہو سکی۔ براہِ کرم دوبارہ کوشش کریں۔",
+  "No connection. Check your internet and try again.": "کنکشن نہیں ہے۔ اپنا انٹرنیٹ چیک کریں اور دوبارہ کوشش کریں۔",
+  "Something went wrong on our side. Try again in a minute.": "ہماری طرف سے کوئی خرابی ہوئی۔ ایک منٹ بعد دوبارہ کوشش کریں۔",
   "Too many applications from this network. Please try again in a few minutes.": "اس نیٹ ورک سے بہت زیادہ درخواستیں آئی ہیں۔ براہِ کرم چند منٹ بعد دوبارہ کوشش کریں۔",
   "Loading...": "لوڈ ہو رہا ہے...",
   "Your account has been created": "آپ کا اکاؤنٹ بن گیا ہے",
@@ -3075,7 +3080,8 @@ var FORM_T = {
   "Tell us whether this is your WhatsApp number": "हमें बताएँ कि क्या यह आपका WhatsApp नंबर है",
   "Choose one": "एक चुनें",
   "Please tell us how you heard about us.": "कृपया बताएँ कि आपको हमारे बारे में कैसे पता चला।",
-  "Could not reach the server. Please try again.": "सर्वर तक नहीं पहुँच सके। कृपया फिर से कोशिश करें।",
+  "No connection. Check your internet and try again.": "कनेक्शन नहीं है। अपना इंटरनेट जाँचें और फिर से कोशिश करें।",
+  "Something went wrong on our side. Try again in a minute.": "हमारी ओर से कुछ गड़बड़ हुई। एक मिनट बाद फिर से कोशिश करें।",
   "Too many applications from this network. Please try again in a few minutes.": "इस नेटवर्क से बहुत सारे आवेदन आए हैं। कृपया कुछ मिनट बाद फिर से कोशिश करें।",
   "Loading...": "लोड हो रहा है...",
   "Your account has been created": "आपका खाता बन गया है",
@@ -3250,7 +3256,8 @@ var FORM_T = {
   "Tell us whether this is your WhatsApp number": "Sabihin sa amin kung ito ang WhatsApp number mo",
   "Choose one": "Pumili ng isa",
   "Please tell us how you heard about us.": "Pakisabi kung paano mo kami nalaman.",
-  "Could not reach the server. Please try again.": "Hindi maabot ang server. Pakisubukan ulit.",
+  "No connection. Check your internet and try again.": "Walang koneksyon. Suriin ang iyong internet at subukang muli.",
+  "Something went wrong on our side. Try again in a minute.": "May nangyaring mali sa aming panig. Subukang muli pagkalipas ng isang minuto.",
   "Too many applications from this network. Please try again in a few minutes.": "Masyadong maraming aplikasyon mula sa network na ito. Pakisubukan ulit pagkalipas ng ilang minuto.",
   "Loading...": "Naglo-load...",
   "Your account has been created": "Nagawa na ang iyong account",
@@ -3425,7 +3432,8 @@ var FORM_T = {
   "Tell us whether this is your WhatsApp number": "यो तपाईंको WhatsApp नम्बर हो कि होइन, हामीलाई भन्नुहोस्",
   "Choose one": "एउटा छान्नुहोस्",
   "Please tell us how you heard about us.": "कृपया भन्नुहोस्, तपाईंले हाम्रो बारेमा कसरी थाहा पाउनुभयो।",
-  "Could not reach the server. Please try again.": "सर्भरमा पुग्न सकिएन। कृपया फेरि प्रयास गर्नुहोस्।",
+  "No connection. Check your internet and try again.": "जडान छैन। आफ्नो इन्टरनेट जाँचेर फेरि प्रयास गर्नुहोस्।",
+  "Something went wrong on our side. Try again in a minute.": "हाम्रो तर्फबाट केही गडबड भयो। एक मिनेटपछि फेरि प्रयास गर्नुहोस्।",
   "Too many applications from this network. Please try again in a few minutes.": "यो नेटवर्कबाट धेरै आवेदन आए। कृपया केही मिनेटपछि फेरि प्रयास गर्नुहोस्।",
   "Loading...": "लोड हुँदैछ...",
   "Your account has been created": "तपाईंको खाता बनिसकेको छ",
@@ -3600,7 +3608,8 @@ var FORM_T = {
   "Tell us whether this is your WhatsApp number": "এটি আপনার WhatsApp নম্বর কি না, আমাদের জানান",
   "Choose one": "একটি বেছে নিন",
   "Please tell us how you heard about us.": "অনুগ্রহ করে বলুন আপনি আমাদের সম্পর্কে কীভাবে জানলেন।",
-  "Could not reach the server. Please try again.": "সার্ভারে পৌঁছানো গেল না। অনুগ্রহ করে আবার চেষ্টা করুন।",
+  "No connection. Check your internet and try again.": "সংযোগ নেই। ইন্টারনেট দেখে আবার চেষ্টা করুন।",
+  "Something went wrong on our side. Try again in a minute.": "আমাদের দিকে কিছু সমস্যা হয়েছে। এক মিনিট পরে আবার চেষ্টা করুন।",
   "Too many applications from this network. Please try again in a few minutes.": "এই নেটওয়ার্ক থেকে অনেক বেশি আবেদন এসেছে। অনুগ্রহ করে কয়েক মিনিট পরে আবার চেষ্টা করুন।",
   "Loading...": "লোড হচ্ছে...",
   "Your account has been created": "আপনার অ্যাকাউন্ট তৈরি হয়েছে",
@@ -3775,7 +3784,8 @@ var FORM_T = {
   "Tell us whether this is your WhatsApp number": "Beri tahu kami apakah ini nomor WhatsApp Anda",
   "Choose one": "Pilih salah satu",
   "Please tell us how you heard about us.": "Mohon beri tahu kami dari mana Anda mengetahui kami.",
-  "Could not reach the server. Please try again.": "Tidak dapat terhubung ke server. Silakan coba lagi.",
+  "No connection. Check your internet and try again.": "Tidak ada koneksi. Periksa internet Anda lalu coba lagi.",
+  "Something went wrong on our side. Try again in a minute.": "Ada masalah di pihak kami. Coba lagi dalam satu menit.",
   "Too many applications from this network. Please try again in a few minutes.": "Terlalu banyak pendaftaran dari jaringan ini. Silakan coba lagi dalam beberapa menit.",
   "Loading...": "Memuat...",
   "Your account has been created": "Akun Anda sudah dibuat",
@@ -3950,7 +3960,8 @@ var FORM_T = {
   "Tell us whether this is your WhatsApp number": "Beritahu kami sama ada ini nombor WhatsApp anda",
   "Choose one": "Pilih satu",
   "Please tell us how you heard about us.": "Sila beritahu kami bagaimana anda mengetahui tentang kami.",
-  "Could not reach the server. Please try again.": "Tidak dapat menghubungi pelayan. Sila cuba lagi.",
+  "No connection. Check your internet and try again.": "Tiada sambungan. Semak internet anda dan cuba lagi.",
+  "Something went wrong on our side. Try again in a minute.": "Berlaku ralat di pihak kami. Cuba lagi dalam seminit.",
   "Too many applications from this network. Please try again in a few minutes.": "Terlalu banyak permohonan daripada rangkaian ini. Sila cuba lagi dalam beberapa minit.",
   "Loading...": "Memuatkan...",
   "Your account has been created": "Akaun anda telah dicipta",
@@ -4125,7 +4136,8 @@ var FORM_T = {
   "Tell us whether this is your WhatsApp number": "Sag uns, ob das deine WhatsApp-Nummer ist",
   "Choose one": "Bitte wählen",
   "Please tell us how you heard about us.": "Bitte sag uns, wie du von uns erfahren hast.",
-  "Could not reach the server. Please try again.": "Der Server ist nicht erreichbar. Bitte versuch es noch einmal.",
+  "No connection. Check your internet and try again.": "Keine Verbindung. Prüfe deine Internetverbindung und versuche es erneut.",
+  "Something went wrong on our side. Try again in a minute.": "Bei uns ist etwas schiefgelaufen. Versuche es in einer Minute erneut.",
   "Too many applications from this network. Please try again in a few minutes.": "Zu viele Bewerbungen aus diesem Netzwerk. Bitte versuch es in ein paar Minuten erneut.",
   "Loading...": "Wird geladen …",
   "Your account has been created": "Dein Konto wurde erstellt",
@@ -4300,7 +4312,8 @@ var FORM_T = {
   "Tell us whether this is your WhatsApp number": "Укажите, ваш ли это номер WhatsApp",
   "Choose one": "Выберите вариант",
   "Please tell us how you heard about us.": "Пожалуйста, расскажите, как вы о нас узнали.",
-  "Could not reach the server. Please try again.": "Не удалось связаться с сервером. Попробуйте ещё раз.",
+  "No connection. Check your internet and try again.": "Нет подключения. Проверьте интернет и попробуйте ещё раз.",
+  "Something went wrong on our side. Try again in a minute.": "На нашей стороне произошёл сбой. Попробуйте ещё раз через минуту.",
   "Too many applications from this network. Please try again in a few minutes.": "Слишком много заявок из этой сети. Попробуйте снова через несколько минут.",
   "Loading...": "Загрузка…",
   "Your account has been created": "Аккаунт создан",
@@ -4475,7 +4488,8 @@ var FORM_T = {
   "Tell us whether this is your WhatsApp number": "请告诉我们这是否是您的 WhatsApp 号码",
   "Choose one": "请选择",
   "Please tell us how you heard about us.": "请告诉我们您是如何了解我们的。",
-  "Could not reach the server. Please try again.": "无法连接服务器，请重试。",
+  "No connection. Check your internet and try again.": "没有网络连接。请检查网络后重试。",
+  "Something went wrong on our side. Try again in a minute.": "我们这边出了点问题。请一分钟后重试。",
   "Too many applications from this network. Please try again in a few minutes.": "来自此网络的申请过多。请几分钟后重试。",
   "Loading...": "正在加载…",
   "Your account has been created": "您的账户已创建",
@@ -4650,7 +4664,8 @@ var FORM_T = {
   "Tell us whether this is your WhatsApp number": "これがWhatsAppの番号かどうか教えてください",
   "Choose one": "選択してください",
   "Please tell us how you heard about us.": "私たちを知ったきっかけを教えてください。",
-  "Could not reach the server. Please try again.": "サーバーに接続できませんでした。もう一度お試しください。",
+  "No connection. Check your internet and try again.": "接続がありません。インターネット接続を確認して、もう一度お試しください。",
+  "Something went wrong on our side. Try again in a minute.": "こちら側で問題が発生しました。1分ほどしてから、もう一度お試しください。",
   "Too many applications from this network. Please try again in a few minutes.": "このネットワークからのお申し込みが多すぎます。数分後にもう一度お試しください。",
   "Loading...": "読み込み中…",
   "Your account has been created": "アカウントが作成されました",
@@ -5985,7 +6000,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
         var d = EM_DETAIL[String(r.error.details || "")];
         if (d) return { field: "f-" + steps[i][2] + "-" + d[0], key: d[1] };
         if (/RATE_LIMITED/.test(String(r.error.message || ""))) return { banner: SITE_TOO_MANY };
-        return { banner: k("Could not reach the server. Please try again.") };
+        return { banner: NET };
       }
       if (r.data === false) return { banner: k("You were signed out. Sign in again to send your application."), signIn: true };
     }
@@ -6365,6 +6380,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   /* ── Banner: the server's answers that belong to no question ──────────── */
   var bannerKey = null, bannerSignIn = false;
   function showBanner(key, signIn) {
+    if (key === NET) key = net();
     bannerKey = key; bannerSignIn = !!signIn;
     $("#banner .banner-text").textContent = key.indexOf("site:") === 0 ? site(key.slice(5)) : tr(key);
     $("#banner-signin").hidden = !signIn; $("#banner").hidden = false;
@@ -6652,6 +6668,11 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   });
 
   /* ── The database ───────────────────────────────────────────────────────── */
+  var NET = k("Something went wrong on our side. Try again in a minute.");
+  // A lost connection and our own trouble are said apart, in the two sentences every site has (packages/net-words): LOST when
+  // the phone says it has no connection or the last call never left it, NET for everything else, a wait of 20 s included.
+  var LOST = k("No connection. Check your internet and try again."), noSignal = false;
+  function net() { return noSignal || navigator.onLine === false ? LOST : NET; }
   // One RPC with the public key: {data} when it answered, {error} when it refused or never answered.
   async function rpc(fn, body) {
     // A stalled connection is given up after 20 s (the browser's own limit is one to five minutes, the button dead
@@ -6665,9 +6686,10 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
         body: JSON.stringify(body),
         signal: ctl ? ctl.signal : undefined
       });
+      noSignal = false;
       var data = null; try { data = await resp.json(); } catch (e) { if (ctl && ctl.signal.aborted) throw e; }
       return resp.ok ? { data: data } : { error: data || { message: "HTTP " + resp.status } };
-    } catch (err) { return { error: { message: "network", slow: !!(ctl && ctl.signal.aborted) } }; }
+    } catch (err) { noSignal = !(ctl && ctl.signal.aborted); return { error: { message: "network", slow: !noSignal } }; }
     finally { clearTimeout(tm); }
   }
   function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36); } // the booking site's own account ids
@@ -6716,10 +6738,10 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       // tried, and the lost connection is said.
       if (takenFree !== email + "|" + phone) {
         var ex = await rpc("customer_exists", { p_email: email, p_phone: "" });
-        if (ex.error && ex.error.slow) { showBanner(k("Could not reach the server. Please try again.")); return; }
+        if (ex.error && ex.error.slow) { showBanner(NET); return; }
         if (ex.data === true) { showFieldError("f-email", k("An account with this email already exists. Sign in to apply with it."), null, false, email); return; }
         ex = await rpc("customer_exists", { p_email: "", p_phone: phone });
-        if (ex.error && ex.error.slow) { showBanner(k("Could not reach the server. Please try again.")); return; }
+        if (ex.error && ex.error.slow) { showBanner(NET); return; }
         if (ex.data === true) { showFieldError("f-phone", k("An account with this mobile number already exists. Sign in to apply with it."), null, false, phone); return; }
       }
       var id = uid();
@@ -6729,7 +6751,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       });
       if (r.error) { signupRefused(r.error); return; }
       var tok = r.data && r.data[0] && r.data[0].session_token;
-      if (!tok) { showBanner(k("Could not reach the server. Please try again.")); return; }
+      if (!tok) { showBanner(NET); return; }
       acct = { id: id, token: tok, name: name, email: email, phone: phone, made: true, needGender: false, needHeight: false, consented: false, news: news };
       forgetTrack(); // an application link kept on this device is someone else's: a new account has none
       claimInvite(id);
@@ -6745,7 +6767,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var body = { p_id: acct.id, p_token: acct.token, p_privacy: SH.PRIVACY_VERSION, p_ride_news: acct.news };
     var c = await rpc("customer_consents", body);
     if (c.error) c = await rpc("customer_consents", body);
-    if (c.error) { showBanner(k("Could not reach the server. Please try again.")); return; }
+    if (c.error) { showBanner(NET); return; }
     acct.consented = true;
     // Then the emergency contact typed on this step. Should it not save, the account stays made:
     // step 2 asks for it again, with what was typed and why, and saves it before the application.
@@ -6778,7 +6800,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     else if (/BAD_INPUT/.test(m) && /phone/.test(m)) showFieldError("f-phone", k("Enter a valid mobile number"));
     else if (/BAD_INPUT/.test(m) && /height/.test(m)) showFieldError("f-height", k("Enter your height in cm (100 to 250)"));
     else if (/BAD_INPUT/.test(m) && /email/.test(m)) showFieldError("f-email", k("Enter a valid email address"));
-    else showBanner(k("Could not reach the server. Please try again."));
+    else showBanner(NET);
   }
 
   /* ── Step 2: the community questions ────────────────────────────────────── */
@@ -6932,7 +6954,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
           var which = spRefusal(sr.error);
           if (which) { showFieldError(which, which === "f-sport" ? "errPick" : which === "f-spfeds" ? "errFeds" : "errOther", null, "sp"); return; }
           if (/RATE_LIMITED/.test(String(sr.error.message || ""))) { showBanner(SITE_TOO_MANY); return; }
-          showBanner(k("Could not reach the server. Please try again.")); return;
+          showBanner(NET); return;
         }
         if (sr.data === false) { showBanner(k("You were signed out. Sign in again to send your application."), true); return; }
       }
@@ -6962,7 +6984,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       }
       var r = await rpc("customer_community_apply", { p_id: acct.id, p_token: acct.token, p: payload });
       var res = r.data;
-      if (!res || typeof res !== "object") { showBanner(k("Could not reach the server. Please try again.")); return; }
+      if (!res || typeof res !== "object") { showBanner(NET); return; }
       if (!res.ok) {
         if (res.error === "throttled") { showBanner(k("Too many applications from this network. Please try again in a few minutes.")); return; }
         if (res.error === "member") { showMember(); return; }
@@ -6976,7 +6998,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
         // a question the admins made required, left empty: the box's own ask, not the username rule
         if (res.error === "instagram" && !igNorm($("#ig").value)) f = ["f-ig", k("Enter your Instagram username")];
         if (f) { if (res.error === "gender" || res.error === "height") { $("#" + f[0]).hidden = false; acct["need" + (res.error === "gender" ? "Gender" : "Height")] = true; } showFieldError(f[0], f[1]); return; }
-        showBanner(k("Could not reach the server. Please try again.")); return;
+        showBanner(NET); return;
       }
       // A parent or guardian of an applicant under 18, kept on the application just sent (customer_community_guardian).
       // A database without the function yet keeps the application without it.
@@ -6991,7 +7013,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
           var gf = { name: ["f-gname", k("Enter their full name")], relation: ["f-grel", k("Choose how they are related to you")], phone: ["f-gphone", k("Enter their mobile number")] }[ge];
           if (gf) { showFieldError(gf[0], gf[1]); return; }
           if (ge === "denied") { showBanner(k("You were signed out. Sign in again to send your application."), true); return; }
-          showBanner(k("Could not reach the server. Please try again.")); return;
+          showBanner(NET); return;
         }
       }
       // Who invited them, when they came by a member's link (member_invite_code in the booking app). A separate call:
@@ -7073,7 +7095,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     try {
       var r = await MMAccount.redeem(rpc, code);
       // "declined": the person said "Not me" to the account's name (MMAccount.redeem): nothing to say, the first screen
-      if (!r.row) { if (r.error === "network") showBanner(k("Could not reach the server. Please try again."), true); else if (r.error !== "declined") showBanner(k("This sign-in link has expired. Sign in again to continue."), true); goScreen("gate", { noFocus: true }); return; }
+      if (!r.row) { if (r.error === "network") showBanner(NET, true); else if (r.error !== "declined") showBanner(k("This sign-in link has expired. Sign in again to continue."), true); goScreen("gate", { noFocus: true }); return; }
       await signedIn(r.row);
     } finally {
       $("#loading").hidden = true;
@@ -7087,7 +7109,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       SPD ? rpc("customer_sport", { p_id: row.id, p_token: row.session_token }) : Promise.resolve({ error: { code: "PGRST202" } })]);
     var m = all[0], em = all[1], spr = all[2];
     var me = m.data && typeof m.data === "object" ? m.data : null;
-    if (!me) { showBanner(k("Could not reach the server. Please try again.")); return; }
+    if (!me) { showBanner(NET); return; }
     var fl = Array.isArray(me.flags) ? me.flags : [];
     acct = { id: row.id, token: row.session_token, name: me.name || row.name || "", email: me.email || "", phone: me.phone || "", made: false, needGender: !me.gender, needHeight: !(me.height >= 100 && me.height <= 250) || fl.indexOf("height") >= 0, // a height outside 100-250 cm (0, a typo) is none
       badHeight: typeof me.height === "number" && !(me.height >= 100 && me.height <= 250) && fl.indexOf("height") < 0 };
@@ -7103,7 +7125,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     // account's contact replaced.
     if (em.error && !absent(em.error)) {
       em = await rpc("customer_emergency", { p_id: row.id, p_token: row.session_token });
-      if (em.error && !absent(em.error)) { showBanner(k("Could not reach the server. Please try again.")); return; }
+      if (em.error && !absent(em.error)) { showBanner(NET); return; }
     }
     var er = !em.error && Array.isArray(em.data) ? em.data[0] || null : null;
     acct.needEm = em.error ? !absent(em.error) : !(er && er.emergency_name && er.emergency_phone && er.emergency_relation) || fl.indexOf("emergency") >= 0;
@@ -7161,7 +7183,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       else if (r.error === "wrong") { setErr("f-lpw", r.cc ? "errLoginPhoneCc" : "errInvalidCredentials", null, true); $("#lpw").focus(); }
       else if (r.error === "temp") { $("#si-temp").hidden = false; $("#si-temp").scrollIntoView({ block: "center" }); }
       else if (r.error === "busy") showBanner(SITE_TOO_MANY);
-      else showBanner(k("Could not reach the server. Please try again."));
+      else showBanner(NET);
     } finally { setLoading("#login", false); }
   }
 
@@ -7404,7 +7426,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var d = r.data && typeof r.data === "object" ? r.data : null;
     if (!d || !d.ok) {
       $("#track-steps").innerHTML = ""; $("#track-err").hidden = false;
-      $("#track-err").textContent = d && d.error === "gone" ? tr("We could not find this application. The link may be incomplete.") : d && d.error === "throttled" ? tr("Too many tries from this network. Please try again in a few minutes.") : tr("Could not reach the server. Please try again.");
+      $("#track-err").textContent = d && d.error === "gone" ? tr("We could not find this application. The link may be incomplete.") : d && d.error === "throttled" ? tr("Too many tries from this network. Please try again in a few minutes.") : tr(net());
       $("#track-title").focus({ preventScroll: true });
       return;
     }

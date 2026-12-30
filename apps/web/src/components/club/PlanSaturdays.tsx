@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { TickIcon } from "@/components/site/Icons";
 import { useL } from "@/i18n/TxProvider";
 import { planAfter, type PlanAnswer, type PlanBox } from "@/lib/member-hub";
+import { netSay } from "@/lib/net-words";
 
 // Plan my Saturdays in a member's area on /club (the booking app's _planHtml / _planTick, new features F10): this month's
 // Saturdays as tick boxes, each its day's number with the whole date for a screen reader. A tick books nothing and holds
@@ -66,7 +67,7 @@ export default function PlanSaturdays({ boxes, title, month, err }: Props) {
           </button>
         ))}
       </div>
-      {failed.size > 0 && <p className="club-plan-err" role="alert">{many ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : err}</p>}
+      {failed.size > 0 && <p className="club-plan-err" role="alert">{many ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : netSay(err)}</p>}
     </section>
   );
 }

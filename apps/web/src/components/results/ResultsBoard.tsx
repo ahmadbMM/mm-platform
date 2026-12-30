@@ -15,6 +15,7 @@ import CompareDialog from "./CompareDialog";
 import { CrossIcon } from "./RaceBits";
 import type { RrWords } from "./ResultsRework.words";
 import { glide } from "@/lib/motion";
+import { netSay } from "@/lib/net-words";
 
 // A post's results board (the user, 2026-12-06, KAUST Triathlon: "best UI to show and display the results and allow
 // people to search by name and by bib number"; lib/results.ts readDetail): /results?id=N for a post with the race's whole
@@ -560,7 +561,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
 
         {loading ? <p className="rs-note" role="status">{w.loading}</p> : failed ? (
           <>
-            <p className="rs-note" role="alert">{w.errLoad}</p>
+            <p className="rs-note" role="alert">{netSay(w.errLoad)}</p>
             <button type="button" className="rs-more" onClick={() => { setPg(null); setAgain((n) => n + 1); }}>{w.retry}</button>
           </>
         ) : (
@@ -589,7 +590,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
               allLegs={allLegs} w={w} locale={locale} uid={uid} claimUi={claimUi} cmpUi={cmpUi} />
           </div>
         )}
-        {!!page?.bad && page.rows.length > 0 && !moreBusy && <p className="rs-note" role="alert">{w.errLoad}</p>}
+        {!!page?.bad && page.rows.length > 0 && !moreBusy && <p className="rs-note" role="alert">{netSay(w.errLoad)}</p>}
         {more && !loading && (
           <button type="button" className="rs-more" disabled={moreBusy} aria-busy={moreBusy || undefined} onClick={showMore}>{w.more}</button>
         )}

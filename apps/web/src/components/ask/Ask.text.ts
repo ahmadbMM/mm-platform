@@ -1,6 +1,8 @@
 // The Ask pages' own words (micromobility.sa/ask), in English and Arabic; every other language translates the
 // English (src/i18n/tx), a sentence with values in it as its template. What staff write - a page's and a question's
 // texts, the options - is never translated: it is shown as written (lib/ask.ts askText).
+import { OURS } from "@/lib/net-words";
+
 export const T = {
   en: {
     listTitle: "Have your say", nothing: "Nothing is open right now.",
@@ -30,7 +32,7 @@ export const T = {
       signin: "Your session has ended. Sign in again.", audience: "This page is not open to your account.", closed: "This question is no longer taking answers.",
       limit: "You have sent all your answers to this question.", answered: "You have already answered this question.",
       empty: "Type your answer first.", long: "That answer is too long.", link: "Links can't be sent.", invalid: "That answer does not fit the question.",
-      late: "Time is up.", throttled: "Too many answers - try again in a few minutes.", generic: "It could not be sent. Check the connection and try again.",
+      late: "Time is up.", throttled: "Too many answers - try again in a few minutes.", generic: OURS.en,
     } as Record<string, string>,
   },
   ar: {
@@ -61,7 +63,7 @@ export const T = {
       signin: "انتهت مدة تسجيل الدخول. يُرجى تسجيل الدخول من جديد.", audience: "هذه الصفحة غير متاحة لحسابك.", closed: "لم يعد هذا السؤال يستقبل الإجابات.",
       limit: "أرسلت كل إجاباتك على هذا السؤال.", answered: "سبق أن أجبت عن هذا السؤال.",
       empty: "يُرجى كتابة الإجابة أولًا.", long: "الإجابة طويلة جداً.", link: "لا يمكن إرسال الروابط.", invalid: "هذه الإجابة لا تناسب السؤال.",
-      late: "انتهى الوقت.", throttled: "إجابات كثيرة. يُرجى المحاولة بعد بضع دقائق.", generic: "تعذّر الإرسال. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.",
+      late: "انتهى الوقت.", throttled: "إجابات كثيرة. يُرجى المحاولة بعد بضع دقائق.", generic: OURS.ar,
     } as Record<string, string>,
   },
 };

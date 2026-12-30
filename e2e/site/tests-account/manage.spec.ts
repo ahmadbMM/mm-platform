@@ -82,7 +82,7 @@ test("dialogs that cannot be fetched are said so, with a way on; once they come,
   const later = /\/_next\/static\/chunks\/.*\.js/;
   await page.route(later, (r) => r.abort());
   await act(party(page), "Cancel");
-  await expect(said).toHaveText("Something went wrong · Try again");
+  await expect(said).toHaveText("Something went wrong on our side. Try again in a minute. Try again");
   await expect(said.getByRole("link", { name: "Try again" })).toHaveAttribute("href", "/bookings");
   // no signal: the network is blamed, and nothing offers to drop the page
   await context.setOffline(true);

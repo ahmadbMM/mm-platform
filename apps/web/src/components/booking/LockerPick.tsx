@@ -10,6 +10,7 @@ import { lkTerms } from "./LockerTerms.words";
 import { ManageDialog, sayError } from "./ManageDialog";
 import { fillN, postManage } from "./manage-client";
 import { Sar } from "./Sar";
+import { netSay } from "@/lib/net-words";
 
 // A locker for an evening's ride (the owner, 2026-11-09; the booking app's review Locker block, _lkReviewHtml and its
 // cabinet, _lkCabHtml): the times the session offers with their fees (6-8 PM, 9-11 PM or both on a JCC night, 7-9 PM on
@@ -135,7 +136,7 @@ export default function LockerPick({ sessionId, day, locale, max, value, onChang
     const tm = setTimeout(() => setRead((r) => r && { ...r }), ms + 50);
     return () => clearTimeout(tm);
   }, [one, value.period, day]);
-  if (!o) return !dialog || (read && !failed) ? null : failed ? <p className="tk-brp-err" role="alert">{w.failed}</p> : <div aria-busy="true"><Sk h={96} kind="tile" /></div>;
+  if (!o) return !dialog || (read && !failed) ? null : failed ? <p className="tk-brp-err" role="alert">{netSay(w.failed)}</p> : <div aria-busy="true"><Sk h={96} kind="tile" /></div>;
   // no time left tonight: nothing to draw, but why the picked one went
   if (!ps.length) return one || !msg ? null : <div className="tk-lk-pick">{heading && <p className="tk-lk-h">{w.lkTitle}</p>}<p className="tk-brp-err" role="alert">{msg}</p></div>;
   const p = value.period && ps.includes(value.period) ? value.period : "";
@@ -216,20 +217,20 @@ type Reserved = { ok: true; swap: boolean; lockers: { bookingId: string; code: s
  *  _lkAfterBook): one locker for each door picked, on the first rows in order (one with no door picked when the cabinet
  *  could not be read). Rows on the waitlist may hold one; a paid row cannot. A door someone took in the last moments is
  *  reserved again with none picked, and the database holds a free one for the rider ({swap: true}: lkGotOther). */
-export async function reserveLockers(bookingIds: string[], choice: LockerChoice): Promise<Reserved | { ok: false; error: ManageError | "network" }> {
+export async function reserveLockers(bookingIds: string[], choice: LockerChoice): Promise<Reserved | { ok: false; error: ManageError | NetCode }> {
   if (!isLkPeriod(choice.period) || !bookingIds.length) return { ok: false, error: "invalid" };
   const n = Math.min(bookingIds.length, Math.max(1, choice.codes.length));
   const a = await postManage<Omit<Reserved, "ok">>("/api/booking/locker", { action: "reserve", ids: bookingIds.slice(0, n), period: choice.period, codes: choice.codes.length >= n ? choice.codes.slice(0, n) : null });
   return a.ok ? { ok: true, swap: !!a.swap, lockers: Array.isArray(a.lockers) ? a.lockers : [] } : { ok: false, error: a.error };
 }
 /** A locker refusal in the booking app's words (_lkRiderSay). `booked`: said after a booking was made, which stands. */
-export function lockerSay(w: LockerWords, a: { error: ManageError | "network" }, booked = false, code = ""): string {
+export function lockerSay(w: LockerWords, a: { error: ManageError | NetCode }, booked = false, code = ""): string {
   if (a.error === "lk_full") return w.lkErrFull;
   if (a.error === "lk_taken") return booked ? w.lkErrJustTaken : code ? fillN(w.lkPickGone, code) : w.lkErrFull;
   if (a.error === "lk_ended") return w.lkErrEnded;
   if (a.error === "lk_not_open") return w.lkErrNotOpen;
   if (a.error === "busy" && !booked) return w.busy;
-  return booked ? w.lkErrOffline : w.failed;
+  return booked ? w.lkErrOffline : netSay(w.failed, a.error);
 }
 
 /** The ticket's locker dialog: Add a locker on the booking's rows that hold none, or Change a rental's time or door. */

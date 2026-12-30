@@ -7,6 +7,7 @@ import { ArrowIcon } from "@/components/site/Icons";
 import { withVia } from "@/lib/race-news";
 import { contestName, myFigures, personalBests, pick, resultDate, resultRowHref, type MyResult } from "@/lib/results";
 import { T, legName } from "./Results.text";
+import { netSay } from "@/lib/net-words";
 
 // My results, on the account since 2026-12-08 (/account/results, components/account/AccResults.tsx; on /results before) (the user, 2026-12-06: "add a way to link each account with he's/she's ranking
 // and record from the list ... people can see their rankings and previous participations from their account page";
@@ -84,7 +85,7 @@ export default function MyResults({ items: items0, title }: { items: MyResult[];
                 <ArrowIcon size={14} className="rs-go" />
               </Link>
               {wait && <button type="button" className="rsm-cancel" disabled={busy === x.link} aria-busy={busy === x.link || undefined} onClick={() => void cancel(x.link)}>{w.claimCancel}</button>}
-              {wait && failed === x.link && <p className="rs-note-c bad" role="alert">{w.eFail}</p>}
+              {wait && failed === x.link && <p className="rs-note-c bad" role="alert">{netSay(w.eFail)}</p>}
             </li>
           );
         })}

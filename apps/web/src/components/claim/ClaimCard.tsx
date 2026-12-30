@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { clockSkew, clockText, type ClaimState, type ClaimView } from "@/lib/claim";
 import { Sk } from "@/components/site/Sk";
 import type { ClaimWords } from "./ClaimCard.words";
+import { netSay } from "@/lib/net-words";
 
 // The waitlist claim card (micromobility.sa/?claim=<token>; the booking app's #wl-claim): one card,
 // centred, that reads the offer (/api/claim), counts down the time to claim it on the device's clock
@@ -89,7 +90,7 @@ export default function ClaimCard({ token, locale, mine, words: w }: Props) {
   const title = state === "done" ? w.doneTitle : state === "no" ? w.noTitle : state === "ask" || state === "net" ? w.title : w.lateTitle;
   // a session without a bike says person and there, never rider and ride (2026-10-18)
   const nb = view?.bikes === false;
-  const sub = state === "done" ? (nb ? w.doneSubNb : w.doneSub) : state === "late" ? (nb ? w.lateSubNb : w.lateSub) : state === "full" ? w.fullSub : state === "no" ? (nb ? w.noSubNb : w.noSub) : state === "net" ? w.net : w.goneSub;
+  const sub = state === "done" ? (nb ? w.doneSubNb : w.doneSub) : state === "late" ? (nb ? w.lateSubNb : w.lateSub) : state === "full" ? w.fullSub : state === "no" ? (nb ? w.noSubNb : w.noSub) : state === "net" ? netSay(w.net) : w.goneSub;
   return (
     <div className="wlc-wrap">
       <div className="wlc-card" ref={box} tabIndex={-1} role="region" aria-labelledby="wlc-title" aria-busy={state === "load" || undefined}>
@@ -108,7 +109,7 @@ export default function ClaimCard({ token, locale, mine, words: w }: Props) {
             {state === "ask" ? (
               <>
                 <p className="wlc-ends">{w.ends} <b dir="ltr" role="timer" aria-live="off">{left}</b></p>
-                {retry && <p className="wlc-err" role="alert">{w.net}</p>}
+                {retry && <p className="wlc-err" role="alert">{netSay(w.net)}</p>}
                 <button type="button" className="wlc-btn" onClick={() => answer(retry ? lastDecline.current : false)} disabled={!!busy} aria-busy={busy === "claim" || undefined}>{retry ? w.retry : w.claim}</button>
                 <button type="button" className="wlc-link" onClick={() => answer(true)} disabled={!!busy} aria-busy={busy === "decline" || undefined}>{w.decline}</button>
               </>

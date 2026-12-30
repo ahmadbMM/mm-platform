@@ -7,6 +7,7 @@ import { t100Bike, t100BikeOpen } from "@/lib/t100";
 import type { TicketRow } from "@/lib/tickets";
 import type { T100BikeWords } from "@/content/t100-bike.words";
 import { ManageDialog } from "./ManageDialog";
+import { netCode, netSay } from "@/lib/net-words";
 
 // The bike on a T100 ticket (card 61, 2026-12-27; the booking app's _t1KnowHtml and _t1BikeOpen): the bike the registration
 // asked of us, "type not chosen" while it is any, or the rider's own. While the prices are not out (t100.bikes) it says that
@@ -37,11 +38,11 @@ export default function T100Bike({ row, b, t }: { row: TicketRow; b: T100BikeTex
     const a = await (async (): Promise<{ ok?: boolean; error?: string } | null> => {
       const r = await fetch("/api/account/t100-bike", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ entryId: row.id, type, height: rent ? n : null }) });
       return (await r.json()) as { ok?: boolean; error?: string } | null;
-    })().catch(() => null); // no answer is said below
+    })().catch((e: unknown) => ({ error: netCode(e) })); // no answer is said below
     setBusy(false);
     if (a?.ok === true) { setOpen(false); router.refresh(); return; }
     if (a?.error === "signin") { window.location.reload(); return; }
-    setErr(a?.error === "full" ? w.full : a?.error === "late" ? w.late : a?.error === "early" ? w.prices : a?.error === "changed" ? w.changed : w.conn);
+    setErr(a?.error === "full" ? w.full : a?.error === "late" ? w.late : a?.error === "early" ? w.prices : a?.error === "changed" ? w.changed : netSay(w.conn, a?.error));
     if (a?.error === "changed" || a?.error === "early") router.refresh();
   }
 

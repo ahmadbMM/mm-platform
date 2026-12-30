@@ -47,15 +47,15 @@
    hairlines, nothing animating in by itself, no glass. Every box a rider types in or picks keeps a 3:1 edge
    (WCAG 1.4.11), and quiet text keeps 4.5:1 (WCAG 1.4.3). */
 :root {
-  --bg: #fbf9f4;
-  --ink: #1a1919;
-  --green: #077a4b;
-  --neon: #03ff89;
-  --muted: #57605a;
+  --bg: #FBF9F4;
+  --ink: #1A1919;
+  --green: #077A4B;
+  --neon: #03FF89;
+  --muted: #57605A;
   --faint: #6b736d;               /* 4.9:1 on white, 4.6:1 on the cream ticket (was #8a938c, 3.2:1) */
   --line: rgba(0, 0, 0, 0.12);    /* separators only */
   --edge: #949494;                /* a box's own edge: 3:1 on white (was 16% black, 1.45:1) */
-  --red: #b3261e;
+  --red: #B3261E;
   --red-bg: rgba(179, 38, 30, 0.06);
   --chip: rgba(0, 0, 0, 0.05);
   --r-ctl: 14px; --r-card: 26px; --r-sheet: 32px;
@@ -63,7 +63,7 @@
   --lq-2: 0 1px 2px rgba(64, 52, 44, .05), 0 4px 10px rgba(64, 52, 44, .06), 0 12px 28px rgba(64, 52, 44, .07);
   --lq-3: 0 2px 4px rgba(64, 52, 44, .05), 0 8px 16px rgba(64, 52, 44, .06), 0 16px 32px rgba(64, 52, 44, .07), 0 32px 64px rgba(64, 52, 44, .09);
   --wash: rgba(7, 122, 75, 0.06); --wash-edge: rgba(7, 122, 75, 0.3); --ring: rgba(7, 122, 75, 0.16); --glow: rgba(7, 122, 75, 0.28);
-  --green-press: var(--green); --notice: var(--green); --on-green: #fbf9f4;
+  --green-press: var(--green); --notice: var(--green); --on-green: #FBF9F4;
   --tile-on: var(--ink); --tile-on-ink: var(--neon);
   --w7: 700; --w6: 600; --w5: 500;
   --font-latin: "Space Grotesk", system-ui, sans-serif;
@@ -110,7 +110,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   position: relative; display: inline-flex; align-items: center; gap: 8px;
   min-height: 44px; padding: 0 14px 0 16px; border-radius: 999px;
   border: 1px solid var(--edge); background: transparent; color: var(--ink);
-  font-weight: var(--w7); font-size: 14px; cursor: pointer; transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  font-weight: var(--w7); font-size: 14px; cursor: pointer; transition: border-color 0.25s cubic-bezier(.25, .1, .25, 1), box-shadow 0.25s cubic-bezier(.25, .1, .25, 1);
 }
 .lang-wrap:hover, .lang-wrap:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px var(--ring); }
 .lang-wrap svg { flex: none; }
@@ -124,7 +124,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Card */
 .wrap { flex: 1; width: 100%; max-width: 600px; margin: 0 auto; padding: 8px 20px 32px; }
 .card {
-  background: #fff; border-radius: var(--r-card); box-shadow: var(--lq-3);
+  background: #FFFFFF; border-radius: var(--r-card); box-shadow: var(--lq-3);
   padding: 30px 32px 28px; position: relative;
   scroll-margin-top: 68px; /* under the website's fixed header */
 }
@@ -145,7 +145,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Stepper */
 .stepper { list-style: none; margin: 16px 0 24px; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .stepper-item { display: flex; flex-direction: column; gap: 8px; color: var(--faint); font-size: 12px; font-weight: var(--w7); letter-spacing: 0.3px; line-height: 1.25; }
-.stepper-bar { display: block; height: 4px; border-radius: 4px; background: rgba(0, 0, 0, 0.1); transition: background 0.3s ease; }
+.stepper-bar { display: block; height: 4px; border-radius: 4px; background: rgba(0, 0, 0, 0.1); transition: background 0.3s cubic-bezier(.25, .1, .25, 1); }
 .stepper-item.done .stepper-bar { background: var(--green); }
 .stepper-item.active .stepper-bar { background: var(--ink); }
 .stepper-item.active { color: var(--ink); }
@@ -163,7 +163,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .session[aria-checked="true"]::after, .company[aria-checked="true"]::after {
   content: ""; position: absolute; inset-inline-end: 18px; top: 18px; width: 10px; height: 5px;
-  border-left: 2.5px solid #fff; border-bottom: 2.5px solid #fff; transform: rotate(-45deg); transform-origin: center;
+  border-left: 2.5px solid #FFFFFF; border-bottom: 2.5px solid #FFFFFF; transform: rotate(-45deg); transform-origin: center;
 }
 /* A tick reads the same way in every language: never mirrored. */
 
@@ -171,8 +171,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sessions { display: flex; flex-direction: column; gap: 10px; }
 .session {
   display: grid; grid-template-columns: 1fr; align-items: center; gap: 2px; text-align: start;
-  min-height: 64px; padding: 12px 48px 12px 16px; padding-inline: 16px 48px; border-radius: 18px; border: 1px solid var(--edge); background: #fff;
-  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s, transform 0.15s;
+  min-height: 64px; padding: 12px 48px 12px 16px; padding-inline: 16px 48px; border-radius: 18px; border: 1px solid var(--edge); background: #FFFFFF;
+  transition: border-color .2s, background .2s, box-shadow .2s, transform .15s;
 }
 .session:hover { border-color: var(--ink); }
 .session:active { transform: scale(0.99); }
@@ -198,7 +198,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .back {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 56px; padding: 0 18px; border-radius: 999px;
   border: 1px solid var(--edge); background: transparent; color: var(--ink); font-weight: var(--w7); font-size: 15px;
-  transition: border-color 0.25s ease;
+  transition: border-color 0.25s cubic-bezier(.25, .1, .25, 1);
 }
 .back:hover { border-color: var(--green); color: var(--green); }
 .back[hidden], .submit[hidden] { display: none; }
@@ -227,9 +227,9 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
 label, .label { font-weight: var(--w7); font-size: 14px; }
 input {
   height: 50px; width: 100%; padding: 0 16px; border-radius: var(--r-ctl);
-  border: 1px solid var(--edge); background: #fff; color: var(--ink); font: inherit; font-weight: var(--w5);
+  border: 1px solid var(--edge); background: #FFFFFF; color: var(--ink); font: inherit; font-weight: var(--w5);
   -moz-appearance: textfield; appearance: textfield;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color .2s cubic-bezier(.25, .1, .25, 1), box-shadow .2s cubic-bezier(.25, .1, .25, 1);
 }
 input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 input::placeholder { color: var(--faint); font-weight: 400; }
@@ -243,8 +243,8 @@ input::placeholder { color: var(--faint); font-weight: 400; }
 .phone-row input { flex: 1; min-width: 0; }
 .cc-wrap {
   position: relative; display: inline-flex; align-items: center; gap: 4px; flex: none;
-  height: 50px; padding: 0 10px 0 14px; border-radius: var(--r-ctl); border: 1px solid var(--edge); background: #fff;
-  font-weight: var(--w7); font-size: 15px; cursor: pointer; transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  height: 50px; padding: 0 10px 0 14px; border-radius: var(--r-ctl); border: 1px solid var(--edge); background: #FFFFFF;
+  font-weight: var(--w7); font-size: 15px; cursor: pointer; transition: border-color .2s cubic-bezier(.25, .1, .25, 1), box-shadow .2s cubic-bezier(.25, .1, .25, 1);
 }
 .cc-wrap:hover { border-color: var(--ink); }
 .cc-wrap:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px var(--ring); }
@@ -262,7 +262,7 @@ input:focus-visible { outline: none; }
 /* The mark beside a message is drawn (a bar and a dot on a red disc), so a screen reader reads the message alone. */
 .err::before {
   content: ""; flex: none; width: 16px; height: 16px; margin-top: 2px; border-radius: 50%;
-  background: linear-gradient(#fff, #fff) 50% 3.5px / 2px 6px no-repeat, linear-gradient(#fff, #fff) 50% 11px / 2px 2px no-repeat, var(--red);
+  background: linear-gradient(#FFFFFF, #FFFFFF) 50% 3.5px / 2px 6px no-repeat, linear-gradient(#FFFFFF, #FFFFFF) 50% 11px / 2px 2px no-repeat, var(--red);
 }
 .field.invalid > .err { display: flex; }
 .field.invalid .tile, .field.invalid .company, .field.invalid .session { border-color: var(--red); }
@@ -271,8 +271,8 @@ input:focus-visible { outline: none; }
 .companies { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .company {
   display: grid; place-items: center; min-height: 84px; padding: 14px 18px; border-radius: 18px;
-  border: 1px solid var(--edge); background: #fff;
-  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s, transform 0.15s;
+  border: 1px solid var(--edge); background: #FFFFFF;
+  transition: border-color .2s, box-shadow .2s, background .2s, transform .15s;
 }
 .company img { display: block; width: 100%; max-width: 140px; height: 44px; object-fit: contain; }
 .company:hover { border-color: var(--ink); }
@@ -283,9 +283,9 @@ input:focus-visible { outline: none; }
 .types { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .tile {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 52px; border-radius: 999px; border: 1px solid var(--edge); background: #fff;
+  min-height: 52px; border-radius: 999px; border: 1px solid var(--edge); background: #FFFFFF;
   font-weight: var(--w7); font-size: 15px; color: var(--ink);
-  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.15s;
+  transition: background .2s, color .2s, border-color .2s, transform .15s;
 }
 .tile[hidden] { display: none; }
 .tile:hover { border-color: var(--ink); }
@@ -300,7 +300,7 @@ input:focus-visible { outline: none; }
   display: flex; align-items: center; justify-content: center; gap: 10px;
   width: 100%; min-height: 56px; margin-top: 10px; padding: 0 18px; border: 0; border-radius: 999px;
   background: var(--green); color: var(--on-green); font-weight: var(--w7); font-size: 16px;
-  transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  transition: background .2s cubic-bezier(.25, .1, .25, 1), transform .2s cubic-bezier(.25, .1, .25, 1), box-shadow .2s cubic-bezier(.25, .1, .25, 1);
 }
 .submit:hover { background: var(--green-press); box-shadow: 0 10px 26px var(--glow); }
 .submit:active { transform: scale(0.98); }
@@ -319,7 +319,7 @@ input:focus-visible { outline: none; }
 .rider-name-v { font-weight: var(--w7); overflow-wrap: anywhere; }
 .rider-meta { font-size: 13.5px; color: var(--muted); }
 .rider-acts { display: flex; gap: 6px; flex: none; }
-.rider-change, .rider-remove { min-height: 44px; padding: 0 14px; border-radius: 999px; background: #fff; font: inherit; font-size: 13.5px; font-weight: var(--w7); cursor: pointer; transition: background 0.2s ease; }
+.rider-change, .rider-remove { min-height: 44px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; font: inherit; font-size: 13.5px; font-weight: var(--w7); cursor: pointer; transition: background .2s cubic-bezier(.25, .1, .25, 1); }
 .rider-change { border: 1px solid var(--edge); color: var(--ink); }
 .rider-remove { border: 1px solid rgba(179, 38, 30, 0.55); color: var(--red); }
 .rider-change:hover { border-color: var(--green); color: var(--green); }
@@ -359,8 +359,8 @@ input:focus-visible { outline: none; }
 .save-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .pill {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px;
-  border: 1px solid var(--edge); background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: var(--w7); cursor: pointer;
-  transition: border-color 0.2s ease;
+  border: 1px solid var(--edge); background: #FFFFFF; color: var(--ink); font: inherit; font-size: 14px; font-weight: var(--w7); cursor: pointer;
+  transition: border-color .2s cubic-bezier(.25, .1, .25, 1);
 }
 .pill:hover { border-color: var(--green); color: var(--green); }
 .pill[hidden] { display: none; }
@@ -370,7 +370,7 @@ input:focus-visible { outline: none; }
 .edit {
   display: flex; width: 100%; align-items: center; justify-content: center; gap: 6px; min-height: 52px; padding: 0 18px; border-radius: 999px;
   border: 1px solid var(--edge); background: transparent; color: var(--ink); font: inherit; font-weight: var(--w7); font-size: 15px; cursor: pointer;
-  transition: border-color 0.25s ease;
+  transition: border-color 0.25s cubic-bezier(.25, .1, .25, 1);
 }
 .edit:hover { border-color: var(--green); color: var(--green); }
 .edit[hidden] { display: none; }
@@ -382,7 +382,7 @@ input:focus-visible { outline: none; }
 .others[hidden] { display: none; }
 .others-title { margin: 0 0 10px; font-size: 13.5px; font-weight: var(--w7); color: var(--muted); }
 .others-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.other { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--edge); background: #fff; font-size: 14px; font-weight: var(--w7); font-variant-numeric: tabular-nums; transition: border-color 0.2s ease; }
+.other { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--edge); background: #FFFFFF; font-size: 14px; font-weight: var(--w7); font-variant-numeric: tabular-nums; transition: border-color .2s cubic-bezier(.25, .1, .25, 1); }
 .other:hover { border-color: var(--green); color: var(--green); }
 
 /* Help: the same place on every step and on the ticket (WCAG 3.2.6). */
@@ -392,7 +392,7 @@ input:focus-visible { outline: none; }
 .qr { display: flex; justify-content: center; margin: 18px 0 6px; }
 .qr:empty { display: none; }
 .qr canvas { display: block; width: 188px; height: 188px; border-radius: var(--r-ctl); box-shadow: var(--lq-1); }
-.qr svg { width: 188px; height: 188px; padding: 10px; background: #fff; border-radius: var(--r-ctl); box-shadow: var(--lq-1); }
+.qr svg { width: 188px; height: 188px; padding: 10px; background: #FFFFFF; border-radius: var(--r-ctl); box-shadow: var(--lq-1); }
 
 /* Booking card: the shape the rentals ticket uses — label, number, QR, a perforated
    edge with notches, then the details in labelled columns. */
@@ -407,7 +407,7 @@ input:focus-visible { outline: none; }
 .ticket-qr { margin-top: 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .ticket-qr .qr { margin: 0; }
 .ticket-cols { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 10px; padding: 20px 22px 18px; text-align: center; border-top: 1px dashed var(--edge); }
-.ticket-cols::before, .ticket-cols::after { content: ""; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+.ticket-cols::before, .ticket-cols::after { content: ""; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF; }
 .ticket-cols::before { left: -11px; }
 .ticket-cols::after { right: -11px; }
 .ticket-col[hidden] { display: none; }
@@ -492,7 +492,7 @@ input:focus-visible { outline: none; }
 .ac-q { margin: 0 0 12px; font-size: 16px; }
 .ac-h { margin: 0 0 14px; font-size: 17px; font-weight: var(--w7); }
 .ac-opts { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
-.ac-opt { width: 100%; justify-content: flex-start; text-align: start; min-height: 60px; border-radius: 18px; padding: 10px 18px; background: #fff; }
+.ac-opt { width: 100%; justify-content: flex-start; text-align: start; min-height: 60px; border-radius: 18px; padding: 10px 18px; background: #FFFFFF; }
 .ac-switch { margin: 6px 0 0; font-size: 14.5px; color: var(--muted); }
 .ac-switch .quiet { margin-top: 0; }
 .ac-panel > .quiet { margin-top: 4px; }
@@ -509,8 +509,8 @@ input:focus-visible { outline: none; }
 .sel-wrap { position: relative; display: block; min-width: 0; }
 .sel {
   appearance: none; -webkit-appearance: none; width: 100%; height: 50px; padding: 0 34px 0 14px; padding-inline: 14px 34px; border-radius: var(--r-ctl);
-  border: 1px solid var(--edge); background: #fff; color: var(--ink); font: inherit; font-weight: var(--w5); cursor: pointer;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease; text-overflow: ellipsis;
+  border: 1px solid var(--edge); background: #FFFFFF; color: var(--ink); font: inherit; font-weight: var(--w5); cursor: pointer;
+  transition: border-color .2s cubic-bezier(.25, .1, .25, 1), box-shadow .2s cubic-bezier(.25, .1, .25, 1); text-overflow: ellipsis;
 }
 .sel:hover { border-color: var(--ink); }
 .sel:focus, .sel:focus-visible { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px var(--ring); }
@@ -540,8 +540,8 @@ input:focus-visible { outline: none; }
 html[data-co="dukan"] {
   --bg: #f4f9f8; --ink: #111111; --green: #1b7563; --green-press: #004f3d; --accent: #ec2f04; --edge: #8a8a8a;
   --wash: rgba(27, 117, 99, 0.07); --wash-edge: rgba(27, 117, 99, 0.3); --ring: rgba(27, 117, 99, 0.2); --glow: rgba(27, 117, 99, 0.28);
-  --notice: #004f3d; --on-green: #fff;
-  --tile-on: var(--green); --tile-on-ink: #fff;
+  --notice: #004f3d; --on-green: #FFFFFF;
+  --tile-on: var(--green); --tile-on-ink: #FFFFFF;
   --w7: 600; --w6: 500; --w5: 400;
   --lq-1: 0 1px 2px rgba(16, 48, 42, .06), 0 2px 6px rgba(16, 48, 42, .05);
   --lq-2: 0 1px 2px rgba(16, 48, 42, .05), 0 4px 10px rgba(16, 48, 42, .06), 0 12px 28px rgba(16, 48, 42, .07);
@@ -629,7 +629,7 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
 
     <div id="banner" class="banner" role="alert" tabindex="-1" hidden>
       <svg class="banner-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5v.01"></path></svg>
-      <span class="banner-text" data-t="Could not reach the server">Could not reach the server</span>
+      <span class="banner-text" data-t="Something went wrong on our side. Try again in a minute.">Something went wrong on our side. Try again in a minute.</span>
       <a id="banner-help" class="banner-help" href="https://wa.me/966566668818" target="_blank" rel="noopener" data-t="Need help? WhatsApp us" hidden>Need help? WhatsApp us</a>
       <button class="banner-close" type="button" data-t="Dismiss">Dismiss</button>
     </div>
@@ -3982,7 +3982,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your full name": "أدخل اسمك الكامل",
       "Enter your height in cm (100 to 250)": "أدخل طولك بالسنتيمتر (100 إلى 250)",
       "Choose a bike type": "اختر نوع الدراجة",
-      "Could not reach the server": "تعذر الوصول إلى الخادم",
+      "No connection. Check your internet and try again.": "لا يوجد اتصال. يُرجى التحقق من الإنترنت والمحاولة مرة أخرى.",
+      "Something went wrong on our side. Try again in a minute.": "حدث خلل لدينا. يُرجى المحاولة مرة أخرى بعد دقيقة.",
       "Too many submissions from this network": "عدد كبير من الطلبات من هذه الشبكة",
       "Dismiss": "إغلاق",
       "You are registered": "تم تسجيلك",
@@ -4068,7 +4069,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Cancel booking": "إلغاء الحجز",
       "Keep it": "الإبقاء عليه",
       "Your booking was cancelled.": "تم إلغاء حجزك.",
-      "We could not save this. Please try again.": "لم نتمكن من حفظ ذلك. يرجى المحاولة مرة أخرى.",
       "The desk has this booking. Ask the desk to cancel it.": "هذا الحجز لدى المكتب. اطلب من المكتب إلغاءه.",
       "The desk has this booking. Ask the desk to change it.": "هذا الحجز لدى المكتب. اطلب من المكتب تغييره.",
       "Too many tries from this network. Try again in a few minutes.": "محاولات كثيرة من هذه الشبكة. حاول مرة أخرى بعد بضع دقائق.",
@@ -4195,7 +4195,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your full name": "अपना पूरा नाम दर्ज करें",
       "Enter your height in cm (100 to 250)": "अपनी ऊँचाई सेमी में दर्ज करें (100 से 250)",
       "Choose a bike type": "साइकिल का प्रकार चुनें",
-      "Could not reach the server": "सर्वर से संपर्क नहीं हो सका",
+      "No connection. Check your internet and try again.": "कनेक्शन नहीं है। अपना इंटरनेट जाँचें और फिर से कोशिश करें।",
+      "Something went wrong on our side. Try again in a minute.": "हमारी ओर से कुछ गड़बड़ हुई। एक मिनट बाद फिर से कोशिश करें।",
       "Too many submissions from this network": "इस नेटवर्क से बहुत अधिक सबमिशन हुए हैं",
       "Dismiss": "बंद करें",
       "You are registered": "आपका पंजीकरण हो गया",
@@ -4281,7 +4282,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Cancel booking": "बुकिंग रद्द करें",
       "Keep it": "रहने दें",
       "Your booking was cancelled.": "आपकी बुकिंग रद्द कर दी गई।",
-      "We could not save this. Please try again.": "हम इसे सहेज नहीं सके। कृपया फिर से कोशिश करें।",
       "The desk has this booking. Ask the desk to cancel it.": "यह बुकिंग डेस्क के पास है। इसे रद्द करने के लिए डेस्क से कहें।",
       "The desk has this booking. Ask the desk to change it.": "यह बुकिंग डेस्क के पास है। इसे बदलने के लिए डेस्क से कहें।",
       "Too many tries from this network. Try again in a few minutes.": "इस नेटवर्क से बहुत अधिक प्रयास हुए हैं। कुछ मिनट बाद फिर से कोशिश करें।",
@@ -4408,7 +4408,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your full name": "Ilagay ang iyong buong pangalan",
       "Enter your height in cm (100 to 250)": "Ilagay ang iyong taas sa cm (100 hanggang 250)",
       "Choose a bike type": "Pumili ng uri ng bisikleta",
-      "Could not reach the server": "Hindi ma-access ang server",
+      "No connection. Check your internet and try again.": "Walang koneksyon. Suriin ang iyong internet at subukang muli.",
+      "Something went wrong on our side. Try again in a minute.": "May nangyaring mali sa aming panig. Subukang muli pagkalipas ng isang minuto.",
       "Too many submissions from this network": "Masyadong maraming submission mula sa network na ito",
       "Dismiss": "Isara",
       "You are registered": "Nakarehistro ka na",
@@ -4494,7 +4495,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Cancel booking": "Kanselahin ang booking",
       "Keep it": "Huwag na",
       "Your booking was cancelled.": "Nakansela na ang iyong booking.",
-      "We could not save this. Please try again.": "Hindi namin ito na-save. Pakisubukang muli.",
       "The desk has this booking. Ask the desk to cancel it.": "Nasa desk na ang booking na ito. Hilingin sa desk na kanselahin ito.",
       "The desk has this booking. Ask the desk to change it.": "Nasa desk na ang booking na ito. Hilingin sa desk na baguhin ito.",
       "Too many tries from this network. Try again in a few minutes.": "Masyadong maraming pagsubok mula sa network na ito. Subukang muli pagkalipas ng ilang minuto.",
@@ -4621,7 +4621,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your full name": "Introduce tu nombre completo",
       "Enter your height in cm (100 to 250)": "Introduce tu altura en cm (de 100 a 250)",
       "Choose a bike type": "Elige un tipo de bicicleta",
-      "Could not reach the server": "No se pudo conectar con el servidor",
+      "No connection. Check your internet and try again.": "Sin conexión. Revisa tu internet e inténtalo de nuevo.",
+      "Something went wrong on our side. Try again in a minute.": "Algo salió mal de nuestro lado. Inténtalo de nuevo en un minuto.",
       "Too many submissions from this network": "Demasiados envíos desde esta red",
       "Dismiss": "Cerrar",
       "You are registered": "Ya estás registrado",
@@ -4707,7 +4708,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Cancel booking": "Cancelar la reserva",
       "Keep it": "Mantenerla",
       "Your booking was cancelled.": "Tu reserva se ha cancelado.",
-      "We could not save this. Please try again.": "No hemos podido guardarlo. Inténtalo de nuevo.",
       "The desk has this booking. Ask the desk to cancel it.": "El mostrador tiene esta reserva. Pide en el mostrador que la cancelen.",
       "The desk has this booking. Ask the desk to change it.": "El mostrador tiene esta reserva. Pide en el mostrador que la cambien.",
       "Too many tries from this network. Try again in a few minutes.": "Demasiados intentos desde esta red. Inténtalo de nuevo en unos minutos.",
@@ -4834,7 +4834,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your full name": "आफ्नो पूरा नाम लेख्नुहोस्",
       "Enter your height in cm (100 to 250)": "आफ्नो उचाइ से.मी.मा लेख्नुहोस् (100 देखि 250)",
       "Choose a bike type": "साइकलको प्रकार छान्नुहोस्",
-      "Could not reach the server": "सर्भरमा पुग्न सकिएन",
+      "No connection. Check your internet and try again.": "जडान छैन। आफ्नो इन्टरनेट जाँचेर फेरि प्रयास गर्नुहोस्।",
+      "Something went wrong on our side. Try again in a minute.": "हाम्रो तर्फबाट केही गडबड भयो। एक मिनेटपछि फेरि प्रयास गर्नुहोस्।",
       "Too many submissions from this network": "यो नेटवर्कबाट धेरै पटक पेश गरियो",
       "Dismiss": "बन्द गर्नुहोस्",
       "You are registered": "तपाईं दर्ता भइसक्नुभयो",
@@ -4920,7 +4921,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Cancel booking": "बुकिङ रद्द गर्नुहोस्",
       "Keep it": "राख्नुहोस्",
       "Your booking was cancelled.": "तपाईंको बुकिङ रद्द गरियो।",
-      "We could not save this. Please try again.": "हामीले यो सुरक्षित गर्न सकेनौं। कृपया फेरि प्रयास गर्नुहोस्।",
       "The desk has this booking. Ask the desk to cancel it.": "यो बुकिङ डेस्कमा छ। रद्द गर्न डेस्कलाई भन्नुहोस्।",
       "The desk has this booking. Ask the desk to change it.": "यो बुकिङ डेस्कमा छ। परिवर्तन गर्न डेस्कलाई भन्नुहोस्।",
       "Too many tries from this network. Try again in a few minutes.": "यो नेटवर्कबाट धेरै पटक प्रयास गरियो। केही मिनेटपछि फेरि प्रयास गर्नुहोस्।",
@@ -5047,7 +5047,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your full name": "Saisissez votre nom complet",
       "Enter your height in cm (100 to 250)": "Saisissez votre taille en cm (de 100 à 250)",
       "Choose a bike type": "Choisissez un type de vélo",
-      "Could not reach the server": "Impossible de joindre le serveur",
+      "No connection. Check your internet and try again.": "Pas de connexion. Vérifiez votre connexion Internet et réessayez.",
+      "Something went wrong on our side. Try again in a minute.": "Un problème est survenu de notre côté. Réessayez dans une minute.",
       "Too many submissions from this network": "Trop d'envois depuis ce réseau",
       "Dismiss": "Fermer",
       "You are registered": "Vous êtes inscrit",
@@ -5133,7 +5134,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Cancel booking": "Annuler la réservation",
       "Keep it": "La garder",
       "Your booking was cancelled.": "Votre réservation a été annulée.",
-      "We could not save this. Please try again.": "Nous n’avons pas pu enregistrer. Veuillez réessayer.",
       "The desk has this booking. Ask the desk to cancel it.": "Cette réservation est entre les mains du comptoir. Demandez au comptoir de l’annuler.",
       "The desk has this booking. Ask the desk to change it.": "Cette réservation est entre les mains du comptoir. Demandez au comptoir de la modifier.",
       "Too many tries from this network. Try again in a few minutes.": "Trop de tentatives depuis ce réseau. Réessayez dans quelques minutes.",
@@ -5260,7 +5260,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your full name": "Introduza o seu nome completo",
       "Enter your height in cm (100 to 250)": "Introduza a sua altura em cm (100 a 250)",
       "Choose a bike type": "Escolha um tipo de bicicleta",
-      "Could not reach the server": "Não foi possível contactar o servidor",
+      "No connection. Check your internet and try again.": "Sem conexão. Verifique sua internet e tente novamente.",
+      "Something went wrong on our side. Try again in a minute.": "Algo deu errado do nosso lado. Tente novamente em um minuto.",
       "Too many submissions from this network": "Demasiados envios a partir desta rede",
       "Dismiss": "Fechar",
       "You are registered": "Está registado",
@@ -5346,7 +5347,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Cancel booking": "Cancelar a reserva",
       "Keep it": "Manter",
       "Your booking was cancelled.": "A sua reserva foi cancelada.",
-      "We could not save this. Please try again.": "Não foi possível guardar. Tente novamente.",
       "The desk has this booking. Ask the desk to cancel it.": "Esta reserva está com o balcão. Peça ao balcão para a cancelar.",
       "The desk has this booking. Ask the desk to change it.": "Esta reserva está com o balcão. Peça ao balcão para a alterar.",
       "Too many tries from this network. Try again in a few minutes.": "Demasiadas tentativas a partir desta rede. Tente novamente daqui a alguns minutos.",
@@ -5473,7 +5473,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your full name": "আপনার পুরো নাম লিখুন",
       "Enter your height in cm (100 to 250)": "সেন্টিমিটারে আপনার উচ্চতা লিখুন (100 থেকে 250)",
       "Choose a bike type": "সাইকেলের একটি ধরন বেছে নিন",
-      "Could not reach the server": "সার্ভারে পৌঁছানো গেল না",
+      "No connection. Check your internet and try again.": "সংযোগ নেই। ইন্টারনেট দেখে আবার চেষ্টা করুন।",
+      "Something went wrong on our side. Try again in a minute.": "আমাদের দিকে কিছু সমস্যা হয়েছে। এক মিনিট পরে আবার চেষ্টা করুন।",
       "Too many submissions from this network": "এই নেটওয়ার্ক থেকে অনেক বেশিবার জমা দেওয়া হয়েছে",
       "Dismiss": "বন্ধ করুন",
       "You are registered": "আপনার রেজিস্ট্রেশন হয়ে গেছে",
@@ -5559,7 +5560,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Cancel booking": "বুকিং বাতিল করুন",
       "Keep it": "রেখে দিন",
       "Your booking was cancelled.": "আপনার বুকিং বাতিল হয়েছে।",
-      "We could not save this. Please try again.": "আমরা এটি সংরক্ষণ করতে পারিনি। অনুগ্রহ করে আবার চেষ্টা করুন।",
       "The desk has this booking. Ask the desk to cancel it.": "এই বুকিংটি ডেস্কের কাছে আছে। বাতিল করতে ডেস্কে বলুন।",
       "The desk has this booking. Ask the desk to change it.": "এই বুকিংটি ডেস্কের কাছে আছে। পরিবর্তন করতে ডেস্কে বলুন।",
       "Too many tries from this network. Try again in a few minutes.": "এই নেটওয়ার্ক থেকে অনেক বেশিবার চেষ্টা করা হয়েছে। কয়েক মিনিট পরে আবার চেষ্টা করুন।",
@@ -5686,7 +5686,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your full name": "اپنا پورا نام درج کریں",
       "Enter your height in cm (100 to 250)": "اپنا قد سینٹی میٹر میں درج کریں (100 سے 250 تک)",
       "Choose a bike type": "سائیکل کی قسم منتخب کریں",
-      "Could not reach the server": "سرور تک رسائی نہیں ہو سکی",
+      "No connection. Check your internet and try again.": "کنکشن نہیں ہے۔ اپنا انٹرنیٹ چیک کریں اور دوبارہ کوشش کریں۔",
+      "Something went wrong on our side. Try again in a minute.": "ہماری طرف سے کوئی خرابی ہوئی۔ ایک منٹ بعد دوبارہ کوشش کریں۔",
       "Too many submissions from this network": "اس نیٹ ورک سے بہت زیادہ درخواستیں بھیجی گئی ہیں",
       "Dismiss": "بند کریں",
       "You are registered": "آپ کی رجسٹریشن ہو گئی ہے",
@@ -5772,7 +5773,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Cancel booking": "بکنگ منسوخ کریں",
       "Keep it": "رہنے دیں",
       "Your booking was cancelled.": "آپ کی بکنگ منسوخ کر دی گئی۔",
-      "We could not save this. Please try again.": "ہم اسے محفوظ نہیں کر سکے۔ براہِ کرم دوبارہ کوشش کریں۔",
       "The desk has this booking. Ask the desk to cancel it.": "یہ بکنگ ڈیسک کے پاس ہے۔ اسے منسوخ کرنے کے لیے ڈیسک سے کہیں۔",
       "The desk has this booking. Ask the desk to change it.": "یہ بکنگ ڈیسک کے پاس ہے۔ اسے تبدیل کرنے کے لیے ڈیسک سے کہیں۔",
       "Too many tries from this network. Try again in a few minutes.": "اس نیٹ ورک سے بہت زیادہ کوششیں کی گئی ہیں۔ چند منٹ بعد دوبارہ کوشش کریں۔",
@@ -5899,7 +5899,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your full name": "Masukkan nama lengkap Anda",
       "Enter your height in cm (100 to 250)": "Masukkan tinggi badan Anda dalam cm (100 hingga 250)",
       "Choose a bike type": "Pilih jenis sepeda",
-      "Could not reach the server": "Tidak dapat terhubung ke server",
+      "No connection. Check your internet and try again.": "Tidak ada koneksi. Periksa internet Anda lalu coba lagi.",
+      "Something went wrong on our side. Try again in a minute.": "Ada masalah di pihak kami. Coba lagi dalam satu menit.",
       "Too many submissions from this network": "Terlalu banyak pengiriman dari jaringan ini",
       "Dismiss": "Tutup",
       "You are registered": "Anda sudah terdaftar",
@@ -5985,7 +5986,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Cancel booking": "Batalkan pemesanan",
       "Keep it": "Tetap simpan",
       "Your booking was cancelled.": "Pemesanan Anda sudah dibatalkan.",
-      "We could not save this. Please try again.": "Kami tidak dapat menyimpannya. Silakan coba lagi.",
       "The desk has this booking. Ask the desk to cancel it.": "Pemesanan ini sudah ditangani meja layanan. Minta meja layanan untuk membatalkannya.",
       "The desk has this booking. Ask the desk to change it.": "Pemesanan ini sudah ditangani meja layanan. Minta meja layanan untuk mengubahnya.",
       "Too many tries from this network. Try again in a few minutes.": "Terlalu banyak percobaan dari jaringan ini. Coba lagi dalam beberapa menit.",
@@ -6112,7 +6112,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your full name": "Masukkan nama penuh anda",
       "Enter your height in cm (100 to 250)": "Masukkan ketinggian anda dalam cm (100 hingga 250)",
       "Choose a bike type": "Pilih jenis basikal",
-      "Could not reach the server": "Tidak dapat menghubungi pelayan",
+      "No connection. Check your internet and try again.": "Tiada sambungan. Semak internet anda dan cuba lagi.",
+      "Something went wrong on our side. Try again in a minute.": "Berlaku ralat di pihak kami. Cuba lagi dalam seminit.",
       "Too many submissions from this network": "Terlalu banyak penghantaran daripada rangkaian ini",
       "Dismiss": "Tutup",
       "You are registered": "Anda telah berdaftar",
@@ -6198,7 +6199,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Cancel booking": "Batalkan tempahan",
       "Keep it": "Kekalkan",
       "Your booking was cancelled.": "Tempahan anda telah dibatalkan.",
-      "We could not save this. Please try again.": "Kami tidak dapat menyimpannya. Sila cuba lagi.",
       "The desk has this booking. Ask the desk to cancel it.": "Tempahan ini dipegang oleh kaunter. Minta kaunter membatalkannya.",
       "The desk has this booking. Ask the desk to change it.": "Tempahan ini dipegang oleh kaunter. Minta kaunter mengubahnya.",
       "Too many tries from this network. Try again in a few minutes.": "Terlalu banyak cubaan daripada rangkaian ini. Cuba lagi dalam beberapa minit.",
@@ -6325,7 +6325,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your full name": "Gib deinen vollständigen Namen ein",
       "Enter your height in cm (100 to 250)": "Gib deine Körpergröße in cm ein (100 bis 250)",
       "Choose a bike type": "Wähle einen Radtyp",
-      "Could not reach the server": "Der Server ist nicht erreichbar",
+      "No connection. Check your internet and try again.": "Keine Verbindung. Prüfe deine Internetverbindung und versuche es erneut.",
+      "Something went wrong on our side. Try again in a minute.": "Bei uns ist etwas schiefgelaufen. Versuche es in einer Minute erneut.",
       "Too many submissions from this network": "Zu viele Anmeldungen aus diesem Netzwerk",
       "Dismiss": "Schließen",
       "You are registered": "Du bist angemeldet",
@@ -6411,7 +6412,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Cancel booking": "Buchung stornieren",
       "Keep it": "Behalten",
       "Your booking was cancelled.": "Deine Buchung wurde storniert.",
-      "We could not save this. Please try again.": "Das konnten wir nicht speichern. Bitte versuche es noch einmal.",
       "The desk has this booking. Ask the desk to cancel it.": "Diese Buchung liegt beim Empfang. Bitte den Empfang, sie zu stornieren.",
       "The desk has this booking. Ask the desk to change it.": "Diese Buchung liegt beim Empfang. Bitte den Empfang, sie zu ändern.",
       "Too many tries from this network. Try again in a few minutes.": "Zu viele Versuche aus diesem Netzwerk. Versuche es in ein paar Minuten noch einmal.",
@@ -6538,7 +6538,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your full name": "Введите имя и фамилию",
       "Enter your height in cm (100 to 250)": "Укажите свой рост в см (от 100 до 250)",
       "Choose a bike type": "Выберите тип велосипеда",
-      "Could not reach the server": "Не удалось связаться с сервером",
+      "No connection. Check your internet and try again.": "Нет подключения. Проверьте интернет и попробуйте ещё раз.",
+      "Something went wrong on our side. Try again in a minute.": "На нашей стороне произошёл сбой. Попробуйте ещё раз через минуту.",
       "Too many submissions from this network": "Слишком много заявок из этой сети",
       "Dismiss": "Закрыть",
       "You are registered": "Вы зарегистрированы",
@@ -6624,7 +6625,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Cancel booking": "Отменить бронирование",
       "Keep it": "Оставить",
       "Your booking was cancelled.": "Бронирование отменено.",
-      "We could not save this. Please try again.": "Не удалось сохранить. Попробуйте ещё раз.",
       "The desk has this booking. Ask the desk to cancel it.": "Этим бронированием занимается стойка регистрации. Попросите её отменить его.",
       "The desk has this booking. Ask the desk to change it.": "Этим бронированием занимается стойка регистрации. Попросите её изменить его.",
       "Too many tries from this network. Try again in a few minutes.": "Слишком много попыток из этой сети. Попробуйте снова через несколько минут.",
@@ -6751,7 +6751,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your full name": "请输入您的完整姓名",
       "Enter your height in cm (100 to 250)": "请输入您的身高（厘米，100 到 250）",
       "Choose a bike type": "请选择车型",
-      "Could not reach the server": "无法连接服务器",
+      "No connection. Check your internet and try again.": "没有网络连接。请检查网络后重试。",
+      "Something went wrong on our side. Try again in a minute.": "我们这边出了点问题。请一分钟后重试。",
       "Too many submissions from this network": "来自此网络的提交次数过多",
       "Dismiss": "关闭",
       "You are registered": "登记成功",
@@ -6837,7 +6838,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Cancel booking": "取消预订",
       "Keep it": "保留",
       "Your booking was cancelled.": "您的预订已取消。",
-      "We could not save this. Please try again.": "无法保存。请重试。",
       "The desk has this booking. Ask the desk to cancel it.": "此预订已由服务台处理。请让服务台为您取消。",
       "The desk has this booking. Ask the desk to change it.": "此预订已由服务台处理。请让服务台为您更改。",
       "Too many tries from this network. Try again in a few minutes.": "来自此网络的尝试次数过多。请几分钟后再试。",
@@ -6964,7 +6964,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your full name": "フルネームを入力してください",
       "Enter your height in cm (100 to 250)": "身長をcmで入力してください（100〜250）",
       "Choose a bike type": "車種を選択してください",
-      "Could not reach the server": "サーバーに接続できませんでした",
+      "No connection. Check your internet and try again.": "接続がありません。インターネット接続を確認して、もう一度お試しください。",
+      "Something went wrong on our side. Try again in a minute.": "こちら側で問題が発生しました。1分ほどしてから、もう一度お試しください。",
       "Too many submissions from this network": "このネットワークからの送信が多すぎます",
       "Dismiss": "閉じる",
       "You are registered": "登録が完了しました",
@@ -7050,7 +7051,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Cancel booking": "予約をキャンセル",
       "Keep it": "そのままにする",
       "Your booking was cancelled.": "予約をキャンセルしました。",
-      "We could not save this. Please try again.": "保存できませんでした。もう一度お試しください。",
       "The desk has this booking. Ask the desk to cancel it.": "この予約は受付で管理されています。キャンセルは受付にお申し出ください。",
       "The desk has this booking. Ask the desk to change it.": "この予約は受付で管理されています。変更は受付にお申し出ください。",
       "Too many tries from this network. Try again in a few minutes.": "このネットワークからの試行回数が多すぎます。数分後にもう一度お試しください。",
@@ -7739,14 +7739,19 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
      /rest/v1/rpc, answered as supabase-js answered them ({data, error}, a refusal's code and message as PostgREST sends
      them, a network failure as an error, never thrown). */
   // A connection that stalls without failing is given up after 20 seconds and answered as a network failure, so the
-  // form unlocks and says "Could not reach the server" (a registration that did reach the database is the same
+  // form unlocks and says so (net) (a registration that did reach the database is the same
   // booking on the next try: rider_register and petromin_guest_book update it). `slow` says it was given up.
   var RPC_WAIT = 20000;
+  // A lost connection and our own trouble are said apart, in the two sentences every site has (packages/net-words): LOST when
+  // the phone says it has no connection or the last call never left it (`e`: what a fetch of its own threw), else OURS.
+  var LOST = "No connection. Check your internet and try again.", OURS = "Something went wrong on our side. Try again in a minute.", noSignal = false;
+  function net(e) { return e instanceof TypeError || noSignal || navigator.onLine === false ? LOST : OURS; }
   function rpcFetch(fn, args) {
     var ctl = window.AbortController ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, RPC_WAIT) : 0;
-    var lost = function (e) { clearTimeout(timer); return { data: null, error: { message: "TypeError: " + (e && e.message || "Failed to fetch"), code: "", details: String(e), hint: "", slow: !!(ctl && ctl.signal.aborted) }, status: 0 }; };
+    var lost = function (e) { clearTimeout(timer); noSignal = !(ctl && ctl.signal.aborted); return { data: null, error: { message: "TypeError: " + (e && e.message || "Failed to fetch"), code: "", details: String(e), hint: "", slow: !!(ctl && ctl.signal.aborted) }, status: 0 }; };
     return fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, { method: "POST", headers: mmKeyHeaders(SUPABASE_KEY, { "Content-Type": "application/json" }), body: JSON.stringify(args || {}), signal: ctl ? ctl.signal : undefined })
       .then(function (res) {
+        noSignal = false;
         return res.text().then(function (txt) {
           clearTimeout(timer);
           var body = null; try { body = txt ? JSON.parse(txt) : null; } catch (e) { body = txt; }
@@ -7940,7 +7945,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     // A calendar that never answered is not "No upcoming sessions": it says so, with a button that asks again.
     if (sessionsFailed && !sessions.length) {
       sessionsEl.innerHTML = "";
-      var p = document.createElement("p"); p.className = "sessions-empty"; p.setAttribute("data-t", "Could not reach the server"); render(p); sessionsEl.appendChild(p);
+      var p = document.createElement("p"); p.className = "sessions-empty"; p.setAttribute("data-t", net()); render(p); sessionsEl.appendChild(p);
       var b = document.createElement("button"); b.type = "button"; b.id = "sessions-retry"; b.className = "pill sessions-help"; b.setAttribute("data-t", "Try again"); render(b);
       b.addEventListener("click", function () { loadSessions(); }); sessionsEl.appendChild(b);
     } else _renderSessionsDesign();
@@ -7958,7 +7963,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       var r = await sbClient().rpc("rider_sessions", { p_source: SOURCE });
       if (r.error) throw r.error;
       if (mine === sessionsAsked) { sessionsLoading = 0; sessionsFailed = false; setNights(Array.isArray(r.data) ? r.data : []); }
-    } catch (err) { if (mine === sessionsAsked) { sessionsLoading = 0; sessionsFailed = true; setNights([]); showBanner("Could not reach the server"); } }
+    } catch (err) { if (mine === sessionsAsked) { sessionsLoading = 0; sessionsFailed = true; setNights([]); showBanner(net()); } }
   }
   // An edit keeps its booking's night while it is the one picked, though the calendar did not answer or no longer lists
   // it (collect() then takes the night from the booking): the list alone would unpick it and send the rider to step 1.
@@ -8571,12 +8576,12 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       var res = await fetch("/api/petromin-pass", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingNo: current.bookingNo, phone: current.phone, sessionId: current.session && current.session.id, lang: html.lang }) });
       // No pass route on this host (501, or a 404 that is not the route's own JSON answer) is not a missing booking.
       var noRoute = res.status === 501 || res.status === 404 && !/json/.test(res.headers.get("content-type") || "");
-      if (!res.ok) { if (noRoute) { walletOff = true; paintWallet(); } setNote(res.status === 404 && !noRoute ? GONE_ASK_DESK : res.status === 429 ? "Too many tries from this network. Try again in a few minutes." : "Could not reach the server"); return; }
+      if (!res.ok) { if (noRoute) { walletOff = true; paintWallet(); } setNote(res.status === 404 && !noRoute ? GONE_ASK_DESK : res.status === 429 ? "Too many tries from this network. Try again in a few minutes." : net()); return; }
       var url = URL.createObjectURL(await res.blob());
       // Opening the .pkpass shows iOS's "Add to Apple Wallet" sheet.
       var a = document.createElement("a"); a.href = url; a.download = "booking-" + current.bookingNo + ".pkpass"; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-    } catch (e) { setNote("Could not reach the server"); }
+    } catch (e) { setNote(net(e)); }
     finally { btn.disabled = false; }
   });
   function icsText(s) { return String(s || "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1"); }
@@ -8611,7 +8616,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       r = k === "guest" ? await sbClient().rpc("petromin_invite_cancel", { p_invite_no: d.bookingNo, p_phone: d.phone, p_session_id: d.session.id })
         : await sbClient().rpc("rider_cancel", { p_booking_no: d.bookingNo, p_proof_phone: d.phone, p_session_id: d.session.id });
     } catch (e) { r = { error: e }; }
-    if (!r || r.error || !r.data) { btn.disabled = false; setNote(noAnswer(r) ? "Could not reach the server" : "We could not save this. Please try again."); return; }
+    if (!r || r.error || !r.data) { btn.disabled = false; setNote(net()); return; }
     // rider_cancel knows the party only by its number on its night: one the desk moved (staff_rider_party_move) is
     // 'notfound' there, so rider_lookup is asked where it went and the ticket becomes the moved booking (Cancel again).
     if (!r.data.ok && (r.data.error === "moved" || r.data.error === "notfound" && k !== "guest")) {
@@ -8621,7 +8626,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       if (mv && mv.ok === false && mv.error === "moved") { await showMoved(d, mv); btn.disabled = false; return; }
     }
     btn.disabled = false;
-    if (!r.data.ok) { setNote(CANCEL_ERR[r.data.error] || "We could not save this. Please try again."); return; }
+    if (!r.data.ok) { setNote(CANCEL_ERR[r.data.error] || net()); return; }
     track(STEPS, "cancel");
     try { localStorage.removeItem(STORE); } catch (e) {}
     saveKept(keptList().filter(function (x) { return keyOf(x) !== keyOf(d); }));
@@ -8685,7 +8690,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     var go = $("#fd-go"); atWork(go, true);
     var r; try { r = await lookupCall(no, ph); } catch (err) { r = { error: err }; }
     atWork(go, false);
-    if (!r || r.error || !r.data) { fdMiss("Could not reach the server"); return; }
+    if (!r || r.error || !r.data) { fdMiss(net()); return; }
     var d = r.data;
     // a number the desk moved to another night: the booking under its new number, and a note saying so
     var movedNo = null;
@@ -8785,7 +8790,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     var refused = String((r && r.error && r.error.message) || (r && r.data && r.data.error) || "");
     if (/WAIVER_OUTDATED/.test(refused)) { failBanner(WAIVER_OUTDATED); return; }
     if (/PAID_MOVE/.test(refused)) { failBanner(PAID_MOVE); return; }
-    if (!r || r.error || !r.data) { track(STEPS, "fail", noAnswer(r) ? "network" : "server"); failBanner(noAnswer(r) ? "Could not reach the server" : "We could not save this. Please try again."); return; }
+    if (!r || r.error || !r.data) { track(STEPS, "fail", noAnswer(r) ? "network" : "server"); failBanner(net()); return; }
     var d = r.data;
     if (!d.ok) {
       track(STEPS, "fail", d.error);
@@ -8819,7 +8824,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
         if (d.error === "session") { selectedSession = null; loadSessions(); } // an edit's own night too: setNights would keep it
         focusInvalid(); return;
       }
-      failBanner("We could not save this. Please try again."); return;
+      failBanner(net()); return;
     }
     failures = 0; $("#banner-help").hidden = true;
     data.bookingNo = d.booking_no;
@@ -8884,7 +8889,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
   var prof = null, owe = { height: false, em: false, nat: false, birth: false }, blocked = false, fixed = [], held = {}, emRetry = false;
   var acPanel = "ask", acBusy = false;
   var ASKABLE = ["height", "emergency", "nationality", "birth_date"];
-  var NET = "Could not reach the server", TOO_MANY = "Too many tries from this network. Wait a few minutes and try again.";
+  var TOO_MANY = "Too many tries from this network. Wait a few minutes and try again.";
 
   function acClean(v) { return String(v == null ? "" : v).replace(/[​-‏‪-‮⁦-⁩﻿ ]/g, " ").replace(/\s+/g, " ").trim(); }
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }
@@ -9071,7 +9076,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       if (absent(r.error)) return { ok: true };
       var d = EM_DETAIL[String(r.error.details || "")];
       if (d) return { field: "f-" + p + "-" + d[0], key: d[1] };
-      return { banner: /RATE_LIMITED/.test(errText(r.error)) ? TOO_MANY : NET };
+      return { banner: /RATE_LIMITED/.test(errText(r.error)) ? TOO_MANY : net() };
     }
     if (r.data === false) return { signedOut: true };
     return { ok: true };
@@ -9271,7 +9276,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       track(step, "error", "signin");
       if (r.error === "locked") setError("f-ac-spwd", true, "Too many failed attempts. Wait about 15 minutes and try again, or reset your password.");
       else if (r.error === "busy") showBanner(TOO_MANY);
-      else if (r.error === "network") showBanner(NET);
+      else if (r.error === "network") showBanner(net());
       else if (r.error === "temp") { $("#ac-temp").hidden = false; try { $("#ac-temp").scrollIntoView({ block: "center" }); } catch (e) {} }
       else if (r.error === "id") setError("f-ac-ident", true);
       else if (r.error === "pwd") setError("f-ac-spwd", true, "Enter your password.");
@@ -9321,16 +9326,16 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       // is asked once more. One given up after 20 seconds is not, and the rest is not tried: the lost connection is said.
       var exists = async function (b) { var x = await arpc("customer_exists", b); return x.error && !x.error.slow ? arpc("customer_exists", b) : x; };
       var ex = await exists({ p_email: v.email, p_phone: "" });
-      if (ex.error && ex.error.slow) { showBanner(NET); return; }
+      if (ex.error && ex.error.slow) { showBanner(net()); return; }
       if (ex.data === true) { setError("f-ac-email", true, "An account with this email already exists. Sign in to book with it."); focusInvalid(); return; }
       ex = await exists({ p_email: "", p_phone: v.phone });
-      if (ex.error && ex.error.slow) { showBanner(NET); return; }
+      if (ex.error && ex.error.slow) { showBanner(net()); return; }
       if (ex.data === true) { setError("f-ac-phone", true, "An account with this mobile number already exists. Sign in to book with it."); focusInvalid(); return; }
       var id = uid();
       var r = await arpc("customer_signup", { p_id: id, p_name: v.name, p_email: v.email, p_phone: v.phone, p_pwd: v.pwd, p_height: v.height, p_type_preference: "Any", p_gender: acGender });
       if (r.error) { signupRefused(r.error); return; }
       var tok = r.data && r.data[0] && r.data[0].session_token;
-      if (!tok) { showBanner(NET); return; }
+      if (!tok) { showBanner(net()); return; }
       acct = { id: id, token: tok, name: v.name, email: v.email, phone: v.phone, made: true };
       // Another account was signed out on this page before: what its details step held goes now, before this
       // account's own emergency contact is copied there (enterDetails would wipe the copy otherwise).
@@ -9363,7 +9368,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     else if (/BAD_INPUT/.test(m) && /phone/.test(m)) setError("f-ac-phone", true, "Enter a valid mobile number");
     else if (/BAD_INPUT/.test(m) && /height/.test(m)) setError("f-ac-height", true);
     else if (/BAD_INPUT/.test(m) && /email/.test(m)) setError("f-ac-email", true, "Enter a valid email address");
-    else { showBanner(NET); return; }
+    else { showBanner(net()); return; }
     focusInvalid();
   }
 
@@ -9400,7 +9405,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     var a = await readAccount();
     if (a.signedOut) { guestSignedOut(); return false; }
     // A contact that could not be read is not asked again as if the account had none (the answer would replace it).
-    if (a.error || a.emErr) { showBanner(NET); return false; }
+    if (a.error || a.emErr) { showBanner(net()); return false; }
     prof = a.prof;
     if (outId && outId !== acct.id) {
       ["ac-company", "ac-xheight", "xem-name", "xem-phone", "xem-rel"].forEach(function (id) { $("#" + id).value = ""; });
@@ -9476,7 +9481,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
   // Saves what the account owed. True when the booking can go on.
   async function saveDetails() {
     var saved = [], r, gone = function (x) { return x && x.data === false; };
-    var busy = function (x) { showBanner(/RATE_LIMITED/.test(errText(x.error)) ? TOO_MANY : NET); };
+    var busy = function (x) { showBanner(/RATE_LIMITED/.test(errText(x.error)) ? TOO_MANY : net()); };
     var ec = owe.em ? emRead("xem", acct.phone) : null;
     var fv = flaggedAnswers(ec);
     if (Object.keys(fv).length) {
@@ -9616,7 +9621,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     var r; try { r = await sbClient().rpc("petromin_guest_book", a); } catch (err) { r = { error: err }; }
     setLoading(false);
     if (/WAIVER_OUTDATED/.test(String((r && r.error && r.error.message) || ""))) { failBanner(WAIVER_OUTDATED); return; }
-    if (!r || r.error || !r.data) { track(STEPS, "fail", noAnswer(r) ? "network" : "server"); failBanner(noAnswer(r) ? NET : "We could not save this. Please try again."); return; }
+    if (!r || r.error || !r.data) { track(STEPS, "fail", noAnswer(r) ? "network" : "server"); failBanner(net()); return; }
     var d = r.data;
     if (!d.ok) {
       track(STEPS, "fail", d.error);
@@ -9641,9 +9646,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       // The account owes an answer (the nationality from its second booking on): asked on the account step, then back here.
       // An edit of a waiting booking onto a night with only a waitlist place left: the server keeps the booking where it was.
       if (d.error === "full") { returnTo = STEPS; goStep(stepOf("session")); setError("f-session", true, NIGHT_FULL); loadSessions(); focusInvalid(); return; }
-      // (the account read again and failing leaves "Could not reach the server", not a panel that asks for nothing)
-      if (d.error === "fix") { var read = await enterDetails(); if (acct) { returnTo = STEPS; goStep(stepOf("account")); if (read === false) showBanner(NET); else showBanner("Your account still needs a few details before it can book."); } return; }
-      failBanner("We could not save this. Please try again."); return;
+      // (the account read again and failing leaves net(), not a panel that asks for nothing)
+      if (d.error === "fix") { var read = await enterDetails(); if (acct) { returnTo = STEPS; goStep(stepOf("account")); if (read === false) showBanner(net()); else showBanner("Your account still needs a few details before it can book."); } return; }
+      failBanner(net()); return;
     }
     failures = 0; $("#banner-help").hidden = true;
     var rec = { kind: "guest", name: d.name || acct.name, phone: d.phone || acct.phone, company: d.company || data.company, type: d.type || data.type,

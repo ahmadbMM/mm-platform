@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { cleanName, nameOk, namePartsOk, normalizePhone, rpc } from "@/lib/rpc-client";
 import { useLocalize } from "@/i18n/TxProvider";
 import { T } from "./AmbassadorApply.text";
+import { netSay } from "@/lib/net-words";
 
 // The application (ambassador_apply): it lands in the staff page's Ambassadors section, where
 // the team approves it and sends the code on WhatsApp.
@@ -48,7 +49,7 @@ export default function AmbassadorApply(p: Props) {
       });
       if (r.ok) setDone(r.repeat ? (r.status === "pending" ? "pending" : "active") : "new");
       else fail(t.errors[r.error || ""] || t.errors.generic, r.error === "name_short" ? "name" : r.error || "");
-    } catch { fail(t.errors.generic); }
+    } catch (e) { fail(netSay(t.errors.generic, e)); }
     setBusy(false);
   }
 

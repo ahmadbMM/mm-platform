@@ -10,6 +10,7 @@ import { TicketShare } from "./TicketParts";
 import type { WhoWords } from "./WhoTicks";
 import { announce, loadManage, manageNow, useCode, useManage, useRefresh, type BookingChange } from "./manage-client";
 import NotFetched from "./NotFetched";
+import { netSay } from "@/lib/net-words";
 
 // The ticket's own changes, made on the website (the user, 2026-11-19: "make sure all customers can do everything they want
 // in the booking app to do it on the main website"): the booking app's ticket actions (renderBookingTicket's cu-tk-actions)
@@ -150,8 +151,8 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
     <div className="tk-manage" ref={box}>
       <button type="button" className="tk-btn tk-acts-btn" aria-haspopup="dialog" onPointerDown={read} onFocus={read} onClick={more}><Dots />{t.more}</button>
       {/* the booking (or the dialogs) could not be read: said under the button (nothing of it is live any more, or no answer) */}
-      {lost && <p className="tk-stc-err" role="alert">{lost === "gone" ? w.notLive : lost === "signin" ? w.signin : lost === "busy" ? w.busy : w.failed}</p>}
-      {!lost && open && open !== "menu" && missing && <NotFetched why={missing} offline={w.failed} className="tk-stc-err" />}
+      {lost && <p className="tk-stc-err" role="alert">{lost === "gone" ? w.notLive : lost === "signin" ? w.signin : lost === "busy" ? w.busy : netSay(w.failed, lost)}</p>}
+      {!lost && open && open !== "menu" && missing && <NotFetched why={missing} className="tk-stc-err" />}
       <ManageDialog open={open === "menu"} onClose={() => { want.current = null; setWait(null); setOpen((o) => (o === "menu" ? null : o)); }} title={title} closeLabel={t.close} className="tk-acts-dlg" keep>
         <div className="tk-acts-list">
           {cal && <a className="tk-act" href={cal.href} download={cal.download} onClick={() => setTimeout(() => setOpen(null), 0)}><CalIc /><span>{t.calendar}</span></a>}

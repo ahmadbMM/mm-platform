@@ -11,6 +11,7 @@ import { T100_CODE } from "@/lib/t100";
 import type { RaceRegAnswer } from "@/lib/race-reg";
 import { signOut } from "./quiet";
 import Ltr from "@/components/site/Ltr";
+import { netSay } from "@/lib/net-words";
 
 // "Have you registered for the race?" on a DEFE 5KM Run place, as a pop-up the runner cannot skip (the
 // owner, 2026-10-18: "i want it as an unskippable pop up"; the booking app's renderRaceGate): the run -
@@ -135,7 +136,7 @@ export default function RaceGate({ onDone, ...w }: PendingRaceReg & { onDone: (r
             <a className="rr-link" href={url} target="_blank" rel="noopener">{w.t.link}</a>
           </div>
         )}
-        {fail && <p className="wg-err" role="alert">{w.t.failed}</p>}
+        {fail && <p className="wg-err" role="alert">{netSay(w.t.failed)}</p>}
         {answer === "no" && !w.t.must && <button type="button" className="wg-btn" disabled={busy} onClick={() => onDone("later")}>{tx("Done", "تم")}</button>}
         <button type="button" className="wg-out" onClick={leave} disabled={out || busy}>{tx("Sign out", "تسجيل الخروج")}</button>
       </div>

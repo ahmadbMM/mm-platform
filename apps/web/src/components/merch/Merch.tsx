@@ -11,6 +11,7 @@ import {
   readDraft, setQty, soldOutLines, tierKind, asMerch, newRef, type CartLine, type Color, type Merch as MerchData, type MerchItem, type MerchOrder, type Pickup, type Size,
 } from "@/lib/merch";
 import { merchWords } from "./Merch.words";
+import { netCode, netSay } from "@/lib/net-words";
 
 // micromobility.sa/merch, the MMC x KAUST collection (lib/merch.ts; the booking app's collection page): each item's
 // pictures (front and back, per colour), its colour and size (a sold-out size cannot be picked), the rider's own price
@@ -131,7 +132,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, who = "", le
   if (!m) {
     return (
       <div className="mc-err" role="alert">
-        <span>{w.loadErr}</span>
+        <span>{netSay(w.loadErr)}</span>
         <button type="button" className="mc-btn mc-ghost" disabled={reloading} aria-busy={reloading || undefined} onClick={() => void retry()}>{w.retry}</button>
       </div>
     );
@@ -221,7 +222,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, who = "", le
     }
     // a place refused that is not the KAUST Triathlon's: staff stopped offering it (look.pickups), so pick another
     setErr(e2 === "proof" ? w.eProof : e2 === "stock" ? w.eStock : e2 === "reused" ? w.eReused : e2 === "limit" ? w.eLimit : e2 === "pickup" ? (place === "ktri" ? w.ePickup : w.ePlace)
-      : e2 === "closed" ? w.closed : e2 === "signin" ? w.eSignin : w.eNet);
+      : e2 === "closed" ? w.closed : e2 === "signin" ? w.eSignin : netSay(w.eNet, e2));
   }
 
   async function cancel(o: MerchOrder) {
@@ -232,10 +233,10 @@ export default function Merch({ locale, merch, signedIn: signedIn0, who = "", le
     try {
       const r = await fetch("/api/account/merch", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "cancel", ref: o.ref }) });
       res = await r.json().catch(() => ({}));
-    } catch { /* said below */ }
+    } catch (e) { res = { error: netCode(e) }; }
     cancelGo.current = false; setCancelling(false);
     setAsking(null);
-    if (!res.ok) setOErr(res.error === "gone" ? w.eGone : res.error === "signin" ? w.eSignin : w.eNet);
+    if (!res.ok) setOErr(res.error === "gone" ? w.eGone : res.error === "signin" ? w.eSignin : netSay(w.eNet, res.error));
     void reload();
   }
 

@@ -22,6 +22,7 @@ import { signOut } from "./quiet";
 import AccIcon from "./AccIcon";
 import { SaveRow, postAcc, reloadSignedOut, setDirty, useDirty, useSave } from "./AccForm";
 import { takeParkedCode } from "./CompanyLink";
+import { netSay } from "@/lib/net-words";
 
 const reload = reloadSignedOut;
 
@@ -52,7 +53,7 @@ export function AccEmergency({ w, initial, offerTwo, own }: { w: AccWords; initi
       if (b.ok) return null;
       if (b.error === "signin") return reload();
       if (b.error === "refused" && b.problem) { setProblem(b.problem); return emMessage(ew, b.problem.error); }
-      return b.error === "busy" ? w.errBusy : w.errConn;
+      return b.error === "busy" ? w.errBusy : netSay(w.errConn, b.error);
     });
     if (ok) setSaved(f);
   }
@@ -84,7 +85,7 @@ export function AccPassword({ w }: { w: AccWords }) {
       if (b.ok) return null;
       if (b.error === "signin") return reload();
       return b.error === "bad" ? (cur ? w.pwBad : w.pwCurReq) : b.error === "same" ? w.pwSame : b.error === "locked" ? w.pwLocked
-        : b.error === "weak" ? w.pwShort : b.error === "common" ? w.pwCommon : b.error === "busy" ? w.errBusy : w.errConn;
+        : b.error === "weak" ? w.pwShort : b.error === "common" ? w.pwCommon : b.error === "busy" ? w.errBusy : netSay(w.errConn, b.error);
     });
     if (ok) { setCur(""); setNext(""); setDone(true); }
   }
@@ -120,7 +121,7 @@ export function AccDelete({ w, locale, requestedAt }: { w: AccWords; locale: str
     const b = await postAcc<{ requestedAt?: string | null }>("/api/account/deletion", { request });
     setBusy(false);
     dlg.current?.close();
-    if (b.ok) { setAt(b.requestedAt ?? null); router.refresh(); } else if (b.error === "signin") reload(); else setErr(b.error === "busy" ? w.errBusy : w.errConn);
+    if (b.ok) { setAt(b.requestedAt ?? null); router.refresh(); } else if (b.error === "signin") reload(); else setErr(b.error === "busy" ? w.errBusy : netSay(w.errConn, b.error));
   }
   return (
     <div className="acm-card">
@@ -192,7 +193,7 @@ export function AccCompany({ w, rows, open, when, empty }: { w: AccWords; rows: 
       const b = await postAcc("/api/account/company", { code: k });
       if (b.ok) return null;
       if (b.error === "signin") return reload();
-      return b.error === "code" ? w.coErrCode : b.error === "ended" ? w.coErrEnded : b.error === "busy" ? w.coErrBusy : w.coErr;
+      return b.error === "code" ? w.coErrCode : b.error === "ended" ? w.coErrEnded : b.error === "busy" ? w.coErrBusy : netSay(w.coErr, b.error);
     });
     if (ok) setCode("");
   }

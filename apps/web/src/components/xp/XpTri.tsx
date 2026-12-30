@@ -16,6 +16,7 @@ import { radioKey } from "@/lib/radio-keys";
 import { KindFacts, KindPop, type XpKindApi } from "./XpKindParts";
 import type { FlowWords } from "@/components/experiences/flow-words";
 import { glide } from "@/lib/motion";
+import { netSay } from "@/lib/net-words";
 
 // The KAUST Triathlon's own step of the booking (the owner's pick XB02-A, 2026-12-01), as the booking app asks it
 // (_ktPanelHtml, _ktStepErr, _ktNext): which race, or a visitor's place for a Community member coming to watch; on a
@@ -96,7 +97,7 @@ export function useTri({ on, sel, locale, member, height, prices, words: { kinds
         }
         setForm({ ...f, code: p.team });
         go();
-      } catch { say("team", t.err.offline); } finally { setBusy(false); }
+      } catch (e) { say("team", netSay(t.err.generic, e)); } finally { setBusy(false); }
     })();
   };
 

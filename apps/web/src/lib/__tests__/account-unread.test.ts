@@ -28,7 +28,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n 
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
 const PROFILE = () => json([{ name: "Test Rider", email: "rider@example.test", phone: "+966500000000" }]);
 const TIMEOUT = () => json({ code: "57014", message: "canceling statement due to statement timeout" }, 500);
-const FAILED = "Something went wrong at our end. Check your connection and try again.";
+const FAILED = "Something went wrong on our side. Try again in a minute.";
 
 /** Every element of `type` in a tree a page returned, its own children unrendered. */
 function findAll(n: unknown, type: unknown, out: ReactElement[] = []): ReactElement[] {

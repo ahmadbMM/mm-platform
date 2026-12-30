@@ -158,7 +158,7 @@ function viewBootErr(main: HTMLElement): void {
   append(main, h("section", { class: "card boot-err", id: "boot-err" },
     h("span", { class: "boot-ic", "aria-hidden": "true" }, icon(off ? "offline" : "again", 28)),
     h("h1", {}, t(off ? "offTitle" : "srvTitle")),
-    h("p", {}, t(off ? "errConnection" : "errServer")),
+    h("p", {}, t(off ? "offBody" : "srvBody")),
     button(t("retry"), () => load().then(drawFirst), "primary", { id: "boot-retry" }, "again")));
 }
 

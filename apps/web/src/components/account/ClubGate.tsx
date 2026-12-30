@@ -6,6 +6,7 @@ import "./waiver.css";
 import { useEffect, useRef, useState } from "react";
 import { useL } from "@/i18n/TxProvider";
 import { signOut } from "./quiet";
+import { netWord } from "@/lib/net-words";
 
 // Which club or community, for someone registered for the Blood Donation event before the question (the booking app's
 // renderClubGate): a name, or I don't have one. Only an answer or Sign out gets past it. Its words come from the route
@@ -82,7 +83,7 @@ export default function ClubGate({ onDone, ...w }: PendingClub & { onDone: (r: C
         <input dir="auto" className="cg-in" type="text" maxLength={80} autoComplete="off" enterKeyHint="send" value={v} placeholder={d.ph} aria-label={d.q} disabled={!!busy}
           onChange={(e) => { setV(e.target.value); setBad(false); setFail(false); }} />
         {bad && <p className="wg-err" role="alert">{d.err}</p>}
-        {fail && <p className="wg-err" role="alert">{tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.")}</p>}
+        {fail && <p className="wg-err" role="alert">{netWord()}</p>}
         <button type="submit" className="wg-btn" disabled={!!busy} aria-busy={busy === "save" || undefined}>{d.save}</button>
         </form>
         <button type="button" className="cg-none" disabled={!!busy} aria-busy={busy === "none" || undefined} onClick={() => void send(true)}>{d.none}</button>

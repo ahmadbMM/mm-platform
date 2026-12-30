@@ -11,6 +11,7 @@ import Stars from "./Stars";
 import TmSignIn from "./TmSignIn";
 import { ConsentTick, NameChoice, StarPick, Words, firstChoice, readPhoto } from "./TestimonialFields";
 import { glide } from "@/lib/motion";
+import { netCode, netSay } from "@/lib/net-words";
 
 // /testimonials/write for a signed-in rider (the page draws this only when the account cookie is there): the account's
 // names, "since" line, the switch and their own testimonials come from /api/testimonials/mine; the form sends through
@@ -54,7 +55,7 @@ export default function TestimonialWrite({ locale, create }: { locale: string; c
   if (load.state === "fail") {
     return (
       <div className="tm-box">
-        <p className="ac-err" role="alert">{t.loadFail}</p>
+        <p className="ac-err" role="alert">{netSay(t.loadFail)}</p>
         <button type="button" className="tm-btn tm-btn-line" onClick={() => { setLoad({ state: "loading" }); void retry(); }}>{t.retry}</button>
       </div>
     );
@@ -119,8 +120,8 @@ function Ready({ locale, mine, onChanged, onSignedOut }: { locale: string; mine:
       const code = tmError(b?.error);
       if (code === "signin") { onSignedOut(); return; }
       fail(code, code);
-    } catch {
-      fail("generic");
+    } catch (e) {
+      fail(netCode(e));
     } finally {
       setBusy(false);
     }
@@ -160,7 +161,7 @@ function Ready({ locale, mine, onChanged, onSignedOut }: { locale: string; mine:
         </div>
         <NameChoice mine={mine} value={mode} onChange={edit(setMode)} w={t} disabled={busy} />
         <ConsentTick checked={consent} onChange={edit(setConsent)} w={t} disabled={busy} invalid={bad("consent")} />
-        {err && <p ref={errRef} className="ac-err" role="alert">{t.errors[err.key] ?? t.errors.generic}</p>}
+        {err && <p ref={errRef} className="ac-err" role="alert">{t.errors[err.key] ?? netSay(t.errors.generic, err.key)}</p>}
         <button type="submit" className="tm-btn" disabled={busy || photoBusy} aria-busy={busy || undefined}>{t.send}</button>
       </form>
       {mine.items.length > 0 && <Mine items={mine.items} onChanged={onChanged} onSignedOut={onSignedOut} />}
@@ -223,7 +224,7 @@ function Mine({ items, onChanged, onSignedOut }: { items: TmMineItem[]; onChange
               {x.stars !== null && <Stars value={x.stars} label={t.starsOf(String(x.stars))} size={16} />}
               <p className="tm-mine-body" dir="auto">{x.body}</p>
               <p className="tm-mine-name">{x.displayName ? <bdi dir="auto">{x.displayName}</bdi> : t.anonymous}</p>
-              {failed?.id === x.id && <p className="ac-err" role="alert">{failed.key === "removeFail" ? t.removeFail : t.errors[failed.key]}</p>}
+              {failed?.id === x.id && <p className="ac-err" role="alert">{failed.key === "removeFail" ? netSay(t.removeFail) : t.errors[failed.key] ?? netSay(t.errors.generic, failed.key)}</p>}
               <button type="button" className={`tm-del${sure === x.id ? " sure" : ""}`} disabled={busy !== null} aria-busy={busy === x.id || undefined} onClick={() => void remove(x.id)}>
                 {sure === x.id ? t.removeSure : t.remove}
               </button>

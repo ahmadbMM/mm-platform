@@ -12,6 +12,7 @@
 // The locker terms (LockerTerms.words.ts) are English and Arabic only, as the booking app's are: every other language reads
 // the English, marked as English. Generated from the booking app's files; change a text here in every language at once.
 import type { Locale } from "@/i18n/locales";
+import { OURS } from "@/lib/net-words";
 
 // Each key and the booking app's: close closeBtn · failed errConnection · closed errSessionClosed ·
 // signin errSessionStale · cancelled statusCancelled · done doneBtn · cancelBtn cancelBtn · save saveBtn ·
@@ -63,7 +64,7 @@ export type ManageWords = { close: string; failed: string; busy: string; closed:
 export const MANAGE_WORDS: Record<Locale, ManageWords> = {
   en: {
     close: "Close",
-    failed: "Connection error. Check your network.",
+    failed: OURS.en,
     busy: "Too many tries. Please wait a few minutes and try again.",
     closed: "That session is no longer open.",
     signin: "You’ve been signed out. Sign in again.",
@@ -192,7 +193,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
   },
   ar: {
     close: "إغلاق",
-    failed: "خطأ في الاتصال. يُرجى التحقق من الشبكة.",
+    failed: OURS.ar,
     busy: "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.",
     closed: "هذه الجلسة لم تعد مفتوحة.",
     signin: "انتهت مدة تسجيل الدخول. يُرجى تسجيل الدخول من جديد.",
@@ -321,7 +322,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
   },
   id: {
     close: "Tutup",
-    failed: "Kesalahan koneksi. Periksa jaringan Anda.",
+    failed: OURS.id,
     busy: "Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.",
     closed: "Sesi tersebut sudah tidak dibuka.",
     signin: "Anda telah keluar. Silakan masuk lagi.",
@@ -450,7 +451,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
   },
   ms: {
     close: "Tutup",
-    failed: "Ralat sambungan. Semak rangkaian anda.",
+    failed: OURS.ms,
     busy: "Terlalu banyak cubaan. Sila tunggu beberapa minit dan cuba lagi.",
     closed: "Sesi itu tidak lagi dibuka.",
     signin: "Anda telah dilog keluar. Sila log masuk semula.",
@@ -579,7 +580,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
   },
   de: {
     close: "Schließen",
-    failed: "Verbindungsfehler. Prüfe dein Netzwerk.",
+    failed: OURS.de,
     busy: "Zu viele Versuche. Bitte warte ein paar Minuten und versuch es dann erneut.",
     closed: "Diese Session ist nicht mehr offen.",
     signin: "Du wurdest abgemeldet. Bitte melde dich erneut an.",
@@ -708,7 +709,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
   },
   es: {
     close: "Cerrar",
-    failed: "Error de conexión. Comprueba tu red.",
+    failed: OURS.es,
     busy: "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
     closed: "Esa sesión ya no está abierta.",
     signin: "Tu sesión ha caducado — vuelve a iniciar sesión.",
@@ -837,7 +838,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
   },
   fr: {
     close: "Fermer",
-    failed: "Erreur de connexion. Vérifiez votre réseau.",
+    failed: OURS.fr,
     busy: "Trop de tentatives. Patientez quelques minutes, puis réessayez.",
     closed: "Cette session n'est plus ouverte.",
     signin: "Votre session a expiré — veuillez vous reconnecter.",
@@ -966,7 +967,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
   },
   pt: {
     close: "Fechar",
-    failed: "Erro de conexão. Verifique sua rede.",
+    failed: OURS.pt,
     busy: "Tentativas demais. Aguarde alguns minutos e tente novamente.",
     closed: "Essa sessão não está mais aberta.",
     signin: "Sua sessão expirou — entre novamente.",
@@ -1095,7 +1096,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
   },
   tl: {
     close: "Isara",
-    failed: "Error sa koneksyon. Suriin ang iyong network.",
+    failed: OURS.tl,
     busy: "Masyadong maraming subok. Maghintay ng ilang minuto at subukan ulit.",
     closed: "Hindi na bukas ang sesyong iyon.",
     signin: "Nag-expire na ang iyong session — mag-sign in ulit.",
@@ -1224,7 +1225,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
   },
   ru: {
     close: "Закрыть",
-    failed: "Ошибка соединения. Проверьте сеть.",
+    failed: OURS.ru,
     busy: "Слишком много попыток. Подождите несколько минут и попробуйте снова.",
     closed: "Эта сессия больше не открыта.",
     signin: "Вы вышли из аккаунта. Войдите снова.",
@@ -1353,7 +1354,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
   },
   ur: {
     close: "بند کریں",
-    failed: "کنکشن کی خرابی۔ اپنا نیٹ ورک چیک کریں۔",
+    failed: OURS.ur,
     busy: "بہت زیادہ کوششیں ہوئیں۔ چند منٹ انتظار کر کے دوبارہ کوشش کریں۔",
     closed: "وہ سیشن اب کھلا نہیں۔",
     signin: "آپ کا سیشن ختم ہو گیا ہے — براہِ کرم دوبارہ سائن اِن کریں۔",
@@ -1482,7 +1483,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
   },
   hi: {
     close: "बंद करें",
-    failed: "कनेक्शन त्रुटि। अपना नेटवर्क जाँचें।",
+    failed: OURS.hi,
     busy: "बहुत ज़्यादा कोशिशें हुईं। कुछ मिनट रुककर फिर से कोशिश करें।",
     closed: "वह सेशन अब खुला नहीं है।",
     signin: "आपका सेशन समाप्त हो गया है — कृपया फिर से साइन इन करें।",
@@ -1611,7 +1612,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
   },
   ne: {
     close: "बन्द गर्नुहोस्",
-    failed: "जडान त्रुटि। आफ्नो नेटवर्क जाँच्नुहोस्।",
+    failed: OURS.ne,
     busy: "धेरै प्रयास भए। केही मिनेट पर्खेर फेरि प्रयास गर्नुहोस्।",
     closed: "त्यो सेसन अब खुला छैन।",
     signin: "तपाईंको सेसन सकियो — कृपया फेरि साइन इन गर्नुहोस्।",
@@ -1740,7 +1741,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
   },
   bn: {
     close: "বন্ধ করুন",
-    failed: "সংযোগে সমস্যা। আপনার নেটওয়ার্ক দেখে নিন।",
+    failed: OURS.bn,
     busy: "অনেকবার চেষ্টা করা হয়েছে। কয়েক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।",
     closed: "ওই সেশনটি আর খোলা নেই।",
     signin: "আপনার সেশনের মেয়াদ শেষ হয়ে গেছে — অনুগ্রহ করে আবার সাইন ইন করুন।",
@@ -1869,7 +1870,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
   },
   zh: {
     close: "关闭",
-    failed: "连接错误。请检查您的网络。",
+    failed: OURS.zh,
     busy: "尝试次数过多，请稍等几分钟后再试。",
     closed: "该场次已不再开放。",
     signin: "您已退出登录。请重新登录。",
@@ -1998,7 +1999,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
   },
   ja: {
     close: "閉じる",
-    failed: "接続エラーです。ネットワークを確認してください。",
+    failed: OURS.ja,
     busy: "試行回数が多すぎます。数分待ってから、もう一度お試しください。",
     closed: "このセッションは受付を終了しました。",
     signin: "サインアウトされました。もう一度サインインしてください。",

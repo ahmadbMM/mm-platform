@@ -6,6 +6,7 @@ import { useLocalize } from "@/i18n/TxProvider";
 import { GROUP_LINES_ROOM, groupEmpty, groupLines, groupOf, type GroupBikes, type GroupCity } from "@/lib/group-enquiry";
 import { riyadhClock } from "@/lib/workshop-days";
 import { T } from "./MessageForm.text";
+import { netSay } from "@/lib/net-words";
 
 // A message to the team (site_message_send): the business enquiry, the help centre's form and a
 // job application (About). All land in the staff page's Messages. A name, the message and one
@@ -96,8 +97,8 @@ export default function MessageForm(p: Props) {
       if (r.ok && r.ref && r.repeat && shown.current.has(r.ref)) fail(t.repeat(r.ref));
       else if (r.ok && r.ref) { shown.current.add(r.ref); setDone(r.ref); }
       else fail(t.errors[r.error || ""] || t.errors.generic, r.error === "name_short" ? "name" : r.error || "");
-    } catch {
-      fail(t.errors.generic);
+    } catch (e) {
+      fail(netSay(t.errors.generic, e));
     }
     setBusy(false);
   }

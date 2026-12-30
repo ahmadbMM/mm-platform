@@ -8,6 +8,7 @@ import { fmtClock } from "@/lib/clock";
 import { fmtSar } from "@/lib/fill";
 import { useLocalize } from "@/i18n/TxProvider";
 import { T } from "./WorkshopForm.text";
+import { netSay } from "@/lib/net-words";
 
 // The Workshop request card (Workshop.dc.html, right column). The customer picks how the bike
 // gets to us, a service (or describes the problem and gets one suggested), optional parts, a
@@ -136,7 +137,7 @@ export default function WorkshopForm(p: WorkshopFormProps) {
       else if (r.ok && r.code) setPromo({ code: r.code, kind: r.kind || "percent", value: Number(r.value) || 0, mine });
       else if (r.reason === "busy") setCodeErr(t.errors.throttled); // a meter is full (promo_lookup's own, or the route's 429): the code was not looked at
       else { setPromo(null); setCodeErr(t.codeBad); }
-    } catch { setCodeErr(t.codeFail); } // the lookup did not get through: not a verdict on the code
+    } catch (e) { setCodeErr(netSay(t.codeFail, e)); } // the lookup did not get through: not a verdict on the code
     setCodeBusy(false);
   }
   const lanes: { id: Lane; label: string; sub: string }[] = [
@@ -189,8 +190,8 @@ export default function WorkshopForm(p: WorkshopFormProps) {
         // ("busy": the site's own server, too many saves in a minute; the database's word for it is "throttled")
         fail(r.error === "code_bad" ? t.codeBad : t.errors[r.error === "busy" ? "throttled" : r.error || ""] || t.errors.generic, r.error === "name_short" ? "name" : r.error || "");
       }
-    } catch {
-      fail(t.errors.generic);
+    } catch (e) {
+      fail(netSay(t.errors.generic, e));
     }
     setBusy(false);
   }

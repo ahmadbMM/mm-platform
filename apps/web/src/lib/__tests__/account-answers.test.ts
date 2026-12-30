@@ -48,6 +48,7 @@ import type { BookSession } from "../booking";
 import { DATE_STYLES, datePattern } from "../date-pattern";
 import { resetRides } from "../rides";
 import { resetSiteContent } from "../site";
+import { OURS } from "@/lib/net-words";
 
 // What My Account says when a save or a read does not go through (the review of 2026-12-25): a request turned away because
 // there were too many (429 "busy") says that, not "check your connection", on each screen whose save is counted since
@@ -146,7 +147,7 @@ afterEach(() => { jar.account = ""; vi.unstubAllEnvs(); vi.unstubAllGlobals(); }
 /** A site sentence in the page's language, from the browser's dictionary alone: a language without it fails here. */
 const site = (en: string, ar: string) => (l: string) => (l === "en" ? en : l === "ar" ? ar : clientDict(l)?.[en] ?? `no ${l} for: ${en}`);
 const siteBusy = site("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.");
-const siteConn = site("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.");
+const siteConn = (l: string) => OURS[l];
 const mineBusy = (l: string) => accWords(l).errBusy, mineConn = (l: string) => accWords(l).errConn;
 
 const personal = (l: string, photo: string | null = null) => ({
@@ -444,7 +445,7 @@ describe("the page, drawn from what the database answered", () => {
   it("Calendar: a read that failed says so with Try again, and only a database that has none says there is nothing", async () => {
     // the open page beside the menu, all of it: its line counts whatever draws it, a paragraph or a component of the site's
     const pane = (p: unknown) => JSON.stringify(findAll(p, "section").map((x) => x.props as Props).filter((x) => x.className === "acm-pane"));
-    const WRONG = "Something went wrong at our end.", NONE = walletWords("en").empty;
+    const WRONG = "Something went wrong on our side.", NONE = walletWords("en").empty;
     for (const bad of [() => json({ message: "boom" }, 500), () => json({}, 503), (): Response => { throw new DOMException("timed out", "TimeoutError"); }]) {
       const said = pane(await draw(["calendar"], "calendar_link", bad));
       expect(said).toContain(WRONG);

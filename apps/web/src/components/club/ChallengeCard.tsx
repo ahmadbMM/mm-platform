@@ -10,6 +10,7 @@ import { monthName } from "@/lib/member-hub";
 import { ltrNum } from "@/lib/share-picture";
 import { FLAG, HubHead, HubProgress } from "./HubCards";
 import type { CommunityWords } from "./Community.words";
+import { netSay } from "@/lib/net-words";
 
 // Your challenge in a member's area on /club (lib/hub-feed.ts HubMe; the booking app's _meHtml and _hubPick, 2026-11-11):
 // the month's own challenge - Your first session, Your second session, Back this month, or N sessions this month - with
@@ -40,7 +41,7 @@ export default function ChallengeCard({ me: first, locale, w, name }: { me: HubM
       if (a?.error === "signin") { window.location.reload(); return; }
       if (a?.error === "busy") said = tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.");
       ok = a?.ok === true;
-    } catch { /* said below */ }
+    } catch (e) { said = netSay(w.err, e); }
     setBusy(false);
     if (ok) setMe({ ...was, target: level, chosen: true });
     else { setMe(was); setErr(said); }

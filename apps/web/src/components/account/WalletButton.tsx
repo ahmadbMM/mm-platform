@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
 import { T } from "./WalletButton.text";
+import { netSay } from "@/lib/net-words";
 
 // A live booking's pass for the phone's wallet, as the booking app offers it (2026-12-20: the owner, "make sure even booking
 // cards and apple pass booking cards look exactly the same"). The booking app makes both passes from the booking itself;
@@ -70,8 +71,8 @@ export default function WalletButton({ bookingId, groupIds }: { bookingId: strin
       a.href = url; a.download = "booking.pkpass";
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-    } catch {
-      setMsg(t.err);
+    } catch (e) {
+      setMsg(netSay(t.err, e));
     } finally {
       setBusy(false);
     }
@@ -85,8 +86,8 @@ export default function WalletButton({ bookingId, groupIds }: { bookingId: strin
       const b = (await r.json().catch(() => null)) as { ok?: boolean; url?: string } | null;
       if (r.ok && b?.ok && b.url) { window.location.assign(b.url); return; }
       setMsg(r.status === 409 ? t.notYet : r.status === 429 ? t.busy : t.err);
-    } catch {
-      setMsg(t.err);
+    } catch (e) {
+      setMsg(netSay(t.err, e));
     } finally {
       // after the save link too, as the booking app's button: the page can stay (Android hands the link to the Wallet
       // app, or Back brings the page from the cache), and the button must be there to try again

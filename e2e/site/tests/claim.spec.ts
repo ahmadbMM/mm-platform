@@ -64,7 +64,7 @@ test("I can't come, a place already gone, and an answer that did not land", asyn
   await mock(page, open(300), (b) => (b.decline ? { state: "no" } : reply));
   await page.goto(`/?claim=${TOK}&lang=en`);
   await page.getByRole("button", { name: "Claim my place" }).click();
-  await expect(page.locator(".wlc-err")).toHaveText("Couldn’t save. Check your connection and try again.");
+  await expect(page.locator(".wlc-err")).toHaveText("Something went wrong on our side. Try again in a minute.");
   reply = { state: "full" };
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.locator(".wlc-sub")).toHaveText("The place was taken before you claimed it. You are still on the waitlist.");
@@ -77,7 +77,7 @@ test("an offer that cannot be read offers Try again", async ({ page }) => {
   let down = true;
   await page.route("**/api/claim**", (r) => (down ? r.abort() : r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(open(300)(Date.now())) })));
   await page.goto(`/?claim=${TOK}&lang=en`);
-  await expect(page.locator(".wlc-sub")).toHaveText("Couldn’t save. Check your connection and try again.");
+  await expect(page.locator(".wlc-sub")).toHaveText("No connection. Check your internet and try again.");
   down = false;
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("button", { name: "Claim my place" })).toBeVisible();

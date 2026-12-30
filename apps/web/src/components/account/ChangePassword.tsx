@@ -6,6 +6,7 @@ import { passwordOldRuleMiss, passwordProblem } from "@/lib/learn";
 import { T } from "./ChangePassword.text";
 import PasswordBox from "./PasswordBox";
 import { signInFetch } from "./keep-turn";
+import { netSay } from "@/lib/net-words";
 
 // A password staff issued (a temporary one: an account made from an application, or one staff gave
 // a new password) is replaced before the account is used, as the booking app asks (_pwdMustShow):
@@ -49,8 +50,8 @@ export default function ChangePassword({ page = false, who = "", look = AC, onDo
       if (j.ok && (!page || session)) return onDone(session);
       // weak: the database still asks the old rule (an upper-case letter and a digit), or knows it as a common one
       setErr(j.error === "weak" ? (passwordOldRuleMiss(a) ? t.errors.old : t.errors.common) : t.errors[j.error || ""] || t.errors.generic);
-    } catch {
-      setErr(t.errors.generic);
+    } catch (e) {
+      setErr(netSay(t.errors.generic, e));
     }
     setBusy(false);
   }

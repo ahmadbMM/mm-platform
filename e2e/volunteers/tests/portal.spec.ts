@@ -706,7 +706,7 @@ test("a concern that did not get through is never lost in silence: the limit in 
   await concern.getByRole("button", { name: "Close" }).click();
   await expect(concern).toHaveCount(0);
   go();
-  await expect(concern.getByRole("alert")).toHaveText("Not sent: Connection problem. Please try again.");
+  await expect(concern.getByRole("alert")).toHaveText("Not sent: Check your internet and try again.");
   await kept();
   await page.unroute(call);
   // the session had ended: the sign-in says it was not sent, and it is back once the same volunteer has signed in
@@ -952,7 +952,7 @@ test("certificates: one per event worked, shared as a credential, the volunteer 
   await make.click();
   const gone = await refused;
   await expect.poll(() => gone.isClosed()).toBe(true);
-  await expect(page.getByText("Something went wrong on our side. Please try again.")).toBeVisible();
+  await expect(page.getByText("Something went wrong on our side. Try again in a minute.")).toBeVisible();
   await page.unroute("**/api/rpc/volunteer_cert_issue");
   expect(page.context().pages()).toHaveLength(1);
   // an employer checks it with the code printed on it, signed in or not
@@ -1056,15 +1056,15 @@ test("a first read that fails says so with Try again, a fault on our side apart 
   const errors = watchCsp(page);
   await page.route("**/api/rpc/volunteer_me", (r) => r.fulfill({ status: 502, contentType: "application/json", body: JSON.stringify({ error: "SERVER" }) }));
   await page.goto("/");
-  await expect(page.locator("#boot-err")).toContainText("Something went wrong");
+  await expect(page.locator("#boot-err")).toContainText("Something went wrong on our side");
   await expect(page.getByRole("heading", { name: "Volunteer sign-in" })).toHaveCount(0);
   await page.unroute("**/api/rpc/volunteer_me");
   await page.locator("#boot-retry").click();
   await expect(page.getByRole("heading", { name: "Volunteer sign-in" })).toBeVisible();
   await page.route("**/api/rpc/volunteer_me", (r) => r.abort("internetdisconnected"));
   await page.reload();
-  await expect(page.locator("#boot-err")).toContainText("You are offline");
-  await expect(page.locator("#boot-err")).toContainText("Connection problem. Please try again.");
+  await expect(page.locator("#boot-err")).toContainText("No connection");
+  await expect(page.locator("#boot-err")).toContainText("Check your internet and try again.");
   await page.unroute("**/api/rpc/volunteer_me");
   expect(errors.filter((e) => !/Failed to load resource/.test(e))).toEqual([]);
 });
@@ -1266,7 +1266,7 @@ test.describe("offline", () => {
     await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
     await context.setOffline(true);
     await page.reload();
-    await expect(page.locator("#boot-err")).toContainText("You are offline");
+    await expect(page.locator("#boot-err")).toContainText("No connection");
     await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
     // back online, the page reads itself again without a tap (Try again is fix 3's own test)
     await context.setOffline(false);

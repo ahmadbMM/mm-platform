@@ -253,6 +253,7 @@
   /* ── Banner ─────────────────────────────────────────────────────────── */
   var bannerKey = null;
   function showBanner(k, a) {
+    if (k === NET) k = net();
     bannerKey = { k: k, a: a };
     $("#banner .banner-text").textContent = k.indexOf("site:") === 0 ? site(k.slice(5)) : tr(k, a);
     // Under the Continue button it would open above the screen, unseen, and the press look dead: the page goes to it.
@@ -263,7 +264,11 @@
   function hideBanner() { bannerKey = null; $("#banner").hidden = true; }
   $("#banner .banner-close").addEventListener("click", hideBanner);
   var SITE_TOO_MANY = "site:errTooManyTries";
-  var NET = "Could not reach the server. Please try again.";
+  var NET = "Something went wrong on our side. Try again in a minute.";
+  // A lost connection and our own trouble are said apart, in the two sentences every site has (packages/net-words): LOST when
+  // the phone says it has no connection or the last call never left it, NET for everything else, a wait of 20 s included.
+  var LOST = "No connection. Check your internet and try again.", noSignal = false;
+  function net() { return noSignal || navigator.onLine === false ? LOST : NET; }
   // Said to a screen reader only (a locker taken back).
   function say(k, a) { var s = $("#said"); s.textContent = ""; setTimeout(function () { s.textContent = tr(k, a); }, 30); }
 
@@ -281,9 +286,10 @@
         body: JSON.stringify(body),
         signal: ctl ? ctl.signal : undefined
       });
+      noSignal = false;
       var data = null; try { data = await resp.json(); } catch (e) { if (ctl && ctl.signal.aborted) throw e; }
       return resp.ok ? { data: data } : { error: data || { message: "HTTP " + resp.status } };
-    } catch (err) { return { error: { message: "network", slow: !!(ctl && ctl.signal.aborted) } }; }
+    } catch (err) { noSignal = !(ctl && ctl.signal.aborted); return { error: { message: "network", slow: !noSignal } }; }
     finally { clearTimeout(tm); }
   }
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }
@@ -496,7 +502,7 @@
     var grid = $("#cab-grid"), had = document.activeElement && document.activeElement.closest && document.activeElement.closest(".door[data-code]");
     var keep = had ? had.getAttribute("data-code") : null;
     if (!board || board.day !== day || !period) {
-      grid.innerHTML = '<p class="cab-wait">' + (boardErr ? esc(tr(NET)) : '<span class="mm-ring" aria-hidden="true"></span>' + esc(tr("Loading..."))) + "</p>";
+      grid.innerHTML = '<p class="cab-wait">' + (boardErr ? esc(tr(net())) : '<span class="mm-ring" aria-hidden="true"></span>' + esc(tr("Loading..."))) + "</p>";
       grid.classList.add("waiting");
       return;
     }
@@ -519,10 +525,10 @@
   }
   function paintPick() {
     var notice = $("#pick-notice"), n = null, retry = false;
-    if (evenings === undefined) { if (evErr) { n = tr(NET); retry = true; } else n = tr("Loading..."); }
+    if (evenings === undefined) { if (evErr) { n = tr(net()); retry = true; } else n = tr("Loading..."); }
     else if (!evenings.length) n = tr("No evening has lockers right now.");
     else if (board && board.day === day && !board.kind) n = tr("No lockers this evening.");
-    else if (boardErr && !board) { n = tr(NET); retry = true; }
+    else if (boardErr && !board) { n = tr(net()); retry = true; }
     notice.hidden = !n;
     if (n) $(".notice-h", notice).textContent = n;
     $("#pick-retry").hidden = !retry;

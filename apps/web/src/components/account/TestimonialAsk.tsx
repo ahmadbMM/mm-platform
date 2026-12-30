@@ -9,6 +9,7 @@ import { T } from "@/components/testimonials/Testimonials.text";
 import { ConsentTick, NameChoice, firstChoice } from "@/components/testimonials/TestimonialFields";
 import type { TmMine, TmNameMode } from "@/lib/testimonials";
 import { tmAskWords } from "./TestimonialAsk.words";
+import { netCode, netSay } from "@/lib/net-words";
 
 // The one-time ask about an old comment, the pop-up itself (TestimonialAskLoader.tsx says when it comes): in a file of
 // its own so its code, words and styles are fetched only when it must show (full review 2026-12-24).
@@ -46,14 +47,14 @@ export default function TestimonialAsk({ ask, onDone }: TestimonialAskProps) {
     if (yes && !consent) { setErr("consent"); return; }
     setBusy(yes ? "yes" : "no");
     setErr(null);
-    let b: { ok?: boolean; error?: string } | null = null;
+    let b: { ok?: boolean; error?: string } | null = null, lost = "generic";
     try {
       const r = await fetch("/api/account/testimonial-ask", {
         method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
         body: JSON.stringify({ entry: ask.entry, yes, nameMode: mode, consent: yes && consent }),
       });
       b = (await r.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
-    } catch { b = null; }
+    } catch (e) { b = null; lost = netCode(e); }
     setBusy("");
     if (b?.ok) {
       if (!yes) { onDone(true); return; }
@@ -62,7 +63,7 @@ export default function TestimonialAsk({ ask, onDone }: TestimonialAskProps) {
       return;
     }
     if (!yes && (!b || b.error === "signin" || b.error === "generic")) { onDone(false); return; } // asked again another day
-    setErr(b?.error === "name" || b?.error === "consent" || b?.error === "signin" ? b.error : "generic");
+    setErr(b?.error === "name" || b?.error === "consent" || b?.error === "signin" ? b.error : lost);
   }
 
   const edit = <V,>(set: (v: V) => void) => (v: V) => { set(v); if (err) setErr(null); };
@@ -76,7 +77,7 @@ export default function TestimonialAsk({ ask, onDone }: TestimonialAskProps) {
           <div className="tm-ask">
             <NameChoice mine={ask.mine} value={mode} onChange={edit(setMode)} w={t} disabled={!!busy} />
             <ConsentTick checked={consent} onChange={edit(setConsent)} w={t} disabled={!!busy} invalid={err === "consent"} />
-            {err && <p className="ac-err" role="alert">{t.errors[err] ?? t.errors.generic}</p>}
+            {err && <p className="ac-err" role="alert">{t.errors[err] ?? netSay(t.errors.generic, err)}</p>}
             <button type="button" className="rr-send" disabled={!!busy} aria-busy={busy === "yes" || undefined} onClick={() => answer(true)}>{w.askYes}</button>
             <button type="button" className="rg-fin-done" disabled={!!busy} aria-busy={busy === "no" || undefined} onClick={() => answer(false)}>{w.askNo}</button>
           </div>

@@ -23,6 +23,7 @@ import {
   AGES, BOARD_GROUPS, BOARD_MEDAL, boardHref, boardQuery, boardSubject, boardTop, claimProblem, figureText, isKmBoard, kmNum, moveOf, nextLine, readBoard, readKm, readMine, refusalWord,
   type Board, type BoardAge, type BoardAnswer, type BoardGender, type BoardRow, type Claim, type MyDistances,
 } from "@/lib/distance-board";
+import { netSay } from "@/lib/net-words";
 
 // Results > Leaderboards (micromobility.sa/results?part=leaderboards; the user, 2026-12-08: "search for the best way to
 // visualize and display community leaderboard i want it to have a page the same way results have"; the booking app's
@@ -191,7 +192,7 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, own = 
       // decided meanwhile shows its new state. "gone": it is no longer waiting (withdrawn already), which the list shows
       setSaidMine(j?.ok === true || j?.error === "gone" ? "" : w.eNet);
       await loadMine();
-    } catch { setSaidMine(w.eNet); }
+    } catch (e) { setSaidMine(netSay(w.eNet, e)); }
     finally { wdBusy.current = false; setWd(null); }
   }
   const share = () => {
@@ -335,7 +336,7 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, own = 
 
       {!hit ? <div className="lb-wait" role="status" aria-label={w.title} />
         : !cur ? (
-          <div className="lb-err" role="alert"><span>{w.loadErr}</span><button type="button" className="lb-add" onClick={retry}>{w.retry}</button></div>
+          <div className="lb-err" role="alert"><span>{netSay(w.loadErr)}</span><button type="button" className="lb-add" onClick={retry}>{w.retry}</button></div>
         ) : (
           <>
             <label className="lb-find">
@@ -348,7 +349,7 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, own = 
             </label>
             {want ? (
               hits === undefined ? <div className="lb-wait sm" role="status" aria-label={rw.find} />
-                : hits === null ? <div className="lb-err" role="alert"><span>{w.loadErr}</span></div>
+                : hits === null ? <div className="lb-err" role="alert"><span>{netSay(w.loadErr)}</span></div>
                 : hits.length === 0 ? <EmptyState role="status">{rw.noHit}</EmptyState>
                 : <ol className="lb-list" aria-label={`${rw.find}: ${listLabel}`}>{hits.map(row)}</ol>
             ) : cur.rows.length === 0 ? (

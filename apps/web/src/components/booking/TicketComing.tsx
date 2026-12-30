@@ -10,6 +10,7 @@ import NotFetched from "./NotFetched";
 import type { CantText } from "./TicketCant";
 import type { Party } from "./WhoTicks";
 import { useCode } from "./manage-client";
+import { netSay } from "@/lib/net-words";
 
 // "Still coming?" on My Account's ticket (lib/still-coming.ts; the booking app's _stcHtml and _stcYes, 2026-11-13): "I'm
 // coming" saves the answer through /api/account/coming and turns into one quiet "Coming" chip, with no line and no toast
@@ -72,8 +73,8 @@ export default function TicketComing({ sessionId, cancel, ask = true, ok: okFirs
       if (b?.error === "absent") { setGone(true); return; }
       if (b?.error === "closed" || b?.error === "none" || b?.error === "signin") { window.location.reload(); return; }
       setErr(failed);
-    } catch {
-      setErr(failed);
+    } catch (e) {
+      setErr(netSay(failed, e));
     } finally { setBusy(""); }
   }
 
@@ -96,8 +97,8 @@ export default function TicketComing({ sessionId, cancel, ask = true, ok: okFirs
       if (b?.error === "closed" || b?.error === "none") { setSaid(b.error === "closed" ? words.noMore : words.noPlace); return; }
       if (b?.error === "signin") { close(); window.location.reload(); return; }
       setDlgErr(failed);
-    } catch {
-      setDlgErr(failed);
+    } catch (e) {
+      setDlgErr(netSay(failed, e));
     } finally { setBusy(""); }
   }
 
@@ -127,7 +128,7 @@ export default function TicketComing({ sessionId, cancel, ask = true, ok: okFirs
   const boxes = cant && (
     <>
       {no && Cant && <Cant open onClose={() => setNo(false)} booking={bookingId} rows={cant.rows} split={cant.split} move={cant.move} allWl={false} noBike={cant.noBike} sessionId={sessionId} locale={cant.locale} w={cant.w} t={cant.t} />}
-      {no && !box && missing && <NotFetched why={missing} offline={failed} className="tk-stc-err" />}
+      {no && !box && missing && <NotFetched why={missing} className="tk-stc-err" />}
     </>
   );
   const times = noTimes ? [] : come?.times ?? [], said1 = at && come ? come.times.find((x) => x.v === at) ?? (come.at?.v === at ? come.at : null) : null;

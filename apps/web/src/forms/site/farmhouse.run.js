@@ -4,7 +4,7 @@
 // @ts-nocheck
 export default function run(site) {
   window.MM_SITE_FORM = site;
-  window.MM_FORM_PACKS = {"dir":"/forms/farmhouse/lang/","files":{"ar":"ar.5ba796e8eb.json","id":"id.8cfc7ae769.json","ms":"ms.1e0b26937a.json","de":"de.7f8463f348.json","es":"es.8bb5c03d82.json","fr":"fr.fbe9a512f9.json","pt":"pt.a1fdc21b1d.json","tl":"tl.cdc4378315.json","ru":"ru.967d624769.json","ur":"ur.a168185ca0.json","hi":"hi.f2c427be99.json","ne":"ne.5dacdc701c.json","bn":"bn.485fb6d37c.json","zh":"zh.8d204f480c.json","ja":"ja.e0767f6c35.json"}};
+  window.MM_FORM_PACKS = {"dir":"/forms/farmhouse/lang/","files":{"ar":"ar.d2ddee2b95.json","id":"id.e958bfd0b4.json","ms":"ms.f3f113b40e.json","de":"de.a76f501e75.json","es":"es.41fe7fa475.json","fr":"fr.9ed25f94ce.json","pt":"pt.4475ae78f4.json","tl":"tl.8ec801c1ca.json","ru":"ru.bc841b5112.json","ur":"ur.938bd3aad6.json","hi":"hi.66899dacf4.json","ne":"ne.7f965aa83e.json","bn":"bn.3874aae79f.json","zh":"zh.50082d9962.json","ja":"ja.33a40b1c5b.json"}};
   var box = document.querySelector(".mmf-farmhouse");
   function left() { return !!box && !box.isConnected; }
   var go = function (pack) {
@@ -717,6 +717,7 @@ var MMAccount = (function () {
   /* ── Banner ─────────────────────────────────────────────────────────── */
   var bannerKey = null;
   function showBanner(k) {
+    if (k === NET) k = net();
     bannerKey = k;
     $("#banner .banner-text").textContent = k.indexOf("site:") === 0 ? site(k.slice(5)) : tr(k);
     var b = $("#banner"), was = b.hidden;
@@ -728,7 +729,11 @@ var MMAccount = (function () {
   function hideBanner() { bannerKey = null; $("#banner").hidden = true; }
   $("#banner .banner-close").addEventListener("click", hideBanner);
   var SITE_TOO_MANY = "site:errTooManyTries";
-  var NET = "Could not reach the server. Please try again.";
+  var NET = "Something went wrong on our side. Try again in a minute.";
+  // A lost connection and our own trouble are said apart, in the two sentences every site has (packages/net-words): LOST when
+  // the phone says it has no connection or the last call never left it, NET for everything else, a wait of 20 s included.
+  var LOST = "No connection. Check your internet and try again.", noSignal = false;
+  function net() { return noSignal || navigator.onLine === false ? LOST : NET; }
 
   /* ── The database ───────────────────────────────────────────────────── */
   // One RPC with the public key: {data} when it answered, {error} when it refused or never answered.
@@ -744,9 +749,10 @@ var MMAccount = (function () {
         body: JSON.stringify(body),
         signal: ctl ? ctl.signal : undefined
       });
+      noSignal = false;
       var data = null; try { data = await resp.json(); } catch (e) { if (ctl && ctl.signal.aborted) throw e; }
       return resp.ok ? { data: data } : { error: data || { message: "HTTP " + resp.status } };
-    } catch (err) { return { error: { message: "network", slow: !!(ctl && ctl.signal.aborted) } }; }
+    } catch (err) { noSignal = !(ctl && ctl.signal.aborted); return { error: { message: "network", slow: !noSignal } }; }
     finally { clearTimeout(tm); }
   }
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }

@@ -24,6 +24,7 @@ import { cleanIdent } from "@/lib/account-profile";
 import { signupNo, visit, visitIn } from "@/lib/funnel";
 import { nameTyped, signupCheck, signupProblems, type SignupError, type SignupField, type SignupFields, type SignupProblem } from "@/lib/signup";
 import { glide } from "@/lib/motion";
+import { netCode, netSay } from "@/lib/net-words";
 
 // "Your details", the first step of a booking for a visitor who is not signed in (the owner's pick XK02-B, 2026-12-01:
 // the sign-up is a step INSIDE the booking - the same fields as /signup, no page change, "Have an account? Sign in" at
@@ -100,6 +101,7 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
   const [emErr, setEmErr] = useState<NonNullable<EmProblem>[]>([]);
   const [busy, setBusy] = useState(false);
   const [again, setAgain] = useState(0);
+  const [lost, setLost] = useState(""); // "offline": the last try never left the phone (lib/net-words.ts)
   // This step shows only when nobody is signed in: a dot on the header's account button was the last rider's, and the
   // booking goes on without a page load that would drop it.
   useEffect(() => forgetUnread(), []);
@@ -151,6 +153,7 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
     const check = ck.token();
     if (TURNSTILE_SITE_KEY && !check) { setAgain((n) => n + 1); ck.hold(); return; } // a check that never loaded is fetched again; one still working is waited for
     setBusy(true);
+    setLost("");
     try {
       const res = await signInFetch("/api/account/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, check }) });
       const b = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: SignupError | EmError; field?: SignupField; which?: 1 | 2 };
@@ -166,7 +169,8 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
       if (b.which === 1 || b.which === 2) show([{ error: b.error as EmError, which: b.which }]);
       else show([{ error: (b.error as SignupError) || "connection", field: b.field }]);
       if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); } // a token is good for one try
-    } catch {
+    } catch (e) {
+      setLost(netCode(e));
       visit("v_no_net");
       show([{ error: "connection" }]);
       // the request may have reached the server, which spent the token: the next try waits for a new one
@@ -175,8 +179,7 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
     setBusy(false);
   }
 
-  const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
-  const text = (e: SignupError) => (e === "phone_invalid" && notSaudi(cc, phone) ? w.npNotSaudi : e === "connection" && offline() ? w.errOffline : signupMessage(w, e, signin.errors.check));
+  const text = (e: SignupError) => (e === "phone_invalid" && notSaudi(cc, phone) ? w.npNotSaudi : e === "connection" ? netSay(w.errConnection, lost) : signupMessage(w, e, signin.errors.check));
   const fix = (e: SignupError) => <SignupFix error={e} w={w} email={email} cc={cc} phone={phone} onSignIn={toSignIn} onEmail={(v) => { setEmail(v); edited("email"); }} />;
   const toSignIn = (c: Carry) => { setStart(c); setHave(true); top.current?.scrollIntoView({ block: "start", behavior: glide() }); };
   const toSignUp = (c: Carry) => {

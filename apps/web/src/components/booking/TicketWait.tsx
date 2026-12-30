@@ -5,6 +5,7 @@ import { atVenue } from "@/lib/ticket-plus";
 import { ManageDialog } from "./ManageDialog";
 import { postManage, useRefresh } from "./manage-client";
 import { hourKept, postTicket } from "./ticket-client";
+import { netSay } from "@/lib/net-words";
 
 // A ticket on the waitlist (the owner's picks 18, 24 and 57, 2026-12-25; the booking app's _wtTkHtml): a place on offer opens
 // the page that takes it; "I'm here" while the desk can call; the other bike types a rider would take, a type with a place now
@@ -74,7 +75,7 @@ export default function TicketWait({ next, offers, here, rows, named, when, watc
     }
     if (a.error === "absent") setHereOff(true);
     else if (["gone", "late", "early", "bad", "signin"].includes(a.error)) router?.refresh();
-    else setErr(w.failed);
+    else setErr(netSay(w.failed, a.error));
   }
   async function flip(r: WaitRow, t: WaitType) {
     if (busy) return;
@@ -95,8 +96,8 @@ export default function TicketWait({ next, offers, here, rows, named, when, watc
     const a = await postManage("/api/booking/take", { booking: take.r.id, type: take.t.type });
     setBusy("");
     if (a.ok) { setTake(null); router?.refresh(); return; }
-    setTErr(a.error === "type_full" || a.error === "type_closed" ? w.full : a.error === "paid_type" ? w.paid : w.failed);
-    if (a.error !== "network") router?.refresh();
+    setTErr(a.error === "type_full" || a.error === "type_closed" ? w.full : a.error === "paid_type" ? w.paid : netSay(w.failed, a.error));
+    if (a.error !== "network" && a.error !== "offline") router?.refresh();
   }
 
   if (next) return <div className="tk-wait"><a className="tk-btn solid" href={next.href}>{next.label}</a></div>;

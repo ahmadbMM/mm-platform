@@ -1,5 +1,7 @@
 // AmbassadorPortal's own words, in English and Arabic; every other language translates the English
 // (src/i18n/tx), a sentence with values in it as its template.
+import { OURS } from "@/lib/net-words";
+
 export const T = {
   en: {
     code: "Your code", phone: "Mobile number", open: "Open my card", card: "Ambassador card",
@@ -8,7 +10,7 @@ export const T = {
     ledger: "Referral ledger", ledgerEmpty: "No uses yet - share your code and every booking made with it shows up here.",
     confirmed: "Confirmed", pendingSt: "Pending", voided: "Voided", redeem: "Redeem", requested: "Asked for", given: "Handed over", redemption: "Reward",
     redeemed: "Asked for - the team hands it over in store.", notEnough: "Not enough points yet.", redeemFailed: "It could not be requested. Try again.", close: "Close my card",
-    errors: { not_found: "No active ambassador has that code and mobile.", throttled: "Too many tries - wait a few minutes.", item: "This reward is no longer offered.", generic: "It could not be opened. Check the connection and try again." } as Record<string, string>,
+    errors: { not_found: "No active ambassador has that code and mobile.", throttled: "Too many tries - wait a few minutes.", item: "This reward is no longer offered.", generic: OURS.en } as Record<string, string>,
   },
   ar: {
     code: "كودك", phone: "رقم الجوال", open: "افتح بطاقتي", card: "بطاقة السفير",
@@ -17,6 +19,6 @@ export const T = {
     ledger: "سجل الإحالات", ledgerEmpty: "لا استخدامات بعد - شارك كودك وسيظهر هنا كل حجز يُستخدم فيه.",
     confirmed: "مؤكدة", pendingSt: "قيد التأكيد", voided: "ملغاة", redeem: "استبدال", requested: "مطلوبة", given: "تم التسليم", redemption: "مكافأة",
     redeemed: "تم الطلب - يسلّمها الفريق في المتجر.", notEnough: "النقاط غير كافية بعد.", redeemFailed: "تعذّر إرسال الطلب. حاول مجدداً.", close: "أغلق بطاقتي",
-    errors: { not_found: "لا يوجد سفير نشط بهذا الكود والجوال.", throttled: "محاولات كثيرة - انتظر دقائق.", item: "هذه المكافأة لم تعد متاحة.", generic: "تعذّر الفتح. تحقق من الاتصال وحاول مجدداً." } as Record<string, string>,
+    errors: { not_found: "لا يوجد سفير نشط بهذا الكود والجوال.", throttled: "محاولات كثيرة - انتظر دقائق.", item: "هذه المكافأة لم تعد متاحة.", generic: OURS.ar } as Record<string, string>,
   },
 };

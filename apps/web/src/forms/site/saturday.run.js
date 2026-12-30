@@ -4,7 +4,7 @@
 // @ts-nocheck
 export default function run(site) {
   window.MM_SITE_FORM = site;
-  window.MM_FORM_PACKS = {"dir":"/forms/saturday/lang/","files":{"ar":"ar.2494e32757.json","id":"id.3d8032c82b.json","ms":"ms.4c7ff4a38a.json","de":"de.02f133abd2.json","es":"es.9d54a364a3.json","fr":"fr.dd81be16f1.json","pt":"pt.613aacb70a.json","tl":"tl.997e418f1c.json","ru":"ru.1f07b7b7cc.json","ur":"ur.e6d1a80c89.json","hi":"hi.37295e2a48.json","ne":"ne.72d0f104e6.json","bn":"bn.26f683731a.json","zh":"zh.46884422c1.json","ja":"ja.cf248b7647.json"}};
+  window.MM_FORM_PACKS = {"dir":"/forms/saturday/lang/","files":{"ar":"ar.df5cef67ed.json","id":"id.9278fbd1c6.json","ms":"ms.600f0f5e0b.json","de":"de.bef7fce1f4.json","es":"es.c55d794859.json","fr":"fr.4e6920d108.json","pt":"pt.9f5089369c.json","tl":"tl.258fed9b97.json","ru":"ru.8ca36b257f.json","ur":"ur.e48ed0be60.json","hi":"hi.7ae5f4beea.json","ne":"ne.fb1bc22763.json","bn":"bn.90d92bd712.json","zh":"zh.bbc154bd1f.json","ja":"ja.300aa851a3.json"}};
   var box = document.querySelector(".mmf-saturday");
   function left() { return !!box && !box.isConnected; }
   var go = function (pack) {
@@ -731,7 +731,7 @@ var MMAccount = (function () {
     else if (state === "fbk") n = ["See you next Saturday", ""];
     else if (state === "none") n = ["No Saturday ride is open for booking right now.", "Check back soon for the next ride."];
     else if (state === "opens") n = ["Booking opens {when}.", ""];
-    else if (state === "error") n = ["Could not reach the server. Please try again.", ""];
+    else if (state === "error") n = [net(), ""];
     note.hidden = !n;
     if (n) { $(".notice-h", note).textContent = tr(n[0], { when: opensText(r) }); $(".notice-p", note).textContent = n[1] ? tr(n[1]) : ""; }
     var go = $("#go");
@@ -865,6 +865,7 @@ var MMAccount = (function () {
   /* ── Banner ─────────────────────────────────────────────────────────── */
   var bannerKey = null;
   function showBanner(k) {
+    if (k === NET) k = net();
     bannerKey = k;
     $("#banner .banner-text").textContent = k.indexOf("site:") === 0 ? site(k.slice(5)) : tr(k);
     // Under the Book button of a long step it would open above the screen, unseen: the page goes to it.
@@ -875,7 +876,11 @@ var MMAccount = (function () {
   function hideBanner() { bannerKey = null; $("#banner").hidden = true; }
   $("#banner .banner-close").addEventListener("click", hideBanner);
   var SITE_TOO_MANY = "site:errTooManyTries";
-  var NET = "Could not reach the server. Please try again.";
+  var NET = "Something went wrong on our side. Try again in a minute.";
+  // A lost connection and our own trouble are said apart, in the two sentences every site has (packages/net-words): LOST when
+  // the phone says it has no connection or the last call never left it, NET for everything else, a wait of 20 s included.
+  var LOST = "No connection. Check your internet and try again.", noSignal = false;
+  function net() { return noSignal || navigator.onLine === false ? LOST : NET; }
 
   /* ── The database ───────────────────────────────────────────────────── */
   // One RPC with the public key: {data} when it answered, {error} when it refused or never answered.
@@ -891,9 +896,10 @@ var MMAccount = (function () {
         body: JSON.stringify(body),
         signal: ctl ? ctl.signal : undefined
       });
+      noSignal = false;
       var data = null; try { data = await resp.json(); } catch (e) { if (ctl && ctl.signal.aborted) throw e; }
       return resp.ok ? { data: data } : { error: data || { message: "HTTP " + resp.status } };
-    } catch (err) { return { error: { message: "network", slow: !!(ctl && ctl.signal.aborted) } }; }
+    } catch (err) { noSignal = !(ctl && ctl.signal.aborted); return { error: { message: "network", slow: !noSignal } }; }
     finally { clearTimeout(tm); }
   }
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }
