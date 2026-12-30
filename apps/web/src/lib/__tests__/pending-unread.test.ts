@@ -188,7 +188,7 @@ describe("the pages that read the updates", () => {
   it("The Club says the Community's part is read, once its feed was", () => {
     const area = memberArea({ status: 200, data: { ok: true, member: true, first_name: "Sara", credits: 0, tier: 0, next: 100, rides: 6, group_rides: 4, last: [], upcoming: [], announcements: [] }, message: "" });
     if (!area.ok || !area.member) throw new Error("not a member");
-    const club = (hub: ReturnType<typeof hubFeedOf>) => said(MembersArea({ locale: "en", L: "en", area, tierNames: ["Rider", "Pro", "Legend"], nameOf: () => "", bookAt: () => "", today: "2026-12-25", empty: "None", hub }));
+    const club = (hub: ReturnType<typeof hubFeedOf>) => said(MembersArea({ locale: "en", L: "en", area, count: null, nameOf: () => "", bookAt: () => "", today: "2026-12-25", empty: "None", hub }));
     expect(club(hubFeedOf({ status: 200, data: { ok: true, today: "2026-12-25" } }))).toEqual([{ at: expect.any(Number) }]);
     expect(club(hubFeedOf({ status: 500, data: null }))).toEqual([]);
   });

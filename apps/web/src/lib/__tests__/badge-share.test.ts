@@ -262,7 +262,7 @@ describe("Share under the title on /club", () => {
   const a = memberArea({ status: 200, message: "", data: { ok: true, member: true, first_name: "Sara Ali", since: null, credits: 0, tier: 0, next: 100, rides: 0, group_rides: 0, last: [], upcoming: [], birth_date: null, announcements: [] } });
   const area = a as Extract<MemberArea, { member: true }>;
   const html = (title: unknown, locale = "en") => renderToStaticMarkup(createElement(MembersArea, {
-    locale, L: locale === "ar" ? "ar" : "en", area, tierNames: ["Member", "Pro", "Legend"], nameOf: () => "Saturday", bookAt: () => "#", today: "2026-11-13", empty: "None",
+    locale, L: locale === "ar" ? "ar" : "en", area, count: null, nameOf: () => "Saturday", bookAt: () => "#", today: "2026-11-13", empty: "None",
     title: title as never, communityHref: "/c", accountHref: "/a",
   }));
   it("shows for a member holding a title, and not for one holding none", () => {

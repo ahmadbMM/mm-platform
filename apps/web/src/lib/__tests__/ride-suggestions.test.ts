@@ -127,7 +127,7 @@ describe("the card", () => {
     const { default: MembersArea } = await import("@/components/club/MembersArea");
     const a = memberArea({ status: 200, data: { ok: true, member: true, first_name: "Sara", credits: 0, tier: 0, next: 100, rides: 1, group_rides: 1, last: [], upcoming: [], announcements: [{ text: "Hello" }] }, message: "" });
     if (!a.ok || !a.member) throw new Error("not a member");
-    const props = { locale: "en", L: "en" as const, area: a, tierNames: ["Rider", "Pro", "Legend"] as [string, string, string], nameOf: () => "", bookAt: () => "", today: "2026-11-18", empty: "None" };
+    const props = { locale: "en", L: "en" as const, area: a, count: null, nameOf: () => "", bookAt: () => "", today: "2026-11-18", empty: "None" };
     const html = renderToStaticMarkup(createElement(MembersArea, { ...props, suggestions: [], interests: { saved: true, keys: ["road"], suggested: [], offered: ["road"] } }));
     expect(html.indexOf('class="club-ann"')).toBeLessThan(html.indexOf('class="club-int"'));
     expect(html.indexOf('class="club-int"')).toBeLessThan(html.indexOf('id="club-pane-club"'));

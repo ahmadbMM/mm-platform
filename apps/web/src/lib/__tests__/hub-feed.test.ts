@@ -222,7 +222,7 @@ describe("the cards", () => {
     const { default: MembersArea } = await import("@/components/club/MembersArea");
     const a = memberArea({ status: 200, data: { ok: true, member: true, first_name: "Sara", credits: 0, tier: 0, next: 100, rides: 6, group_rides: 4, last: [], upcoming: [], announcements: [] }, message: "" });
     if (!a.ok || !a.member) throw new Error("not a member");
-    const props = { locale: "en", L: "en" as const, area: a, tierNames: ["Rider", "Pro", "Legend"] as [string, string, string], nameOf: () => "", bookAt: () => "", today: "2026-11-19", empty: "None" };
+    const props = { locale: "en", L: "en" as const, area: a, count: null, nameOf: () => "", bookAt: () => "", today: "2026-11-19", empty: "None" };
     const html = renderToStaticMarkup(createElement(MembersArea, { ...props, hub: f, invite: "INV7Q2", mentor: { ask: null, mentor: null, profiles: [], offers: [] } }));
     const at = (s: string) => { const i = html.indexOf(s); expect(i, s).toBeGreaterThan(-1); return i; };
     // the three parts (2026-11-20): Sessions, Challenges, Club, each card in its own and in the app's order there
