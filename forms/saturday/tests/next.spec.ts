@@ -9,8 +9,9 @@ async function open(page: Page, lang: string, next: unknown, answers: Record<str
   await page.addInitScript((s) => {
     const own = s as object; let site: object = { ...own };
     Object.defineProperty(window, 'MM_SITE_FORM', { get: () => site, set: (v: object) => { site = { ...v, ...own }; } });
-  }, next ? { lang, next } : { lang });
+  }, { lang, next });
   await page.route('**/rest/v1/rpc/*', (r) => r.fulfill(json(answers[r.request().url().split('/rpc/')[1].split('?')[0]] ?? [])));
+  if (!next) await page.route('**/api/form-next*', (r) => r.abort()); // the website's page would offer its own
   await page.goto('/saturday?lang=' + lang);
 }
 async function look(page: Page, name: string) {
