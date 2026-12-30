@@ -10,6 +10,7 @@
   --mm-green-ink: #077A4B; /* text/links on light backgrounds, and the main button */
   --mm-green-press: #06603B; /* the main button hovered or pressed */
   --mm-green-wash: rgba(7, 122, 75, .08); /* a picked or good thing's ground */
+  --mm-green-ring: rgba(7, 122, 75, .18); /* the ring or edge of a picked thing */
 
   /* the second and third inks on the cream paper (the booking app's --ink-2 and --ink-3) */
   --mm-ink-2: #4A4843;
@@ -28,6 +29,9 @@
   --mm-track: #ECE8DF; /* a switch's or a bar's track */
   --mm-line: rgba(26, 25, 25, .12); /* a card's edge */
   --mm-line-2: rgba(26, 25, 25, .24); /* a control's edge */
+  --mm-line-3: rgba(26, 25, 25, .48); /* a typed box's edge */
+  --mm-edge: #949494; /* a typed box's edge on the static forms: 3:1 on white */
+  --mm-scrim: rgba(26, 25, 25, .36); /* the page behind a pop-up */
 
   /* semantic */
   --mm-warning: #F5B301;
@@ -35,6 +39,13 @@
   --mm-error: #B3261E;
   --mm-error-soft: #FF8A80;
   --mm-red: #A33B2E; /* a button that takes something away */
+
+  /* the farmhouse, lockers and Saturday forms' own */
+  --mm-form-wash: #EEF5EF;
+  --mm-form-line: #E1E5DE;
+  --mm-form-green-2: #0FA968;
+  --mm-form-warn: #8A5A00;
+  --mm-form-warn-wash: #FFF1DD;
 
   /* type: the two faces */
   --mm-font-en: "Space Grotesk", system-ui, sans-serif;
@@ -57,6 +68,8 @@
   --mm-r-ctl: 14px; /* a control, a row */
   --mm-r-panel: 20px;
   --mm-r-card: 26px;
+  --mm-r-sheet: 32px; /* a pop-up that rises from the foot */
+  --mm-r-hero: 36px;
   --mm-r-pill: 999px; /* a button, a chip */
 
   /* the spacing grid, in fours */
@@ -72,6 +85,9 @@
   --mm-sh-card: 0 0 0 1px rgba(26, 25, 25, .06), 0 1px 2px rgba(64, 52, 44, .08), 0 8px 20px -8px rgba(64, 52, 44, .16);
   --mm-sh-raised: 0 0 0 1px rgba(26, 25, 25, .06), 0 2px 4px rgba(64, 52, 44, .08), 0 18px 36px -12px rgba(64, 52, 44, .22);
   --mm-sh-pop: 0 30px 90px rgba(10, 13, 9, .3);
+  --mm-sh-lift-1: 0 1px 2px rgba(64, 52, 44, .06), 0 2px 6px rgba(64, 52, 44, .05); /* the booking app's --lq-1 to --lq-3: a chip, a card, a pop-up */
+  --mm-sh-lift-2: 0 1px 2px rgba(64, 52, 44, .05), 0 4px 10px rgba(64, 52, 44, .06), 0 12px 28px rgba(64, 52, 44, .07);
+  --mm-sh-lift-3: 0 2px 4px rgba(64, 52, 44, .05), 0 8px 16px rgba(64, 52, 44, .06), 0 16px 32px rgba(64, 52, 44, .07), 0 32px 64px rgba(64, 52, 44, .09);
 
   /* motion: how long */
   --mm-t-fast: .15s;

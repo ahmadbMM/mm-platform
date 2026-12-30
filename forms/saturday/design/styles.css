@@ -14,10 +14,10 @@
 /* MicroMobility's own colours (the community form's): its green on the warm off-white page, the neon in the dark.
    Soft corners, as the rider app has had since 2026-11-07 (the square-button rule is gone). */
 :root {
-  --bg: #FBF9F4; --wash: #EEF5EF; --surface: #FFFFFF; --ink: #1A1919; --mute: #57605A; --line: #E1E5DE;
-  --edge: #949494; /* a text box's own edge: 3:1 on white (--line, 1.3:1, stays for dividers) */
-  --brand: #077A4B; --brand-2: #0FA968; --on-brand: #FFFFFF; --accent: #077A4B; --ok: #077A4B; --warn: #8A5A00; --err: #B3261E;
-  --amber-bg: #FFF1DD;
+  --bg: var(--mm-offwhite); --wash: var(--mm-form-wash); --surface: var(--mm-white); --ink: var(--mm-black); --mute: var(--mm-n600); --line: var(--mm-form-line);
+  --edge: var(--mm-edge); /* a text box's own edge: 3:1 on white (--line, 1.3:1, stays for dividers) */
+  --brand: var(--mm-green-ink); --brand-2: var(--mm-form-green-2); --on-brand: var(--mm-white); --accent: var(--mm-green-ink); --ok: var(--mm-green-ink); --warn: var(--mm-form-warn); --err: var(--mm-error);
+  --amber-bg: var(--mm-form-warn-wash);
   --r-ctl: 12px; --r-card: 18px; --r-pill: 999px;
   --f-display: "Archivo", "Arial Black", system-ui, sans-serif;
   --f-body: "Space Grotesk", system-ui, sans-serif;

@@ -78,7 +78,7 @@ html:is([lang="ar"], [lang="ur"]) .xpb h1.bk-title { line-height: 1.4 !important
 @media (max-width: 899px) {
   /* the booking app's floating bar (mm-reg-foot): a pill of paper over the screen's foot, inset from its edges */
   .xpb-bar.fix { position: fixed; inset-inline: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 50; max-width: 656px; margin: 0 auto; padding: 10px 14px;
-    background: var(--mm-offwhite); border: 0; border-radius: 32px; box-shadow: var(--xa-lq-2); }
+    background: var(--mm-offwhite); border: 0; border-radius: var(--mm-r-sheet); box-shadow: var(--xa-lq-2); }
   .xpb-bar.fix.kb { display: none; }
   .xpb-bar.fix ~ .xpb-bar-gap { display: block; margin-top: 30px; }
   .xpb-bar.fix .bk-btn2 { padding: 0 14px; }

@@ -25,7 +25,7 @@
 [dir="rtl"] .buh-cta svg { transform: scaleX(-1); }
 .buh-st { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: var(--mm-fs-15); font-weight: 700; } /* a status is a word, never a filled pill */
 /* the keyboard's ring (app/focus.css) in white, and on Home's band inside it: outside it would be cut off at the screen's sides */
-.buh { --mm-ring: #fff; --mm-ring-gap: -5px; }
+.buh { --mm-ring: var(--mm-white); --mm-ring-gap: -5px; }
 :is(html[lang="ar"], html[lang="ur"]) .buh-h { line-height: 1.4; }
 /* on Experiences: the app's card, its round "i" (.xh-i) at the end */
 .xh-bu { position: relative; margin: 0 0 16px; }

@@ -6,13 +6,13 @@
   /* a title or line too tall for a short screen (a phone on its side) scrolls, from its top, never cut at either end;
      the block padding keeps the body clear of the brand mark above it */
   position: fixed; inset: 0; display: grid; place-items: safe center; overflow-x: hidden; overflow-y: auto;
-  padding: 90px clamp(20px, 5vw, 64px); background: #0d100d; color: #fbf9f4;
+  padding: 90px clamp(20px, 5vw, 64px); background: var(--mm-n900); color: var(--mm-offwhite);
   font-family: var(--cs-font-en), var(--cs-font-ar), sans-serif;
 }
 html:is([lang="ar"], [lang="ur"]) .cs { font-family: var(--cs-font-ar), var(--cs-font-en), sans-serif; }
 .cs-mark {
   position: absolute; top: 22px; left: 50%; transform: translateX(-50%); z-index: 2;
-  width: 112px; height: 56px; background: #03ff89;
+  width: 112px; height: 56px; background: var(--mm-green-neon);
   -webkit-mask: url("/b/assets/brand.png") center / contain no-repeat;
   mask: url("/b/assets/brand.png") center / contain no-repeat;
 }
@@ -23,14 +23,14 @@ html:is([lang="ar"], [lang="ur"]) .cs { font-family: var(--cs-font-ar), var(--cs
 .cs-body {
   position: relative; z-index: 1; width: 100%; max-width: 560px;
   display: flex; flex-direction: column; align-items: center; text-align: center;
-  animation: csUp .8s ease .1s both;
+  animation: csUp .8s var(--mm-ease-std) .1s both;
 }
 .cs-eyebrow {
   display: inline-flex; align-items: center; gap: 8px; margin-bottom: 18px;
-  color: #03ff89; font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--mm-green-neon); font-size: var(--mm-fs-12); font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
 }
-html:is([lang="ar"], [lang="ur"]) .cs-eyebrow { letter-spacing: 0; font-size: 14px; }
-.cs-dot { width: 8px; height: 8px; border-radius: 50%; background: #03ff89; animation: csPulse 1.6s ease-in-out infinite; }
+html:is([lang="ar"], [lang="ur"]) .cs-eyebrow { letter-spacing: 0; font-size: var(--mm-fs-14); }
+.cs-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mm-green-neon); animation: csPulse 1.6s ease-in-out infinite; }
 .cs-title {
   margin: 0 0 16px; font-size: clamp(40px, 5.4vw, 68px); line-height: .98; letter-spacing: -2.4px; text-wrap: balance;
 }

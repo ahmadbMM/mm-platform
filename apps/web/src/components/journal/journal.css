@@ -1,39 +1,39 @@
 /* The Journal - from Journal.dc.html (Claude Design launch package). */
-.jr { background: #fbf9f4; padding: 80px 7vw 70px; }
-.jr-eyebrow { color: #077a4b; text-transform: uppercase; letter-spacing: 2px; font-size: 12px; font-weight: 700; margin: 0 0 12px; }
-html:is([lang="ar"], [lang="ur"]) .jr-eyebrow { letter-spacing: 0; font-size: 13px; }
+.jr { background: var(--mm-offwhite); padding: 80px 7vw 70px; }
+.jr-eyebrow { color: var(--mm-green-ink); text-transform: uppercase; letter-spacing: 2px; font-size: var(--mm-fs-12); font-weight: 700; margin: 0 0 12px; }
+html:is([lang="ar"], [lang="ur"]) .jr-eyebrow { letter-spacing: 0; font-size: var(--mm-fs-13); }
 .jr h1 { font-size: clamp(42px, 5.6vw, 80px); line-height: .94; letter-spacing: -2.6px; margin: 0 0 16px; max-width: 900px; }
-.jr-lead { color: #57605a; font-size: 18px; line-height: 1.65; margin: 0 0 30px; max-width: 680px; text-wrap: pretty; }
+.jr-lead { color: var(--mm-n600); font-size: 18px; line-height: 1.65; margin: 0 0 30px; max-width: 680px; text-wrap: pretty; }
 .jr-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; }
-.jr .jr-chips a { min-height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(0, 0, 0, .2); display: inline-flex; align-items: center; color: #4a534c; font-size: 13.5px; font-weight: 700; }
-.jr .jr-chips a[aria-current="page"] { background: #03ff89; border-color: #03ff89; color: #1a1919; }
-.jr-meta { display: block; color: #077a4b; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 8px; }
+.jr .jr-chips a { min-height: 40px; padding: 0 18px; border-radius: var(--mm-r-pill); border: 1px solid rgba(0, 0, 0, .2); display: inline-flex; align-items: center; color: #4a534c; font-size: 13.5px; font-weight: 700; }
+.jr .jr-chips a[aria-current="page"] { background: var(--mm-green-neon); border-color: var(--mm-green-neon); color: var(--mm-black); }
+.jr-meta { display: block; color: var(--mm-green-ink); font-size: var(--mm-fs-12); font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 8px; }
 html:is([lang="ar"], [lang="ur"]) .jr-meta { letter-spacing: 0; }
-.jr-cover { border-radius: 20px; background: #dfe5df center / cover no-repeat; }
-.jr .jr-feature { display: grid; grid-template-columns: 1.1fr 1fr; gap: 32px; align-items: center; background: #fff; border: 1px solid rgba(0, 0, 0, .08); border-radius: 28px; padding: 18px; margin-bottom: 18px; transition: border-color .2s ease; }
+.jr-cover { border-radius: var(--mm-r-panel); background: #dfe5df center / cover no-repeat; }
+.jr .jr-feature { display: grid; grid-template-columns: 1.1fr 1fr; gap: 32px; align-items: center; background: var(--mm-white); border: 1px solid rgba(0, 0, 0, .08); border-radius: 28px; padding: 18px; margin-bottom: 18px; transition: border-color var(--mm-t-base) var(--mm-ease-std); }
 .jr .jr-feature:hover { border-color: rgba(7, 122, 75, .5); }
 .jr-feature .jr-cover { min-height: 320px; }
-.jr-feature h2 { font-size: clamp(26px, 3vw, 40px); letter-spacing: -1.4px; line-height: 1.05; margin: 0 0 12px; }
-.jr-feature p { color: #57605a; font-size: 16px; line-height: 1.6; margin: 0 0 16px; }
-.jr-go { color: #077a4b; font-weight: 700; font-size: 14px; }
+.jr-feature h2 { font-size: clamp(var(--mm-fs-26), 3vw, 40px); letter-spacing: -1.4px; line-height: 1.05; margin: 0 0 12px; }
+.jr-feature p { color: var(--mm-n600); font-size: 16px; line-height: 1.6; margin: 0 0 16px; }
+.jr-go { color: var(--mm-green-ink); font-weight: 700; font-size: var(--mm-fs-14); }
 .jr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.jr .jr-grid a { background: #fff; border: 1px solid rgba(0, 0, 0, .08); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; transition: border-color .2s ease; }
+.jr .jr-grid a { background: var(--mm-white); border: 1px solid rgba(0, 0, 0, .08); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; transition: border-color var(--mm-t-base) var(--mm-ease-std); }
 .jr .jr-grid a:hover { border-color: rgba(7, 122, 75, .5); }
 .jr-grid .jr-cover { height: 180px; margin-bottom: 14px; }
-.jr-grid strong { font-size: 17px; letter-spacing: -.3px; line-height: 1.3; }
-.jr-grid p { color: #57605a; font-size: 14px; line-height: 1.55; margin: 8px 0 0; }
+.jr-grid strong { font-size: var(--mm-fs-17); letter-spacing: -.3px; line-height: 1.3; }
+.jr-grid p { color: var(--mm-n600); font-size: var(--mm-fs-14); line-height: 1.55; margin: 8px 0 0; }
 
 .jr-article { max-width: 760px; margin: 0 auto; padding-bottom: 40px; }
-.jr .jr-back { display: inline-flex; gap: 6px; color: #57605a; font-weight: 700; font-size: 14px; margin-bottom: 26px; }
-.jr-article h1 { font-size: clamp(34px, 4.4vw, 58px); letter-spacing: -2px; line-height: 1; }
+.jr .jr-back { display: inline-flex; gap: 6px; color: var(--mm-n600); font-weight: 700; font-size: var(--mm-fs-14); margin-bottom: 26px; }
+.jr-article h1 { font-size: clamp(var(--mm-fs-34), 4.4vw, 58px); letter-spacing: -2px; line-height: 1; }
 .jr-hero-img { height: clamp(220px, 40vw, 420px); border-radius: 24px; background: #dfe5df center / cover no-repeat; margin: 0 0 30px; }
 .jr-body h2 { font-size: 24px; letter-spacing: -.6px; margin: 30px 0 10px; }
-.jr-body p, .jr-body li { color: #2e352f; font-size: 17px; line-height: 1.75; }
+.jr-body p, .jr-body li { color: var(--mm-n700); font-size: var(--mm-fs-17); line-height: 1.75; }
 .jr-body p { margin: 0 0 16px; }
 .jr-body ul { margin: 0 0 16px; padding-inline-start: 22px; }
-.jr .jr-cta { display: inline-flex; align-items: center; gap: 8px; min-height: 50px; padding: 0 26px; border-radius: 999px; background: #077a4b; color: #fbf9f4; font-weight: 700; font-size: 15px; margin-top: 10px; }
+.jr .jr-cta { display: inline-flex; align-items: center; gap: 8px; min-height: 50px; padding: 0 26px; border-radius: var(--mm-r-pill); background: var(--mm-green-ink); color: var(--mm-offwhite); font-weight: 700; font-size: var(--mm-fs-15); margin-top: 10px; }
 .jr-more { padding-top: 0; }
-.jr-more h2 { font-size: clamp(24px, 2.6vw, 34px); letter-spacing: -1.2px; margin: 0 0 18px; }
+.jr-more h2 { font-size: clamp(24px, 2.6vw, var(--mm-fs-34)); letter-spacing: -1.2px; margin: 0 0 18px; }
 
 @media (max-width: 900px) {
   .jr .jr-feature { grid-template-columns: 1fr; gap: 18px; }
