@@ -1,7 +1,7 @@
 // The day a badge earned by riding was reached, for its picture (lib/share-picture.ts; the booking app's badge-share.js
 // _shrRodeOn, new features build F12, 2026-11-13). Read on the server from the account's own bookings, as the badge
 // list is (lib/ride-record.ts), and handed to the badge pop-up as days, so the browser carries none of this.
-import { rideCompleted, type TicketRow } from "./tickets";
+import { badgeRode, type TicketRow } from "./tickets";
 import { onBike, type RecordSession } from "./ride-record";
 
 // The two ladders that count nights (the app's SHR_NIGHTS and SHR_SATS): the rider's bike rides (First Lap to Corniche
@@ -12,8 +12,8 @@ const SATS: Record<string, number> = { rolling_start: 1, tailwind: 2, momentum: 
 /** The Friday Ride's ladder (First Light to Monument, 2026-12-30), its days counted the same way. */
 const FRIS: Record<string, number> = { first_light: 1, second_wind: 2, breakaway: 3, tempo: 5, echelon: 10, road_captain: 25, queen_stage: 50, monument: 100 };
 /** Every one of those badges reached, by slug, with its day ("YYYY-MM-DD"). */
-export function shareDays(rows: TicketRow[], sessions: Map<string, RecordSession>): Record<string, string> {
-  const rode = (r: TicketRow) => rideCompleted(r, !!sessions.get(r.sessionId)?.freeRide) || (r.type === "Own" && (r.status === "done" || r.status === "active"));
+export function shareDays(rows: TicketRow[], sessions: Map<string, RecordSession>, today: string): Record<string, string> {
+  const rode = (r: TicketRow) => badgeRode(r, !!sessions.get(r.sessionId)?.freeRide, today);
   const all = new Map<string, string>(), sat = new Map<string, string>(), fri = new Map<string, string>();
   for (const r of rows) {
     if (!onBike(r.sessionId, sessions) || !rode(r)) continue;

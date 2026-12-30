@@ -2,7 +2,7 @@
 // Your rides (_myrStats) and the two closest badges (bd-next in _mrBadgesRow), worked out from the
 // account's own my_bookings rows with the booking app's rules (_mrBadges, _bdgRuns, _bdgSeason,
 // _bdgPerfect, _mrStreak). Plain logic, so it can be tested; the data comes from lib/ride-record-data.ts.
-import { rideCompleted, ticketRow, type TicketRow } from "./tickets";
+import { badgeRode, rideCompleted, ticketRow, type TicketRow } from "./tickets";
 import type { RideKind } from "./rides";
 import { BIKE_KINDS, isNonBike } from "./bike-kinds";
 import { FRI_GROUP_KM } from "./fri";
@@ -378,10 +378,10 @@ function rideBadges(all: RecordRow[], sessions: Map<string, RecordSession>, data
   // Clean Sheet, Back on Track and the dated ones. A session's own badge (Run for Her, Victory Lap, the DEFE
   // 5KM Run, National Day) and the Perfect Week, which counts every session the week held, read every row.
   const rows = all.filter((r) => onBike(r.sessionId, sessions));
-  const done = (r: TicketRow) => rideCompleted(r, !!ses(r.sessionId)?.freeRide);
-  // a ride that counts towards a badge (_bdgRode): done and paid, or free, or an own bike checked in;
+  // a ride that counts towards a badge (_bdgRode): done and paid, or free, or an own bike checked in, or a
+  // night never closed out once its day is over;
   // the booking app counts every badge off these rows (_mrBadges(all, all.filter(_bdgRode)))
-  const rode = (r: TicketRow) => done(r) || (r.type === "Own" && (r.status === "done" || r.status === "active"));
+  const rode = (r: TicketRow) => badgeRode(r, !!ses(r.sessionId)?.freeRide, today);
   // counted in nights, as the booking app's _mrBadges (bug hunt 2026-11-11) and Your rides: a party's rows are one night
   const completed = rows.filter(rode), rides = new Set(completed.map((r) => r.sessionId)).size;
   // Front Row's levels (2026-10-12): nights first in the queue and ridden ("make sure all badges go for

@@ -539,6 +539,15 @@ export function rideCompleted(r: Pick<TicketRow, "status" | "paid"> & { type?: s
   return r.status === "done" && (r.paid || free || r.type === "Own");
 }
 
+/** A ride that counts towards a badge (the booking app's _bdgRode): completed, an own bike checked in, or - a night never closed
+ *  out leaves its riders "on the bike" for good - checked in, paid or free, and the day over (_bdgOver, the user 2026-12-30:
+ *  "make sure all badges that can be given automatically are being given automatically"). */
+export function badgeRode(r: Pick<TicketRow, "status" | "paid" | "date"> & { type?: string }, free: boolean, today: string): boolean {
+  const d = String(r.date).slice(0, 10);
+  return rideCompleted(r, free) || (r.type === "Own" && (r.status === "done" || r.status === "active"))
+    || (r.status === "active" && (r.paid || free) && /^\d{4}-\d\d-\d\d$/.test(d) && d < today);
+}
+
 /** A sessions row as the ticket reads it. */
 export function ticketSession(r: Row): TicketSession | null {
   if (typeof r.id !== "string" || typeof r.session_date !== "string") return null;
