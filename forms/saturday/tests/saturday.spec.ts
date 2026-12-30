@@ -1350,3 +1350,19 @@ test('a box left with a mistake in it: the mouse click that leaves it lands, and
   await expect(page.locator('#ack .tick-box')).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('#f-email .err')).toBeVisible();
 });
+
+// The user, 2026-12-30: "show that sweat army is on 9 jan not 2 jan".
+test('a coming partner ride has its own date under the next ride\'s, and is the date once its code is accepted', async ({ page }) => {
+  const partner = { ...RIDE2, title: 'MicroMobility × Sweat Army' };
+  await open(page, '', { saturday_rides: (b) => json([RIDE, partner].map((r) => (b.p_code ? { ...r, code_ok: r === partner, code_open: r === partner } : r))) });
+  const facts = page.locator('#facts');
+  await expect(facts).toContainText('14 November');
+  await expect(facts.locator('.fact', { hasText: 'MicroMobility × Sweat Army' })).toContainText('21 November');
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await code(page, 'MMXSA');
+  await expect(page.locator('#p-ask')).toBeVisible();
+  await page.click('#back-land');
+  await expect(facts).toContainText('21 November');
+  await expect(facts).not.toContainText('14 November');
+  await expect(facts).not.toContainText('Sweat Army');
+});
