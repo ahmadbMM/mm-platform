@@ -34,9 +34,26 @@ const feedback = new Map(); // booking id -> row, as vendor_feedback_save answer
 const shared = []; // the riders' breakfast ratings staff shared, as vendor_shared_ratings_mine answers
 let nextId = 1;
 let locked = false;
+let arrival = { draft: null, state: "", note: "", shown: false };
+let mate = true; // Sara's login is on
+let old = false; // a database before the round of 30 December 2026: none of its keys or functions
 // The breakfast window for feedback: from the day itself until 14 days after.
 const feedbackOpen = (b) => b.status === "confirmed" && today >= b.day && today <= add(b.day, 14);
 const within48h = (day) => Date.parse(`${day}T00:00:00+03:00`) - Date.now() < 48 * 3600_000;
+
+// What _vendor_bk_more answers for a booking (rentals migration 20261231171900).
+function more(b) {
+  const c = b.count || {};
+  const counted = c.staff_n ?? dates.get(b.day).started ?? null;
+  const from = bookings.find((x) => x.id === b.moves_from);
+  const to = bookings.filter((x) => x.moves_from === b.id && x.status === (b.status === "confirmed" ? "pending" : "confirmed")).at(-1);
+  return {
+    moves_from_day: from && (b.status !== "pending" || from.status === "confirmed") ? from.day : null,
+    move_to_day: to && (b.status === "confirmed" || b.cancel_reason === "moved") ? to.day : null,
+    count: b.status === "confirmed" && b.day < today ? { counted, venue_n: c.venue_n ?? null, reason: c.reason || "", agreed: c.agreed ?? null, agreed_at: null, open: c.agreed == null } : null,
+    answered_at: b.answered_at || null,
+  };
+}
 
 const err = (res, message, status = 400) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify({ code: "P0001", message })); };
 const ok = (res, data) => { if (data === undefined) { res.writeHead(204); res.end(); return; } res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(data)); };
@@ -104,10 +121,13 @@ createServer((req, res) => {
       feedback.clear();
       shared.length = 0;
       locked = false;
+      old = false;
+      mate = true;
+      arrival = { draft: null, state: "", note: "", shown: false };
       tier.modes = ["single", "multi"];
       tier.horizon_days = 120;
-      for (const day of [...dates.keys()]) if (day > add(today, 200)) dates.delete(day);
-      for (const d of dates.values()) Object.assign(d, { others: 0, off: false });
+      for (const day of [...dates.keys()]) if (day > add(today, 200) || new Date(`${day}T00:00:00Z`).getUTCDay() !== 6) dates.delete(day);
+      for (const d of dates.values()) Object.assign(d, { others: 0, off: false, booked: undefined, started: undefined, expect: undefined });
       Object.assign(venue, { contact_name: "", contact_phone: "", contact_email: "", offer_en: "", offer_ar: "" });
       return ok(res, { ok: true });
     }
@@ -128,6 +148,18 @@ createServer((req, res) => {
     }
     // MicroMobility calls off the ride of the last booking's day: the rows stay, vendor_calendar answers otherwise.
     if (req.url === "/__calloff") { const b = bookings.at(-1); dates.get(b.day).off = true; return ok(res, b); }
+    // Staff agree to a move: the new date confirmed, the old one given back.
+    if (req.url === "/__agree_move") {
+      const b = bookings.find((x) => x.moves_from && x.status === "pending");
+      Object.assign(b, { status: "confirmed", answered_at: new Date().toISOString() });
+      Object.assign(bookings.find((x) => x.id === b.moves_from), { status: "cancelled", cancelled_by: "venue", cancel_reason: "moved", late_cancel: false });
+      return ok(res, b);
+    }
+    if (req.url === "/__arrival") { Object.assign(arrival, a); return ok(res, arrival); }
+    // A date's numbers: {day, booked, started, expect}. __old: the database before them.
+    if (req.url === "/__day") { Object.assign(dates.get(a.day), a); return ok(res, { ok: true }); }
+    if (req.url === "/__booking") { Object.assign(bookings.find((x) => x.id === a.id), a); return ok(res, { ok: true }); }
+    if (req.url === "/__old") { old = true; return ok(res, { ok: true }); }
     if (req.url === "/__sessions") return ok(res, { n: sessions.size });
     if (req.url === "/__bookings") return ok(res, bookings);
     if (req.url === "/__past") {
@@ -139,7 +171,7 @@ createServer((req, res) => {
     if (req.url === "/__book") {
       // A booking straight in: {offset: days from today to the Saturday at or after it, status, series, others}.
       // {day: "tomorrow"} opens tomorrow (whatever weekday) for a breakfast inside 48 hours.
-      const day = a.day === "tomorrow" ? add(today, 1) : [...dates.keys()].find((d) => d >= add(today, a.offset || 0));
+      const day = a.day === "tomorrow" ? add(today, 1) : a.day === "today" ? today : [...dates.keys()].find((d) => d >= add(today, a.offset || 0));
       if (!dates.has(day)) dates.set(day, { state: "open", reason: "", taken: false, others: 0 });
       const sid = a.series ? (series.find((s) => s.id === 1) || (series.push({ id: 1 }), series[0])).id : null;
       const b = { id: nextId++, day, status: a.status || "confirmed", kind: sid ? "recurring" : "single", series_id: sid, note: "", staff_note: "" };
@@ -191,12 +223,12 @@ createServer((req, res) => {
         return ok(res, n);
       }
       case "vendor_me":
-        return ok(res, { user: { id: 7, name: "Owner", login: user.login, role: user.role, must_change: user.must_change, sessions: sessions.size }, venue, tier, today, series: [] });
+        return ok(res, { user: { id: 7, name: "Owner", login: user.login, role: user.role, must_change: user.must_change, sessions: sessions.size }, venue, tier, today, series: [], ...(old ? {} : { answered_at: bookings.map((b) => b.answered_at || "").sort().at(-1) || null }) });
       case "vendor_team":
         if (!role("owner")) return err(res, "FORBIDDEN", 403);
         return ok(res, [
           { id: 7, name: "Owner", login: user.login, role: user.role, active: true, last_login_at: new Date().toISOString(), me: true },
-          { id: 8, name: "Sara", login: "0501234567", role: "viewer", active: true, last_login_at: null, me: false },
+          { id: 8, name: "Sara", login: "0501234567", role: "viewer", active: mate, last_login_at: null, me: false },
         ]);
       case "vendor_calendar": {
         if (!(a.p_to >= a.p_from) || daysApart(a.p_from, a.p_to) > 400) return err(res, "BAD_RANGE");
@@ -205,11 +237,13 @@ createServer((req, res) => {
           if (day < a.p_from || day > a.p_to) continue;
           const own = bookings.filter((x) => x.day === day);
           const b = own.find((x) => ["pending", "confirmed"].includes(x.status)) || own.at(-1);
-          const mine = b ? { ...b, feedback: feedback.get(b.id) || null, feedback_open: feedbackOpen(b) } : null;
+          const mine = b ? { ...b, feedback: feedback.get(b.id) || null, feedback_open: feedbackOpen(b), ...(old ? {} : { more: more(b) }) } : null;
           if (d.off && mine && ["pending", "confirmed"].includes(mine.status)) Object.assign(mine, { status: "cancelled", cancelled_by: "mm", cancel_reason: "ride_off", feedback_open: false });
           const live = mine && ["pending", "confirmed"].includes(mine.status);
           out.push({
             day, state: d.off ? "closed" : d.state, reason: d.off ? "ride_off" : d.state === "closed" ? d.reason : "", mine, taken: d.taken,
+            ...(old ? {} : { booked: live && day <= today ? d.booked ?? 12 : null, started: live && mine.status === "confirmed" && day <= today ? d.started ?? null : null,
+              expect: live && mine.status === "confirmed" && day >= today ? d.expect ?? null : null }),
             riders: live ? 12 : null, ride_time: live ? "05:45 - 06:15" : null,
             decide_by: mine?.status === "pending" ? add(day, -tier.min_lead_days) : null,
             others_pending: mine?.status === "pending" ? d.others : null,
@@ -260,6 +294,48 @@ createServer((req, res) => {
         };
         feedback.set(b.id, row);
         return ok(res, row);
+      }
+      case "vendor_arrival":
+        return old ? err(res, "no such function", 404) : ok(res, arrival);
+      case "vendor_arrival_save": {
+        if (!role("owner")) return err(res, "FORBIDDEN", 403);
+        const p = a.p_data || {};
+        if (p.photo && (p.photo.length > 280000 || !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(p.photo))) return err(res, "BAD_PHOTO");
+        const none = !p.photo && !p.bikes_en && !p.bikes_ar && !(p.ticks || []).length;
+        arrival = none ? { draft: null, state: "", note: "", shown: false } : { ...arrival, draft: p, state: "pending", note: "" };
+        return ok(res, arrival);
+      }
+      case "vendor_move": {
+        if (old) return err(res, "no such function", 404);
+        if (!role("owner", "manager")) return err(res, "FORBIDDEN", 403);
+        const b = bookings.find((x) => x.id === a.p_booking);
+        if (!b) return err(res, "NOT_FOUND", 404);
+        if (b.status !== "confirmed" || b.day <= today) return err(res, "CANT_MOVE");
+        if (bookings.some((x) => x.moves_from === b.id && x.status === "pending")) return err(res, "MOVE_ASKED");
+        if (!String(a.p_reason || "").trim()) return err(res, "MOVE_REASON");
+        if (verdict(a.p_day) !== "ok") return err(res, "NOT_FREE");
+        bookings.push({ id: nextId++, day: a.p_day, status: "pending", kind: "single", series_id: null, note: a.p_reason, staff_note: "", moves_from: b.id });
+        return ok(res, nextId - 1);
+      }
+      case "vendor_team_off": {
+        if (!role("owner") || a.p_user === user.id) return err(res, "FORBIDDEN", 403);
+        if (a.p_user !== 8) return err(res, "NOT_FOUND", 404);
+        mate = false;
+        return ok(res, undefined);
+      }
+      case "vendor_count_say": {
+        if (old) return err(res, "no such function", 404);
+        if (!role("owner", "manager")) return err(res, "FORBIDDEN", 403);
+        const b = bookings.find((x) => x.id === a.p_booking);
+        if (!b) return err(res, "NOT_FOUND", 404);
+        const c = more(b).count;
+        if (!c?.open) return err(res, "COUNT_CLOSED");
+        if (!Number.isInteger(a.p_n) || a.p_n < 0 || a.p_n > 1000) return err(res, "BAD_INPUT");
+        const why = String(a.p_reason || "").trim();
+        if (a.p_agree !== false && c.counted !== a.p_n) return err(res, "COUNT_CHANGED");
+        if (a.p_agree === false && c.counted != null && c.counted !== a.p_n && !why) return err(res, "COUNT_REASON");
+        b.count = c.counted === a.p_n ? { ...b.count, agreed: a.p_n, venue_n: null, reason: "" } : { ...b.count, venue_n: a.p_n, reason: why };
+        return ok(res, more(b).count);
       }
       case "vendor_shared_ratings_mine":
         return ok(res, shared);

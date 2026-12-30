@@ -462,6 +462,11 @@ html[dir="rtl"] .switch:checked::after { transform: translateX(-20px); }
 /* the first read failed: a lost connection, or a fault on our side, with Try again (fix 3) */
 .boot-err { display: grid; gap: 12px; justify-items: start; margin-top: 12px; border-radius: var(--r-sheet); padding: 24px 20px; box-shadow: var(--lq-2); }
 .boot-err h1 { margin: 0; }
+.boot-err .btn { justify-self: stretch; }
+.boot-err + .boot-err { margin-top: 14px; }
+.boot-ic svg { width: 28px; height: 28px; }
+[lang="ar"].card { font-family: "IBM Plex Sans Arabic", "Space Grotesk", system-ui, sans-serif; line-height: 1.6; }
+[lang="ar"].card h1 { letter-spacing: 0; line-height: 1.4; }
 .boot-ic { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 18px; background: var(--card-2); color: var(--ink-2); }
 
 /* ── the work page ── */

@@ -2,7 +2,7 @@
 // verdict first, then the request.
 
 import { rpc } from "./api";
-import { announce, app, busy, button, dialog, errorNote, note, t, tn } from "./app";
+import { announce, app, busy, button, dialog, errorNote, note, skeleton, t, tn } from "./app";
 import { invalidateCalendar, loadRange } from "./calendar";
 import { addDays, defaultUntil, hijriLabel, longDate, monthStart, patternArgs, patternValid, shortDate, type Iso, type Ordinal, type Pattern } from "./dates";
 import { clear, h, uid } from "./dom";
@@ -64,7 +64,7 @@ export function openBooking(preselect?: Iso, resume?: Draft): void {
   /** The date the venue tapped, when it is no longer free by the time the dialog loads: said, not swapped silently. */
   let gone: Iso | null = null;
 
-  const loading = h("p", { class: "loading", role: "status" }, t("loading"));
+  const loading = skeleton(3, true);
   dlg.body.append(loading);
   const horizonEnd = addDays(today, tier.horizon_days); // read 400 days a call (loadRange)
   // From the month's first day: the plan's monthly limit counts the month's earlier dates too.

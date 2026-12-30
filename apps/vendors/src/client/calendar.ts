@@ -1,13 +1,13 @@
 // The breakfast calendar: a month grid on wide screens, a list of dates on phones.
 
 import { rpc, type Result } from "./api";
-import { announce, app, button, errorNote, isRtl, note, t, tn } from "./app";
+import { announce, app, button, errorNote, isRtl, note, skeleton, t, tn } from "./app";
 import { openBooking } from "./book";
 import { openFeedback } from "./feedback";
 import { addDays, addMonths, addMonthsSameDay, arrowStep, CAL_SPAN, hijriLabel, hijriMonthTitle, longDate, monthGrid, monthRange, monthStart, monthTitle, num, shortDate, spans, type Iso } from "./dates";
 import { clear, h } from "./dom";
 import { icon, type IconName } from "./icons";
-import { awaitsFeedback, canRequest, dayStatus, limitsOf, pausedKey, reasonText, ridersKey, STATUS_KEY, venueOpen, type CalDay, type DayStatus, type Limits } from "./model";
+import { awaitsFeedback, cameCount, canRequest, dayStatus, limitsOf, pausedKey, reasonText, ridersKey, STATUS_KEY, venueOpen, type CalDay, type DayStatus, type Limits } from "./model";
 import { licenceNote } from "./venue";
 
 export const STATUS_ICON: Record<DayStatus, IconName> = {
@@ -36,7 +36,7 @@ const state = {
 
 /** Opens the feedback dialog for a day's own booking; the calendar reloads after a save. */
 function askFeedback(main: HTMLElement, entry: CalDay): void {
-  openFeedback({ day: entry.day, mine: entry.mine!, riders: entry.riders }, () => { state.loadedFor = ""; void renderCalendar(main); });
+  openFeedback({ day: entry.day, mine: entry.mine!, riders: entry.booked ?? entry.riders, came: cameCount(entry) }, () => { state.loadedFor = ""; void renderCalendar(main); });
 }
 
 /** Forget everything the calendar holds (signed out): the next login, maybe another venue's, must
@@ -79,7 +79,7 @@ export async function renderCalendar(main: HTMLElement): Promise<void> {
   if (!state.focus) state.focus = me.today;
   if (state.loadedFor !== state.month) {
     clear(main);
-    main.append(h("p", { class: "loading", role: "status" }, t("loading")));
+    main.append(skeleton(4));
     const month = state.month;
     const { from, to } = monthRange(month);
     // What may be holding the venue back (a pause, its plan's monthly limit) is read again beside the dates: staff can

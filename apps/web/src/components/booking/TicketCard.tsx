@@ -2,6 +2,7 @@ import { KindIcon } from "@/components/experiences/KindArt";
 import { hasKindArt } from "@/lib/kind-theme";
 import Qr from "./Qr";
 import LiveQr from "./LiveQr";
+import BfArrival from "./BfArrival";
 import { careWords } from "@/components/care/Care.words";
 import type { CareMine } from "@/lib/care";
 import Countdown from "./Countdown";
@@ -762,6 +763,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
                 {bf.offer && <p className="tk-rt-m"><bdi>{(bikes ? t.riderOffer : t.participantOffer)(bf.offer)}</bdi></p>}
                 {bf.url && <a className="tk-rt-a" href={bf.url} target="_blank" rel="noopener">{t.rtMapLink}</a>}
               </div>
+              {bfPass && s && primary.date === today && <BfArrival session={s.id} locale={locale} />}
             </div>
           );
         })()}

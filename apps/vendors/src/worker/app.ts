@@ -61,6 +61,12 @@ export const RPCS = new Set([
   "vendor_shared_ratings_mine",
   "vendor_logout_others",
   "vendor_team",
+  // 20261231171900
+  "vendor_count_say",
+  "vendor_team_off",
+  "vendor_move",
+  "vendor_arrival",
+  "vendor_arrival_save",
 ]);
 
 /** Error codes the database raises on purpose, with the status each one is answered with. */
@@ -97,6 +103,15 @@ const KNOWN: Record<string, number> = {
   BAD_INPUT: 400,
   // vendor_profile_save, once the database keeps it: a commercial registration number that is not 10 digits.
   BAD_CR: 400,
+  // 20261231171900: the photo of the entrance, moving a date, the riders counted.
+  BAD_PHOTO: 400,
+  MOVE_REASON: 400,
+  MOVE_ASKED: 409,
+  NOT_FREE: 409,
+  CANT_MOVE: 409,
+  COUNT_CHANGED: 409,
+  COUNT_REASON: 400,
+  COUNT_CLOSED: 409,
 };
 
 /** The status a code the database raises or answers on purpose takes, or null for any other text
@@ -107,6 +122,8 @@ export function knownStatus(code: string): number | null {
 
 export const LOGIN_BODY_LIMIT = 2 * 1024;
 export const RPC_BODY_LIMIT = 16 * 1024;
+/** The one call that carries a picture (about 200 KB, written as text: 20261231171900 takes 280,000 characters). */
+export const PHOTO_BODY_LIMIT = 300 * 1024;
 
 const json = (data: unknown, status = 200, cookie?: string): Response => {
   const headers = new Headers({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
@@ -260,7 +277,7 @@ async function rpc(req: Request, env: Env, name: string): Promise<Response> {
   // Without a session, "who am I" is answered, not refused: the page asks it on every load, and the
   // 401 was an error in the browser's console for everyone signed out. Any other call is refused.
   if (!s) return name === "vendor_me" ? json({ signedIn: false }, 200, clearCookie()) : fail("BAD_TOKEN", 401, clearCookie());
-  const read = await readBody(req, RPC_BODY_LIMIT);
+  const read = await readBody(req, name === "vendor_arrival_save" ? PHOTO_BODY_LIMIT : RPC_BODY_LIMIT);
   if ("error" in read) return read.error;
   // Who is asking comes from the cookie only, whatever the body says.
   const args: Record<string, unknown> = { ...read.body, p_uid: s.id, p_token: s.token };

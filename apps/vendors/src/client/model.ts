@@ -48,7 +48,13 @@ export type Me = {
   venue: Venue;
   tier: Tier;
   today: Iso;
+  /** When MicroMobility last answered this venue on a booking (20261231171900; absent before). */
+  answered_at?: string | null;
 };
+
+/** The database has the functions of 20261231171900 (moving a date, switching a login off, how riders arrive): the same
+ *  migration names answered_at in vendor_me, empty or not. */
+export const hasRound = (me: Me | null): boolean => me?.answered_at !== undefined;
 
 export type BookingStatus = "pending" | "confirmed" | "declined" | "cancelled";
 
@@ -89,7 +95,15 @@ export type Mine = {
   /** The database takes the feedback's three short questions (p_arrived_ok, p_size_ok, p_host_again), and MicroMobility's
    *  staff have a screen that shows the answers; absent before. */
   fb_questions?: boolean;
+  /** What the round of 30 December 2026 added to a booking (_vendor_bk_more); absent on an older database. */
+  more?: More | null;
 };
+
+/** moves_from_day: the confirmed date this request would take the place of. move_to_day: the date asked for in place of
+ *  this one, or the one it moved to. count: the riders counted after the breakfast, and what each side said.
+ *  answered_at: when MicroMobility last answered on it. */
+export type More = { moves_from_day?: Iso | null; move_to_day?: Iso | null; count?: Count | null; answered_at?: string | null };
+export type Count = { counted: number | null; venue_n: number | null; reason: string; agreed: number | null; agreed_at: string | null; open: boolean };
 
 /** One date of vendor_calendar. riders: the live bookings on that Saturday's social ride, on the
  *  venue's pending and confirmed dates. ride_time: the ride's "gathering - start". decide_by: the date
@@ -100,7 +114,24 @@ export type CalDay = {
   ride_time?: string | null; decide_by?: Iso | null; others_pending?: number | null; declined?: boolean;
   /** The Saturday codes have closed for the date, so riders is the final number (absent: still "so far"). */
   riders_final?: boolean | null;
+  /** The places booked, those who never came included, and the riders checked in, from the ride's start on (null before). */
+  booked?: number | null; started?: number | null;
+  /** How many to cook for, from the last six Saturday rides; fixed two days before. */
+  expect?: { low: number; high: number; fixed: boolean } | null;
 };
+
+/** A month's breakfasts for the page of agreed numbers: the day and the number both sides agreed to (null: not yet). */
+export function monthCounts(days: CalDay[], month: string): { rows: { day: Iso; agreed: number | null }[]; total: number } {
+  const rows = days.filter((d) => d.mine?.status === "confirmed" && d.day.startsWith(month))
+    .map((d) => ({ day: d.day, agreed: d.mine!.more?.count?.agreed ?? null }));
+  return { rows, total: rows.reduce((n, r) => n + (r.agreed ?? 0), 0) };
+}
+
+/** The riders who came, as MicroMobility knows them: the count both sides agreed to, else its own count, else those checked in. */
+export function cameCount(d: Pick<CalDay, "mine" | "started">): number | null {
+  const c = d.mine?.more?.count;
+  return c?.agreed ?? c?.counted ?? d.started ?? null;
+}
 
 /** How the riders' number reads: on a date still ahead "so far" until the Saturday codes have closed and "final" after;
  *  on the day itself plainly booked where the closing is not known; on a past date plainly booked. */
@@ -250,6 +281,15 @@ export function staffNoteText(lang: Lang, note: string): string {
 /** A venue may cancel its own live dates that are still ahead. */
 export function cancellable(day: Iso, m: Mine, today: Iso): boolean {
   return (m.status === "pending" || m.status === "confirmed") && day >= today;
+}
+
+/** A confirmed date still ahead that can be asked to move: none asked for yet, and a database that takes it. */
+export const movable = (day: Iso, m: Mine, today: Iso): boolean => m.status === "confirmed" && day > today && !!m.more && !m.more.move_to_day;
+
+/** The dates it can move to: free ones, with the date given back left out of its month's limit. */
+export function moveDates(days: CalDay[], from: Iso, me: Pick<Me, "venue" | "tier" | "today">): CalDay[] {
+  const limits = limitsOf(me, days.filter((d) => d.day !== from));
+  return days.filter((d) => d.day !== from && pickable(d, me.today, me.tier, limits));
 }
 
 /** Cancelling this confirmed date now counts as late (inside the plan's cutoff). */
@@ -457,6 +497,14 @@ export function errorKey(code: string): Key {
     case "BAD_EMAIL": return "errEmail";
     case "TOO_LONG": return "errTooLong";
     case "BAD_CR": return "errCr";
+    case "BAD_PHOTO": return "errPhoto";
+    case "MOVE_REASON": return "errMoveWhy";
+    case "MOVE_ASKED": return "errMoveAsked";
+    case "NOT_FREE": return "errNotFree";
+    case "CANT_MOVE": return "errCantMove";
+    case "COUNT_CHANGED": return "errCountChanged";
+    case "COUNT_REASON": return "errCountReason";
+    case "COUNT_CLOSED": return "errCountClosed";
     default: return "errServer";
   }
 }
@@ -552,7 +600,7 @@ export function insights(days: CalDay[], shared: SharedRatings[], today: Iso): I
   // Hosted: the day is over, or it is today and the venue has given its feedback (feedback opens on the day itself).
   const done = (d: CalDay) => d.day < today || (d.day === today && !!feedbackOf(d.mine));
   const past = conf.filter(done);
-  const recent = past.slice(-6).reverse().map((d) => ({ day: d.day, riders: d.riders ?? null, turnout: feedbackOf(d.mine)?.turnout ?? null }));
+  const recent = past.slice(-6).reverse().map((d) => ({ day: d.day, riders: d.booked ?? d.riders ?? null, turnout: d.mine?.more?.count?.agreed ?? feedbackOf(d.mine)?.turnout ?? null }));
   const lastShared = [...shared].filter((s) => typeof s?.averages?.breakfast === "number").sort((a, b) => b.day.localeCompare(a.day)).slice(0, 6);
   const own = past.map((d) => feedbackOf(d.mine)?.rating).filter((r): r is number => typeof r === "number");
   const avg = (xs: number[]) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null);

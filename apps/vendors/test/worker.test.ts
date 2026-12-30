@@ -268,7 +268,7 @@ describe("POST /api/rpc/<name>", () => {
       expect(res.status).toBe(404);
     }
     expect(calls).toHaveLength(0);
-    expect([...RPCS].sort()).toEqual(["vendor_calendar", "vendor_cancel", "vendor_feedback_save", "vendor_logout_others", "vendor_me", "vendor_preview", "vendor_profile_save", "vendor_request", "vendor_set_password", "vendor_shared_ratings_mine", "vendor_team"]);
+    expect([...RPCS].sort()).toEqual(["vendor_arrival", "vendor_arrival_save", "vendor_calendar", "vendor_cancel", "vendor_count_say", "vendor_feedback_save", "vendor_logout_others", "vendor_me", "vendor_move", "vendor_preview", "vendor_profile_save", "vendor_request", "vendor_set_password", "vendor_shared_ratings_mine", "vendor_team", "vendor_team_off"]);
   });
 
   it("passes the shared rider ratings through with only the session's own uid and token", async () => {

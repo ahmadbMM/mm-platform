@@ -3,6 +3,7 @@
 
 import { rpc } from "./api";
 import { announce, app, busy, button, errorNote, field, note, t, tn } from "./app";
+import { arrivalCard, dropArrivalDraft } from "./arrival";
 import { longDate } from "./dates";
 import { clear, h, uid } from "./dom";
 import { icon } from "./icons";
@@ -15,6 +16,7 @@ let profileDraft: Record<string, string> | null = null;
 const pwDraft = { current: "", new: "", confirm: "" };
 export function clearVenueDrafts(): void {
   profileDraft = null;
+  dropArrivalDraft();
   pwDraft.current = pwDraft.new = pwDraft.confirm = "";
 }
 
@@ -32,7 +34,7 @@ export function renderVenue(main: HTMLElement, reloadMe: () => Promise<boolean>)
       h("div", {}, h("h1", {}, name), h("p", { class: "lede" }, `${t("planLabel")}: ${tierName(app.lang, me.tier)}`))),
     licence,
     h("div", { class: "venue-cols" },
-      canEditVenue(me.user.role) ? profileForm(me, reloadMe, paintLicence) : profileFacts(me),
+      canEditVenue(me.user.role) ? h("div", {}, profileForm(me, reloadMe, paintLicence), arrivalCard()) : profileFacts(me),
       // A new password signs every other device out too (vendor_set_password).
       h("div", {}, tierCard(me.tier), passwordForm(false, devices.onlyThis), devices.card)),
   );

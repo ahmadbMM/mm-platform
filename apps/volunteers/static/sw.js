@@ -4,7 +4,7 @@
 // styles, the mark, the manifest and the icon) into the copy in dist/.
 //
 // - A page load goes to the network first. Without one, the shell answers for "/" and the app says it is offline
-//   (src/client/main.ts); anything else gets a short offline page.
+//   (src/client/main.ts); anything else gets offline.html.
 // - The shell is kept under "/" ONLY. Cloudflare answers /index.html with a redirect to "/", and a response with
 //   redirect history cannot answer a page load (Safari refuses it by name, Chrome fails the load): the booking app lost
 //   every page load to that on 2026-09-10. A redirected answer is never stored, and "/" is stored as a fresh response.
@@ -45,9 +45,12 @@ self.addEventListener("activate", (e) => {
     .then(() => self.clients.claim()));
 });
 
-const OFFLINE = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-  + '<title>MicroMobility Volunteers</title></head><body><main><h1>You are offline</h1><p>Connect to the internet, then open the portal again.</p>'
-  + '<h1 lang="ar" dir="rtl">أنت غير متصل بالإنترنت</h1><p lang="ar" dir="rtl">اتصل بالإنترنت، ثم افتح البوابة من جديد.</p></main></body></html>';
+// The page for any other address without a connection: offline.html, kept with the shell; bare words if even that is gone.
+const BARE = '<!doctype html><meta charset="utf-8"><title>MicroMobility Volunteers</title><h1>You are offline</h1><h1 lang="ar" dir="rtl">لا يوجد اتصال بالإنترنت</h1>';
+async function offlinePage() {
+  const kept = await caches.match("/offline.html", { cacheName: CACHE });
+  return new Response(kept ? await kept.blob() : BARE, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+}
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
@@ -66,7 +69,7 @@ self.addEventListener("fetch", (e) => {
         return await clean(res);
       } catch {
         const shell = url.pathname === "/" ? await caches.match("/", { cacheName: CACHE }) : null;
-        return shell ? clean(shell) : new Response(OFFLINE, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+        return shell ? clean(shell) : offlinePage();
       }
     })());
     return;
