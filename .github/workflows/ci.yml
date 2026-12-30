@@ -32,9 +32,9 @@ jobs:
       # Cloudflare Web Analytics site token (DEPLOY.md, "Monitoring"); empty = no beacon from the site.
       NEXT_PUBLIC_CF_BEACON_TOKEN: ${{ vars.NEXT_PUBLIC_CF_BEACON_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4          # version comes from "packageManager" in package.json
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6          # version comes from "packageManager" in package.json
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       # The database functions the site calls, read anew from the booking app's migrations (scripts/rpc-names.mjs), so
@@ -43,7 +43,7 @@ jobs:
       # typechecks once more, so the file stays as written here, and the check of the forms leaves it out. The committed
       # file is used as it is when the booking app cannot be read.
       - id: booking-app
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         continue-on-error: true
         with: { repository: WebDevMicromobility/MicromobilityRentalsSystem, ref: main, path: .booking-app, sparse-checkout: supabase/migrations }
       - name: The database's functions, as the booking app has them now
@@ -133,9 +133,9 @@ jobs:
           - { group: club }
           - { group: rest }
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: npm ci --prefix e2e/site --no-audit --no-fund
@@ -152,15 +152,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # "Re-run jobs" on a run of an older commit would put that commit back over the newer one.
       - name: Nothing newer has been pushed since
         if: github.run_attempt > 1
         run: |
           now=$(git ls-remote origin "$GITHUB_REF" | cut -f1)
           [ "$now" = "$GITHUB_SHA" ] || { echo "::error::a newer commit is on this branch: run that one, not this older one"; exit 1; }
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -194,7 +194,7 @@ jobs:
       # so the front never names a site that is not there yet.
       - name: Deploy production
         if: github.ref == 'refs/heads/main' && vars.MM_PRODUCTION == 'on' && steps.secrets.outputs.present == 'true'
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -202,7 +202,7 @@ jobs:
           command: deploy --env production
       - name: Deploy production's front
         if: github.ref == 'refs/heads/main' && vars.MM_PRODUCTION == 'on' && steps.secrets.outputs.present == 'true'
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -237,7 +237,7 @@ jobs:
       # answered with Access's sign-in (302/403); anything 5xx means the deploy needs a look.
       - name: Deploy staging
         if: github.ref == 'refs/heads/staging' && steps.secrets.outputs.present == 'true' && vars.STAGING_SUPABASE_URL != ''
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -245,7 +245,7 @@ jobs:
           command: deploy --env staging
       - name: Deploy staging's front
         if: github.ref == 'refs/heads/staging' && steps.secrets.outputs.present == 'true' && vars.STAGING_SUPABASE_URL != ''
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -270,9 +270,9 @@ jobs:
     concurrency: { group: "ci-vendors-${{ github.ref }}", cancel-in-progress: false } # as the build: the newest commit deploys last
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter vendors lint && pnpm --filter vendors typecheck
@@ -287,7 +287,7 @@ jobs:
         run: echo "present=${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}" >> "$GITHUB_OUTPUT"
       - name: Deploy the vendor portal (production)
         if: github.ref == 'refs/heads/main' && vars.MM_VENDORS == 'on' && steps.secrets.outputs.present == 'true'
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -295,7 +295,7 @@ jobs:
           command: deploy
       - name: Deploy the vendor portal (staging)
         if: github.ref == 'refs/heads/staging' && vars.MM_VENDORS == 'on' && steps.secrets.outputs.present == 'true'
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -312,9 +312,9 @@ jobs:
     concurrency: { group: "ci-volunteers-${{ github.ref }}", cancel-in-progress: false } # as the build: the newest commit deploys last
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter volunteers lint && pnpm --filter volunteers typecheck
@@ -329,7 +329,7 @@ jobs:
         run: echo "present=${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}" >> "$GITHUB_OUTPUT"
       - name: Deploy the volunteer portal (production)
         if: github.ref == 'refs/heads/main' && vars.MM_VOLUNTEERS == 'on' && steps.secrets.outputs.present == 'true'
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -337,7 +337,7 @@ jobs:
           command: deploy
       - name: Deploy the volunteer portal (staging)
         if: github.ref == 'refs/heads/staging' && vars.MM_VOLUNTEERS == 'on' && steps.secrets.outputs.present == 'true'
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -361,7 +361,7 @@ jobs:
       # The deploy key STAGING_PUSH_KEY (write, this repository only): the workflow's own token may
       # not push a change to a workflow file, and a push made with it starts no run. One made with
       # the key does both, so staging's CI starts by itself.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0, ssh-key: "${{ secrets.STAGING_PUSH_KEY }}" }
       - name: Merge main into staging
         run: |
