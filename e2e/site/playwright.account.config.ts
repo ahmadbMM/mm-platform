@@ -5,7 +5,7 @@ import { XP_V1 } from "./xp-state";
 // My Account and Bookings signed in, in a real browser (tests-account/): the site in development mode, pointed at
 // stub-account-db.mjs instead of a database - one rider and her bookings, in memory - so a signed-in page draws from the
 // server and its saves change the stub, never anything real. Run: npx playwright test -c playwright.account.config.ts
-// (PW_PORT / STUB_PORT when 3934 / 8797 are taken). The site e2e run (playwright.config.ts) does not run these: it serves
+// (PW_PORT / STUB_PORT when 3934 / 8797 are taken). CI runs them beside the build (its `pages` job); playwright.config.ts serves
 // the built site, which reads the real database. Development mode's own script rules are bypassed (bypassCSP), as its
 // eval would otherwise be refused by the site's Content-Security-Policy.
 const PORT = Number(process.env.PW_PORT || 3934);

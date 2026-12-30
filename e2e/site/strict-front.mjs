@@ -13,11 +13,19 @@ import { named, strictPolicy } from "../../apps/web/src/lib/csp-nonce.ts";
 
 const PORT = Number(process.env.FRONT_PORT), SITE = Number(process.env.SITE_PORT), REPORTS = process.env.REPORTS;
 const at = { host: "localhost", port: SITE };
+const FRONT = `localhost:${PORT}`, BACK = `localhost:${SITE}`;
+// The site believes its own address, and its forms and saves ask that a request comes from it: to it, this front is it.
+const inward = (h) => { const o = { ...h, host: BACK }; for (const k of ["origin", "referer"]) if (o[k]) o[k] = o[k].replace(`//${FRONT}`, `//${BACK}`); return o; };
+const outward = (h) => (h.location ? { ...h, location: h.location.replace(`//${BACK}`, `//${FRONT}`) } : h);
+// Development mode compares each tag with what the site wrote, which holds no nonce here: it is taken off a script the
+// browser is done reading (the live site's own pages are not compared).
+const OFF = `(function(){var f=function(){document.querySelectorAll("script[nonce],link[nonce]").forEach(function(e){if(e.nextSibling||(e.parentNode&&e.parentNode.nextSibling)||document.readyState!=="loading")e.removeAttribute("nonce")})};new MutationObserver(f).observe(document,{childList:true,subtree:true});document.addEventListener("readystatechange",f);document.currentScript.remove()})()`;
 
 createServer((req, res) => {
   const heard = [];
   if (REPORTS && req.url.startsWith("/api/csp-report")) { req.on("data", (d) => heard.push(d)); req.on("end", () => appendFileSync(REPORTS, Buffer.concat(heard).toString().replace(/\s+/g, " ") + "\n")); }
-  const up = request({ ...at, method: req.method, path: req.url, headers: { ...req.headers, "accept-encoding": "identity" } }, (r) => {
+  const up = request({ ...at, method: req.method, path: req.url, headers: { ...inward(req.headers), "accept-encoding": "identity" } }, (r) => {
+    r.headers = outward(r.headers);
     const own = String(r.headers["content-security-policy"] || ""), nonce = randomBytes(18).toString("base64");
     const strict = /text\/html/.test(r.headers["content-type"] || "") ? strictPolicy(own, nonce, true) : null;
     if (!strict) { res.writeHead(r.statusCode, r.headers); r.pipe(res); return; }
@@ -27,7 +35,8 @@ createServer((req, res) => {
     const page = `http://localhost:${PORT}${req.url}`;
     // a tag's end may come with the next piece: what follows the last "<" waits for it
     let held = "";
-    const mark = (html) => html.replace(/<script(?=[\s>])[^>]*|<link(?=[^>]*\sas="script")[^>]*/g, (tag) => {
+    let first = `<script>${OFF}</script>`; // its nonce is put on with the others
+    const mark = (html) => html.replace(/<head[^>]*>/, (tag) => { const add = first; first = ""; return tag + add; }).replace(/<script(?=[\s>])[^>]*|<link(?=[^>]*\sas="script")[^>]*/g, (tag) => {
       const from = /\s(?:src|href)="([^"]*)"/.exec(tag);
       return !from || named(from[1], page, strict.sources) ? tag.replace(/^<(script|link)/, `<$1 nonce="${nonce}"`) : tag;
     });

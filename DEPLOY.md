@@ -68,7 +68,8 @@ pnpm --filter web preview          # builds and serves the Worker locally on :87
 ## Deploys
 
 A push to `main` runs the checks (lint, types, unit tests, then the forms and the site's pages in a
-browser) and, only when the repository variable `MM_PRODUCTION` is `on` and the Cloudflare secrets
+browser, and beside them the signed-in pages in seven runners at once: `pages` in `.github/workflows/ci.yml`, the
+`playwright.<group>.config.ts` of `e2e/site`) and, once all of them passed, in a job of its own (`deploy`), only when the repository variable `MM_PRODUCTION` is `on` and the Cloudflare secrets
 exist, deploys the one Worker there is: `micromobility-web`, which answers the whole domain (the two
 routes in `apps/web/wrangler.jsonc`). There is no preview deploy. The automatic
 `micromobility-web-preview` Worker was removed on 2026-09-20 at the owner's request, so a push puts
