@@ -575,6 +575,13 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
 }
 
 /* A half-filled form put back when the page opens again, with a way to start over (as the other forms). */
+/* Same as last time, above the companies */
+.last { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; }
+.last[hidden] { display: none; }
+.last-go { flex: 1; min-width: 0; min-height: 60px; display: grid; gap: 2px; padding: 10px 16px; border: 1px solid var(--green); border-radius: 14px; background: var(--wash); color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+.last-go b { font-weight: var(--w7); font-size: 16px; }
+.last-go span { font-size: 14px; overflow-wrap: anywhere; }
+.last .quiet { flex: none; margin-top: 0; }
 .draft-note { margin: 0 0 16px; padding: 10px 14px; border-radius: 14px; background: var(--chip); font-weight: var(--w6); font-size: 14.5px; }
 .draft-note[hidden] { display: none; }
 .draft-note .quiet { margin-top: 0; margin-block: -10px; } /* 44 px to tap, the line no taller */
@@ -651,6 +658,11 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
       <!-- The first step for everyone: the company. What follows depends on it (data-pane; the script numbers the steps). -->
       <fieldset class="step" data-pane="company" data-step="1">
         <legend class="step-title" id="company-label" data-t="Which company are you an employee for?">Which company are you an employee for?</legend>
+        <!-- Somebody who registered on this phone before (the last 30 days): the night, then Check and agree -->
+        <div id="last" class="last" hidden>
+          <button type="button" id="last-go" class="last-go"><b data-t="Same as last time">Same as last time</b><span id="last-who" dir="auto"></span></button>
+          <button type="button" id="last-clear" class="quiet" data-t="Not me">Not me</button>
+        </div>
         <div id="f-company" class="field">
           <div id="companies" class="companies" role="radiogroup" aria-labelledby="company-label">
             <button type="button" class="company" data-v="Petromin" role="radio" aria-checked="false" aria-label="Petromin"><img data-img-ref="petromin-logo.png" alt="Petromin" width="150" height="48"></button>
@@ -3962,6 +3974,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
   var RTL = { ar: true, ur: true };
   var T = {
     ar: {
+      "Same as last time": "نفس بيانات المرة السابقة",
+      "Not me": "هذا شخص آخر",
       "Your registration for {d} is confirmed.": "تم تأكيد تسجيلك لجلسة {d}.",
       "Booking": "الحجز",
       "Enter a valid mobile number": "أدخل رقم جوال صحيح",
@@ -4175,6 +4189,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your company": "أدخل اسم شركتك"
     },
     hi: {
+      "Same as last time": "पिछली बार जैसा ही",
+      "Not me": "यह मैं नहीं हूँ",
       "Your registration for {d} is confirmed.": "{d} के लिए आपका पंजीकरण पक्का हो गया है।",
       "Booking": "बुकिंग",
       "Enter a valid mobile number": "मान्य मोबाइल नंबर दर्ज करें",
@@ -4388,6 +4404,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your company": "अपनी कंपनी का नाम लिखें"
     },
     tl: {
+      "Same as last time": "Gaya ng nakaraan",
+      "Not me": "Hindi ako ito",
       "Your registration for {d} is confirmed.": "Kumpirmado ang iyong rehistro para sa {d}.",
       "Booking": "Booking",
       "Enter a valid mobile number": "Maglagay ng wastong numero ng mobile",
@@ -4601,6 +4619,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your company": "Ilagay ang iyong kumpanya"
     },
     es: {
+      "Same as last time": "Igual que la última vez",
+      "Not me": "No soy yo",
       "Your registration for {d} is confirmed.": "Tu registro para el {d} está confirmado.",
       "Booking": "Reserva",
       "Enter a valid mobile number": "Introduce un número de móvil válido",
@@ -4814,6 +4834,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your company": "Escribe tu empresa"
     },
     ne: {
+      "Same as last time": "अघिल्लो पटक जस्तै",
+      "Not me": "म होइन",
       "Your registration for {d} is confirmed.": "{d} का लागि तपाईंको दर्ता पक्का भयो।",
       "Booking": "बुकिङ",
       "Enter a valid mobile number": "मान्य मोबाइल नम्बर लेख्नुहोस्",
@@ -5027,6 +5049,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your company": "आफ्नो कम्पनीको नाम लेख्नुहोस्"
     },
     fr: {
+      "Same as last time": "Comme la dernière fois",
+      "Not me": "Ce n’est pas moi",
       "Your registration for {d} is confirmed.": "Votre inscription pour le {d} est confirmée.",
       "Booking": "Réservation",
       "Enter a valid mobile number": "Saisissez un numéro de mobile valide",
@@ -5240,6 +5264,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your company": "Indiquez votre entreprise"
     },
     pt: {
+      "Same as last time": "Igual à última vez",
+      "Not me": "Não sou eu",
       "Your registration for {d} is confirmed.": "O seu registo para {d} está confirmado.",
       "Booking": "Reserva",
       "Enter a valid mobile number": "Introduza um número de telemóvel válido",
@@ -5453,6 +5479,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your company": "Indique a sua empresa"
     },
     bn: {
+      "Same as last time": "গতবারের মতোই",
+      "Not me": "আমি নই",
       "Your registration for {d} is confirmed.": "{d} সেশনের জন্য আপনার রেজিস্ট্রেশন নিশ্চিত হয়েছে।",
       "Booking": "বুকিং",
       "Enter a valid mobile number": "একটি সঠিক মোবাইল নম্বর লিখুন",
@@ -5666,6 +5694,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your company": "আপনার কোম্পানির নাম লিখুন"
     },
     ur: {
+      "Same as last time": "پچھلی بار جیسا",
+      "Not me": "یہ میں نہیں ہوں",
       "Your registration for {d} is confirmed.": "{d} کے لیے آپ کی رجسٹریشن کی تصدیق ہو گئی ہے۔",
       "Booking": "بکنگ",
       "Enter a valid mobile number": "درست موبائل نمبر درج کریں",
@@ -5879,6 +5909,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your company": "اپنی کمپنی کا نام لکھیں"
     },
     id: {
+      "Same as last time": "Sama seperti terakhir kali",
+      "Not me": "Bukan saya",
       "Your registration for {d} is confirmed.": "Pendaftaran Anda untuk {d} sudah dikonfirmasi.",
       "Booking": "Pemesanan",
       "Enter a valid mobile number": "Masukkan nomor ponsel yang valid",
@@ -6092,6 +6124,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your company": "Masukkan nama perusahaan Anda"
     },
     ms: {
+      "Same as last time": "Sama seperti kali terakhir",
+      "Not me": "Bukan saya",
       "Your registration for {d} is confirmed.": "Pendaftaran anda untuk {d} telah disahkan.",
       "Booking": "Tempahan",
       "Enter a valid mobile number": "Masukkan nombor telefon yang sah",
@@ -6305,6 +6339,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your company": "Masukkan nama syarikat anda"
     },
     de: {
+      "Same as last time": "Wie beim letzten Mal",
+      "Not me": "Das bin ich nicht",
       "Your registration for {d} is confirmed.": "Deine Anmeldung für {d} ist bestätigt.",
       "Booking": "Buchung",
       "Enter a valid mobile number": "Gib eine gültige Handynummer ein",
@@ -6518,6 +6554,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your company": "Gib dein Unternehmen an"
     },
     ru: {
+      "Same as last time": "Как в прошлый раз",
+      "Not me": "Это не я",
       "Your registration for {d} is confirmed.": "Ваша регистрация подтверждена: {d}.",
       "Booking": "Бронирование",
       "Enter a valid mobile number": "Введите корректный номер мобильного",
@@ -6731,6 +6769,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your company": "Укажите вашу компанию"
     },
     zh: {
+      "Same as last time": "与上次相同",
+      "Not me": "不是我",
       "Your registration for {d} is confirmed.": "您在 {d} 的登记已确认。",
       "Booking": "预订",
       "Enter a valid mobile number": "请输入有效的手机号",
@@ -6944,6 +6984,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Enter your company": "请输入您的公司名称"
     },
     ja: {
+      "Same as last time": "前回と同じ",
+      "Not me": "別の人です",
       "Your registration for {d} is confirmed.": "{d}の登録が確定しました。",
       "Booking": "予約",
       "Enter a valid mobile number": "有効な携帯電話番号を入力してください",
@@ -8405,6 +8447,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
      again), then joins the phone's other registrations, listed under the confirmation and shown
      again with a tap. Each is kept until 6 hours after its session, as the confirmation is. */
   var KEPT = "mm-petromin-kept", another = false;
+  var lastKeep = function () {}; // Same as last time (guest.js)
   function ended(d) { var end = d.session && (d.session.end || d.session.start); return !!end && new Date(end).getTime() + 6 * 3600000 < Date.now(); }
   function keptList() {
     var list = null; try { list = JSON.parse(localStorage.getItem(KEPT) || "[]"); } catch (e) {}
@@ -8828,6 +8871,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     var wasEdit = !!editing; editing = null;
     if (wasEdit) data.riders = data.riders.concat(deskRiders); // the ticket lists the desk's companions too
     if (!wasEdit) track(STEPS, "done");
+    if (wasEdit || !another) lastKeep(data); // the next night starts from it (guest.js); not somebody else's registered beside it
     if (another && current && keyOf(current) !== keyOf(data)) keep(current); // the confirmation before this one stays on the phone
     another = false; setSubmitLabels(false);
     showSuccess(data);
@@ -9739,6 +9783,41 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
   var _showSuccessKept = showSuccess;
   showSuccess = function (d) { _showSuccessKept(d); PDRAFT.clear(); $("#draft-note").hidden = true; };
   draftPut();
+
+  /* ── Same as last time ──
+     What an employee registered with last on this phone, kept 30 days (MMAccount.draft), so the next night is the night
+     and the waiver: their company, badge, name, mobile, height and bike. Never the people they brought, whose details are
+     not theirs to leave on a phone, and never an invited guest, whose answers are their account's. "Not me" forgets it. */
+  var LAST = MMAccount.draft("mm-petromin-last", 30), lastUsed = false;
+  function lastOf() { var d = LAST.load(); return d && /^(Petromin|Petrolube|Dukan)$/.test(d.company) && typeof d.name === "string" && d.name ? d : null; }
+  lastKeep = function (d) {
+    if (!d || kindOfRecord(d) === "guest") return;
+    LAST.save({ company: d.company, badge: d.badge || "", name: d.name || "", phone: d.phone || "", height: d.height || null, type: d.type || null });
+  };
+  function lastPaint() {
+    var d = lastOf(), on = !!d && !editing && !another && $("#success").hidden && $("#draft-note").hidden;
+    $("#last").hidden = !on;
+    if (on) $("#last-who").textContent = tidyName(d.name) + " · " + d.company;
+  }
+  stepHooks.push(function (n) { if (n === 1) lastPaint(); });
+  $("#last-go").addEventListener("click", function () {
+    var d = lastOf(); if (!d || acBusy || submitting) { lastPaint(); return; }
+    var tile = types.querySelector('.tile[data-v="' + (/^[A-Za-z ]+$/.test(d.type || "") ? d.type : "") + '"]');
+    guestForget();
+    prefill({ kind: d.company === "Dukan" ? "dukan" : "emp", bookingNo: "last", company: d.company, badge: d.badge, name: d.name, phone: d.phone, height: d.height, type: tile && !tile.disabled ? d.type : null });
+    lastUsed = true;
+    // the night, then straight to Check and agree; an answer that would not pass today is asked where it belongs
+    returnTo = 0; goStep(stepOf("session")); returnTo = STEPS;
+  });
+  $("#last-clear").addEventListener("click", function () {
+    LAST.clear();
+    if (lastUsed) { lastUsed = false; prefill({}); PDRAFT.clear(); }
+    lastPaint();
+    var first = companies.querySelector(".company"); if (first) first.focus();
+  });
+  var _draftClearLast = $("#draft-clear");
+  _draftClearLast.addEventListener("click", function () { setTimeout(lastPaint, 0); });
+  lastPaint();
   window.RiderRegistration = { languages: LANGS, translations: T, applyLang: applyLang, setSessions: setSessions, goStep: goStep, getSelection: function () { return { session: selectedSession, company: selectedCompany, kind: KIND, type: selectedType, phone: phoneE164() }; }, getPhone: phoneE164, setError: setError, showBanner: showBanner, hideBanner: hideBanner, setLoading: setLoading, showSuccess: showSuccess, reset: reset, validate: validate, collect: collect, restore: restore, getSaved: function () { return current; } };
 })();
 

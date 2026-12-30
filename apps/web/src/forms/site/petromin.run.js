@@ -2684,7 +2684,7 @@ var MMAccount = (function () {
 
 ; window.MMAccount = MMAccount;
 (function () {
-  var site = window.MM_SITE_FORM || {}, files = {"ar":"/forms/petromin/t/ar.d6659fb538.json","hi":"/forms/petromin/t/hi.05da2cb49b.json","tl":"/forms/petromin/t/tl.c55d556b53.json","es":"/forms/petromin/t/es.e1cabd76cf.json","ne":"/forms/petromin/t/ne.6922061230.json","fr":"/forms/petromin/t/fr.10ffc85aa3.json","pt":"/forms/petromin/t/pt.9e27ac9e07.json","bn":"/forms/petromin/t/bn.41e66a4653.json","ur":"/forms/petromin/t/ur.326caad7d4.json","id":"/forms/petromin/t/id.76626cbc9e.json","ms":"/forms/petromin/t/ms.a6fd3b5d61.json","de":"/forms/petromin/t/de.19ea37773d.json","ru":"/forms/petromin/t/ru.c7d984f39b.json","zh":"/forms/petromin/t/zh.f530cc9d81.json","ja":"/forms/petromin/t/ja.29caf60360.json"};
+  var site = window.MM_SITE_FORM || {}, files = {"ar":"/forms/petromin/t/ar.2de06283bb.json","hi":"/forms/petromin/t/hi.73f14ad1d4.json","tl":"/forms/petromin/t/tl.24b8dd2ead.json","es":"/forms/petromin/t/es.129affe49b.json","ne":"/forms/petromin/t/ne.a575f0af8e.json","fr":"/forms/petromin/t/fr.c01f4a7a52.json","pt":"/forms/petromin/t/pt.4685344fb6.json","bn":"/forms/petromin/t/bn.4442cc1996.json","ur":"/forms/petromin/t/ur.df0ed20c72.json","id":"/forms/petromin/t/id.387ad5c775.json","ms":"/forms/petromin/t/ms.cb867e7e7d.json","de":"/forms/petromin/t/de.9b40000e16.json","ru":"/forms/petromin/t/ru.83eaded64c.json","zh":"/forms/petromin/t/zh.d5f8dd0e11.json","ja":"/forms/petromin/t/ja.a20e96b2b9.json"};
   site.tBase = files;
   var box = document.querySelector(".mmf-petromin");
   function left() { return !!box && !box.isConnected; }
@@ -3945,6 +3945,7 @@ var MMAccount = (function () {
      again), then joins the phone's other registrations, listed under the confirmation and shown
      again with a tap. Each is kept until 6 hours after its session, as the confirmation is. */
   var KEPT = "mm-petromin-kept", another = false;
+  var lastKeep = function () {}; // Same as last time (guest.js)
   function ended(d) { var end = d.session && (d.session.end || d.session.start); return !!end && new Date(end).getTime() + 6 * 3600000 < Date.now(); }
   function keptList() {
     var list = null; try { list = JSON.parse(localStorage.getItem(KEPT) || "[]"); } catch (e) {}
@@ -4368,6 +4369,7 @@ var MMAccount = (function () {
     var wasEdit = !!editing; editing = null;
     if (wasEdit) data.riders = data.riders.concat(deskRiders); // the ticket lists the desk's companions too
     if (!wasEdit) track(STEPS, "done");
+    if (wasEdit || !another) lastKeep(data); // the next night starts from it (guest.js); not somebody else's registered beside it
     if (another && current && keyOf(current) !== keyOf(data)) keep(current); // the confirmation before this one stays on the phone
     another = false; setSubmitLabels(false);
     showSuccess(data);
@@ -5279,6 +5281,41 @@ var MMAccount = (function () {
   var _showSuccessKept = showSuccess;
   showSuccess = function (d) { _showSuccessKept(d); PDRAFT.clear(); $("#draft-note").hidden = true; };
   draftPut();
+
+  /* ── Same as last time ──
+     What an employee registered with last on this phone, kept 30 days (MMAccount.draft), so the next night is the night
+     and the waiver: their company, badge, name, mobile, height and bike. Never the people they brought, whose details are
+     not theirs to leave on a phone, and never an invited guest, whose answers are their account's. "Not me" forgets it. */
+  var LAST = MMAccount.draft("mm-petromin-last", 30), lastUsed = false;
+  function lastOf() { var d = LAST.load(); return d && /^(Petromin|Petrolube|Dukan)$/.test(d.company) && typeof d.name === "string" && d.name ? d : null; }
+  lastKeep = function (d) {
+    if (!d || kindOfRecord(d) === "guest") return;
+    LAST.save({ company: d.company, badge: d.badge || "", name: d.name || "", phone: d.phone || "", height: d.height || null, type: d.type || null });
+  };
+  function lastPaint() {
+    var d = lastOf(), on = !!d && !editing && !another && $("#success").hidden && $("#draft-note").hidden;
+    $("#last").hidden = !on;
+    if (on) $("#last-who").textContent = tidyName(d.name) + " · " + d.company;
+  }
+  stepHooks.push(function (n) { if (n === 1) lastPaint(); });
+  $("#last-go").addEventListener("click", function () {
+    var d = lastOf(); if (!d || acBusy || submitting) { lastPaint(); return; }
+    var tile = types.querySelector('.tile[data-v="' + (/^[A-Za-z ]+$/.test(d.type || "") ? d.type : "") + '"]');
+    guestForget();
+    prefill({ kind: d.company === "Dukan" ? "dukan" : "emp", bookingNo: "last", company: d.company, badge: d.badge, name: d.name, phone: d.phone, height: d.height, type: tile && !tile.disabled ? d.type : null });
+    lastUsed = true;
+    // the night, then straight to Check and agree; an answer that would not pass today is asked where it belongs
+    returnTo = 0; goStep(stepOf("session")); returnTo = STEPS;
+  });
+  $("#last-clear").addEventListener("click", function () {
+    LAST.clear();
+    if (lastUsed) { lastUsed = false; prefill({}); PDRAFT.clear(); }
+    lastPaint();
+    var first = companies.querySelector(".company"); if (first) first.focus();
+  });
+  var _draftClearLast = $("#draft-clear");
+  _draftClearLast.addEventListener("click", function () { setTimeout(lastPaint, 0); });
+  lastPaint();
   window.RiderRegistration = { languages: LANGS, translations: T, applyLang: applyLang, setSessions: setSessions, goStep: goStep, getSelection: function () { return { session: selectedSession, company: selectedCompany, kind: KIND, type: selectedType, phone: phoneE164() }; }, getPhone: phoneE164, setError: setError, showBanner: showBanner, hideBanner: hideBanner, setLoading: setLoading, showSuccess: showSuccess, reset: reset, validate: validate, collect: collect, restore: restore, getSaved: function () { return current; } };
 })();
 

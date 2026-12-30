@@ -552,6 +552,13 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
 }
 
 /* A half-filled form put back when the page opens again, with a way to start over (as the other forms). */
+/* Same as last time, above the companies */
+.last { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; }
+.last[hidden] { display: none; }
+.last-go { flex: 1; min-width: 0; min-height: 60px; display: grid; gap: 2px; padding: 10px 16px; border: 1px solid var(--green); border-radius: 14px; background: var(--wash); color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+.last-go b { font-weight: var(--w7); font-size: 16px; }
+.last-go span { font-size: 14px; overflow-wrap: anywhere; }
+.last .quiet { flex: none; margin-top: 0; }
 .draft-note { margin: 0 0 16px; padding: 10px 14px; border-radius: 14px; background: var(--chip); font-weight: var(--w6); font-size: 14.5px; }
 .draft-note[hidden] { display: none; }
 .draft-note .quiet { margin-top: 0; margin-block: -10px; } /* 44 px to tap, the line no taller */

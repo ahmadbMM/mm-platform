@@ -459,6 +459,12 @@ html[data-co="dukan"] .mmf-petromin .privacy-dialog::backdrop, html[data-co="duk
 .mmf-petromin, .mmf-petromin *, .mmf-petromin::before, .mmf-petromin *::before, .mmf-petromin::after, .mmf-petromin *::after { animation-duration: 1e-5s !important; transition-duration: 1e-5s !important; }
 .mmf-petromin .session:active, .mmf-petromin .company:active, .mmf-petromin .tile:active, .mmf-petromin .submit:active { transform: none; }
 }
+.mmf-petromin .last { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; }
+.mmf-petromin .last[hidden] { display: none; }
+.mmf-petromin .last-go { flex: 1; min-width: 0; min-height: 60px; display: grid; gap: 2px; padding: 10px 16px; border: 1px solid var(--green); border-radius: 14px; background: var(--wash); color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+.mmf-petromin .last-go b { font-weight: var(--w7); font-size: 16px; }
+.mmf-petromin .last-go span { font-size: 14px; overflow-wrap: anywhere; }
+.mmf-petromin .last .quiet { flex: none; margin-top: 0; }
 .mmf-petromin .draft-note { margin: 0 0 16px; padding: 10px 14px; border-radius: 14px; background: var(--chip); font-weight: var(--w6); font-size: 14.5px; }
 .mmf-petromin .draft-note[hidden] { display: none; }
 .mmf-petromin .draft-note .quiet { margin-top: 0; margin-block: -10px; }

@@ -873,3 +873,38 @@
   var _showSuccessKept = showSuccess;
   showSuccess = function (d) { _showSuccessKept(d); PDRAFT.clear(); $("#draft-note").hidden = true; };
   draftPut();
+
+  /* ── Same as last time ──
+     What an employee registered with last on this phone, kept 30 days (MMAccount.draft), so the next night is the night
+     and the waiver: their company, badge, name, mobile, height and bike. Never the people they brought, whose details are
+     not theirs to leave on a phone, and never an invited guest, whose answers are their account's. "Not me" forgets it. */
+  var LAST = MMAccount.draft("mm-petromin-last", 30), lastUsed = false;
+  function lastOf() { var d = LAST.load(); return d && /^(Petromin|Petrolube|Dukan)$/.test(d.company) && typeof d.name === "string" && d.name ? d : null; }
+  lastKeep = function (d) {
+    if (!d || kindOfRecord(d) === "guest") return;
+    LAST.save({ company: d.company, badge: d.badge || "", name: d.name || "", phone: d.phone || "", height: d.height || null, type: d.type || null });
+  };
+  function lastPaint() {
+    var d = lastOf(), on = !!d && !editing && !another && $("#success").hidden && $("#draft-note").hidden;
+    $("#last").hidden = !on;
+    if (on) $("#last-who").textContent = tidyName(d.name) + " · " + d.company;
+  }
+  stepHooks.push(function (n) { if (n === 1) lastPaint(); });
+  $("#last-go").addEventListener("click", function () {
+    var d = lastOf(); if (!d || acBusy || submitting) { lastPaint(); return; }
+    var tile = types.querySelector('.tile[data-v="' + (/^[A-Za-z ]+$/.test(d.type || "") ? d.type : "") + '"]');
+    guestForget();
+    prefill({ kind: d.company === "Dukan" ? "dukan" : "emp", bookingNo: "last", company: d.company, badge: d.badge, name: d.name, phone: d.phone, height: d.height, type: tile && !tile.disabled ? d.type : null });
+    lastUsed = true;
+    // the night, then straight to Check and agree; an answer that would not pass today is asked where it belongs
+    returnTo = 0; goStep(stepOf("session")); returnTo = STEPS;
+  });
+  $("#last-clear").addEventListener("click", function () {
+    LAST.clear();
+    if (lastUsed) { lastUsed = false; prefill({}); PDRAFT.clear(); }
+    lastPaint();
+    var first = companies.querySelector(".company"); if (first) first.focus();
+  });
+  var _draftClearLast = $("#draft-clear");
+  _draftClearLast.addEventListener("click", function () { setTimeout(lastPaint, 0); });
+  lastPaint();

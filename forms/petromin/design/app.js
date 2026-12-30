@@ -5,6 +5,8 @@
   var RTL = { ar: true, ur: true };
   var T = {
     ar: {
+      "Same as last time": "نفس بيانات المرة السابقة",
+      "Not me": "هذا شخص آخر",
       "Your registration for {d} is confirmed.": "تم تأكيد تسجيلك لجلسة {d}.",
       "Booking": "الحجز",
       "Enter a valid mobile number": "أدخل رقم جوال صحيح",
@@ -218,6 +220,8 @@
       "Enter your company": "أدخل اسم شركتك"
     },
     hi: {
+      "Same as last time": "पिछली बार जैसा ही",
+      "Not me": "यह मैं नहीं हूँ",
       "Your registration for {d} is confirmed.": "{d} के लिए आपका पंजीकरण पक्का हो गया है।",
       "Booking": "बुकिंग",
       "Enter a valid mobile number": "मान्य मोबाइल नंबर दर्ज करें",
@@ -431,6 +435,8 @@
       "Enter your company": "अपनी कंपनी का नाम लिखें"
     },
     tl: {
+      "Same as last time": "Gaya ng nakaraan",
+      "Not me": "Hindi ako ito",
       "Your registration for {d} is confirmed.": "Kumpirmado ang iyong rehistro para sa {d}.",
       "Booking": "Booking",
       "Enter a valid mobile number": "Maglagay ng wastong numero ng mobile",
@@ -644,6 +650,8 @@
       "Enter your company": "Ilagay ang iyong kumpanya"
     },
     es: {
+      "Same as last time": "Igual que la última vez",
+      "Not me": "No soy yo",
       "Your registration for {d} is confirmed.": "Tu registro para el {d} está confirmado.",
       "Booking": "Reserva",
       "Enter a valid mobile number": "Introduce un número de móvil válido",
@@ -857,6 +865,8 @@
       "Enter your company": "Escribe tu empresa"
     },
     ne: {
+      "Same as last time": "अघिल्लो पटक जस्तै",
+      "Not me": "म होइन",
       "Your registration for {d} is confirmed.": "{d} का लागि तपाईंको दर्ता पक्का भयो।",
       "Booking": "बुकिङ",
       "Enter a valid mobile number": "मान्य मोबाइल नम्बर लेख्नुहोस्",
@@ -1070,6 +1080,8 @@
       "Enter your company": "आफ्नो कम्पनीको नाम लेख्नुहोस्"
     },
     fr: {
+      "Same as last time": "Comme la dernière fois",
+      "Not me": "Ce n’est pas moi",
       "Your registration for {d} is confirmed.": "Votre inscription pour le {d} est confirmée.",
       "Booking": "Réservation",
       "Enter a valid mobile number": "Saisissez un numéro de mobile valide",
@@ -1283,6 +1295,8 @@
       "Enter your company": "Indiquez votre entreprise"
     },
     pt: {
+      "Same as last time": "Igual à última vez",
+      "Not me": "Não sou eu",
       "Your registration for {d} is confirmed.": "O seu registo para {d} está confirmado.",
       "Booking": "Reserva",
       "Enter a valid mobile number": "Introduza um número de telemóvel válido",
@@ -1496,6 +1510,8 @@
       "Enter your company": "Indique a sua empresa"
     },
     bn: {
+      "Same as last time": "গতবারের মতোই",
+      "Not me": "আমি নই",
       "Your registration for {d} is confirmed.": "{d} সেশনের জন্য আপনার রেজিস্ট্রেশন নিশ্চিত হয়েছে।",
       "Booking": "বুকিং",
       "Enter a valid mobile number": "একটি সঠিক মোবাইল নম্বর লিখুন",
@@ -1709,6 +1725,8 @@
       "Enter your company": "আপনার কোম্পানির নাম লিখুন"
     },
     ur: {
+      "Same as last time": "پچھلی بار جیسا",
+      "Not me": "یہ میں نہیں ہوں",
       "Your registration for {d} is confirmed.": "{d} کے لیے آپ کی رجسٹریشن کی تصدیق ہو گئی ہے۔",
       "Booking": "بکنگ",
       "Enter a valid mobile number": "درست موبائل نمبر درج کریں",
@@ -1922,6 +1940,8 @@
       "Enter your company": "اپنی کمپنی کا نام لکھیں"
     },
     id: {
+      "Same as last time": "Sama seperti terakhir kali",
+      "Not me": "Bukan saya",
       "Your registration for {d} is confirmed.": "Pendaftaran Anda untuk {d} sudah dikonfirmasi.",
       "Booking": "Pemesanan",
       "Enter a valid mobile number": "Masukkan nomor ponsel yang valid",
@@ -2135,6 +2155,8 @@
       "Enter your company": "Masukkan nama perusahaan Anda"
     },
     ms: {
+      "Same as last time": "Sama seperti kali terakhir",
+      "Not me": "Bukan saya",
       "Your registration for {d} is confirmed.": "Pendaftaran anda untuk {d} telah disahkan.",
       "Booking": "Tempahan",
       "Enter a valid mobile number": "Masukkan nombor telefon yang sah",
@@ -2348,6 +2370,8 @@
       "Enter your company": "Masukkan nama syarikat anda"
     },
     de: {
+      "Same as last time": "Wie beim letzten Mal",
+      "Not me": "Das bin ich nicht",
       "Your registration for {d} is confirmed.": "Deine Anmeldung für {d} ist bestätigt.",
       "Booking": "Buchung",
       "Enter a valid mobile number": "Gib eine gültige Handynummer ein",
@@ -2561,6 +2585,8 @@
       "Enter your company": "Gib dein Unternehmen an"
     },
     ru: {
+      "Same as last time": "Как в прошлый раз",
+      "Not me": "Это не я",
       "Your registration for {d} is confirmed.": "Ваша регистрация подтверждена: {d}.",
       "Booking": "Бронирование",
       "Enter a valid mobile number": "Введите корректный номер мобильного",
@@ -2774,6 +2800,8 @@
       "Enter your company": "Укажите вашу компанию"
     },
     zh: {
+      "Same as last time": "与上次相同",
+      "Not me": "不是我",
       "Your registration for {d} is confirmed.": "您在 {d} 的登记已确认。",
       "Booking": "预订",
       "Enter a valid mobile number": "请输入有效的手机号",
@@ -2987,6 +3015,8 @@
       "Enter your company": "请输入您的公司名称"
     },
     ja: {
+      "Same as last time": "前回と同じ",
+      "Not me": "別の人です",
       "Your registration for {d} is confirmed.": "{d}の登録が確定しました。",
       "Booking": "予約",
       "Enter a valid mobile number": "有効な携帯電話番号を入力してください",

@@ -712,6 +712,7 @@
      again), then joins the phone's other registrations, listed under the confirmation and shown
      again with a tap. Each is kept until 6 hours after its session, as the confirmation is. */
   var KEPT = "mm-petromin-kept", another = false;
+  var lastKeep = function () {}; // Same as last time (guest.js)
   function ended(d) { var end = d.session && (d.session.end || d.session.start); return !!end && new Date(end).getTime() + 6 * 3600000 < Date.now(); }
   function keptList() {
     var list = null; try { list = JSON.parse(localStorage.getItem(KEPT) || "[]"); } catch (e) {}
@@ -1135,6 +1136,7 @@
     var wasEdit = !!editing; editing = null;
     if (wasEdit) data.riders = data.riders.concat(deskRiders); // the ticket lists the desk's companions too
     if (!wasEdit) track(STEPS, "done");
+    if (wasEdit || !another) lastKeep(data); // the next night starts from it (guest.js); not somebody else's registered beside it
     if (another && current && keyOf(current) !== keyOf(data)) keep(current); // the confirmation before this one stays on the phone
     another = false; setSubmitLabels(false);
     showSuccess(data);
