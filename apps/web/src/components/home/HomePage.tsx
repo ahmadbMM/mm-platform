@@ -3,7 +3,7 @@ import SiteNav from "@/components/site/SiteNav";
 import SiteFooter, { type FooterContent } from "@/components/site/SiteFooter";
 import { footerFrom, navFrom } from "@/components/site/PageShell";
 import AnnouncementBar, { type Announcement } from "@/components/site/AnnouncementBar";
-import PreviewBar from "@/components/site/PreviewBar";
+import PreviewBarNow from "@/components/site/PreviewBarNow";
 import RainBand from "@/components/site/RainBand";
 import BuildStory, { type Step } from "@/components/home/BuildStory";
 import PhotoWall from "@/components/home/PhotoWall";
@@ -258,7 +258,7 @@ export default function HomePage({ locale, home, site, preview, hidden = [], lea
         </section>
       </main>
       <SiteFooter locale={locale} c={footer} hidden={hidden} booking={book0} hours={<StoreHours site={site} />} />
-      {preview && <PreviewBar locale={locale} />}
+      {preview && <PreviewBarNow locale={locale} />}
     </div>
   );
 }

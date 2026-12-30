@@ -6,6 +6,7 @@ import { useL } from "@/i18n/TxProvider";
 // Opened from the staff page: /preview#t=<access token>, and &to=/<page> to open one page (the
 // staff page's Pages list); its old /en/preview and /ar/preview arrive here in that language. The token stays out of the address the server sees (a
 // #fragment is never sent), is handed to /api/preview, and the browser is sent to the page -
+// with &draft=1, shows the words not published yet (lib/site-draft.ts) -
 // Home unless `to` names one of this site's pages: /club, or a page under one, as deep as a
 // catalogue model's /bikes/road/carbon/some-model (letters, digits, hyphens and underscores only).
 export default function PreviewOpen() {
@@ -16,7 +17,7 @@ export default function PreviewOpen() {
     const t = q.get("t") || "";
     const to = /^\/[a-z][a-z0-9_-]{0,40}(?:\/[a-z0-9][a-z0-9_-]{0,79}){0,3}$/.test(q.get("to") || "") ? q.get("to") : "";
     history.replaceState(null, "", window.location.pathname); // do not leave the token in history
-    fetch("/api/preview", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: t }) })
+    fetch("/api/preview", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: t, draft: q.get("draft") === "1" }) })
       .then((r) => (r.ok ? window.location.replace(to || "/") : setFailed(true)))
       .catch(() => setFailed(true));
   }, []);

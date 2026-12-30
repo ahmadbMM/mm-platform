@@ -28,17 +28,20 @@ import { merchHome } from "@/lib/merch-server";
 import { buildUpHome } from "@/lib/rm10k-server";
 import { surveyHome } from "@/lib/survey-server";
 import { t100Home } from "@/lib/t100";
+import { draftWords } from "@/lib/page-state";
+import { withDraft } from "@/lib/site-draft";
 import { t100MineAt } from "@/lib/t100-server";
 
 // micromobility.sa. While the site is closed (Coming Soon on in the staff page, or Home not
 // released yet) visitors get the Coming Soon screen and staff previewing get the real Home.
 // Once staff open the site, everyone gets Home.
 async function state(locale: string) {
-  const [t, content] = await Promise.all([getTranslations({ locale, namespace: "comingSoon" }), loadSiteContent()]);
+  const [t, live, draft] = await Promise.all([getTranslations({ locale, namespace: "comingSoon" }), loadSiteContent(), draftWords()]);
+  const content = withDraft(live, draft); // the words staff have not published, on their own preview (lib/site-draft.ts)
   const closed = siteCanOpen() ? isComingSoon(content) : true;
   // staff previewing: the preview bar on a closed site; every page in the menus, open or closed (bug hunt 2026-11-18)
   const staff = closed || hiddenPages(content).length ? await isStaffToken((await cookies()).get(PREVIEW_COOKIE)?.value) : false;
-  const previewing = closed && staff;
+  const previewing = (closed && staff) || !!draft;
   // A Coming Soon text staff wrote: in this language, or - in a translated one - their English
   // translated (src/i18n/tx); else the default message.
   const tx = serverL(locale);
@@ -48,7 +51,7 @@ async function state(locale: string) {
     const en = siteText(content, key, "en", "");
     return en ? tx(en) : fallback;
   };
-  return { t, content, closed, previewing, staff, showHome: !closed || previewing, soon };
+  return { t, content, closed, previewing, staff, showHome: !closed || staff, soon };
 }
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
