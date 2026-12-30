@@ -1179,6 +1179,7 @@
       var tok = r.data && r.data[0] && r.data[0].session_token;
       if (!tok) { showBanner(NET); return; }
       acct = { id: id, token: tok, name: name, email: email, phone: phone, made: true }; DRAFT.clear();
+      MMAccount.cameBy(rpc, id, tok);
       $("#pwd").value = ""; hidePwds();
       // The notice they confirmed and their ride-news answer, recorded the moment the account exists.
       var body = { p_id: id, p_token: tok, p_privacy: SH.PRIVACY_VERSION, p_ride_news: news };

@@ -28,6 +28,7 @@ import { isTrackToken, openItem, riyadhParts, trackItems, trackPath, type TrackI
 import { fmtDayDate } from "@/lib/tickets";
 import { latinDigits } from "@/lib/ask";
 import { WORK, workBoxes, workOf, type Work } from "@/lib/work-status";
+import { cameBy } from "@/lib/funnel";
 import { AR_F, T } from "./LearnForm.text";
 import { learnPlusWords } from "./LearnPlus.words";
 import { ArrowIcon, TickIcon } from "@/components/site/Icons";
@@ -510,6 +511,8 @@ export default function LearnForm(p: LearnFormProps) {
       }
       const tok = Array.isArray(s.data) ? s.data[0]?.session_token : "";
       if (!tok) return setErr({ text: t.errors.generic });
+      const link = cameBy(); // the link they came by, when it carried a name; nothing waits for it
+      if (link) void rpcResult("customer_came_from", { p_id: newId, p_token: tok, p_link: link });
       await consent({ id: newId, token: tok, name: r.args.p_name, email: r.args.p_email, phone: r.args.p_phone });
     } finally { setBusy(false); }
   }

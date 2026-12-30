@@ -81,6 +81,7 @@ export type Rpcs = {
   customer_community_apply: { p_id: unknown; p_token: unknown; p: unknown };
   customer_community_guardian: { p_id: unknown; p_token: unknown; p_name: unknown; p_relation: unknown; p_phone: unknown; p_privacy: unknown };
   customer_community_me: { p_id: unknown; p_token: unknown };
+  customer_came_from: { p_id: unknown; p_token: unknown; p_link: unknown };
   customer_consents: { p_id: unknown; p_token: unknown; p_privacy?: unknown; p_ride_news?: unknown };
   customer_create_booking: { p_id: unknown; p_token: unknown; p_entries: unknown };
   customer_create_booking_checked: { p_id: unknown; p_token: unknown; p_entries: unknown; p_expected: unknown };

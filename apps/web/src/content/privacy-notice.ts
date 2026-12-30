@@ -2,7 +2,7 @@
 // (MicromobilityRentalsSystem app.src.html). Do not edit here: change it in the booking app and
 // run the script again, so the two never disagree.
 export type NoticeBlock = { h?: string; p?: string; ul?: string[]; table?: { head: string[]; rows: string[][] } };
-export const PRIVACY_VERSION = "2026-12-27";
+export const PRIVACY_VERSION = "2026-12-31";
 // The last version riders must confirm: an account that confirmed it or any later one is not asked again.
 export const PRIVACY_ASK_FROM = "2026-10-02";
 export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
@@ -101,6 +101,11 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
       "How you heard about us",
       "Asked on a community membership application and a learn-to-ride sign-up; optional on your account page",
       "Knowing how riders find us, in totals only"
+     ],
+     [
+      "The link, poster or code you came by",
+      "Kept when you make an account after opening a link, a poster or a QR code that we gave a name: which one it was, and when. Nothing else about you or your device is kept with it",
+      "Knowing which of our links, posters and codes bring new riders"
      ],
      [
       "A community membership application from someone under 18: the name of their parent or legal guardian, whether that person is a parent or a legal guardian, their mobile number, and their confirmation of this notice",
@@ -596,6 +601,11 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
       "كيف عرفت عنا",
       "يُسأل في طلب عضوية المجتمع وفي التسجيل في دروس تعلّم الركوب، وهو اختياري في صفحة حسابك",
       "معرفة كيف يصل إلينا الراكبون، في صورة أعداد إجمالية فقط"
+     ],
+     [
+      "الرابط أو الملصق أو الرمز الذي وصلت منه",
+      "يُحفظ عند إنشاء حساب بعد فتح رابط أو ملصق أو رمز QR منحناه اسمًا: أيّها كان، ومتى. ولا يُحفظ معه أي شيء آخر عنك أو عن جهازك",
+      "معرفة أي روابطنا وملصقاتنا ورموزنا يأتي بالركاب الجدد"
      ],
      [
       "طلب عضوية المجتمع ممن هم دون 18 عامًا: اسم الوالد أو الولي النظامي، وما إذا كان أحد الوالدين أو وليًّا نظاميًّا، ورقم جواله، وتأكيده لهذا الإشعار",

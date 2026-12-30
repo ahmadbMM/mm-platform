@@ -80,6 +80,13 @@ export function visitBegin(): void {
   window.addEventListener("pagehide", send);
 }
 
+/** The word the visit's link carried, for a new account (customer_came_from): "" when none. The database keeps only a word
+ *  that staff made as a link's name, so a made-up one goes nowhere. */
+export function cameBy(): string {
+  visitBegin();
+  return from;
+}
+
 function send() {
   try {
     clearTimeout(timer); timer = undefined;

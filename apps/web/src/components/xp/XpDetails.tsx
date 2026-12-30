@@ -21,7 +21,7 @@ import { forgetUnread } from "@/components/account/pending-any";
 import { EM_EMPTY, EM_FIELD, emBlank, type EmError, type EmFields } from "@/lib/emergency";
 import type { Gender } from "@/lib/learn";
 import { cleanIdent } from "@/lib/account-profile";
-import { signupNo, visit, visitIn } from "@/lib/funnel";
+import { cameBy, signupNo, visit, visitIn } from "@/lib/funnel";
 import { nameTyped, signupCheck, signupProblems, type SignupError, type SignupField, type SignupFields, type SignupProblem } from "@/lib/signup";
 import { glide } from "@/lib/motion";
 
@@ -152,7 +152,7 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
     if (TURNSTILE_SITE_KEY && !check) { setAgain((n) => n + 1); ck.hold(); return; } // a check that never loaded is fetched again; one still working is waited for
     setBusy(true);
     try {
-      const res = await signInFetch("/api/account/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, check }) });
+      const res = await signInFetch("/api/account/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, check, from: cameBy() }) });
       const b = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: SignupError | EmError; field?: SignupField; which?: 1 | 2 };
       if (b.ok) {
         visitIn("new");

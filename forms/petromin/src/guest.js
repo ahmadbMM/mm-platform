@@ -466,6 +466,7 @@
       var tok = r.data && r.data[0] && r.data[0].session_token;
       if (!tok) { showBanner(NET); return; }
       acct = { id: id, token: tok, name: v.name, email: v.email, phone: v.phone, made: true };
+      MMAccount.cameBy(arpc, id, tok);
       // Another account was signed out on this page before: what its details step held goes now, before this
       // account's own emergency contact is copied there (enterDetails would wipe the copy otherwise).
       if (outId) {

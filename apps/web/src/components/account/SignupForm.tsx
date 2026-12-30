@@ -8,7 +8,7 @@ import { EM_EMPTY, EM_FIELD, emBlank, emStillWrong, type EmError, type EmFields 
 import { SIGNIN_PATH, nameTyped, signupCheck, signupDraft, signupProblems, signupLeft, withNext, type SignupDraft, type SignupError, type SignupField, type SignupFields, type SignupProblem } from "@/lib/signup";
 import type { Gender } from "@/lib/learn";
 import { cleanIdent } from "@/lib/account-profile";
-import { signupNo, visit, visitIn } from "@/lib/funnel";
+import { cameBy, signupNo, visit, visitIn } from "@/lib/funnel";
 import DialSelect from "./DialSelect";
 import EmergencyFields, { type EmLook, type EmProblem } from "./EmergencyFields";
 import { enterNext } from "./enter-next";
@@ -195,7 +195,7 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
     if (TURNSTILE_SITE_KEY && !check) { setAgain((n) => n + 1); ck.hold(); return; } // a check that never loaded is fetched again; one still working is waited for
     setBusy(true);
     try {
-      const res = await signInFetch("/api/account/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, check }) });
+      const res = await signInFetch("/api/account/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, check, from: cameBy() }) });
       const b = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: SignupError | EmError; field?: SignupField; which?: 1 | 2 };
       if (b.ok) {
         visitIn("new");

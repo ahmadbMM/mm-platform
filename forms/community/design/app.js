@@ -1376,6 +1376,7 @@
       acct = { id: id, token: tok, name: name, email: email, phone: phone, made: true, needGender: false, needHeight: false, consented: false, news: news };
       forgetTrack(); // an application link kept on this device is someone else's: a new account has none
       claimInvite(id);
+      MMAccount.cameBy(rpc, id, tok);
       $("#pwd").value = ""; hidePwds();
       ev("made");
       await saveConsents();
