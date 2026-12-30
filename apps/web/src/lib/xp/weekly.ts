@@ -11,7 +11,7 @@ import type { XpSession } from "./session";
 export type XpWeekly = { kind: RideSession["kind"]; date: string; start: string | null; members: boolean; off: string | null };
 
 /** The kinds only members are shown on Home (the booking app's HX_MEM): anyone else is told nothing of them. */
-export const HX_MEM: ReadonlySet<string> = new Set(["farm", "paint", "wed", "rm10k"]);
+export const HX_MEM: ReadonlySet<string> = new Set(["farm", "paint", "wed", "rm10k", "alula"]);
 const KEEP_DAYS = 21;
 const add = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 const dow = (d: string) => new Date(`${d}T12:00:00Z`).getUTCDay();

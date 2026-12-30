@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  agreedOf, agreeTo, changeFacts, changeSay,
   addonStep, cancelBody, cancelPatch, cancelReasons, capNoted, capNumber, checkEdit, cleanRiderName, digits, editBody, editPlan, holderOf, liveRows, lkBoard, lkDoors, lkOffer, lkOpen, lkRefusal,
   lkRentals, lkTaken, lockerBody, manageRow, moreDrawn, moreOffers, moreRow, moveRefusal, paidLock, paidOver, rawAddons, riderNameOk, rsTarget, sessionEnded, sizeFor, stockBack, stockChunks, titleCase, heightOkCm,
   type EditType, type ManageRow,
@@ -14,7 +15,7 @@ import { POST as lockerPOST } from "../../app/api/booking/locker/route";
 import { POST as movePOST } from "../../app/api/booking/move/route";
 import { POST as managePOST } from "../../app/api/booking/manage/route";
 import { MANAGE_WORDS } from "@/components/booking/Manage.words";
-import { sayError } from "@/components/booking/ManageDialog";
+import { askTitle, sayError } from "@/components/booking/ManageDialog";
 import { loadManage, manageNow } from "@/components/booking/manage-client";
 import { LOCALE_CODES } from "@/i18n/locales";
 import { riyadhClock } from "../workshop-days";
@@ -188,6 +189,9 @@ describe("Reschedule", () => {
     expect(rsTarget(s, "s1", ok)).toBe(true);
     expect(rsTarget(s, "s2", ok)).toBe(false);
     expect(rsTarget({ ...s, full: true }, "s1", ok)).toBe(false);
+    // a move the rider is asked about first takes a full night too (2026-12-30), never one closed as Full, no waitlist
+    expect(rsTarget({ ...s, full: true }, "s1", { ...ok, wait: true })).toBe(true);
+    expect(rsTarget({ ...s, full: true, fbk: true }, "s1", { ...ok, wait: true })).toBe(false);
     expect(rsTarget({ ...s, kind: "saturday" }, "s1", ok)).toBe(false);
     for (const k of ["ended", "notOpen", "mfHeld", "community"] as const) expect(rsTarget(s, "s1", { ...ok, [k]: true })).toBe(false);
     expect(rsTarget(s, "s1", { ...ok, genderOk: false })).toBe(false);
@@ -214,6 +218,58 @@ describe("Reschedule", () => {
     expect(sayError(w, { ok: false, error: other })).toBe(w.closed);
     expect(sayError(w, { ok: false, error: "busy" })).toBe("Too many tries. Please wait a few minutes and try again.");
     for (const said of [w.wlFull, w.groupCap, w.closed]) expect(said).not.toBe(w.failed);
+  });
+});
+
+describe("a change said first (2026-12-30)", () => {
+  const was = { status: "waiting", type: "Hybrid", price: 80, session: "s1" };
+  const answer = (rows: Row[], wait: string[], more = 0, lockers = 0) => ({ ok: false, error: "confirm", applied: false, rows, wait, more, lockers });
+  it("reads the database's facts safely: rows, who would wait, how much more, lockers lost", () => {
+    const f = changeFacts(answer([{ id: "e1", name: "Sara Khalid", was, now: { ...was, status: "waitlist", session: "s2" }, why: "date" }, { id: "bad id!", name: "x" }, { id: "n1", name: "Lina", new: true, now: { ...was, status: "waiting" } }], ["e1", "zz"], "20.5" as unknown as number, 1.9));
+    expect(f.rows.map((r) => [r.id, r.added, r.why, r.was?.status ?? null, r.now?.status ?? null])).toEqual([["e1", false, "date", "waiting", "waitlist"], ["n1", true, null, null, "waiting"]]);
+    expect([f.wait, f.more, f.lockers]).toEqual([["e1"], 20.5, 1]); // a name the rows do not hold is dropped
+    expect(changeFacts(null)).toEqual({ rows: [], wait: [], more: 0, lockers: 0 });
+    expect(agreeTo(f)).toEqual({ wait: ["e1"], more: 20.5, lockers: 1 });
+  });
+  it("reads what was agreed to, and refuses what it cannot take", () => {
+    expect(agreedOf(undefined)).toBeUndefined();
+    expect(agreedOf({ wait: ["e1"], more: 20, lockers: 1 })).toEqual({ wait: ["e1"], more: 20, lockers: 1 });
+    expect(agreedOf({})).toEqual({ wait: [], more: 0, lockers: 0 });
+    for (const bad of ["yes", [], { wait: "e1" }, { wait: ["bad id!"] }, { more: -1 }, { more: "lots" }, { lockers: 1.5 }, { lockers: 99 }]) expect(agreedOf(bad), JSON.stringify(bad)).toBe(false);
+  });
+  it("says a move onto a full night: the date, the place given up, the wait; the yes is Join waitlist", () => {
+    const f = changeFacts(answer([{ id: "e1", name: "Sara Khalid", was, now: { ...was, status: "waitlist", session: "s2" }, why: "date" }], ["e1"]));
+    expect(changeSay(f, true)).toEqual({ title: "all", go: "join", lines: [{ k: "date" }, { k: "give" }, { k: "wait" }] });
+    expect(changeSay(f, false).lines[0]).toEqual({ k: "full" }); // on the same session: this date is full
+    expect(askTitle(f, true, MANAGE_WORDS.en)).toBe("You will be on the waitlist");
+  });
+  it("names the bike types with no place, and who waits when it is some of the party (their place, not yours)", () => {
+    const f = changeFacts(answer([{ id: "e1", name: "Sara Khalid", was, now: { ...was, status: "waiting", session: "s2" } },
+      { id: "e2", name: "Omar Khalid", was: { ...was, type: "Road" }, now: { status: "waitlist", type: "Road", price: 100, session: "s2" }, why: "type" }], ["e2"], 0, 1));
+    expect(changeSay(f, true)).toEqual({ title: "some", go: "join", lines: [{ k: "type", types: ["Road"] }, { k: "who", names: ["Omar Khalid"] }, { k: "giveSome" }, { k: "wait" }, { k: "locker" }] });
+    expect(askTitle(f, true, MANAGE_WORDS.en)).toBe("Part of your booking will be on the waitlist");
+  });
+  it("a rider added who would wait gives up nothing; a change that only costs more is a plain yes", () => {
+    const add = changeFacts(answer([{ id: "e1", name: "Sara Khalid", was, now: was }, { id: "n1", name: "Lina Khalid", new: true, now: { ...was, status: "waitlist" }, why: "date" }], ["n1"], 80));
+    expect(changeSay(add, false)).toEqual({ title: "some", go: "join", lines: [{ k: "full" }, { k: "who", names: ["Lina Khalid"] }, { k: "wait" }, { k: "pay", more: 80 }] });
+    const pay = changeFacts(answer([{ id: "e1", name: "Sara Khalid", was, now: { ...was, type: "Road", price: 100 } }], [], 20));
+    expect(changeSay(pay, false)).toEqual({ title: "check", go: "yes", lines: [{ k: "pay", more: 20 }] });
+    expect(askTitle(pay, false, MANAGE_WORDS.en)).toBe("Check this change");
+  });
+  it("lets a booked rider pick a type with no place left when the server will ask first, and only then", () => {
+    const existing = [{ type: "Hybrid", paid: false, price: 80, promo: null }];
+    const types: EditType[] = [{ type: "Hybrid", price: 80, closed: false }, { type: "Road", price: 100, closed: false, left: 0 }];
+    const o = { existing, riders: [{ name: "", height: "170", type: "Road" }], bike: true, cap: 3, types, fare: () => 80, waiver: false };
+    expect(checkEdit(o)).toEqual({ i: 0, field: "full" });
+    expect(checkEdit({ ...o, wait: true })).toBeNull();
+  });
+  it("keeps the id a rider added was given by the form, and reads agreed in the edit's body", () => {
+    const b = editBody({ session: "s1", key: ["e1"], riders: [{ name: "", height: "170", type: "Hybrid" }, { name: "Lina Khalid", height: "140", type: "Kids", id: "abc123" }], waiver: true, agreed: { wait: ["abc123"], more: 50 } });
+    expect(b?.riders[1].id).toBe("abc123");
+    expect(b?.agreed).toEqual({ wait: ["abc123"], more: 50, lockers: 0 });
+    expect(editBody({ session: "s1", key: ["e1"], riders: [{ name: "", height: "170", type: "Hybrid", id: "bad id!" }], waiver: false })).toBeNull();
+    expect(editBody({ session: "s1", key: ["e1"], riders: [{ name: "", height: "170", type: "Hybrid" }], waiver: false, agreed: "yes" })).toBeNull();
+    expect(editPlan([live()], [{ name: "", height: "168", type: "Hybrid" }, { name: "lina khalid", height: "140", type: "Kids", id: "abc123" }], true).added).toEqual([{ name: "Lina Khalid", height: "140", type: "Kids", id: "abc123" }]);
   });
 });
 
@@ -587,6 +643,118 @@ describe("the routes", () => {
     expect(await run({ message: "WAITLIST_FULL", details: "WAITLIST_FULL" })).toEqual({ ok: false, error: "waitlist_full", moved: 1, of: 2 });
     expect(await run({ message: "Up to 3 riders per booking on this ride.", details: "GROUP_CAP" })).toEqual({ ok: false, error: "cap", detail: "3", moved: 1, of: 2 });
     expect(await run({ message: "TYPE_FULL", details: "TYPE_FULL" })).toEqual({ ok: false, error: "type_full", moved: 1, of: 2 });
+  });
+
+  // ── A change said first (customer_booking_change, 2026-12-30) ─────────────────────────────────────
+  const TO = { ...SESSION, id: "s2", session_date: day(5), day: "Wednesday" };
+  const FULL = { ...TO, status: "full" };
+  const sessionsDb = (to: Row, more: Record<string, unknown>) => {
+    const calls: Call[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const fn = /\/rest\/v1\/rpc\/([a-z_]+)/.exec(url)?.[1] ?? "";
+      const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
+      calls.push({ fn, body });
+      if (fn === "list_sessions") return json([url.includes("id=eq.s2") ? to : SESSION]);
+      if (fn === "customer_profile") return json(PROFILE);
+      if (fn in more) { const a = more[fn]; const v = typeof a === "function" ? (a as (b: Record<string, unknown>) => unknown)(body) : a; return v instanceof Response ? v : json(v); }
+      return fn ? json({ code: "PGRST202" }, 404) : json([]);
+    }));
+    return calls;
+  };
+  const side = (status: string, session: string, type = "Hybrid", price = 75) => ({ status, type, price, paid: false, session });
+
+  it("move: one write for the whole party; a full night asks first and moves nothing until the yes comes back with what was agreed", async () => {
+    const rows = [row({ session_date: day(3) }), row({ id: "e2", queue_num: 5, name: "Omar Khalid", session_date: day(3) })];
+    const facts = { rows: [{ id: "e1", name: "Sara Khalid", was: side("waiting", "s1"), now: side("waitlist", "s2"), why: "date" }, { id: "e2", name: "Omar Khalid", was: side("waiting", "s1"), now: side("waitlist", "s2"), why: "date" }], wait: ["e1", "e2"], more: 0, lockers: 0 };
+    const calls = sessionsDb(FULL, { my_bookings: rows, customer_booking_change: (b: Record<string, unknown>) => ((b.p_change as Row).agreed ? { ok: true, applied: true, ...facts } : { ok: false, applied: false, error: "confirm", ...facts }) });
+    const first = await movePOST(req("move", { from: "s1", to: "s2" }));
+    expect(first.status).toBe(409);
+    const a = await first.json();
+    expect(a).toMatchObject({ ok: false, error: "confirm", facts: { wait: ["e1", "e2"], more: 0, lockers: 0 } });
+    expect(a.facts.rows.map((r: { id: string; why: string }) => [r.id, r.why])).toEqual([["e1", "date"], ["e2", "date"]]);
+    const sent = calls.filter((c) => c.fn === "customer_booking_change").map((c) => c.body.p_change as Row);
+    expect(sent[0]).toEqual({ session: "s1", to: "s2", ids: ["e1", "e2"], apply: true });
+    expect(calls.some((c) => c.fn === "customer_booking_update" || c.fn === "customer_addon_stock")).toBe(false); // never rider by rider beside it
+    const second = await movePOST(req("move", { from: "s1", to: "s2", agreed: { wait: ["e1", "e2"], more: 0, lockers: 0 } }));
+    expect([second.status, await second.json()]).toEqual([200, { ok: true, waitlisted: true }]);
+    expect((calls.filter((c) => c.fn === "customer_booking_change").pop()!.body.p_change as Row).agreed).toEqual({ wait: ["e1", "e2"], more: 0, lockers: 0 });
+    // a body that agrees to nonsense is refused before the database is asked
+    expect((await movePOST(req("move", { from: "s1", to: "s2", agreed: { wait: "all" } }))).status).toBe(400);
+  });
+
+  it("move: a move with nothing to say is made at once; the database's refusals keep their names; a closed night takes none", async () => {
+    const rows = [row({ session_date: day(3) })];
+    let calls = sessionsDb(TO, { my_bookings: rows, customer_booking_change: { ok: true, applied: true, rows: [{ id: "e1", name: "Sara Khalid", was: side("waiting", "s1"), now: side("waiting", "s2") }], wait: [], more: 0, lockers: 0 } });
+    expect(await (await movePOST(req("move", { from: "s1", to: "s2" }))).json()).toEqual({ ok: true, waitlisted: false });
+    expect(calls.filter((c) => c.fn.startsWith("customer_booking_")).map((c) => c.fn)).toEqual(["customer_booking_change"]);
+    for (const [db1, error] of [[{ message: "WAITLIST_FULL", details: "WAITLIST_FULL" }, "waitlist_full"], [{ message: "PAID_MOVE" }, "paid_move"], [{ message: "TYPE_CLOSED", details: "Road" }, "type_closed"],
+      [{ message: "Up to 3 riders per booking on this ride.", details: "GROUP_CAP" }, "cap"]] as const) {
+      sessionsDb(FULL, { my_bookings: rows, customer_booking_change: { ok: false, error: "refused", id: "e1", db: { code: "P0001", ...db1 } } });
+      expect(await (await movePOST(req("move", { from: "s1", to: "s2", agreed: { wait: ["e1"] } }))).json(), error).toMatchObject({ ok: false, error });
+    }
+    sessionsDb(TO, { my_bookings: rows, customer_booking_change: { ok: false, error: "closed", id: "e1" } });
+    expect(await (await movePOST(req("move", { from: "s1", to: "s2" }))).json()).toEqual({ ok: false, error: "closed" });
+    sessionsDb(TO, { my_bookings: rows, customer_booking_change: { ok: false, error: "gone" } });
+    expect(await (await movePOST(req("move", { from: "s1", to: "s2" }))).json()).toEqual({ ok: false, error: "gone" });
+    // a night that is neither open nor Full is refused before the database is asked
+    calls = sessionsDb({ ...TO, status: "closed" }, { my_bookings: rows, customer_booking_change: { ok: true, applied: true, rows: [], wait: [], more: 0, lockers: 0 } });
+    expect(await (await movePOST(req("move", { from: "s1", to: "s2" }))).json()).toEqual({ ok: false, error: "closed" });
+    expect(calls.some((c) => c.fn === "customer_booking_change")).toBe(false);
+  });
+
+  it("move: on a database without the function a full night is refused as before, and nothing is written", async () => {
+    const calls = sessionsDb(FULL, { my_bookings: [row({ session_date: day(3) })], customer_booking_update: true });
+    expect(await (await movePOST(req("move", { from: "s1", to: "s2" }))).json()).toEqual({ ok: false, error: "closed" });
+    expect(calls.some((c) => c.fn === "customer_booking_update")).toBe(false);
+  });
+
+  it("move: the list offers a night staff marked Full, as one with no place for these riders", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      const fn = /\/rest\/v1\/rpc\/([a-z_]+)/.exec(url)?.[1] ?? "";
+      if (fn === "customer_profile") return json(PROFILE);
+      if (fn === "my_bookings") return json([row({ session_date: day(3) })]);
+      if (fn === "list_sessions" || fn === "sessions_public") return json(url.includes("id=eq.s1") ? [SESSION] : [SESSION, TO, { ...FULL, id: "s3", session_date: day(6), day: "Thursday" }]);
+      return fn ? json({ code: "PGRST202" }, 404) : json([]);
+    }));
+    const a = await (await movePOST(req("move", { from: "s1", list: true, locale: "en" }))).json();
+    expect(a.ok).toBe(true);
+    expect((a.targets as { id: string; full: boolean }[]).map((t) => [t.id, t.full])).toEqual([["s2", false], ["s3", true]]);
+  });
+
+  it("update: one write for the kept rows, the riders removed and the riders added, with the rows the form was filled from", async () => {
+    const mine = [row({ session_date: day(3) }), row({ id: "e2", queue_num: 5, name: "Omar Khalid", type_preference: "Road", height: 180, size: "L", session_date: day(3) })];
+    const body = { session: "s1", key: ["e1", "e2"], riders: [{ name: "", height: "180", type: "Road" }, { name: "", height: "180", type: "Road" }, { name: "lina khalid", height: "140", type: "Kids", id: "new1" }], waiver: true };
+    const facts = { rows: [{ id: "e1", name: "Sara Khalid", was: side("waiting", "s1"), now: side("waitlist", "s1", "Road", 100), why: "type" }, { id: "e2", name: "Omar Khalid", was: side("waiting", "s1", "Road", 100), now: side("waiting", "s1", "Road", 100) },
+      { id: "new1", name: "Lina Khalid", new: true, now: side("waiting", "s1", "Kids", 50) }], wait: ["e1"], more: 75, lockers: 0 };
+    const calls = db({ customer_profile: PROFILE, my_bookings: mine, list_sessions: [SESSION],
+      customer_booking_change: (b: Record<string, unknown>) => ((b.p_change as Row).agreed ? { ok: true, applied: true, ...facts } : { ok: false, applied: false, error: "confirm", ...facts }) });
+    const first = await updatePOST(req("update", body));
+    expect(first.status).toBe(409);
+    expect(await first.json()).toMatchObject({ ok: false, error: "confirm", facts: { wait: ["e1"], more: 75 } });
+    const sent = calls.find((c) => c.fn === "customer_booking_change")!.body.p_change as Row;
+    expect(sent).toMatchObject({ session: "s1", expected: ["e1", "e2"], apply: true, remove: [], rows: [{ id: "e1", patch: { height: 180, size: "L", type_preference: "Road" } }] });
+    expect(sent.add).toEqual([expect.objectContaining({ id: "new1", name: "Lina Khalid", height: 140, type_preference: "Kids", session_id: "s1", status: "waiting", waiver_version: "2026-11-v4" })]);
+    expect(calls.some((c) => ["customer_booking_update", "customer_create_booking", "customer_create_booking_checked", "customer_addon_stock"].includes(c.fn))).toBe(false);
+    const second = await updatePOST(req("update", { ...body, agreed: { wait: ["e1"], more: 75, lockers: 0 } }));
+    expect([second.status, await second.json()]).toEqual([200, { ok: true, added: 1, waitlisted: true }]);
+    // a rider taken off: one write, nothing to ask
+    const off = db({ customer_profile: PROFILE, my_bookings: mine, list_sessions: [SESSION], customer_booking_change: { ok: true, applied: true, rows: [{ id: "e1", name: "Sara Khalid", was: side("waiting", "s1"), now: side("waiting", "s1") }, { id: "e2", name: "Omar Khalid", was: side("waiting", "s1"), gone: true }], wait: [], more: 0, lockers: 0 } });
+    expect(await (await updatePOST(req("update", { session: "s1", key: ["e1", "e2"], riders: [{ name: "", height: "168", type: "Hybrid" }], waiver: false }))).json()).toEqual({ ok: true, added: 0, waitlisted: false });
+    expect((off.find((c) => c.fn === "customer_booking_change")!.body.p_change as Row)).toMatchObject({ remove: ["e2"], rows: [], add: [] });
+  });
+
+  it("update: the database's refusals keep their words; a paid booking onto a dearer bike is the desk's; a stale form is changed", async () => {
+    const mine = [row({ session_date: day(3) })];
+    const body = { session: "s1", key: ["e1"], riders: [{ name: "", height: "168", type: "Road" }], waiver: false };
+    for (const [answer, want] of [[{ ok: false, error: "paid_type", id: "e1" }, { ok: false, error: "paid_type", i: 0 }], [{ ok: false, error: "changed" }, { ok: false, error: "changed" }],
+      [{ ok: false, error: "refused", id: "e1", db: { code: "P0001", message: "TYPE_CLOSED", details: "Road" } }, { ok: false, error: "type_closed", i: 0, detail: "Road" }],
+      [{ ok: false, error: "refused", add: true, db: { code: "P0001", message: "WAITLIST_FULL", details: "WAITLIST_FULL" } }, { ok: false, error: "waitlist_full", detail: "WAITLIST_FULL" }],
+      [{ ok: false, error: "refused", id: "e1" }, { ok: false, error: "type_full", i: 0 }], [{ ok: false, error: "signin" }, { ok: false, error: "signin" }]] as const) {
+      db({ customer_profile: PROFILE, my_bookings: mine, list_sessions: [SESSION], customer_booking_change: answer });
+      expect(await (await updatePOST(req("update", body))).json(), JSON.stringify(answer)).toEqual(want);
+    }
   });
 
   it("manage: what the dialogs read, and the waiver in the page's language when asked", async () => {

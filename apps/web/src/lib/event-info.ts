@@ -2,7 +2,7 @@ import { fill as fillAt } from "@/i18n/tx";
 import { fill } from "./fill";
 import { oneTime, type RideKind, type RideSession } from "./rides";
 import { hasBreakfast, meetsAt, RUN_KMS, venueOf, venueText } from "./tickets";
-import { VL_DIV_KM, vlConfig, type VlDiv, type VlRace } from "./vlap";
+import { vlConfig, vlDivKm, vlDivNames, type VlDiv, type VlRace } from "./vlap";
 import { ahConfig, type AhDiv, type AhRace } from "./arena";
 import { BU_KM } from "./rm10k";
 
@@ -56,7 +56,7 @@ export const fillTimes = (text: string, t: InfoTimes): string => fill(text, t);
 
 /** The Experiences texts a date's Details start with: the dates section's about* fields, and the
  *  events section's own for the National Day ride and the ticketed events. */
-export type DateTexts = { aboutJcc: string; aboutSat: string; aboutPetro: string; aboutSwim: string; aboutWs: string; aboutRun: string; aboutVl: string; aboutDefe: string; aboutAr: string; aboutYoga: string; aboutFarm: string; aboutKtri: string; aboutPaint: string; aboutWed: string; aboutKtbus?: string; aboutFri?: string; aboutT100?: string; aboutTyouth?: string; aboutBu?: string; sndAbout: string; evAbout: string };
+export type DateTexts = { aboutJcc: string; aboutSat: string; aboutPetro: string; aboutSwim: string; aboutWs: string; aboutRun: string; aboutVl: string; aboutVl1?: string; aboutDefe: string; aboutAr: string; aboutYoga: string; aboutFarm: string; aboutKtri: string; aboutPaint: string; aboutWed: string; aboutKtbus?: string; aboutFri?: string; aboutT100?: string; aboutTyouth?: string; aboutBu?: string; aboutAl?: string; sndAbout: string; evAbout: string };
 
 /** Which text a date's Details say (the booking app's INFO_DT): its kind's own, filled with its
  *  times, and the circuit's for any kind without one; a ticketed event says its own description
@@ -65,8 +65,10 @@ export function dateText(s: Pick<RideSession, "kind" | "description">, texts: Da
   if (s.kind === "event" && s.description) return s.description;
   const of: Partial<Record<RideKind, string>> = {
     jcc: texts.aboutJcc, saturday: texts.aboutSat, petromin: texts.aboutPetro, swim: texts.aboutSwim, workshop: texts.aboutWs,
-    runher: texts.aboutRun, vlap: texts.aboutVl, defe5k: texts.aboutDefe, rm10k: texts.aboutBu ?? "", arena: texts.aboutAr, yoga: texts.aboutYoga, farm: texts.aboutFarm, ktri: texts.aboutKtri, paint: texts.aboutPaint, wed: texts.aboutWed, ktbus: texts.aboutKtbus ?? "", fri: texts.aboutFri ?? "", t100r: texts.aboutT100 ?? "", tyouth: texts.aboutTyouth ?? "", snd96: texts.sndAbout, event: texts.evAbout, blood: "",
+    runher: texts.aboutRun, vlap: texts.aboutVl, defe5k: texts.aboutDefe, rm10k: texts.aboutBu ?? "", alula: texts.aboutAl ?? "", arena: texts.aboutAr, yoga: texts.aboutYoga, farm: texts.aboutFarm, ktri: texts.aboutKtri, paint: texts.aboutPaint, wed: texts.aboutWed, ktbus: texts.aboutKtbus ?? "", fri: texts.aboutFri ?? "", t100r: texts.aboutT100 ?? "", tyouth: texts.aboutTyouth ?? "", snd96: texts.sndAbout, event: texts.evAbout, blood: "",
   };
+  // a Victory Lap date with one time (the booking app's infoDtVl1, 2026-12-27): when it starts, no doors and first heat
+  if (s.kind === "vlap" && texts.aboutVl1 && times.start && !times.gather) return fillTimes(texts.aboutVl1, times);
   return fillTimes(of[s.kind] ?? texts.aboutJcc, times);
 }
 
@@ -87,7 +89,7 @@ export function infoWho(s: Pick<RideSession, "members" | "kind">, t: { all: stri
  *  pool, the T100 day, a ticketed event, a run (Run for Her, the DEFE 5KM Run), Victory Lap, Arena Heros, the
  *  Blood Donation event, yoga, the Farm House Night, the KAUST Triathlon or the Tee Painting Workshop; nor the Friday Ride,
  *  whose riders bring their own bikes (2026-12-10). */
-export const rentsBikes = (kind: RideKind): boolean => kind !== "fri" && kind !== "swim" && kind !== "workshop" && kind !== "event" && kind !== "runher" && kind !== "vlap" && kind !== "defe5k" && kind !== "rm10k" && kind !== "arena" && kind !== "blood" && kind !== "yoga" && kind !== "farm" && kind !== "ktri" && kind !== "paint" && kind !== "ktbus" && kind !== "t100r";
+export const rentsBikes = (kind: RideKind): boolean => kind !== "fri" && kind !== "swim" && kind !== "workshop" && kind !== "event" && kind !== "runher" && kind !== "vlap" && kind !== "defe5k" && kind !== "rm10k" && kind !== "arena" && kind !== "blood" && kind !== "yoga" && kind !== "farm" && kind !== "ktri" && kind !== "paint" && kind !== "ktbus" && kind !== "t100r" && kind !== "alula";
 
 /** What a date costs (_sessFromPrice): the free word on a free ride, an event's price per seat, and
  *  on a paid ride with bikes the cheapest bike ("from SAR 57.5"); null when there is nothing to say.
@@ -102,19 +104,21 @@ export function infoPrice(s: Pick<RideSession, "kind" | "free">, t: { free: stri
   if (s.kind === "ktbus") return t.athlete ?? null; // priced by its option, from the lowest (2026-12-02), whatever paid_ride says
   if (s.free) return t.free || null;
   if (s.kind === "event") return t.seat;
-  if (s.kind === "vlap" || s.kind === "arena" || s.kind === "paint") return t.athlete ?? null;
+  if (s.kind === "vlap" || s.kind === "arena" || s.kind === "paint" || s.kind === "alula") return t.athlete ?? null; // and the AlUla Trail Race Trip's place (2026-12-28)
   return rentsBikes(s.kind) ? t.from : null;
 }
 
 /** Victory Lap's races and divisions open to book (sessions.vl, all when unset), in the page's words:
- *  "Women's Singles · Men's Singles · ..." and "Sprint Open 4 km · ... · Elite 6.1 km" (the booking app's
+ *  "Women's Singles · Men's Singles · ..." and "Sprint Open 4 km · ... · Elite 6.1 km", the 2nd edition's "Sprint 4 km · Open 6 km · Elite 6 km" (the booking app's
  *  _infoFacts vlRacesLabel / vlDivsLabel rows); null on any other kind. */
-export function infoVl(s: Pick<RideSession, "kind" | "vl">, t: { races: Record<VlRace, string>; divs: Record<VlDiv, string>; km: string }): { races: string; divs: string } | null {
+export function infoVl(s: Pick<RideSession, "kind" | "vl"> & { id?: string }, t: { races: Record<VlRace, string>; divs: Record<VlDiv, string>; km: string; locale?: string }): { races: string; divs: string } | null {
   if (s.kind !== "vlap") return null;
-  const c = vlConfig(s.vl);
+  const c = vlConfig(s.vl, s.id);
+  // the 2nd edition's own names and distances ("Sprint 4 km · Open 6 km · Elite 6 km"), in the page's language when given
+  const ed = c.ed ?? 1, names = ed === 2 && t.locale ? vlDivNames(t.locale, 2) : t.divs;
   return {
     races: c.races.map((r) => t.races[r]).join(" · "),
-    divs: c.divs.map((d) => `${t.divs[d]} ${fillAt(t.km, VL_DIV_KM[d])}`).join(" · "),
+    divs: c.divs.map((d) => `${names[d]} ${fillAt(t.km, vlDivKm(d, ed))}`).join(" · "),
   };
 }
 
@@ -193,7 +197,7 @@ export function infoBreakfast(s: Pick<RideSession, "kind" | "breakfast" | "break
  *  Victory Lap, Arena Heros (ev=arena) and the Blood Donation event (ev=blood), which have cards of their own while they have dates. A Petromin night counts as a community ride
  *  here; Petromin Days takes its own (eventCards). The DEFE 5KM Run (2026-10-18), yoga (2026-11-12) and the Farm House
  *  Night (2026-11-13) and the KAUST Triathlon (2026-11-22) and the Tee Painting Workshop (2026-11-23) and the Wednesday Community Ride (2026-11-25) are dates inside MicroMobility Experiences, the community card, never cards of their own. */
-export const EVENT_OF: Record<RideKind, string> = { jcc: "jcc", saturday: "community", swim: "community", petromin: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", rm10k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community", ktbus: "community", fri: "community", t100r: "community", tyouth: "community", testride: "testride" };
+export const EVENT_OF: Record<RideKind, string> = { jcc: "jcc", saturday: "community", swim: "community", petromin: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", rm10k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community", ktbus: "community", fri: "community", t100r: "community", tyouth: "community", testride: "testride", alula: "community" };
 
 /** The event cards in the order the page shows them, each with its texts' prefix in Experiences'
  *  events section and whether it shows with no date. MicroMobility Experiences, the community card, leads (the owner's

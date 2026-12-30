@@ -3,6 +3,7 @@ import { bloodWords } from "@/content/blood-words";
 import { farmBadge } from "@/content/farm-words";
 import { paintBadge } from "@/content/paint-words";
 import { buBadge } from "@/content/rm10k-words";
+import { alulaBadge } from "@/content/alula-words";
 import { serverL, serverLocalize } from "@/i18n/dicts";
 import { intlOf } from "@/i18n/locales";
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
@@ -66,7 +67,8 @@ export async function GET(req: Request) {
     ...(items.some((x) => x.slug === "farmhouse_night" && x.on) ? { farmhouse_night: farmBadge(tx) } : {}),
       // the Tee Painting Workshop's too (content/paint-words.ts, 2026-11-24): for community members' eyes alone
       ...(items.some((x) => x.slug === "tee_painting" && x.on) ? { tee_painting: paintBadge(tx) } : {}),
-      ...(items.some((x) => x.slug === "rm_buildup" && x.on) ? { rm_buildup: buBadge(tx) } : {}) };
+      ...(items.some((x) => x.slug === "rm_buildup" && x.on) ? { rm_buildup: buBadge(tx) } : {}),
+      ...(items.some((x) => x.slug === "alula_trip" && x.on) ? { alula_trip: alulaBadge(tx) } : {}) };
   const words = (x: BadgeItem): [string, string, string] => {
     const own = names[x.slug];
     if (own && (!x.row || x.row.system !== false)) return [String(own[0] ?? ""), String(own[1] ?? ""), String(own[2] ?? "")];

@@ -18,7 +18,7 @@ import { TAGGED_KINDS, type RideKind } from "@/lib/rides";
 //            does (lib/booking-kinds.ts), so it has a step although everyone runs 5 km;
 //   seen     who the kind is listed to, as today's page decides (app/[locale]/experiences/page.tsx): "all" every
 //            visitor; "members" a signed-in Community member alone (lib/farm.ts MEMBERS_EYES: the Farm House Night, the
-//            Tee Painting Workshop, the Wednesday Community Ride, the Riyadh Marathon Build Up Race); "petromin" a Petromin tag holder alone (lib/event-info.ts
+//            Tee Painting Workshop, the Wednesday Community Ride, the Riyadh Marathon Build Up Race, the AlUla Trail Race Trip); "petromin" a Petromin tag holder alone (lib/event-info.ts
 //            eventCards); "tag" the holders of the kind's tag, member or not (the Triathlon Youth Session, 2026-12-14:
 //            lib/tyouth.ts), never named before a date of it is listed to them, which its holders' own read alone gives
 //            (lib/rides.ts taggedRides). A date marked for members inside a kind everyone sees stays listed and is gated at booking,
@@ -34,14 +34,14 @@ import { TAGGED_KINDS, type RideKind } from "@/lib/rides";
 // Its mark is the booking app's drawn glyph by ride kind (components/experiences/KindArt.tsx KindIcon).
 
 export const XP_SLUGS = [
-  "open-sports-day", "saturday-ride", "wednesday-ride", "pool", "yoga", "tee-painting", "farm-night", "kaust-triathlon", "kaust-transport", "defe-run", "build-up-race",
+  "open-sports-day", "saturday-ride", "wednesday-ride", "pool", "yoga", "tee-painting", "farm-night", "kaust-triathlon", "kaust-transport", "defe-run", "build-up-race", "alula-trip",
   "petromin", "run-for-her", "victory-lap", "arena-heros", "blood-donation", "t100", "national-day", "events", "friday-ride", "saudi-arabia-t100", "triathlon-youth",
 ] as const;
 export type XpSlug = (typeof XP_SLUGS)[number];
 
 export type XpUnit = "bike" | "person";
 export type XpSeen = "all" | "members" | "petromin" | "tag";
-export type XpNameKey = "jccName" | "satName" | "swimName" | "workshopName" | "snd96Name" | "eventName" | "runHerName" | "vlName" | "defeName" | "arName" | "yogaName" | "ktriName" | "paintName" | "wedName" | "ktbusName" | "buName";
+export type XpNameKey = "jccName" | "satName" | "swimName" | "workshopName" | "snd96Name" | "eventName" | "runHerName" | "vlName" | "defeName" | "arName" | "yogaName" | "ktriName" | "paintName" | "wedName" | "ktbusName" | "buName" | "alName";
 
 export type XpAboutKey = `${"dates.about" | "events."}${string}`;
 
@@ -66,23 +66,23 @@ type ListedKind = Exclude<RideKind, "testride">;
 const SLUG_OF: Record<ListedKind, XpSlug> = {
   jcc: "open-sports-day", saturday: "saturday-ride", wed: "wednesday-ride", swim: "pool", yoga: "yoga", paint: "tee-painting", farm: "farm-night",
   ktri: "kaust-triathlon", defe5k: "defe-run", rm10k: "build-up-race", petromin: "petromin", runher: "run-for-her", vlap: "victory-lap", arena: "arena-heros",
-  blood: "blood-donation", workshop: "t100", snd96: "national-day", event: "events", ktbus: "kaust-transport", fri: "friday-ride", t100r: "saudi-arabia-t100", tyouth: "triathlon-youth",
+  blood: "blood-donation", workshop: "t100", snd96: "national-day", event: "events", ktbus: "kaust-transport", fri: "friday-ride", t100r: "saudi-arabia-t100", tyouth: "triathlon-youth", alula: "alula-trip",
 };
 const NAME_KEY: Record<ListedKind, XpNameKey | null> = {
   jcc: "jccName", saturday: "satName", wed: "wedName", swim: "swimName", yoga: "yogaName", paint: "paintName", farm: null, ktri: "ktriName", defe5k: "defeName", rm10k: "buName",
-  petromin: null, runher: "runHerName", vlap: "vlName", arena: "arName", blood: null, workshop: "workshopName", snd96: "snd96Name", event: "eventName", ktbus: "ktbusName", fri: null, t100r: null, tyouth: null,
+  petromin: null, runher: "runHerName", vlap: "vlName", arena: "arName", blood: null, workshop: "workshopName", snd96: "snd96Name", event: "eventName", ktbus: "ktbusName", fri: null, t100r: null, tyouth: null, alula: "alName",
 };
 const ABOUT_KEY: Record<ListedKind, XpAboutKey | null> = {
   jcc: "dates.aboutJcc", saturday: "dates.aboutSat", petromin: "dates.aboutPetro", swim: "dates.aboutSwim", workshop: "dates.aboutWs", runher: "dates.aboutRun", vlap: "dates.aboutVl",
   defe5k: "dates.aboutDefe", rm10k: "dates.aboutBu", arena: "dates.aboutAr", yoga: "dates.aboutYoga", ktri: "dates.aboutKtri", paint: "dates.aboutPaint", wed: "dates.aboutWed",
-  ktbus: "dates.aboutKtbus", snd96: "events.sndAbout", event: "events.evAbout", farm: null, blood: null, fri: null, t100r: null, tyouth: null,
+  ktbus: "dates.aboutKtbus", snd96: "events.sndAbout", event: "events.evAbout", farm: null, blood: null, fri: null, t100r: null, tyouth: null, alula: "dates.aboutAl",
 };
 const COLOR: Record<ListedKind, string> = {
   jcc: "#2f63ad", saturday: "#077a4b", wed: "#1f5fa8", swim: "#0d7d8f", yoga: "#7e3f98", paint: "#3d34a5", farm: "#8a3f27", ktri: "#1565b4", defe5k: "#a22b63", rm10k: "#c54800",
-  petromin: "#a33b2e", runher: "#c2416e", vlap: "#0d0d0d", arena: "#c81e27", blood: "#0b1f16", workshop: "#0f766e", snd96: "#00894a", event: "#6d28d9", ktbus: "#1565b4", fri: "#c2410c", t100r: "#02162d", tyouth: "#006c35",
+  petromin: "#a33b2e", runher: "#c2416e", vlap: "#0d0d0d", arena: "#c81e27", blood: "#0b1f16", workshop: "#0f766e", snd96: "#00894a", event: "#6d28d9", ktbus: "#1565b4", fri: "#c2410c", t100r: "#02162d", tyouth: "#006c35", alula: "#8a4a22",
 };
 /** The kinds whose price is the session's own, per place (lib/rides.ts toSession keeps `price` for these alone). */
-const PER_PERSON: ReadonlySet<RideKind> = new Set(["event", "vlap", "arena", "paint"]);
+const PER_PERSON: ReadonlySet<RideKind> = new Set(["event", "vlap", "arena", "paint", "alula"]); // and the AlUla Trail Race Trip's place in a villa (2026-12-28)
 /** The kinds with nothing to choose before the review (XL08-C). */
 const STRAIGHT: ReadonlySet<RideKind> = new Set(["swim", "yoga", "workshop", "paint"]); // the Friday Ride left it on 2026-12-20: its Ride group is chosen
 /** The kinds the website books itself: the old page's own (app/[locale]/experiences/page.tsx HERE), and each kind the

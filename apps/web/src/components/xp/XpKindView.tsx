@@ -168,8 +168,11 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
   // the cancel rule is this site's own booking's: said for the kinds booked here
   const terms: XpFact[] = at.kind.here ? [{ k: "cancel", label: kw.cancel, value: x.general.cancelRow }] : [];
   // the About's {start} and friends are a date's times: with no date to read them from, a text that needs them is left out
-  const nw = newRouteWords(locale), aboutOf = (s: XpSession | null) => (s?.newRoute ? nw.body : facts.about);
-  const about = src?.newRoute ? xpFill(nw.body, src, locale) : facts.about && (src || !/\{(?:gather|start|end|collect)\}/.test(facts.about)) ? xpFill(facts.about, src ?? { start: null, end: null }, locale) : "";
+  // a date with one time (a start, no gathering) says the kind's About for such a date when it has one (Victory Lap's)
+  const nw = newRouteWords(locale),
+    kindAbout = (s: XpSession | null) => (facts.aboutOne && s?.start && !s.gather ? facts.aboutOne : facts.about),
+    aboutOf = (s: XpSession | null) => (s?.newRoute ? nw.body : kindAbout(s));
+  const about = src?.newRoute ? xpFill(nw.body, src, locale) : kindAbout(src) && (src || !/\{(?:gather|start|end|collect)\}/.test(kindAbout(src))) ? xpFill(kindAbout(src), src ?? { start: null, end: null }, locale) : "";
   // a date on a new route names no usual turn: its own route's drawing, or nothing while it is held back
   const route = src?.newRoute ? "" : facts.route;
   const hasRoute = !!(route || x.satRoute || x.newRoute);

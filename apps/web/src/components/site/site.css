@@ -323,3 +323,30 @@ html:is([lang="ar"], [lang="ur"]) .mm-search .tk-amt { font-family: "MM Riyal", 
 .sg-chip { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; font-style: normal; line-height: 1.5; letter-spacing: 0; text-transform: none; color: #fff; background: #56616b; white-space: nowrap; vertical-align: middle; }
 .sg-chip.sg-male { background: #1f6fb8; }
 .sg-chip.sg-female { background: #c2185b; }
+/* The rain warning (RainWarning.tsx; lib/rain-warning.ts): the warning amber with black words, 9.4 to 1, so it reads in
+   sunlight and on a dark ticket alike. A band across the page under the header, edged with warning tape; a box inside a
+   ticket. Its colours are its own on every ticket, whatever the event's look says of the words around it. Here, in the
+   frame's own sheet, so it is with the page from its first download (a ticket's pieces come later: flow-styles.ts). */
+.mm-rain { background: var(--mm-warning); color: var(--mm-black); text-align: start; }
+.mm-rain::after { content: ""; display: block; height: 6px; background: repeating-linear-gradient(-45deg, var(--mm-black) 0 10px, transparent 10px 20px); }
+.mm-rain-in { display: flex; align-items: flex-start; gap: 14px; max-width: 1180px; margin: 0 auto; padding: 14px 24px 12px; }
+.mm-rain-sign { flex: none; margin-top: 1px; color: var(--mm-black); }
+.mm-rain-mark { stroke: var(--mm-warning); }
+.mm-rain-dot { fill: var(--mm-warning); }
+.mm-rain .mm-rain-tx { margin: 0; min-width: 0; color: var(--mm-black); font-size: var(--mm-fs-17); font-weight: 500; line-height: 1.5; letter-spacing: 0; overflow-wrap: break-word; }
+.mm-rain-tx strong { display: block; font-size: var(--mm-fs-20); font-weight: 700; line-height: 1.3; }
+.mm-rain-tx span { display: block; margin-top: 2px; }
+@media (max-width: 760px) {
+  .mm-rain-in { gap: 10px; padding: 12px 16px 10px; }
+  .mm-rain .mm-rain-tx { font-size: var(--mm-fs-15); }
+  .mm-rain-tx strong { font-size: var(--mm-fs-17); }
+}
+
+/* On a ticket: a box under the date and the place, before anything else the ticket says. */
+.mm-rain.mm-rain-card { margin-top: 12px; border: 1.5px solid var(--mm-black); border-radius: var(--mm-r-tile); overflow: hidden; }
+.mm-rain-card::after { display: none; }
+.mm-rain-card .mm-rain-in { gap: 10px; padding: 10px 12px; }
+.mm-rain.mm-rain-card .mm-rain-tx { font-size: var(--mm-fs-14); line-height: 1.45; }
+.mm-rain-card .mm-rain-tx strong { font-size: var(--mm-fs-15); }
+
+@media print { .mm-rain { display: none; } }

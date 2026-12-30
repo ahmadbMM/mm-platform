@@ -1,4 +1,5 @@
 import { LOCALES, LOCALE_CODES } from "../i18n/locales";
+import { refused } from "./ask-again";
 import { notChanged } from "./not-changed";
 import { withStyles } from "./early-links";
 
@@ -306,6 +307,14 @@ function downPage(): Response {
     + "</main></body></html>";
   return new Response(body, { status: 503, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "retry-after": "30", "x-robots-tag": "noindex" } });
 }
+/** A page with no copy to fall back on: the site's answer, or the plain page above when it throws or is stopped before it
+ *  has written one (a 503 with nothing in it, which a browser shows as its own error). */
+async function orDown(req: Request, env: Env, ctx: Ctx, handler: Handler): Promise<Response> {
+  try {
+    const res = await handler.fetch(req, env as never, ctx as never);
+    return refused(res) ? downPage() : res;
+  } catch { return downPage(); }
+}
 /** A browser asking for a page to show (not a script's fetch, a file or the API). */
 const wantsPage = (req: Request) => req.method === "GET" && !isRsc(req) && (req.headers.get("accept") || "").includes("text/html") && !/^\/(?:api|_next|media)(?:\/|$)/.test(new URL(req.url).pathname);
 
@@ -374,7 +383,7 @@ async function serveMedia(key: string, req: Request, env: Env, ctx: Ctx, handler
 
 /** Answers a request from the edge's copy when it may, else renders it (and keeps a copy). */
 export async function servePage(req: Request, env: Env, ctx: Ctx, handler: Handler, cache: Cache | null = edgeCache(), now: number = Date.now()): Promise<Response> {
-  if (env.PAGE_CACHE === "off" || !cache) return handler.fetch(req, env as never, ctx as never);
+  if (env.PAGE_CACHE === "off" || !cache) return wantsPage(req) ? orDown(req, env, ctx, handler) : handler.fetch(req, env as never, ctx as never);
   const media = mediaKey(req);
   if (media) return serveMedia(media, req, env, ctx, handler, cache);
   const version = env.CF_VERSION_METADATA?.id || "local";
@@ -383,7 +392,7 @@ export async function servePage(req: Request, env: Env, ctx: Ctx, handler: Handl
   if (!key && !first) {
     if (!wantsPage(req)) return handler.fetch(req, env as never, ctx as never);
     // a page that is the visitor's own (signed in, a preview, a form): nothing kept to fall back on, but never Cloudflare's error page
-    try { return await handler.fetch(req, env as never, ctx as never); } catch { return downPage(); }
+    return orDown(req, env, ctx, handler);
   }
   const rsc = isRsc(req);
   const draw = toDraw(req);
@@ -466,6 +475,7 @@ export async function servePage(req: Request, env: Env, ctx: Ctx, handler: Handl
     if (res.status >= 500) {
       const c = await inHand();
       if (c) return fromStore(c, req, "stale");
+      if (refused(res) && !rsc) return downPage(); // not even the site's error page: the Worker was stopped (lib/ask-again.ts)
     }
     if (!storable(res, rsc)) {
       // a page taken down while only the shared store had a copy goes from there too

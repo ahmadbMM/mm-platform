@@ -150,7 +150,7 @@ export function gathers(s: { ride_kind?: string | null; event_kind?: string | nu
   // the KAUST Triathlon (2026-11-22) and its transport (2026-12-02), the Tee Painting Workshop (2026-11-23): a window. So
   // are the Triathlon Youth Session, the T100 race registration and a test ride: every kind the booking app's
   // KIND_TRAITS marks gathering:false is named here.
-  return !["event", "petromin", "swim", "workshop", "arena", "defe5k", "blood", "yoga", "ktri", "ktbus", "paint", "tyouth", "t100r", "testride"].includes(kind);
+  return !["event", "petromin", "swim", "workshop", "arena", "defe5k", "blood", "yoga", "ktri", "ktbus", "paint", "tyouth", "t100r", "testride", "alula"].includes(kind); // and the AlUla Trail Race Trip, a stay (2026-12-28)
 }
 
 /** A session's times as staff typed them ("17:00 - 23:00"), each in this language's clock. A session that gathers
@@ -176,6 +176,7 @@ const KIND_NAMES: Record<string, Key> = { saturday: "evSatName", petromin: "evPe
   wed: "evWedName", // the Wednesday Community Ride (2026-11-25): it gathers, as the Saturday ride does
   fri: "evFriName", // the Friday Ride (2026-12-06), the Wednesday ride's twin for its tag's holders: it gathers too
   ktbus: "evKtbusName", // the KAUST Triathlon Transport (2026-12-02), as _vol_sess_name names it: a window
+  alula: "evAlName", // the AlUla Trail Race Trip (2026-12-28), as _vol_sess_name names it: a stay, no gathering
   rm10k: "evBuName", // the Riyadh Marathon Build Up Race (2026-12-24), as _vol_sess_name names it: it gathers, as Run for Her does
   tyouth: "evTyName", t100r: "evT1Name" }; // the Triathlon Youth Session and the T100 race registration, by the booking app's names
 // Only the circuit's own nights (no kind, or "jcc") take the circuit's name whatever was typed, as the booking app's

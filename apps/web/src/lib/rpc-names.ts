@@ -68,6 +68,7 @@ export type Rpcs = {
   customer_blood_type: { p_id: unknown; p_token: unknown };
   customer_board_public: { p_id: unknown; p_token: unknown; p_on: unknown };
   customer_book_kt_trans: { p_id: unknown; p_token: unknown; p_bus: unknown; p_van: unknown; p_opt: unknown; p_gate: unknown; p_waiver?: unknown; p_bike?: unknown };
+  customer_booking_change: { p_id: unknown; p_token: unknown; p_change: unknown };
   customer_booking_state: { p_id: unknown; p_token: unknown; p_entry_ids: unknown };
   customer_booking_update: { p_id: unknown; p_token: unknown; p_entry_id: unknown; p_patch: unknown };
   customer_cake: { p_id: unknown; p_token: unknown };
@@ -146,6 +147,7 @@ export type Rpcs = {
   customer_session_news: { p_id: unknown; p_token: unknown };
   customer_session_news_seen: { p_id: unknown; p_token: unknown; p_session_ids: unknown; p_at?: unknown };
   customer_set_about: { p_id: unknown; p_token: unknown; p_profession: unknown; p_workplace: unknown; p_heard_from?: unknown; p_gender?: unknown };
+  customer_set_al_race: { p_id: unknown; p_token: unknown; p_entry: unknown; p_race: unknown };
   customer_set_birth_nat: { p_id: unknown; p_token: unknown; p_birth_date: unknown; p_nationality: unknown };
   customer_set_blood_club: { p_id: unknown; p_token: unknown; p_session_id: unknown; p_club: unknown };
   customer_set_blood_type: { p_id: unknown; p_token: unknown; p_type: unknown };
@@ -187,6 +189,7 @@ export type Rpcs = {
   customer_update_profile: { p_id: unknown; p_token: unknown; p_name: unknown; p_email: unknown; p_phone: unknown; p_height: unknown; p_type_preference: unknown; p_birth_date: unknown; p_country: unknown; p_city: unknown } | { p_id: unknown; p_token: unknown; p_name: unknown; p_email: unknown; p_phone: unknown; p_height: unknown; p_type_preference: unknown; p_birth_date: unknown; p_country: unknown; p_city: unknown; p_nationality: unknown };
   customer_updates: { p_id: unknown; p_token: unknown; p_lang?: unknown };
   customer_updates_unread: { p_id: unknown; p_token: unknown };
+  customer_vl_code: { p_id: unknown; p_token: unknown; p_session: unknown };
   customer_vl_teams: { p_id: unknown; p_token: unknown };
   customer_vl_ticket: { p_id: unknown; p_token: unknown; p_entry_id: unknown; p_answer: unknown; p_img?: unknown };
   customer_vl_update: { p_id: unknown; p_token: unknown; p_entry_id: unknown; p_patch: unknown };
@@ -197,6 +200,8 @@ export type Rpcs = {
   customer_wallet_release: { p_id: unknown; p_token: unknown; p_booking_ids: unknown };
   customer_whatsapp: { p_id: unknown; p_token: unknown };
   customer_wl_told: { p_id: unknown; p_token: unknown; p_entry_ids: unknown; p_coming?: unknown };
+  customer_work_points: { p_id: unknown; p_token: unknown };
+  customer_work_redeem: { p_id: unknown; p_token: unknown; p_points: unknown };
   customer_workshop_jobs: { p_id: unknown; p_token: unknown };
   customer_xp_purchases: { p_id: unknown; p_token: unknown };
   distance_board: { p_board?: unknown; p_gender?: unknown; p_id?: unknown; p_token?: unknown; p_age?: unknown; p_q?: unknown };
@@ -297,6 +302,7 @@ export type Rpcs = {
   mentor_offer: { p_id: unknown; p_token: unknown; p_num: unknown; p_links: unknown; p_helps: unknown; p_note: unknown };
   mentor_quit: { p_id: unknown; p_token: unknown };
   merch_public: Record<string, never>;
+  my_badge_times: { p_id: unknown; p_token: unknown };
   my_board_places: { p_id: unknown; p_token: unknown };
   my_bookings: { p_id: unknown; p_token: unknown };
   my_bookings_slim: { p_id: unknown; p_token: unknown };
@@ -548,6 +554,11 @@ export type Rpcs = {
   staff_merch_orders: { p_status?: unknown };
   staff_merch_pickup: { p_id: unknown; p_pickup: unknown };
   staff_merch_proof: { p_id: unknown };
+  staff_merch_release_delete: { p_id: unknown };
+  staff_merch_release_save: { p_id: unknown; p_name: unknown; p_session: unknown; p_note: unknown; p_closed: unknown; p_items: unknown };
+  staff_merch_release_take: { p_release: unknown; p_item: unknown; p_customer: unknown; p_qty: unknown; p_price: unknown; p_note?: unknown; p_id?: unknown };
+  staff_merch_release_void: { p_id: unknown; p_back?: unknown };
+  staff_merch_releases: Record<string, never>;
   staff_merge_customers: { p_keep: unknown; p_drop: unknown; p_by?: unknown; p_op?: unknown; p_approval?: unknown };
   staff_mfa_reset: { p_user: unknown };
   staff_mfa_rule: { p_on: unknown };
@@ -627,10 +638,13 @@ export type Rpcs = {
   staff_screen_set: { p_id: unknown; p_area: unknown; p_session_id?: unknown; p_label?: unknown };
   staff_screen_unpair: { p_id: unknown };
   staff_screens: Record<string, never>;
+  staff_sday_book: { p_from: unknown; p_to: unknown };
+  staff_sday_save: { p_day: unknown; p_rows: unknown };
   staff_session_album: { p_session: unknown; p_url?: unknown; p_set?: unknown };
   staff_session_news_left: { p_session_ids: unknown };
   staff_set_access: { p_user: unknown; p_role: unknown; p_view: unknown; p_edit: unknown };
   staff_set_access_hours: { p_user: unknown; p_hours: unknown };
+  staff_set_al_villa: { p_entry: unknown; p_villa: unknown };
   staff_set_biz: { p_patch: unknown };
   staff_set_caps: { p_user: unknown; p_caps: unknown };
   staff_set_customer_password: { p_customer_id: unknown; p_new_pwd: unknown };
@@ -771,6 +785,7 @@ export type Rpcs = {
   staff_volunteer_shift_times_many: { p_session: unknown; p_rows: unknown };
   staff_volunteer_thanks: { p_session: unknown; p_note: unknown };
   staff_volunteers_bulk: { p_ids: unknown; p_status?: unknown; p_add_tag?: unknown; p_remove_tag?: unknown };
+  staff_w_number: { p_id: unknown; p_num?: unknown };
   staff_waiver_accepts: { p_session: unknown };
   staff_wallet: { p_customer: unknown };
   staff_wallet_balances: Record<string, never>;

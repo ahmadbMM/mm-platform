@@ -9,6 +9,7 @@ import { intlOf } from "@/i18n/locales";
 import { fill } from "@/i18n/tx";
 import { monthName, type HubMonth } from "./member-hub";
 import type { RideKind } from "./rides";
+import type { BadgeRace } from "./badge-times";
 
 /** What one picture shows: label ("Badge earned" / "Title"), name, level ("Level 2 of 8" or ""), date ("" for none),
  *  the medal to draw for a badge or the chip's colour for a title, and the file's name without ".png". `lines`: a
@@ -19,6 +20,9 @@ export type ShareSubject = {
   chip: { color: string } | null;
   file: string;
   lines?: string[];
+  /** A race badge's results post and the account's result in it (lib/badge-times.ts): the share pop-up offers the time by
+   *  a switch, or asks for the result to be linked first. null or absent: no race. */
+  race?: BadgeRace | null;
   /** The address at the picture's foot, where it is not the website's own (a leaderboard's: micromobility.sa/leaderboard). */
   foot?: string;
 };
@@ -54,15 +58,17 @@ export function shareDay(iso: string | null | undefined, locale: string): string
   try { return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Riyadh" }).format(d); }
   catch { return ""; }
 }
+/** The rider's time in the subject's race, when their result is linked and holds one; "" otherwise (no time switch). */
+export const shareTime = (sub: ShareSubject): string => (sub.race && sub.race.status === "linked" && sub.race.t ? sub.race.t : "");
 /** The first word of the account's name, or "" (then no switch is offered). */
 export const firstNameOf = (name: string | null | undefined) => String(name || "").trim().split(/\s+/)[0] || "";
 
 /** An earned badge's picture (the app's _shrSubject for a badge): its name, its level on a ladder ("Level 2 of 8", the
  *  page's `levelOf`, its numbers kept in order in a right-to-left line), the day it was given or reached ("" for none). */
-export function badgeSubject(x: { slug: string; name: string; icon: string; color: string; levels: readonly unknown[] | null; lvN: number; day?: string }, label: string, levelOf: string): ShareSubject {
+export function badgeSubject(x: { slug: string; name: string; icon: string; color: string; levels: readonly unknown[] | null; lvN: number; day?: string; race?: BadgeRace | null }, label: string, levelOf: string): ShareSubject {
   return {
     label, name: x.name, level: x.levels && x.lvN ? fill(levelOf, ltrNum(x.lvN), ltrNum(x.levels.length)) : "", date: x.day || "",
-    medal: { icon: x.icon, color: x.color }, chip: null, file: shareFile(x.slug),
+    medal: { icon: x.icon, color: x.color }, chip: null, file: shareFile(x.slug), ...(x.race ? { race: x.race } : {}),
   };
 }
 /** A member's title as a picture (the app's _shrSubject for a title): its name in the page's language (Arabic's own
@@ -108,9 +114,10 @@ export function wrapTwo(x: Pick<Ctx, "measureText">, text: string, max: number):
   return b ? [a, b] : [a];
 }
 
-/** The picture on a 1080 x 1920 context (the app's _shrDraw). `first`: the rider's first name, or "" to leave it out.
+/** The picture on a 1080 x 1920 context (the app's _shrDraw). `first`: the rider's first name, or "" to leave it out;
+ *  `time`: their race time under the badge's name, or "" likewise.
  *  Answers the words drawn, in order, for the picture's alternative text. */
-export function paintShare(x: Ctx, sub: ShareSubject, first: string, a: ShareAssets, rtl: boolean): string[] {
+export function paintShare(x: Ctx, sub: ShareSubject, first: string, a: ShareAssets, rtl: boolean, time = ""): string[] {
   const fam = a.fam, said = ["MicroMobility"];
   const put = (text: string, y: number, max = 980) => x.fillText(text, MX, y, max);
   x.direction = rtl ? "rtl" : "ltr"; x.textAlign = "center"; x.textBaseline = "alphabetic";
@@ -146,6 +153,7 @@ export function paintShare(x: Ctx, sub: ShareSubject, first: string, a: ShareAss
     const s = fitFont(x, sub.name, 700, 84, 60, fam, 940);
     for (const t of wrapTwo(x, sub.name, 940)) rows.push({ t, w: 700, s, c: SHARE_INK.hi, h: Math.round(s * 1.22) });
   }
+  if (time) rows.push({ t: ltrNum(time), w: 700, s: 76, c: SHARE_INK.go, h: 108 });
   if (sub.level) rows.push({ t: sub.level, w: 400, s: 44, c: SHARE_INK.low, h: 76 });
   if (sub.date) rows.push({ t: sub.date, w: 400, s: 44, c: SHARE_INK.mid, h: 76 });
   for (const t of sub.lines ?? []) rows.push({ t, w: 400, s: 40, c: SHARE_INK.mid, h: 60 }); // a month's numbers (F13)
@@ -154,6 +162,7 @@ export function paintShare(x: Ctx, sub: ShareSubject, first: string, a: ShareAss
   for (const r of rows) { x.fillStyle = r.c; x.font = `${r.w} ${r.s}px ${fam}`; put(r.t, y + r.h * 0.72); y += r.h; }
   if (first) said.push(first);
   if (sub.medal) said.push(sub.label, sub.name);
+  if (time) said.push(time);
   if (sub.level) said.push(sub.level);
   if (sub.date) said.push(sub.date);
   if (sub.lines) said.push(...sub.lines);

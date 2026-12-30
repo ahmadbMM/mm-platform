@@ -236,13 +236,9 @@ html:is([lang="ar"], [lang="ur"]) .xpb-strip-h { line-height: 1.45; }
 .xpb-solo { min-height: 52px; margin-bottom: 8px; }
 /* the names to tap over an empty name box */
 .xpb-names { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 10px; }
-.xpb-names button, .xpb-also button { min-height: 44px; max-width: 100%; padding: 6px 14px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-pill); background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-14); font-weight: 600; line-height: 1.3; cursor: pointer; overflow-wrap: anywhere; }
-@media (hover: hover) { .xpb-names button:hover, .xpb-also button:not(.on):hover { background: var(--mm-sand); } }
+.xpb-names button { min-height: 44px; max-width: 100%; padding: 6px 14px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-pill); background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-14); font-weight: 600; line-height: 1.3; cursor: pointer; overflow-wrap: anywhere; }
+@media (hover: hover) { .xpb-names button:hover { background: var(--mm-sand); } }
 /* 24: the other bikes a waiting rider would take */
-.xpb-also { display: flex; flex-wrap: wrap; gap: 8px; }
-.xpb-also-l { margin: 12px 0 8px; font-size: var(--mm-fs-13); font-weight: 600; color: var(--mm-ink-2); }
-.xpb-also button.on { border-color: var(--mm-green-ink); box-shadow: inset 0 0 0 1px var(--mm-green-ink); background: var(--mm-green-wash); }
-.xpb-also .tk-amt { font-weight: 500; color: var(--mm-ink-2); }
 
 /* 14: the last step's own card, then what may be added to it as links; each opens under them */
 .xpb-more { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 4px 4px 0; }

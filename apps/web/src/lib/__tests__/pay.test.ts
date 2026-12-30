@@ -418,7 +418,7 @@ describe("a settle whose outcome is not known (the return routes, Tabby's webhoo
 describe("the rides never paid online", () => {
   it("names the kinds the review never takes a payment for, and the review reads the same list", () => {
     type S = Parameters<typeof payableOnline>[0];
-    for (const kind of ["vlap", "arena", "petromin", "paint", "wed", "ktbus", "fri", "t100r"]) {
+    for (const kind of ["vlap", "arena", "petromin", "paint", "wed", "ktbus", "fri", "t100r", "alula"]) {
       expect(NOT_PAID_ONLINE).toContain(kind);
       expect(payableOnline({ kind, free: false } as S)).toBe(false);
     }

@@ -5,6 +5,7 @@ import { makeL } from "@/i18n/tx";
 import { bookingAt, dateText, EVENT_CARDS, EVENT_OF, eventCards, FEATURED_MAX, featuredDates, featuredFirst, fillTimes, infoBreakfast, infoDistance, infoPlace, infoPlaces, infoPrice, infoShown, infoTimes, infoVl, infoWho, memberOn, membersOnlyDate, membersOnlyEvent, rentsBikes, type DateTexts } from "../event-info";
 import { FEATURE_OK, UNLISTED_KINDS, type RideKind } from "../rides";
 import { fmtClock } from "../tickets";
+import frDict from "@/i18n/tx/fr.json";
 import { yogaKnow, yogaLength, yogaMinutes } from "../yoga";
 
 // "About this event" and "Details" on Experiences (2026-10-05) say what the booking app's picker
@@ -360,6 +361,42 @@ describe("Victory Lap on Experiences", () => {
     expect(infoVl({ kind: "vlap", vl: { races: ["xd", "ws"], divs: ["el"] } }, t)).toEqual({ races: "Women’s Singles · Mixed Doubles", divs: "Elite 6.1 km" });
     expect(infoVl({ kind: "vlap", vl: '{"divs":["so"]}' }, t)?.divs).toBe("Sprint Open 4 km");
     expect(infoVl({ kind: "runher", vl: null }, t)).toBeNull();
+  });
+
+  // Victory Lap 2nd Edition (the booking app, 2026-12-27): the date's mark (sessions.vl.ed) or its id says the edition
+  it("lists the 2nd edition's own divisions, names and distances: Sprint 4 km, Open 6 km, Elite 6 km", () => {
+    const t = {
+      races: { ws: "Women’s Singles", ms: "Men’s Singles", wd: "Women’s Doubles", md: "Men’s Doubles", xd: "Mixed Doubles" },
+      divs: { so: "Sprint Open", se: "Sprint Elite", op: "Open", el: "Elite" }, km: "{0} km", locale: "en",
+    };
+    const vl = { races: ["ws", "ms", "wd", "md", "xd"], divs: ["so", "op", "el"], pair: true, ed: 2 };
+    expect(infoVl({ kind: "vlap", vl }, t)?.divs).toBe("Sprint 4 km · Open 6 km · Elite 6 km");
+    // no divisions set: the edition's own three, never Sprint Elite; the id alone tells the edition too
+    expect(infoVl({ kind: "vlap", vl: { ed: 2 } }, t)?.divs).toBe("Sprint 4 km · Open 6 km · Elite 6 km");
+    expect(infoVl({ kind: "vlap", vl: null, id: "2027-01-02-vl" }, t)?.divs).toBe("Sprint 4 km · Open 6 km · Elite 6 km");
+    expect(infoVl({ kind: "vlap", vl: { ed: 2, divs: ["so", "se", "el"] } }, t)?.divs).toBe("Sprint 4 km · Elite 6 km");
+    expect(infoVl({ kind: "vlap", vl }, { ...t, locale: "ar", km: "{0} كم" })?.divs).toBe("سبرنت 4 كم · مفتوح 6 كم · النخبة 6 كم");
+    // the first edition, with the page's language given, reads as before
+    expect(infoVl({ kind: "vlap", vl: null, id: "2026-10-26-vl" }, t)?.divs).toBe("Sprint Open 4 km · Sprint Elite 4 km · Open 6.1 km · Elite 6.1 km");
+  });
+
+  it("says when a date with one time starts: no doors, no first heat (the booking app's infoDtVl1)", () => {
+    const one = { kind: "vlap" as const, times: ["16:00", "16:00"] as [string, string], gather: true, collect: null, description: null };
+    const T1 = { ...TEXTS, aboutVl1: "Starts {start}." };
+    expect(dateText(one, T1, infoTimes(one, clock))).toBe("Starts 4 PM.");
+    // a date with its doors and first heat keeps its own text, with or without the one-time text
+    const two = { ...one, times: ["16:30", "17:15"] as [string, string] };
+    expect(dateText(two, T1, infoTimes(two, clock))).toBe("Doors 4:30 PM, first heat 5:15 PM.");
+    // no other kind reads it
+    const run = { ...one, kind: "runher" as const };
+    expect(dateText(run, T1, infoTimes(run, clock))).toBe("Meet , run 4 PM.");
+    const f = (id: string) => experiencesSchema.sections.find((s) => s.id === "dates")?.fields.find((x) => x.id === id) as { def: { en: string; ar: string } } | undefined;
+    expect(f("aboutVl1")?.def.en).toBe("The event starts at {start}. Arrive at least 30 minutes before your heat to collect your race bib.");
+    expect(f("aboutVl1")?.def.ar).toBe("تبدأ الفعالية الساعة {start}. الحضور قبل موعد دفعتك بثلاثين دقيقة على الأقل لاستلام رقم السباق.");
+    expect(makeL("fr", frDict)(f("aboutVl1")!.def.en, "")).toBe("L’événement commence à {start}. Arrivez au moins 30 minutes avant votre vague pour récupérer votre dossard.");
+    const about = experiencesSchema.sections.find((s) => s.id === "events")?.fields.find((x) => x.id === "vlAbout") as { def: { en: string; ar: string } } | undefined;
+    expect(about?.def.en).toContain("the full 6 km with five");
+    expect(about?.def.ar).toContain("المسار الكامل 6 كم");
   });
 
   it("has its About and Details texts in Experiences' fields, the booking app's own words", () => {

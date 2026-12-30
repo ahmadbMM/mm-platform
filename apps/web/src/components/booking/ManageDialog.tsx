@@ -2,8 +2,10 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { intlOf } from "@/i18n/locales";
+import { changeSay, type ChangeFacts, type ChangeLine } from "@/lib/booking-manage";
 import type { ManageWords } from "./Manage.words";
 import { fillN, type Answer } from "./manage-client";
+import { Sar } from "./Sar";
 
 // The ticket's change dialogs share one frame (TicketManage.tsx): a native dialog, centred on the page as every pop-up is
 // (the owner, 2026-09-30), its title, a close button, and what is inside. It closes on Esc, on its close button and on a
@@ -45,6 +47,51 @@ export function ManageDialog({ open, onClose, title, className = "", closeLabel,
         </div>
       )}
     </dialog>
+  );
+}
+
+// ── A change said first (2026-12-30; the booking app's _chgAsk, _chgWords) ─────────────────────────────────────────
+// The user: "if modifying or editing their booking would make them have to pay more or move them to the waitlist make them
+// confirm it while telling them clearly what will happen especially the waitlist and that they would need to wait". The
+// move and the edit post their change; where a rider would wait, the booking would cost more or a locker could not come
+// along, nothing is saved and the dialog shows this in place of its list or its form: why, who, the place given up, the
+// wait itself in the strong ink, what more there is to pay. The yes posts the same change with what was agreed to; Keep
+// booking, which has the keyboard first, goes back to the list or the form as it stood.
+
+/** The question's title, for the dialog's own heading: everyone waits, some do, or it only costs more. */
+export const askTitle = (f: ChangeFacts, moved: boolean, w: ManageWords): string => {
+  const k = changeSay(f, moved).title;
+  return k === "all" ? w.bkcWlT : k === "some" ? w.bkcWlSomeT : w.bkcT;
+};
+
+export function ChangeAsk({ facts, moved, day = "", w, typeNames, sarWord, busy, onYes, onNo }: {
+  facts: ChangeFacts; /** A move to another session (`day` names it), or a change on the same one. */ moved: boolean; day?: string;
+  w: ManageWords; typeNames: Record<string, string>; sarWord: string; busy: boolean; onYes: () => void; onNo: () => void;
+}) {
+  const say = changeSay(facts, moved);
+  const keep = useRef<HTMLButtonElement>(null);
+  useEffect(() => { keep.current?.focus(); }, []);
+  const line = (l: ChangeLine): ReactNode => {
+    switch (l.k) {
+      case "date": { const [a, b = ""] = w.bkcWlDate.split("{0}"); return <>{a}<bdi>{day}</bdi>{b}</>; }
+      case "full": return w.bkcWlFull;
+      case "type": return fillN(w.bkcWlType, l.types.map((t) => typeNames[t] ?? t).join(", "));
+      case "who": { const [a, b = ""] = w.bkcWlWho.split("{0}"); return <>{a}<bdi translate="no">{l.names.join(", ")}</bdi>{b}</>; }
+      case "give": return w.bkcWlGive;
+      case "giveSome": return w.bkcWlGiveSome;
+      case "wait": return <strong>{w.bkcWlWait}</strong>;
+      case "pay": { const [a, b = ""] = w.bkcPay.split("{0}"); return <>{a}<Sar n={l.more} word={sarWord} />{b}</>; }
+      case "locker": return w.bkcLk;
+    }
+  };
+  return (
+    <div className="mg-ask" role="group">
+      <div className="mg-ask-b">{say.lines.map((l, i) => <p key={i}>{line(l)}</p>)}</div>
+      <div className="tk-dlg-acts">
+        <button type="button" className="mg-btn mg-go" disabled={busy} aria-busy={busy || undefined} onClick={onYes}>{say.go === "join" ? w.bkcJoin : w.bkcYes}</button>
+        <button type="button" ref={keep} className="mg-btn" disabled={busy} onClick={onNo}>{w.keep}</button>
+      </div>
+    </div>
   );
 }
 

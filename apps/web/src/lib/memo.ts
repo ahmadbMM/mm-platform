@@ -66,7 +66,8 @@ export type MemoOptions<T> = {
   settled?: boolean;
   /** The clock, for tests. */
   now?: number;
-  /** How long a caller with no copy waits for a read (WAIT_MS), for tests. */
+  /** How long a caller with no copy waits for a read (WAIT_MS): less for a read no page should be held for (the rain
+   *  warning's band, lib/rain-warning-data.ts), and for tests. */
   wait?: number;
 };
 

@@ -12,6 +12,7 @@ import { readProof, type Proof } from "@/lib/proof-file";
 import { TickIcon } from "@/components/site/Icons";
 import { onBackdrop } from "@/lib/backdrop";
 import { badgeSubject, type ShareSubject } from "@/lib/share-picture";
+import type { BadgeRace } from "@/lib/badge-times";
 
 // Every badge on My Account, as the booking app's account page draws them (_mrBadgesRow,
 // _mrBadgeInfo): the earned ones in a grid of equal tiles, the ones still to earn folded under one
@@ -42,6 +43,9 @@ export type BadgeView = {
   askSlugs: string[];
   /** The day its picture names (when it was given or reached), in the page's words; "" for none. */
   day?: string;
+  /** A race badge's results post and the account's result in it (lib/badge-times.ts): the popup shows a linked time, and
+   *  the share pop-up offers it or asks for the result to be linked first. */
+  race?: BadgeRace | null;
 };
 /** The badge requests: the account's own, newest first, and the badges the dialog offers; null: none offered. */
 export type BadgeAsk = { reqs: BadgeReq[]; choices: AskChoice[]; locale: string };
@@ -54,7 +58,7 @@ export type BadgeGridText = {
 
 // The colours Medal draws special (its SPECIAL): Race Ready, National Day 96, Run for Her's pink,
 // Victory Lap's purple into black, Defe's, the Volunteer's and the Farmhouse Night's.
-const special = (c: string) => c === "special" || c === "national" || c === "pink" || c === "vlap" || c === "defe" || c === "volunteer" || c === "farm" || c === "paint";
+const special = (c: string) => c === "special" || c === "national" || c === "pink" || c === "vlap" || c === "defe" || c === "volunteer" || c === "farm" || c === "paint" || c === "alula";
 // A request waiting, on its tile and in its popup (the booking app's clock); a PDF proof in the dialog.
 const Clock = ({ px = 12 }: { px?: number }) => (
   <svg viewBox="0 0 24 24" width={px} height={px} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
@@ -217,6 +221,9 @@ export default function BadgeGrid({ items, t, ask = null, share = null }: { item
               : open.levels ? (open.lvN === open.levels.length ? <p className="badge-pop-earned"><TickIcon size={15} /> {t.maxLevel}</p> : null)
               : open.on ? <p className="badge-pop-earned"><TickIcon size={15} /> {t.earned}</p>
               : open.prog ? <p className="badge-pop-prog" dir="ltr">{open.prog}</p> : null}
+            {share && open.on && open.race?.status === "linked" && open.race.t && (
+              <p className="badge-pop-time"><Clock px={16} /><span>{shareWords(share.locale).yourTime}</span><bdi dir="ltr">{open.race.t}</bdi></p>
+            )}
             {w && open.ask && (
               <div className="badge-pop-req">
                 {pr && (prWait || prNo) && <p className="badge-pop-reqst">{prWait && <Clock px={16} />}<span>{prLv && <><b>{prLv.name}</b> · </>}{prWait ? fill(w.pending, day(pr.at)) : w.declined}</span></p>}

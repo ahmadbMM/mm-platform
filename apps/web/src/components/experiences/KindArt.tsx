@@ -31,6 +31,7 @@ const KIND_GLYPH: Record<string, string> = {
   saturday: "people", petromin: "stripes", event: "ticket", workshop: "clock", swim: "wave", snd96: "flag", jcc: "bike",
   runher: "run", vlap: "flag", arena: "flag", defe5k: "run", rm10k: "run", blood: "ticket", yoga: "lotus", farm: "barn", ktri: "wave", // the KAUST Triathlon: the water (2026-11-22)
   paint: "shirt", // the Tee Painting Workshop: a T-shirt with a brush stroke (2026-11-23)
+  alula: "flag", // the AlUla Trail Race Trip: the race's flag, as the booking app marks it (2026-12-28)
   wed: "people", // the Wednesday Community Ride: the Saturday ride's people (2026-11-25)
   ktbus: "bus", // KAUST Triathlon Transport: a bus (2026-12-02)
   fri: "bike", // the Friday Ride: the bike, as the booking app marks it (2026-12-06)

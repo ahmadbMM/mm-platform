@@ -2,10 +2,10 @@
 
 import { useEffect, useId, useState } from "react";
 import { Link } from "@/i18n/navigation";
-import { capNoted, checkEdit, cleanRiderName, KIDS_MAX_CM, nameLocked, type EditError, type EditRider, type EditType } from "@/lib/booking-manage";
+import { agreeTo, capNoted, changeFacts, checkEdit, cleanRiderName, KIDS_MAX_CM, nameLocked, type Agreed, type ChangeFacts, type EditError, type EditRider, type EditType } from "@/lib/booking-manage";
 import type { ManageCtx } from "@/lib/booking-manage-server";
 import type { ManageWords } from "./Manage.words";
-import { ManageDialog, mfWhen, sayError } from "./ManageDialog";
+import { askTitle, ChangeAsk, ManageDialog, mfWhen, sayError } from "./ManageDialog";
 import { fillN, postManage, type Answer } from "./manage-client";
 import { Sar } from "./Sar";
 
@@ -14,7 +14,10 @@ import { Sar } from "./Sar";
 // A rider already on the booking keeps their name, read-only (_modNameLocked); a rider added types theirs, and the
 // waiver is agreed for them right above the button, as on the review (an edit that adds nobody asks nothing). The bike
 // types are the session's own for this account (Any never; a type closed there greyed and saying so, kept for the rider
-// who holds it), each with what it costs, none on a free ride. Update booking saves it (POST /api/booking/update).
+// who holds it), each with what it costs, none on a free ride. Update booking saves it (POST /api/booking/update), all of
+// it or none. Since 2026-12-30 a rider with a place may pick a type with no place left (its pill says Waitlist), and where
+// the edit would put a rider on the waitlist or cost more the server answers "confirm" and saves nothing: the dialog says
+// what it would do (ManageDialog.tsx ChangeAsk) with the yes over Keep booking, which goes back to the form as it stood.
 //
 // The Farm House Night's Edit (FarmDrop, the booking app's _fhDropOpen): who is on the booking by name, the holder
 // marked You, and each family member taken off one at a time with a Yes, remove / Keep; nobody is added here.
@@ -36,15 +39,20 @@ export default function ManageEdit(p: Props) {
   // the form is filled from the booking each time it opens, and again when its rows changed underneath, which it says
   // (modifyChangedMsg)
   const [note, setNote] = useState("");
-  const close = () => { setNote(""); p.onClose(); };
+  // what the edit would do, asked before it is saved (the server's "confirm"); the form keeps what was typed behind it
+  const [ask, setAsk] = useState<ChangeFacts | null>(null);
+  const close = () => { setNote(""); setAsk(null); p.onClose(); };
   return (
-    <ManageDialog open={p.open} onClose={close} title={p.w.update} closeLabel={p.w.close} className="mg-ed-dlg">
-      <EditBody key={p.ctx.rows.map((r) => r.id).join(",")} {...p} onClose={close} note={note} onNote={setNote} />
+    <ManageDialog open={p.open} onClose={close} title={ask ? askTitle(ask, false, p.w) : p.w.update} closeLabel={p.w.close} className="mg-ed-dlg">
+      <EditBody key={p.ctx.rows.map((r) => r.id).join(",")} {...p} onClose={close} note={note} onNote={setNote} ask={ask} setAsk={setAsk} />
     </ManageDialog>
   );
 }
 
-function EditBody({ onClose, onDone, onPartial, ctx, reload, w, typeNames, sarWord, locale, note, onNote }: Props & { note: string; onNote: (s: string) => void }) {
+/** A new row's id, made here so that what the rider says yes to can name a rider added (the database takes it as the row's). */
+const newId = () => { try { return crypto.randomUUID().replace(/-/g, ""); } catch { return `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`; } };
+
+function EditBody({ onClose, onDone, onPartial, ctx, reload, w, typeNames, sarWord, locale, note, onNote, ask, setAsk }: Props & { note: string; onNote: (s: string) => void; ask: ChangeFacts | null; setAsk: (f: ChangeFacts | null) => void }) {
   const id = useId();
   const [riders, setRiders] = useState<EditRider[]>(() => ctx.rows.map((r) => ({ name: r.name, height: r.height ? String(r.height) : "", type: r.type === "Any" || r.type === "None" ? "" : r.type })));
   const [capNote, setCapNote] = useState(false);
@@ -78,17 +86,18 @@ function EditBody({ onClose, onDone, onPartial, ctx, reload, w, typeNames, sarWo
     if (d > 0 && riders.length >= ctx.cap) { setCapNote(capNoted(ctx.session.kind)); return; }
     setCapNote(false);
     if (d < 0 && riders.length <= 1) return;
-    setRiders((rs) => (d > 0 ? [...rs, { name: "", height: "", type: "" }] : rs.slice(0, -1)));
+    setRiders((rs) => (d > 0 ? [...rs, { name: "", height: "", type: "", id: newId() }] : rs.slice(0, -1)));
   }
   const fare = (t: string) => ctx.types.find((x) => x.type === t)?.price ?? (ctx.session.free || t === "Own" ? 0 : null);
   const errText = (e: EditError) =>
     e.field === "height" ? w.errHeight : e.field === "type" ? w.errType : e.field === "kids" ? fillN(w.errKids, KIDS_MAX_CM) : e.field === "name" ? w.errName
       : e.field === "paid" ? w.errPaidType : e.field === "closed" ? w.typeClosed : e.field === "full" ? w.typeFull : e.field === "cap" ? fillN(w.capNote, ctx.acctCap) : "";
 
-  async function save() {
+  async function save(agreed?: Agreed) {
     if (busy) return;
     if (wvAgain) { setWvFail(null); return; } // the waiver is read again
-    const bad = checkEdit({ existing: ctx.rows, riders, bike, cap: ctx.cap, types: ctx.types, fare, waiver: agree });
+    // a rider with a place may pick a type with no place left: the server asks before they would wait for it (wait)
+    const bad = checkEdit({ existing: ctx.rows, riders, bike, cap: ctx.cap, types: ctx.types, fare, waiver: agree, wait: true });
     if (bad) {
       if (bad.field === "waiver") return; // the button waits for the tick
       setErr({ msg: errText(bad), i: bad.i, field: bad.field });
@@ -96,9 +105,12 @@ function EditBody({ onClose, onDone, onPartial, ctx, reload, w, typeNames, sarWo
       return;
     }
     setBusy(true); setErr(null); onNote("");
-    const a = await postManage("/api/booking/update", { session: ctx.session.id, key: ctx.rows.map((r) => r.id), riders: riders.map((r, i) => ({ ...r, name: nameLocked(i, existing) ? "" : cleanRiderName(r.name) })), waiver: agree });
+    const a = await postManage("/api/booking/update", { session: ctx.session.id, key: ctx.rows.map((r) => r.id), riders: riders.map((r, i) => ({ ...r, name: nameLocked(i, existing) ? "" : cleanRiderName(r.name) })), waiver: agree, ...(agreed ? { agreed } : {}) });
     setBusy(false);
-    if (a.ok) { setAgree(false); onDone(); return; }
+    if (a.ok) { setAsk(null); setAgree(false); onDone(); return; }
+    // nothing saved: the rider is asked first (again, when a place went between the question and the yes)
+    if (a.error === "confirm") { setAsk(changeFacts(a.facts)); return; }
+    setAsk(null);
     if (a.error === "changed") { onNote(w.changed); setErr({ msg: w.changed }); onPartial(); await reload(); return; }
     const msg = sayError(w, a, { members: mfWhen(a.detail, locale) });
     if (a.moved) {
@@ -113,8 +125,11 @@ function EditBody({ onClose, onDone, onPartial, ctx, reload, w, typeNames, sarWo
 
   const typePill = (i: number, t: EditType) => {
     const on = riders[i].type === t.type, kept = i < existing && ctx.rows[i].type === t.type, taken = t.left != null && t.left - riders.slice(0, i).filter((r, j) => r.type === t.type && !(j < existing && ctx.rows[j].type === t.type)).length <= 0;
-    // a full type: a rider added waits for it (not on a Petromin night), a rider already booked keeps or leaves it only
-    const wl = taken && !kept && i >= existing && ctx.session.kind !== "petromin", full = taken && !kept && !wl, shut = (t.closed && !kept) || full;
+    // a full type: a rider added waits for it, and since 2026-12-30 so does a rider with a place, who gives it up (asked
+    // first: the pill says Waitlist for both); a rider already waiting changes what they wait for. On a Petromin night a
+    // full type stays shut to everyone.
+    const petro = ctx.session.kind === "petromin", waits = i < existing && ctx.rows[i].status === "waitlist";
+    const wl = taken && !kept && !petro && !waits, full = taken && !kept && petro, shut = (t.closed && !kept) || full;
     return (
       <label key={t.type} className={`mg-ty${shut ? " shut" : ""}`}>
         <input type="radio" name={`${id}-ty-${i}`} value={t.type} checked={on} disabled={shut} onChange={() => set(i, "type", t.type)} />
@@ -124,6 +139,7 @@ function EditBody({ onClose, onDone, onPartial, ctx, reload, w, typeNames, sarWo
     );
   };
 
+  if (ask) return <ChangeAsk facts={ask} moved={false} w={w} typeNames={typeNames} sarWord={sarWord} busy={busy} onYes={() => save(agreeTo(ask))} onNo={() => setAsk(null)} />;
   return (
     <>
       {ctx.party && (
@@ -189,7 +205,7 @@ function EditBody({ onClose, onDone, onPartial, ctx, reload, w, typeNames, sarWo
         <p className="tk-brp-err" role="alert">{err.msg}{" "}{err.msg === w.fixOwn && <Link href="/account/personal">{w.fixAdd}</Link>}</p>
       )}
       <div className="tk-dlg-acts">
-        <button type="button" className="mg-btn mg-go" disabled={busy || (adding && !agree && !wvAgain)} aria-busy={busy || undefined} onClick={save}>{w.update}</button>
+        <button type="button" className="mg-btn mg-go" disabled={busy || (adding && !agree && !wvAgain)} aria-busy={busy || undefined} onClick={() => save()}>{w.update}</button>
         <button type="button" className="mg-btn" onClick={onClose}>{w.close}</button>
       </div>
     </>

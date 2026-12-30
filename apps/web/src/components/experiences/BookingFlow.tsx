@@ -42,7 +42,7 @@ import { BOOTH_APPLE, BOOTH_DIR, codeReady, fmtClock, icsFor, icsPin, icsPlace, 
 import XpStepHead from "@/components/xp/XpStepHead";
 import XpStrip, { XpStepsSaid, hasStrip } from "@/components/xp/XpStrip";
 import { BikeCompare, BikeTiles, bikeSrc, type BikeOption } from "@/components/xp/XpBikes";
-import { alsoTypes, bikesFor, isMe, nameKey, riderOfPick, riderPicks, usualFill, type RiderPick } from "@/lib/xp/party";
+import { bikesFor, isMe, nameKey, riderOfPick, riderPicks, usualFill, type RiderPick } from "@/lib/xp/party";
 import type Face from "@/components/xp/XpBookedFace";
 import { LK_TIMES } from "@/lib/locker-times";
 import XpBookBar from "@/components/xp/XpBookBar";
@@ -61,7 +61,7 @@ import { shirtClean, type ShirtSize } from "@/lib/shirt";
 import { glide } from "@/lib/motion";
 import { useTabLoop } from "@/components/site/use-dialog-focus";
 import NewRoute from "./NewRoute";
-import { heightOk, heightToSize } from "@/lib/booking";
+import { heightOk } from "@/lib/booking";
 import type { XpAgainRider } from "@/lib/xp/again";
 import { atOfState, cameFrom, draftKey, draftWorth, forgetDrafts, mdtHref, parseDraft, popMove, prevOfState, stepOfState, type BookDraft } from "@/lib/booking-draft";
 import { kindStep } from "@/lib/booking-kinds";
@@ -215,8 +215,6 @@ type Done = { tickets: TicketRow[]; booked: { id: string; status: string; sessio
   locker?: string;
   /** v2: what is paid at the booth (lib/booking-xp.ts payDue), null when there is nothing to say; the note that did not save. */
   due?: number | null; noteLost?: boolean;
-  /** v2: the other bikes a waiting rider named were not kept (booking_wl_also). */
-  alsoLost?: boolean;
   /** v2, a KAUST Triathlon relay: the team started or joined with the booking, or why it was not (lib/booking-server.ts). */
   tri?: { op: "new" | "join"; team?: string; error?: string }; triTeams?: Map<string, TriTeam>;
   /** Several dates: each ticket's session, and the dates that were not booked with the refusal of each. */
@@ -713,7 +711,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     setRiders((rs) => rs.map((r, j) => (j === i ? { ...r, ...p } : r)));
     if (fieldErr?.key.endsWith(`-${i}`)) setFieldErr(null);
   };
-  const setType = (i: number, ty: Rider["type"]) => setRider(i, { type: ty, also: undefined });
+  const setType = (i: number, ty: Rider["type"]) => setRider(i, { type: ty });
   // The height as typed, its Arabic-Indic digits read as ASCII; a height of 144 cm or under picks the Kids bike where the
   // ride offers it (the owner, 2026-11-10), and one over it lets a Kids bike go, which they are not offered (2026-12-25).
   const setHeight = (i: number, raw: string) => {
@@ -755,8 +753,6 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     setRiders(left.every((r) => r.child) ? left.map((r, j) => (j ? r : { ...r, child: undefined })) : left);
     setFieldErr(null); setOpenRider(openRider === i ? -1 : openRider > i ? openRider - 1 : openRider);
   };
-  // the other bikes rider `i`, who waits for a full type, may name (booking_wl_also); none where the database keeps none
-  const alsoFor = (i: number): BikeType[] => (v2 && sel && acctNow?.wlAlso && !many && !isFull(sel) && needsBike(sel) ? alsoTypes(withLeft(sel), acctNow.hidden, riders, i) : []);
   // ── v2: the riders ticked from the ones the account keeps (XK03-B) ────────────────────────
   const listOf = (rs: XpPartyRider[]) => orderRiders(rs, saved ?? []);
   // a rider just ticked opens when an answer is still missing (the account holder's bike type, a saved rider's height)
@@ -863,7 +859,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     // A personal one-use code pays for rider 1's own bike, never Carbon; a referral code only on a circuit ride or a
     // Petromin night (_ref_code_guard, _blood_code_guard).
     if (refCodeKind(code) && sel && !refCodeSessOk(sel)) { refuse(t.err.ref_code_session); return; }
-    if (codeOne(code) && /carbon/i.test(riders[0]?.type ?? "")) { refuse(refCodeKind(code) ? t.err.ref_code_carbon : t.err.blood_code_carbon); return; }
+    if (codeOne(code) && /carbon/i.test(riders[0]?.type ?? "")) { refuse(refCodeKind(code) ? t.err.ref_code_carbon : code.toUpperCase().startsWith("WP-") ? t.err.work_code_bike : t.err.blood_code_carbon); return; }
     setPromo({ code, kind: String(d.kind ?? "pct"), value: Number(d.value) || 0, appliesTo, one: codeOne(code) });
     setPromoMsg("");
   };
@@ -1002,8 +998,6 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
           lang: locale,
           // v2: the note for the booth, and the riders added in place, kept on the account once the booking stands
           ...(v2 ? { note: note.trim(), saveRiders: ticks ? ridersToSave(riders) : [] } : {}),
-          // the other bikes a rider who waits would take, kept once the booking stands (booking_wl_also)
-          ...(riders.some((r) => r.also?.length) && !waitlist ? { also: riders.map((r, i) => { const can = tw[i] ? alsoFor(i) : []; return (r.also ?? []).filter((x) => can.includes(x)); }) } : {}),
           ...(kind ? { kind: kind.payload } : {}),
           ...(many ? { more: others.map((x) => x.id) } : {}),
           ...(askShirt && shirt ? { shirt } : {}),
@@ -1014,7 +1008,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
       const b = (await res.json().catch(() => ({}))) as {
         ok?: boolean; error?: string; detail?: string; tickets?: TicketRow[]; booked?: { id: string; status: string; price?: number | null; sessionId?: string }[]; sessions?: Record<string, TicketSession>; failed?: Failed[]; ask?: PgField[]; session?: TicketSession | null; addonsSaved?: boolean; route?: TicketRoute | null;
         typeLeft?: Record<string, number>;
-        noteSaved?: boolean; alsoSaved?: boolean; tri?: { op: "new" | "join"; team?: string; error?: string }; triTeams?: ({ entryId: string } & TriTeam)[];
+        noteSaved?: boolean; tri?: { op: "new" | "join"; team?: string; error?: string }; triTeams?: ({ entryId: string } & TriTeam)[];
         pay?: { id: string; url: string }; walletPaid?: boolean; lockerRes?: LockerAnswer;
       };
       // paying online where staff made it required (staging): the places are booked and held while the rider pays on
@@ -1032,7 +1026,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
           lockerSaid = lockerLineOf(lockers, b.lockerRes ?? { ok: false, error: "network" }) ?? "";
         }
         const te = b.tri?.error;
-        const said = [b.addonsSaved === false ? t.addonsNotSaved : "", v2 && b.noteSaved === false ? xw.noteNotSaved : "", v2 && b.alsoSaved === false ? xw.alsoErr : "",
+        const said = [b.addonsSaved === false ? t.addonsNotSaved : "", v2 && b.noteSaved === false ? xw.noteNotSaved : "",
           te ? (te === "noTeam" ? tk.ktErrNoTeam : te === "full" ? tk.ktErrFull : te === "legTaken" ? tk.ktErrLeg : te === "busy" ? tk.ktErrBusy : tk.ktTeamNone) : ""].filter(Boolean);
         if (said.length && typeof b.pay.id === "string") { try { window.sessionStorage.setItem(`${PAY_SAID}${b.pay.id}`, JSON.stringify(said)); } catch { /* private mode: nothing kept */ } }
         if (lockerSaid) { setModal({ kind: "lkpay", line: lockerSaid, url: b.pay.url }); return; }
@@ -1060,7 +1054,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
         try { window.history.replaceState({ ...((window.history.state as Record<string, unknown> | null) ?? {}), bkStep: undefined, bkDone: true }, "", window.location.href); } catch { /* stays */ }
         setDone({
           tickets: b.tickets, booked: bookedRows, session: b.session ?? null, addonsSaved: b.addonsSaved !== false, route: b.route ?? null, locker: lockerLine,
-          ...(v2 ? { due: b.walletPaid ? null : payDue({ free, booked: bookedRows.map((x) => ({ status: x.status, price: x.price ?? null })), addons: b.addonsSaved !== false ? addonOnly : 0, locker: lockerPaid }), noteLost: b.noteSaved === false, alsoLost: b.alsoSaved === false, ...(b.tri ? { tri: b.tri } : {}), ...(b.sessions ? { sessions: b.sessions } : {}), ...(b.failed?.length ? { failed: b.failed } : {}),
+          ...(v2 ? { due: b.walletPaid ? null : payDue({ free, booked: bookedRows.map((x) => ({ status: x.status, price: x.price ?? null })), addons: b.addonsSaved !== false ? addonOnly : 0, locker: lockerPaid }), noteLost: b.noteSaved === false, ...(b.tri ? { tri: b.tri } : {}), ...(b.sessions ? { sessions: b.sessions } : {}), ...(b.failed?.length ? { failed: b.failed } : {}),
             ...(Array.isArray(b.triTeams) ? { triTeams: new Map(b.triTeams.map((x) => [x.entryId, { team: x.team, legs: x.legs, mates: x.mates }])) } : {}) } : {}),
         });
         const heldNow: Record<string, number> = {};
@@ -1394,10 +1388,10 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     const dir = ds && !multi && !meetHeld(ds, now) ? placeLink(ds, BOOTH_DIR) : null;
     const dirLabel = meetsAt(ds ?? undefined) ? tk.meetingPoint : tk.directions;
     // a pass in the phone's wallet reads as a place held: none on a waitlist or before the code is out, as the ticket's own
-    const pass = !multi && !doneWl && done.tickets.length > 0 && codeReady(done.tickets, ds ?? undefined) && !["rm10k", "arena", "paint", "ktbus"].includes(ds?.kind ?? "");
+    const pass = !multi && !doneWl && done.tickets.length > 0 && codeReady(done.tickets, ds ?? undefined) && !["rm10k", "arena", "paint", "ktbus", "alula"].includes(ds?.kind ?? "");
     const triErr = done.tri?.error;
     const again = againOf(done.failed), againHref = again.length ? v2.several?.hrefs[again[0]] : undefined;
-    const warns: React.ReactNode[] = [!done.addonsSaved ? t.addonsNotSaved : "", done.locker ?? "", done.noteLost ? xw.noteNotSaved : "", done.alsoLost ? xw.alsoErr : "",
+    const warns: React.ReactNode[] = [!done.addonsSaved ? t.addonsNotSaved : "", done.locker ?? "", done.noteLost ? xw.noteNotSaved : "",
       triErr ? (triErr === "noTeam" ? tk.ktErrNoTeam : triErr === "full" ? tk.ktErrFull : triErr === "legTaken" ? tk.ktErrLeg : triErr === "busy" ? tk.ktErrBusy : tk.ktTeamNone) : "",
       ...(done.failed ?? []).map((x) => <>{failWhen(x)}: {failWhy(x)}</>)].filter(Boolean);
     body = (
@@ -1650,27 +1644,12 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     );
     const typeField = (r: XpPartyRider, i: number) => {
       if (ownQ(sel)) return ownField(r, i);
-      const opts = bikeOpts(r, i), also = alsoFor(i), label = `bk-type-l-${i}`;
+      const opts = bikeOpts(r, i), label = `bk-type-l-${i}`;
       return (
         <div className="bk-field" id={`bk-type-${i}`}>
           <div className="xpb-tl"><span className="bk-label" id={label}>{t.typePref}</span>
             <button type="button" className="xpb-tl-i" aria-haspopup="dialog" aria-label={xw.compare} onClick={() => setModal({ kind: "bike", slot: i })}><Ic name="info" size={20} /></button></div>
           <BikeTiles options={opts} value={r.type} labelledBy={label} describedBy={fDesc(`type-${i}`)} invalid={fieldErr?.key === `type-${i}`} rtl={rtl} onPick={(ty) => setType(i, ty)} />
-          {also.length > 0 && (
-            <>
-              <p className="xpb-also-l" id={`bk-also-l-${i}`}>{xw.also}</p>
-              <div className="xpb-also" role="group" aria-labelledby={`bk-also-l-${i}`}>
-                {also.map((ty) => {
-                  const on = !!r.also?.includes(ty), size = heightToSize(parseInt(r.height, 10), ty);
-                  return (
-                    <button key={ty} type="button" className={on ? "on" : undefined} aria-pressed={on} data-also={ty} onClick={() => setRider(i, { also: on ? r.also!.filter((x) => x !== ty) : [...(r.also ?? []), ty] })}>
-                      {pillName(ty)}{size && <> <bdi>{size}</bdi></>}{!free && <> <Money n={prices[ty] ?? 0} word={word} /></>}
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          )}
           {fErr(`type-${i}`)}
         </div>
       );
@@ -1815,7 +1794,6 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
                       {r.height && <bdi>{r.height} {t.cm}</bdi>}
                       {i === 0 && hasRideGroups(sel) && rgOk(group, sel) && <span>{t.groups[group]} · <bdi>{fill(t.km, groupKmOf(sel.km, group))}</bdi></span>}
                       {(!plan.all || stripOn) && plan.tw[i] && wlChip}
-                      {plan.tw[i] && r.also && r.also.length > 0 && <span>{xw.also}: {r.also.map(pillName).join(locale === "ar" || locale === "ur" ? "، " : ", ")}</span>}
                     </p>
                   )}
                 </div>

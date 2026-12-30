@@ -52,12 +52,15 @@ export const GLYPH: Record<string, string> = {
   // Run for Her's pink awareness ribbon (2026-10-05): two bands, .rb a thick stroke (account.css), the far one lighter
   "ribbon": "<path class=\"rb o\" d=\"M12 3.1A3.9 3.9 0 0 0 8.1 7c0 1.8 1.3 3.6 3.9 6.7L17.4 21\"/><path class=\"rb\" d=\"M6.6 21 12 13.7c2.6-3.1 3.9-4.9 3.9-6.7A3.9 3.9 0 0 0 12 3.1\"/>",
   // Victory Lap's lap ring (2026-10-17, the owner picked B3): a ring with the start line across it, round a checkered flag
+  "lapring2": "<circle class=\"s\" cx=\"12\" cy=\"12.6\" r=\"8.4\"/><path class=\"s\" d=\"M12 2.2v3.2\"/><path class=\"s\" d=\"M9.7 11.6a2.4 2.4 0 1 1 4.2 1.6L9.7 17.5h4.8\"/>",
   "lapring": "<circle class=\"s\" cx=\"12\" cy=\"12.6\" r=\"8.4\"/><path class=\"s\" d=\"M12 2.2v4.4\"/><path class=\"o\" d=\"M8.2 10.1h7.6v5.4H8.2z\"/><path d=\"M8.2 10.1h2.53v2.7H8.2zm5.07 0h2.53v2.7h-2.53zM10.73 12.8h2.54v2.7h-2.54z\"/>",
   // The DEFE 5KM Run (2026-10-18): Defe's ribbon (Run for Her's, scaled) inside the finisher's ring
   // The Blood Donor badge (2026-11-05): a drop with a heart in it
   "drop": "<path d=\"M12 .7S3.7 9.2 3.7 15a8.3 8.3 0 0 0 16.6 0C20.3 9.2 12 .7 12 .7z\"/><path fill=\"#fff\" transform=\"translate(12 16.35) scale(.754)\" d=\"M0 3.6C-2.4 1.1-6-.4-6-3.5-6-5.4-4.5-6.8-2.8-6.8-1.6-6.8-.6-6.2 0-5.1.6-6.2 1.6-6.8 2.8-6.8 4.5-6.8 6-5.4 6-3.5 6-.4 2.4 1.1 0 3.6z\"/>",
   // The Blood Donation Visitor badge (2026-11-06): the drop drawn as an outline, the heart inside, so it reads apart from the donor's
   "dropo": "<path fill-rule=\"evenodd\" d=\"M12 .7S3.7 9.2 3.7 15a8.3 8.3 0 0 0 16.6 0C20.3 9.2 12 .7 12 .7zm0 3.2S6 10.3 6 15a6 6 0 0 0 12 0c0-4.7-6-11.1-6-11.1z\"/><path transform=\"translate(12 15.6) scale(.5)\" d=\"M0 3.6C-2.4 1.1-6-.4-6-3.5-6-5.4-4.5-6.8-2.8-6.8-1.6-6.8-.6-6.2 0-5.1.6-6.2 1.6-6.8 2.8-6.8 4.5-6.8 6-5.4 6-3.5 6-.4 2.4 1.1 0 3.6z\"/>",
+  // AlUla Trail Race Trip (2026-12-28): Elephant Rock, its trunk reaching the ground, under the sun
+  "alula": "<path d=\"M3 20.5V11c0-3.6 2.7-6 6.3-6h6.2c3.4 0 5.5 2.4 5.5 5.6v9.9h-3.6v-5.2c0-1.7-.9-2.8-2.3-2.8s-2.3 1.1-2.3 2.8v5.2h-3v-4.6c0-2-.9-3.2-2.4-3.2S5 13.9 5 15.9v4.6z\"/><circle cx=\"19\" cy=\"4\" r=\"1.7\"/>",
   // Tee Painting Workshop (2026-11-24): a T-shirt with two brush strokes across it, two paint drops beside it
   "tee": "<path class=\"o\" d=\"M6.4 3.6 1.8 6.1l1.8 3.9 2-.9v11.5h9.6V9.1l2 .9 1.8-3.9-4.6-2.5c-.5 1.5-1.9 2.4-3.6 2.4S6.9 5.1 6.4 3.6z\"/><path class=\"s\" d=\"M6.6 12.4c1.6-1.1 3 .9 4.6-.2 1.1-.7 2-.6 2.4-.4M6.6 16.6c1.6-1 3 .8 4.6-.2\"/><path d=\"M20.4 3.2c1.4 1.8 2.1 3 2.1 4a2.1 2.1 0 0 1-4.2 0c0-1 .7-2.2 2.1-4zM20.9 12.2c.9 1.2 1.4 2 1.4 2.7a1.4 1.4 0 0 1-2.8 0c0-.7.5-1.5 1.4-2.7z\"/>",
   // Farmhouse Night (2026-11-14): a barn with a gambrel roof, its loft window and braced door, under a crescent moon

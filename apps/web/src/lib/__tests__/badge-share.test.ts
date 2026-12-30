@@ -109,6 +109,16 @@ describe("the picture", () => {
     // the block of words stays centred under the medal: with the name it starts higher
     expect(Number(on.texts()[1].args[2])).toBeLessThan(Number(off.texts()[1].args[2]));
   });
+  it("puts the race time under the badge's name only when asked, its digits kept in order", () => {
+    const off = fakeCtx(), on = fakeCtx();
+    paintShare(off.ctx, badge, "", assets(), false);
+    const said = paintShare(on.ctx, badge, "Sara", assets(), true, "1:02:33");
+    expect(off.texts().map((c) => plainText(String(c.args[0])))).not.toContain("1:02:33");
+    const row = on.texts().find((c) => plainText(String(c.args[0])) === "1:02:33");
+    expect(row).toMatchObject({ font: "700 76px Inter, sans-serif", fill: SHARE_INK.go });
+    expect(String(row?.args[0])).toBe(ltrNum("1:02:33"));
+    expect(said.map(plainText)).toEqual(["MicroMobility", "Sara", "Badge earned", "Momentum", "1:02:33", "Level 3 of 8", "14 Nov 2026"]);
+  });
   it("stands the badge's six sides in for a medal that could not be made, and the name for the mark", () => {
     const { ctx, calls, texts } = fakeCtx();
     paintShare(ctx, badge, "", assets({ mark: null, medal: null, tint: shareTint("orange") }), false);

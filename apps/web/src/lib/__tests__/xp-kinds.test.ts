@@ -7,11 +7,11 @@ import { XP_KINDS, XP_SLUGS, xpKindFor, xpKindOf, xpKindsOfCard, xpSeenBy, xpSlu
 // The kind registry of the rebuilt Experiences (lib/xp/kinds.ts): every kind the booking system makes has exactly one
 // slug, and what each entry says is today's rule.
 
-const KINDS: RideKind[] = ["jcc", "saturday", "swim", "workshop", "petromin", "snd96", "event", "runher", "vlap", "defe5k", "rm10k", "arena", "blood", "yoga", "farm", "ktri", "paint", "wed", "ktbus", "fri", "t100r", "tyouth"];
+const KINDS: RideKind[] = ["jcc", "saturday", "swim", "workshop", "petromin", "snd96", "event", "runher", "vlap", "defe5k", "rm10k", "arena", "blood", "yoga", "farm", "ktri", "paint", "wed", "ktbus", "fri", "t100r", "tyouth", "alula"];
 
 describe("the kinds", () => {
   it("are the owner's slugs, each once, one for every ride kind and one ride kind for each", () => {
-    expect([...XP_SLUGS]).toEqual(["open-sports-day", "saturday-ride", "wednesday-ride", "pool", "yoga", "tee-painting", "farm-night", "kaust-triathlon", "kaust-transport", "defe-run", "build-up-race",
+    expect([...XP_SLUGS]).toEqual(["open-sports-day", "saturday-ride", "wednesday-ride", "pool", "yoga", "tee-painting", "farm-night", "kaust-triathlon", "kaust-transport", "defe-run", "build-up-race", "alula-trip",
       "petromin", "run-for-her", "victory-lap", "arena-heros", "blood-donation", "t100", "national-day", "events", "friday-ride", "saudi-arabia-t100", "triathlon-youth"]);
     expect(new Set(XP_SLUGS).size).toBe(XP_SLUGS.length);
     expect(XP_KINDS.map((k) => k.slug)).toEqual([...XP_SLUGS]);
@@ -55,14 +55,14 @@ describe("the kinds", () => {
     for (const c of EVENT_CARDS) expect(xpKindsOfCard(c.key).length, c.key).toBeGreaterThan(0);
     expect(xpKindsOfCard("jcc").map((k) => k.slug)).toEqual(["open-sports-day"]);
     expect(xpKindsOfCard("petromin").map((k) => k.slug)).toEqual(["petromin"]);
-    expect(xpKindsOfCard("community").map((k) => k.kind).sort()).toEqual(["defe5k", "farm", "fri", "ktbus", "ktri", "paint", "rm10k", "saturday", "swim", "t100r", "tyouth", "wed", "yoga"]);
+    expect(xpKindsOfCard("community").map((k) => k.kind).sort()).toEqual(["alula", "defe5k", "farm", "fri", "ktbus", "ktri", "paint", "rm10k", "saturday", "swim", "t100r", "tyouth", "wed", "yoga"]);
     expect(xpKindsOfCard("nothing")).toEqual([]);
     expect(xpKindsOfCard(null)).toEqual([]);
   });
   it("say the price per bike where bikes are rented, per person where the session carries its own price, else nothing", () => {
     for (const k of XP_KINDS) {
       if (rentsBikes(k.kind)) expect(k.unit, k.kind).toBe("bike");
-      else expect(k.unit, k.kind).toBe(["event", "vlap", "arena", "paint"].includes(k.kind) ? "person" : null);
+      else expect(k.unit, k.kind).toBe(["event", "vlap", "arena", "paint", "alula"].includes(k.kind) ? "person" : null);
     }
     expect(XP_KINDS.filter((k) => k.unit === "bike").map((k) => k.kind).sort()).toEqual(["jcc", "petromin", "saturday", "snd96", "tyouth", "wed"]); // not the Friday Ride: own bikes (2026-12-10)
   });
@@ -85,7 +85,7 @@ describe("the kinds", () => {
       expect(k.seen, k.kind).toBe(k.kind === "petromin" ? "petromin" : k.kind === "tyouth" ? "tag" : MEMBERS_EYES.has(k.kind) ? "members" : "all");
       expect(k.public, k.kind).toBe(k.seen === "all");
     }
-    expect(XP_KINDS.filter((k) => k.seen === "members").map((k) => k.kind).sort()).toEqual(["farm", "ktbus", "paint", "rm10k", "wed"]); // the Riyadh Marathon Build Up Race since 2026-12-24
+    expect(XP_KINDS.filter((k) => k.seen === "members").map((k) => k.kind).sort()).toEqual(["alula", "farm", "ktbus", "paint", "rm10k", "wed"]); // the Riyadh Marathon Build Up Race since 2026-12-24, the AlUla Trail Race Trip since 2026-12-28
     const nobody = { member: false, petromin: false }, member = { member: true, petromin: false }, holder = { member: false, petromin: true };
     expect(xpSeenBy(xpKindFor("farm"), nobody)).toBe(false);
     expect(xpSeenBy(xpKindFor("farm"), member)).toBe(true);
@@ -101,7 +101,7 @@ describe("the kinds", () => {
   });
   it("take their names from Experiences' own fields, but for the four whose names are the server's", () => {
     expect(XP_KINDS.filter((k) => k.nameKey === null).map((k) => k.kind).sort()).toEqual(["blood", "farm", "fri", "petromin", "t100r", "tyouth"]);
-    expect(new Set(XP_KINDS.map((k) => k.nameKey).filter(Boolean)).size).toBe(16); // buName, the Riyadh Marathon Build Up Race's (2026-12-24)
+    expect(new Set(XP_KINDS.map((k) => k.nameKey).filter(Boolean)).size).toBe(17); // buName, the Riyadh Marathon Build Up Race's (2026-12-24); alName, the AlUla Trail Race Trip's (2026-12-28)
     for (const k of XP_KINDS) expect(k.color, k.kind).toMatch(/^#[0-9a-f]{6}$/);
   });
 });

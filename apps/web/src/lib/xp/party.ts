@@ -1,5 +1,5 @@
 import {
-  heightOk, isRiderType, kidsHeight, needsBike, typeOptions, typeTaken, typeWaits, type BikeType, type BookSession, type Rider,
+  heightOk, isRiderType, kidsHeight, needsBike, typeOptions, typeTaken, type BikeType, type BookSession, type Rider,
 } from "@/lib/booking";
 import type { SavedRider, XpPartyRider } from "@/lib/booking-xp";
 
@@ -111,18 +111,4 @@ export function riderPicks(riders: readonly Pick<Rider, "name">[], i: number, ac
 export function riderOfPick(p: RiderPick, s: Sess, hidden: string[], riders: readonly XpPartyRider[], i: number): XpPartyRider {
   const bike = needsBike(s);
   return { name: p.name, height: bike ? p.height : "", type: bike ? bikeAt(s, hidden, riders, i, p.height, p.type) : "", ...(p.sid ? { sid: p.sid } : {}) };
-}
-
-/** The other bikes rider `i`, waiting for a full type, may name (the app's _wtTys): counted on this date, full for them
- *  too, open, offered to them, never Kids or Road Carbon; none on a Petromin night or a ride with approval. */
-export function alsoTypes(s: Sess & Pick<BookSession, "approval">, hidden: string[], riders: readonly Pick<Rider, "type" | "height">[], i: number): BikeType[] {
-  const own = riders[i]?.type;
-  if (s.approval || !typeWaits(s) || !own || own === "Own" || own === "Kids" || own === "Any" || !typeTaken(s, riders, i, own)) return [];
-  return (["Hybrid", "Road", "Mountain"] as const).filter((t) => t !== own && typeOptions(s, hidden).includes(t) && s.typeLeft?.[t] != null && typeTaken(s, riders, i, t));
-}
-/** The same as a request carries it: for each rider, at most two known types; null for nothing named at all. */
-export function alsoOf(v: unknown, riders: number): BikeType[][] | null {
-  if (!Array.isArray(v)) return null;
-  const out = Array.from({ length: riders }, (_, i) => (Array.isArray(v[i]) ? [...new Set((v[i] as unknown[]).filter((t): t is BikeType => t === "Hybrid" || t === "Road" || t === "Mountain"))].slice(0, 2) : []));
-  return out.some((x) => x.length) ? out : null;
 }

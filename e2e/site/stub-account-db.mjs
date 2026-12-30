@@ -10,7 +10,9 @@
 // POST /__reset {scene: "manage"} sets the scene the ticket's changes are tried on (tests-account/manage.spec.ts): the
 // circuit night in five days held by Sara and Omar Khalid with an add-on and a locker, a night in six on its waitlist, two
 // more open nights to move to, the add-ons the night sells, and the lockers; customer_booking_update, customer_create_booking,
-// customer_addon_stock and the customer_locker_* functions change it as the database would, in outline.
+// customer_addon_stock and the customer_locker_* functions change it as the database would, in outline; so does
+// customer_booking_change (a move or an edit said first, rentals 20261230200000): a night staff marked Full puts a rider on
+// its waitlist only once the change comes back with what was agreed to.
 // The distance leaderboards' functions (distance_board, customer_distances, customer_distance_claim / _withdraw) answer for tests-account/leaderboard.spec.ts.
 // The MMC x KAUST collection's functions (merch_public, customer_merch, customer_merch_order / _cancel; rentals migration
 // 2026120212xxxx_merch_kaust) answer for tests-account/merch.spec.ts: a T-shirt and a hoodie with a few sizes in stock (the
@@ -373,6 +375,49 @@ const MANAGE_WRITES = {
     return out;
   },
   customer_addon_stock: (a) => { for (const it of a.p_items || []) st.stock[it.id] = (st.stock[it.id] ?? 0) + it.delta; return true; },
+  // A change said first (rentals 20261230200000), in outline: the move or the edit is made as one write, and kept only when
+  // no rider would be on a waitlist (a night staff marked Full) and the booking would cost no more, past what `agreed`
+  // names; otherwise everything is put back and it answers "confirm" with the facts. A Road bike is 95 here, any other 75.
+  customer_booking_change: (a) => {
+    const c = a.p_change || {}, liveOf = () => st.bookings.filter((b) => b.session_id === c.session && ["waiting", "waitlist"].includes(b.status)).sort((x, y) => (x.queue_num || 0) - (y.queue_num || 0));
+    const live = liveOf();
+    if (!live.length) return { ok: false, error: "gone" };
+    if (c.expected && [...c.expected].sort().join() !== live.map((b) => b.id).sort().join()) return { ok: false, error: "changed" };
+    const side = (b) => ({ status: b.status, type: b.type_preference, price: b.price ?? 75, paid: !!b.paid, session: b.session_id });
+    const before = new Map(live.map((b) => [b.id, side(b)]));
+    const keep = JSON.stringify({ bookings: st.bookings, lockers: st.lockers, stock: st.stock });
+    const undo = () => Object.assign(st, JSON.parse(keep));
+    const fare = (t) => (t === "Road" ? 95 : 75);
+    for (const id of c.remove || []) MANAGE_WRITES.customer_booking_update({ p_entry_id: id, p_patch: { status: "cancelled" } });
+    for (const r of c.rows || []) {
+      const b = st.bookings.find((x) => x.id === r.id);
+      if (!b) { undo(); return { ok: false, error: "gone" }; }
+      for (const k of ["height", "size", "type_preference", "name"]) if (k in (r.patch || {})) b[k] = r.patch[k];
+      if (r.patch?.type_preference && !b.paid) b.price = fare(b.type_preference);
+    }
+    if (c.to) for (const id of c.ids || live.map((b) => b.id)) {
+      if (!MANAGE_WRITES.customer_booking_update({ p_entry_id: id, p_patch: { session_id: c.to, status: "waiting" } })) { undo(); return { ok: false, error: "closed", id }; }
+    }
+    const full = sessionsNow().find((x) => x.id === c.session)?.status === "full";
+    const added = (c.add || []).map((e) => {
+      const n = Math.max(0, ...st.bookings.filter((x) => x.session_id === e.session_id).map((x) => x.queue_num || 0)) + 1;
+      st.bookings.push({ ...e, queue_num: n, status: full ? "waitlist" : "waiting", price: fare(e.type_preference) });
+      return e.id;
+    });
+    const rows = [...before.keys(), ...added].map((id) => {
+      const b = st.bookings.find((x) => x.id === id), was = before.get(id), on = b && ["waiting", "waitlist"].includes(b.status);
+      return { id, name: b?.name ?? "", ...(was ? { was } : { new: true }), ...(on ? { now: side(b) } : { gone: true }),
+        ...(on && b.status === "waitlist" && (!was || was.status === "waiting" || (c.to && (c.ids || [...before.keys()]).includes(id))) ? { why: "date" } : {}) };
+    });
+    const wait = rows.filter((r) => r.why).map((r) => r.id);
+    const owed = (list) => list.reduce((n, r) => n + (r && !r.paid ? r.price : 0), 0);
+    const more = Math.max(0, owed(rows.map((r) => r.now)) - owed([...before.values()]));
+    const facts = { rows, wait, more, lockers: 0 };
+    const ag = c.agreed || {};
+    if (c.apply !== true) { undo(); return { ok: true, applied: false, ...facts }; }
+    if (wait.some((id) => !(ag.wait || []).includes(id)) || more > (Number(ag.more) || 0) + 0.005) { undo(); return { ok: false, applied: false, error: "confirm", ...facts }; }
+    return { ok: true, applied: true, ...facts };
+  },
   customer_locker_reserve: (a) => {
     const codes = a.p_codes || a.p_booking_ids.map((_, i) => String(12 + i));
     const lockers = a.p_booking_ids.map((id, i) => {

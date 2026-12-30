@@ -226,6 +226,7 @@ export const T = {
       ref_code_carbon: "A referral code isn’t valid on a Carbon bike.",
       ref_code_session: "A referral code works only on Jeddah Corniche Circuit rides and Petromin nights.",
       blood_code_carbon: "This free ride isn’t valid on a Carbon bike.",
+      work_code_bike: "This code is valid on a Road, Hybrid, Mountain or Kids bike, not on Carbon.",
       blood_code_session: "This free ride isn’t valid on this session.",
       // satLinkMsg: staff switched micromobility.sa/saturday on while the page was open; the waiver changed in the
       // database before this site did (bug hunt 2026-11-11)
@@ -423,6 +424,7 @@ export const T = {
       ref_code_carbon: "رمز الإحالة غير صالح لدراجة الكربون.",
       ref_code_session: "رمز الإحالة صالح فقط لجولات حلبة كورنيش جدة وليالي بترومين.",
       blood_code_carbon: "هذه الركوبة المجانية غير صالحة لدراجة الكربون.",
+      work_code_bike: "هذا الرمز صالح لدراجة الطريق أو الهجينة أو الجبلية أو دراجة الأطفال، عدا الكربون.",
       blood_code_session: "هذه الركوبة المجانية غير صالحة لهذه الجلسة.",
       saturday_link: "يكون الحجز في جولة السبت الاجتماعية عبر micromobility.sa/saturday، باستخدام رمز الجولة الذي وصلك.",
       waiver_outdated: "تم تحديث الإقرار للتو. حاول مرة أخرى لاحقاً من فضلك.",

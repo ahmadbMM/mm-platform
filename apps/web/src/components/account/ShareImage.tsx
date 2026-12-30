@@ -7,12 +7,17 @@ import Medal from "./Medal";
 import { shareWords } from "./BadgeShare.words";
 import { isRtl } from "@/i18n/locales";
 import { onBackdrop } from "@/lib/backdrop";
-import { paintShare, plainText, shareTint, SHARE_H, SHARE_MARK, SHARE_W, type ShareAssets, type ShareSubject } from "@/lib/share-picture";
+import { Link } from "@/i18n/navigation";
+import { resultHref } from "@/lib/results";
+import { paintShare, plainText, shareTime, shareTint, SHARE_H, SHARE_MARK, SHARE_W, type ShareAssets, type ShareSubject } from "@/lib/share-picture";
 
 // Share a badge or a title as a picture (the booking app's badge-share.js, new features build F12, 2026-11-13): the
 // pop-up that follows Share in an earned badge's pop-up (BadgeGrid.tsx) or under the title on /club (ShareButton): the
-// picture, a switch to add the rider's first name (off every time it opens), and one button. The picture is drawn here,
-// in the browser (lib/share-picture.ts). Both pictures, without the name and with it, are made as the pop-up opens, so
+// picture, a switch to add the rider's first name (off every time it opens), and one button. A race badge whose results
+// are posted adds a second switch, the rider's own time from their linked result (off every time too); with no result
+// linked it asks for that first and leads to the race's board, and an ask that waits for staff says so (the user,
+// 2026-12-30; lib/badge-times.ts). The picture is drawn here,
+// in the browser (lib/share-picture.ts). Every picture the switches can ask for is made as the pop-up opens, so
 // the button can hand one over in the tap itself: a phone opens its share sheet only from the tap. The button hands the
 // picture alone to the share sheet (no words beside it: some iPhones drop the file when text travels with it); where a
 // browser cannot share files it reads Save image and saves the picture. Nothing is said after either (no toast).
@@ -82,16 +87,16 @@ async function makeAssets(sub: ShareSubject, svg: SVGSVGElement | null, fam: str
   return { fam, mark, medal, tint: shareTint(sub.medal ? sub.medal.color : sub.chip?.color) };
 }
 
-async function draw(sub: ShareSubject, first: string, a: ShareAssets, rtl: boolean): Promise<Pic | null> {
+async function draw(sub: ShareSubject, first: string, a: ShareAssets, rtl: boolean, time: string): Promise<Pic | null> {
   const cv = document.createElement("canvas");
   cv.width = SHARE_W; cv.height = SHARE_H;
   const x = cv.getContext("2d");
   if (!x) return null;
-  const said = paintShare(x, sub, first, a, rtl);
+  const said = paintShare(x, sub, first, a, rtl, time);
   let blob: Blob | null = null;
   try { blob = await new Promise<Blob | null>((res) => cv.toBlob(res, "image/png")); } catch { blob = null; }
   if (!blob) { // a browser that will not read back a canvas holding the pictures: drawn again without them
-    return a.mark || a.medal ? draw(sub, first, { ...a, mark: null, medal: null }, rtl) : null;
+    return a.mark || a.medal ? draw(sub, first, { ...a, mark: null, medal: null }, rtl, time) : null;
   }
   return { file: new File([blob], `${sub.file}.png`, { type: "image/png" }), url: URL.createObjectURL(blob), alt: said.map(plainText).join(" · ") };
 }
@@ -110,7 +115,10 @@ export default function ShareImage({ sub, first, locale, onDone }: { sub: ShareS
   const probe = useRef<HTMLSpanElement>(null);
   const shut = useRef<HTMLButtonElement>(null);
   const [named, setNamed] = useState(false);
-  const [pics, setPics] = useState<(Pic | null)[]>([null, null]);
+  const [timed, setTimed] = useState(false);
+  const tm = shareTime(sub), race = sub.race ?? null;
+  // by what a picture carries: "" plain, "n" the name, "t" the time, "nt" both
+  const [pics, setPics] = useState<Record<string, Pic>>({});
   const [err, setErr] = useState(false);
   const [run, setRun] = useState(0);
   const [can] = useState(() => canShareFiles());
@@ -128,19 +136,19 @@ export default function ShareImage({ sub, first, locale, onDone }: { sub: ShareS
       try {
         const fam = (dlg.current && getComputedStyle(dlg.current).fontFamily) || "sans-serif";
         const a = await makeAssets(sub, probe.current?.querySelector("svg") ?? null, fam);
-        for (let i = 0; i < (first ? 2 : 1); i++) {
-          const p = await draw(sub, i ? first : "", a, rtl);
+        for (const k of ["", ...(first ? ["n"] : []), ...(tm ? ["t"] : []), ...(first && tm ? ["nt"] : [])]) {
+          const p = await draw(sub, k.includes("n") ? first : "", a, rtl, k.includes("t") ? tm : "");
           if (!live) { if (p) URL.revokeObjectURL(p.url); return; } // closed, or made again, meanwhile
           if (!p) throw new Error("no picture");
           held.push(p.url);
-          setPics((l) => l.map((y, j) => (j === i ? p : y)));
+          setPics((l) => ({ ...l, [k]: p }));
         }
       } catch { if (live) setErr(true); }
     })();
     return () => { live = false; };
-  }, [sub, first, rtl, run, held]);
+  }, [sub, first, tm, rtl, run, held]);
 
-  const pic = pics[named ? 1 : 0] ?? null;
+  const pic = pics[(named ? "n" : "") + (timed && tm ? "t" : "")] ?? null;
   // inside the tap, with the file already made: nothing is awaited before navigator.share
   function send() {
     const f = pic;
@@ -153,7 +161,7 @@ export default function ShareImage({ sub, first, locale, onDone }: { sub: ShareS
     }
     save(f);
   }
-  const again = () => { setErr(false); setPics([null, null]); setRun((n) => n + 1); };
+  const again = () => { setErr(false); setPics({}); setRun((n) => n + 1); };
 
   return (
     <>
@@ -173,6 +181,19 @@ export default function ShareImage({ sub, first, locale, onDone }: { sub: ShareS
             <span className="shr-sw-txt">{w.name}</span>
           </label>
         )}
+        {tm ? (
+          <label className="shr-sw shr-swt">
+            <input type="checkbox" role="switch" checked={timed} onChange={(e) => setTimed(e.target.checked)} />
+            <span className="shr-sw-box" aria-hidden="true" />
+            <span className="shr-sw-txt">{w.time}</span>
+          </label>
+        ) : race?.status === "claimed" ? <p className="shr-link" role="status">{w.timeWait}</p>
+          : race?.status === "none" ? (
+            <div className="shr-link">
+              <p>{w.timeLink}</p>
+              <Link className="shr-x shr-find" href={resultHref(race.rid)} onClick={() => dlg.current?.close()}>{w.timeFind}</Link>
+            </div>
+          ) : null}
         <div className="shr-acts">
           <button type="button" className="shr-go" disabled={!pic || err} onClick={send}>{can && <ShareIc />}<span>{can ? w.share : w.save}</span></button>
           <button type="button" className="shr-x" ref={shut} onClick={() => dlg.current?.close()}>{w.close}</button>

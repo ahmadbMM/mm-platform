@@ -48,6 +48,7 @@ import { TYOUTH_NAME, tyouthName } from "@/content/tyouth-words";
 import { T100_NAME, t100Name } from "@/content/t100-words";
 import { paintBadge } from "@/content/paint-words";
 import { buBadge } from "@/content/rm10k-words";
+import { alulaBadge } from "@/content/alula-words";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
 import { readAccount, readBookings, rpcServer } from "@/lib/account";
@@ -79,6 +80,7 @@ import ArriveHelp from "@/components/account/ArriveHelp";
 import { shareWords } from "@/components/account/BadgeShare.words";
 import { arriveWords } from "@/components/account/ArriveHelp.words";
 import { loadBadgeData, loadBikeTypes, loadOpenKinds, loadRecordSessions } from "@/lib/ride-record-data";
+import { badgeRaces } from "@/lib/badge-times";
 import { myRecords } from "@/lib/my-records";
 import MyRecords from "@/components/account/MyRecords";
 import { anniversaryOf, annivLine, triedKinds } from "@/lib/landmarks";
@@ -601,7 +603,9 @@ async function drawAccount({ params, searchParams }: Props) {
       // the Tee Painting Workshop's too (content/paint-words.ts, 2026-11-24): for community members' eyes alone
       ...(allBadges.some((x) => x.slug === "tee_painting" && x.on) ? { tee_painting: paintBadge(tx) } : {}),
       // the Riyadh Marathon Build Up Race's too (content/rm10k-words.ts, 2026-12-24)
-      ...(allBadges.some((x) => x.slug === "rm_buildup" && x.on) ? { rm_buildup: buBadge(tx) } : {}) } };
+      ...(allBadges.some((x) => x.slug === "rm_buildup" && x.on) ? { rm_buildup: buBadge(tx) } : {}),
+      // the AlUla Trail Race Trip's too (content/alula-words.ts, 2026-12-28): for community members' eyes alone
+      ...(allBadges.some((x) => x.slug === "alula_trip" && x.on) ? { alula_trip: alulaBadge(tx) } : {}) } };
     return { rows, record, recSessions, badges, allBadges, recordText };
   }
   // The three newest badges and how many are held, along the foot of the profile card (card 65, lib/badge-strip.ts): a tap
@@ -631,15 +635,17 @@ async function drawAccount({ params, searchParams }: Props) {
     const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, testride: TESTRIDE_NAME, t100r: T100_NAME };
     const ticketText = serverLocalize(TICKET, locale);
     const anyBikes = p === "stats" ? record.filter((r) => r.type === "Any" && r.bikeId && (r.status === "done" || r.status === "active")).map((r) => r.bikeId as string) : [];
-    const [helperRaw, openKinds, bikeTypes] = await Promise.all([
+    // timesRaw: a race badge's time, for the Badges page alone (my_badge_times, rentals 20261230190000; a database without it: none)
+    const [helperRaw, openKinds, bikeTypes, timesRaw] = await Promise.all([
       rpcServer<unknown>("customer_helper_path", a), p === "stats" ? loadOpenKinds(today, acct) : Promise.resolve(null),
-      anyBikes.length ? loadBikeTypes(anyBikes) : Promise.resolve(new Map<string, string>())]);
+      anyBikes.length ? loadBikeTypes(anyBikes) : Promise.resolve(new Map<string, string>()),
+      p === "badges" ? rpcServer<unknown>("my_badge_times", a) : Promise.resolve(null)]);
     const helper = helperPathOf(helperRaw.data);
     const dur = { h: ticketText.durH, hm: ticketText.durHM, m: ticketText.durM };
     if (p === "badges") return (allBadges.length > 0 || helper) && (
       <section className="ac-sec" aria-label={recordText.badges}>
         <RideRecord part="badges" locale={locale} stats={null} led={0} badges={allBadges} t={recordText} typeName={typeName} dur={dur} reqs={badges.requests ?? null}
-          share={{ first: firstNameOf(acct.name), rode: shareDays(record, recSessions) }} />
+          share={{ first: firstNameOf(acct.name), rode: shareDays(record, recSessions), races: badgeRaces(timesRaw?.data) }} />
         {helper && <HelperPath locale={locale} path={helper} />}
       </section>
     );

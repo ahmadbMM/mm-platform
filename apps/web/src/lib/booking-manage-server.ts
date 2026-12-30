@@ -21,9 +21,9 @@ import { riyadhClock } from "./workshop-days";
 import { vlCat, vlEntry } from "./vlap";
 import { isArenaId } from "./arena";
 import {
-  activeCount, addonStep, CANT_COME, cancelPatch, cancelReasons, capNumber, checkEdit, editPlan, holderOf, ID, liveRows, lkBoard, lkOffer, lkRefusal, lkRentals,
+  activeCount, addonStep, CANT_COME, cancelPatch, cancelReasons, capNumber, changeFacts, checkEdit, editPlan, holderOf, ID, liveRows, lkBoard, lkOffer, lkRefusal, lkRentals,
   manageRow, moveRefusal, paidOver, rawAddons, rsTarget, sessionEnded, sizeFor, stockBack, stockChunks, LOCKER_LINE,
-  type EditError, type EditRider, type EditType, type LkBoard, type LkOffer, type LkRental, type LockerBody, type ManageError, type ManageRow, type MoveRefusal, type RawAddon, type Reason,
+  type Agreed, type ChangeFacts, type EditError, type EditRider, type EditType, type LkBoard, type LkOffer, type LkRental, type LockerBody, type ManageError, type ManageRow, type MoveRefusal, type RawAddon, type Reason,
 } from "./booking-manage";
 import { jsonBody } from "./capped-body";
 import { builtCall } from "./rpc-types";
@@ -32,7 +32,9 @@ import { publicKeyHeaders } from "./public-key";
 type Row = Record<string, unknown>;
 const S = (v: unknown) => (typeof v === "string" ? v : "");
 const N = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() && Number.isFinite(Number(v)) ? Number(v) : null);
-type Fail = { ok: false; error: ManageError; detail?: string; field?: string; i?: number; moved?: number; of?: number };
+type Fail = { ok: false; error: ManageError; detail?: string; field?: string; i?: number; moved?: number; of?: number;
+  /** With "confirm": what the change would do, for the dialog to ask (who would wait, how much more it costs). */
+  facts?: ChangeFacts };
 const fail = (error: ManageError, more: Omit<Fail, "ok" | "error"> = {}): Fail => ({ ok: false, error, ...more });
 const nowRiyadh = () => riyadhClock(new Date());
 const args = (a: Session) => ({ p_id: a.id, p_token: a.token });
@@ -70,6 +72,23 @@ async function moveStock(acct: Session, items: { id: string; delta: number }[], 
   // one net move per item, in entries of at most 20, and calls of at most 20 entries (the function refuses a longer list)
   const list = stockChunks(items.filter((x) => x.id !== LOCKER_LINE && x.delta !== 0 && ID.test(x.id)));
   for (let i = 0; i < list.length && i < 100; i += 20) await rpcCall<boolean>("customer_addon_stock", { ...args(acct), p_items: list.slice(i, i + 20) }, f);
+}
+
+// ── A change said first (2026-12-30) ───────────────────────────────────────────────────────────────
+
+/** customer_booking_change's answer (20261230200000): kept (`applied`), to be asked about first ("confirm", nothing kept),
+ *  or refused (`error`, with the row it was about and the database's own refusal when it made one). */
+type ChangeAnswer = { applied: boolean; error: string; id: string; db: { code?: string; message?: string; details?: string } | null; facts: ChangeFacts };
+/** A move or an edit as one write, all of it or none, kept only when nothing in it goes past what the rider said yes to.
+ *  null on a database without the function (the calls one by one, as before); "down" when no answer came. */
+async function changeCall(acct: Session, change: Row, f: typeof fetch): Promise<ChangeAnswer | null | "down"> {
+  const r = await rpcCall<Row>("customer_booking_change", { ...args(acct), p_change: change }, f);
+  if (r.error && (r.error.code === "PGRST202" || r.status === 404)) return null;
+  const d = r.data;
+  if (r.error || !d || typeof d !== "object" || typeof d.ok !== "boolean") return "down";
+  const db = d.db && typeof d.db === "object" ? (d.db as Row) : null;
+  return { applied: d.ok === true && d.applied === true, error: S(d.error), id: S(d.id),
+    db: db ? { code: S(db.code), message: S(db.message), details: S(db.details) } : null, facts: changeFacts(d) };
 }
 
 // ── What the dialogs read ──────────────────────────────────────────────────────────────────────────
@@ -239,7 +258,7 @@ const fieldError = (e: EditError, cap: number): Fail =>
  *  are cancelled, the riders added are booked (customer_create_booking, under the session's waiver), and the removed
  *  rows that held their place give their add-ons back. A booking that changed since the form was filled is refused
  *  (changed), before anything is sent. */
-export async function editBooking(acct: Session, body: { session: string; key: string[]; riders: EditRider[]; waiver: boolean }, f: typeof fetch = fetch): Promise<{ ok: true; added: number; waitlisted: boolean } | Fail> {
+export async function editBooking(acct: Session, body: { session: string; key: string[]; riders: EditRider[]; waiver: boolean; agreed?: Agreed }, f: typeof fetch = fetch): Promise<{ ok: true; added: number; waitlisted: boolean } | Fail> {
   const now = nowRiyadh(), today = now.slice(0, 10);
   const [prof, rowsAll, sr, content] = await Promise.all([profileOf(acct, f), myRows(acct, f), sessionRow(acct, body.session, f), loadSiteContent()]);
   if (prof === "down" || !rowsAll) return fail("generic");
@@ -263,9 +282,41 @@ export async function editBooking(acct: Session, body: { session: string; key: s
   const offered: string[] = bike ? typeOptions({ community: s.community, kind: s.kind, closedTypes: [] }, hidden) : [];
   const types: EditType[] = offered.map((t) => ({ type: t, closed: s.closed.includes(t), price: null }));
   const fare = (t: string) => (s.free ? 0 : s.seat != null ? s.seat : t === "Own" ? 0 : fares?.price[t] ?? null);
-  const bad = checkEdit({ existing, riders: body.riders, bike, cap, types, fare, waiver: body.waiver });
+  // a booked rider may take a type with no place left and wait for it: the database decides, and asks first (below)
+  const bad = checkEdit({ existing, riders: body.riders, bike, cap, types, fare, waiver: body.waiver, wait: true });
   if (bad) return fieldError(bad, cap);
   const plan = editPlan(existing, body.riders, bike);
+  // Said first (2026-12-30): the whole edit as one write, kept only when nobody would wait and nothing would cost more past
+  // what the rider said yes to; otherwise "confirm" with the facts and nothing kept. The add-on stock follows inside it.
+  if (plan.patches.length || plan.removed.length || plan.added.length) {
+    const riders: Rider[] = plan.added.map((r) => ({ name: r.name, height: r.height, type: (bike ? r.type : "") as Rider["type"] }));
+    const entries = plan.added.length
+      ? bookingEntries({ sessionId: s.id, riders, group: null, addons: [], promo: null, waiver: true, payNow: false, wallet: false, seatOnly: false }, riders, s, { name: S(prof.name), house: null }, waiverVersionFor(s))
+        .map((e, i) => ({ ...e, id: plan.added[i].id ?? crypto.randomUUID().replace(/-/g, ""), status: "waiting" }))
+      : [];
+    const c = await changeCall(acct, {
+      session: s.id, expected: existing.map((r) => r.id), rows: plan.patches.map((x) => ({ id: x.id, patch: x.patch })), remove: plan.removed.map((r) => r.id), add: entries,
+      apply: true, ...(body.agreed ? { agreed: body.agreed } : {}),
+    }, f);
+    if (c === "down") return fail("generic");
+    if (c) {
+      if (c.applied) {
+        const added = c.facts.rows.filter((r) => r.added && r.now);
+        return { ok: true, added: added.length, waitlisted: c.facts.rows.some((r) => r.now?.status === "waitlist" && (r.added || r.was?.status === "waiting")) };
+      }
+      const i = existing.findIndex((r) => r.id === c.id);
+      if (c.error === "confirm") return fail("confirm", { facts: c.facts });
+      if (c.error === "signin") return fail("signin");
+      if (c.error === "changed" || c.error === "gone") return fail("changed");
+      if (c.error === "paid_type") return fail("paid_type", i >= 0 ? { i } : {});
+      if (c.db) {
+        const why = editRefusal(refusalOf(c.db));
+        return fail(why, { ...(i >= 0 ? { i } : {}), detail: (why === "cap" ? capNumber(c.db) : S(c.db.details)) || undefined });
+      }
+      return fail(c.error === "refused" && i >= 0 ? "type_full" : "generic", i >= 0 ? { i } : {});
+    }
+    // a database without that function: the calls one by one, as before (it refuses a booked rider a full type itself)
+  }
   // riders added meet the waitlist cap as a first booking's do: on a full night they land on the waitlist, and a capped
   // one without room for all of them refuses rather than seating riders past the cap
   if (plan.added.length && s.wlCap != null) {
@@ -434,9 +485,10 @@ export async function moveTargets(acct: Session, from: string, locale: string, w
   const list = upcoming(rides?.sessions ?? [], now);
   const anyMf = list.some((s) => s.publicAt && Date.parse(s.publicAt) > nowMs);
   const member = anyMf ? (await rpcCall<boolean>("community_member", args(acct), f)).data === true : false;
+  // a night staff marked Full is listed too: the rider is asked before they would be on its waitlist (2026-12-30)
   const targets = list.filter((s: RideSession) => rsTarget({ ...s, approval: !!s.approval }, from, {
     ended: sessionEnded(s.date, s.times, now), notOpen: notOpenYet(s.date, w, now, s.kind), mfHeld: mfHeld(s, member, nowMs),
-    genderOk: genderOk(s, gender), community: s.kind !== "jcc",
+    genderOk: genderOk(s, gender), community: s.kind !== "jcc", wait: true,
   }));
   // a date where a rider's bike type has no place left is full for this booking too (moveBooking refuses it: type_full)
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -449,7 +501,7 @@ export async function moveTargets(acct: Session, from: string, locale: string, w
     ok: true,
     targets: targets.map((s) => ({
       id: s.id, day: fmtDayDate(s.date, locale), time: timesText(s.times, s.gather, (x) => fmtClock(x, locale), words),
-      full: (s.left != null && s.left < needPlaces(c.moving, s.kind)) || tyFull.has(s.id),
+      full: s.full || (s.left != null && s.left < needPlaces(c.moving, s.kind)) || tyFull.has(s.id),
     })),
   };
 }
@@ -458,7 +510,7 @@ export async function moveTargets(acct: Session, from: string, locale: string, w
  *  there, room for every rider, a paid booking onto another fare), then each rider through customer_booking_update, then
  *  the add-on stock follows where each rider landed (a rider who came off the waitlist takes theirs, one who went onto it
  *  gives theirs back). The server refuses rider by rider: the riders who moved are said ("only {0} of {1} moved"). */
-export async function moveBooking(acct: Session, body: { from: string; to: string; ids?: string[] }, f: typeof fetch = fetch): Promise<{ ok: true; waitlisted: boolean } | Fail> {
+export async function moveBooking(acct: Session, body: { from: string; to: string; ids?: string[]; agreed?: Agreed }, f: typeof fetch = fetch): Promise<{ ok: true; waitlisted: boolean } | Fail> {
   const c = await moveContext(acct, body.from, f, body.ids);
   if ("ok" in c) return c;
   const now = nowRiyadh(), nowMs = Date.now();
@@ -474,14 +526,33 @@ export async function moveBooking(acct: Session, body: { from: string; to: strin
   const member = pub && Date.parse(pub) > nowMs ? (await rpcCall<boolean>("community_member", args(acct), f)).data === true : false;
   if (notOpenYet(ts.date, w, now, ts.kind)) return fail("not_open");
   if (mfHeld({ publicAt: pub || null }, member, nowMs)) return fail("members_first", { detail: pub });
-  const okTarget = rsTarget({ id: ts.id, kind: ts.kind, full: ts.full || toRow.status !== "open", approval: ts.approval, date: ts.date }, body.from, {
-    ended: sessionEnded(ts.date, slotTimes(toRow.bike_slots), now), notOpen: false, mfHeld: false, genderOk: genderOk(ts, sessionGender(c.prof.gender)), community: ts.community,
+  // open, or Full with its waitlist (a move onto that one is asked about first); any other state takes no move
+  if (toRow.status !== "open" && toRow.status !== "full") return fail("closed");
+  const target = (wait: boolean) => rsTarget({ id: ts.id, kind: ts.kind, full: ts.full || toRow.status === "full", approval: ts.approval, date: ts.date }, body.from, {
+    ended: sessionEnded(ts.date, slotTimes(toRow.bike_slots), now), notOpen: false, mfHeld: false, genderOk: genderOk(ts, sessionGender(c.prof.gender)), community: ts.community, wait,
   });
-  if (!okTarget) return fail("closed");
+  if (!target(true)) return fail("closed");
   // a type closed on that date is said before anything moves: the server refuses only the rider on it, which would leave
   // a party split across two dates
   const closed = closedOf(toRow);
   if (c.moving.some((r) => closed.includes(r.type))) return fail("type_closed");
+  // Said first (2026-12-30): the whole party in one write or nobody, kept only when no rider would wait, pay more or lose a
+  // locker past what was said yes to; otherwise "confirm" with the facts. The add-on stock follows inside it.
+  {
+    const x = await changeCall(acct, { session: body.from, to: ts.id, ids: c.moving.map((r) => r.id), apply: true, ...(body.agreed ? { agreed: body.agreed } : {}) }, f);
+    if (x === "down") return fail("generic");
+    if (x) {
+      if (x.applied) return { ok: true, waitlisted: x.facts.rows.some((r) => r.now?.status === "waitlist") };
+      if (x.error === "confirm") return fail("confirm", { facts: x.facts });
+      if (x.error === "signin") return fail("signin");
+      if (x.error === "gone" || x.error === "changed") return fail("gone");
+      if (x.error === "closed") return fail("closed");
+      if (x.db) { const why = moveRefusal(x.db); return fail(why, why === "cap" ? { detail: capNumber(x.db) } : why === "members_first" ? { detail: pub } : {}); }
+      return fail("generic");
+    }
+  }
+  // a database without that function: a full night takes no move, and each rider goes through the door one by one, as before
+  if (!target(false)) return fail("closed");
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   // ... and so is a type whose own places there are all taken, each rider of it counted (the app's rescheduleBooking):
   // the server refuses TYPE_FULL rider by rider, after the riders before were moved

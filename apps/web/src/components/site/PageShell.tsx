@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import SiteNav from "@/components/site/SiteNav";
 import SiteFooter, { type FooterContent } from "@/components/site/SiteFooter";
 import PreviewBar from "@/components/site/PreviewBar";
+import RainBand from "@/components/site/RainBand";
 import { localeInfo } from "@/i18n/locales";
 import { BOOKING_URL, STORE_CART_URL } from "@/lib/links";
 import { loadSiteContent } from "@/lib/site";
@@ -63,7 +64,7 @@ export default async function PageShell({ locale, site, preview, hidden = [], pl
   return (
     <div className="mm-site" dir={localeInfo(locale).dir}>
       <SiteNav locale={locale} hidden={hidden} {...navFrom(site)} shop={shop} noCart={plain} trade={trade} />
-      <main id="mm-main" style={{ paddingTop: 52 }}>{children}</main>
+      <main id="mm-main" style={{ paddingTop: 52 }}><RainBand />{children}</main>
       <SiteFooter locale={locale} c={footerFrom(site)} hidden={hidden} booking={navFrom(site).booking} slim={plain} hours={hours ?? (S(site.contact?.hoursRam) ? <PublicHours hours={S(site.contact?.hoursText)} ram={S(site.contact?.hoursRam)} /> : undefined)} />
       {preview && <PreviewBar locale={locale} />}
     </div>

@@ -10,11 +10,13 @@ import { lvlSlotsOf } from "./level";
 import { isOneRide, kmAllOf, moreOf, type More } from "./more";
 import { igOf } from "./instagram";
 import { wedMeetUrl } from "./wed";
+import { stayOf, type Stay } from "./alula";
 import { ktbOneEntry, ktbTimes, ktbVehOf, type KtbVeh } from "./ktbus";
 import { loadSiteContent } from "./site";
 import { isT100Row, t100On, withoutT100, withoutT100Rows } from "./t100";
 import type { Rpcs } from "./rpc-names";
 import { publicKeyHeaders } from "./public-key";
+import { vlKamin } from "./vlap";
 
 // The rides a visitor can book, read from the booking system itself: the bike prices
 // (ride_prices) and the sessions still ahead (sessions). Both are tables the booking app reads
@@ -106,6 +108,12 @@ import { publicKeyHeaders } from "./public-key";
 //            sibling, a date inside MicroMobility Experiences every visitor sees, registered in the booking app by a
 //            community member or a T100 tag holder. Hidden until staff switch it on (site_content 't100.on'): while that
 //            is not true every sessions read drops its rows (sessionRows), and loadRides a copy it already keeps.
+//   alula    The AlUla Trail Race Trip (ride_kind 'alula', 2026-12-28; lib/alula.ts): two nights in villas at AlUla for the
+//            AlUla Trail Race, a date inside MicroMobility Experiences shown to community members alone, featured as made;
+//            members only, one place per account, staff approve every place and it is then paid by bank transfer at the
+//            session's own price per person; the men's villas and the women's villas are two sessions (gender_only); no
+//            bike, no gathering and no time of day: a stay, its check-in (session_date) and its check-out (bike_slots._out,
+//            else two nights later); booked in the booking app.
 //   testride A test ride of a shop bike (ride_kind 'testride', the booking app's EF23, 2026-11-18; here since 2026-12-25,
 //            before which it read as a Saturday ride): anyone's, free, with a bike, no gathering, breakfast or approval. It
 //            is listed nowhere (UNLISTED_KINDS) and booked from its own link in the booking app; a rider's ticket names it.
@@ -118,7 +126,7 @@ import { publicKeyHeaders } from "./public-key";
 //            takes it for called off; never a night called off (cancelled_at), a draft, or one waiting on its timer
 //            (opens_at). A closed session without the mark stays out of every list, as before.
 
-export type RideKind = "jcc" | "saturday" | "swim" | "workshop" | "petromin" | "snd96" | "event" | "runher" | "vlap" | "defe5k" | "rm10k" | "arena" | "blood" | "yoga" | "farm" | "ktri" | "paint" | "wed" | "ktbus" | "fri" | "t100r" | "tyouth" | "testride";
+export type RideKind = "jcc" | "saturday" | "swim" | "workshop" | "petromin" | "snd96" | "event" | "runher" | "vlap" | "defe5k" | "rm10k" | "arena" | "blood" | "yoga" | "farm" | "ktri" | "paint" | "wed" | "ktbus" | "fri" | "t100r" | "tyouth" | "testride" | "alula";
 /** A ride_prices row: the fare, and (lib/biz.ts faresOf) the highest fare quoted and the employees' fare when the database has them. */
 export type RidePrice = PriceRow;
 export type RideSession = {
@@ -168,6 +176,9 @@ export type RideSession = {
   free: boolean;
   /** [first, second] times as written by staff: start-end, or gather-start when `gather`. */
   times: [string, string] | null;
+  /** The AlUla Trail Race Trip's stay (lib/alula.ts): its check-in and its check-out, said wherever a time of day would be.
+   *  On that kind alone, whose `times` are always null. */
+  stay?: Stay;
   gather: boolean;
   /** No Road Carbon bike on this ride: the booking app's _noCarbon, community rides except
    *  Petromin and the KAUST Triathlon (2026-11-25). */
@@ -312,7 +323,7 @@ export function rideKind(r: Row): RideKind {
   // the booking app makes is named here (Arena Heros since 2026-10-28, which read as a Saturday ride before; yoga since
   // 2026-11-12; the Farm House Night since 2026-11-13; the KAUST Triathlon since 2026-11-22; the Tee Painting Workshop since 2026-11-23;
   // the Wednesday Community Ride since 2026-11-25; a test ride of a shop bike since 2026-12-25, which read as a Saturday ride)
-  return k === "petromin" || k === "swim" || k === "workshop" || k === "event" || k === "runher" || k === "vlap" || k === "defe5k" || k === "rm10k" || k === "arena" || k === "blood" || k === "yoga" || k === "farm" || k === "ktri" || k === "paint" || k === "wed" || k === "ktbus" || k === "fri" || k === "t100r" || k === "tyouth" || k === "testride" ? k : "saturday";
+  return k === "petromin" || k === "swim" || k === "workshop" || k === "event" || k === "runher" || k === "vlap" || k === "defe5k" || k === "rm10k" || k === "arena" || k === "blood" || k === "yoga" || k === "farm" || k === "ktri" || k === "paint" || k === "wed" || k === "ktbus" || k === "fri" || k === "t100r" || k === "tyouth" || k === "testride" || k === "alula" ? k : "saturday";
 }
 
 /** A route's slug as the Routes page writes one (content/pages/routes.ts): lower-case letters,
@@ -343,11 +354,11 @@ export function slotTimes(slots: unknown): [string, string] | null {
  *  staff's switch alone). The owner's pick XF12 of that day adds the rest, each on staff's switch alone (bike_slots._feat
  *  1, never as made): a circuit night, and the kinds with a card of their own - the T100 day, a ticketed event, Run for
  *  Her, Victory Lap, Arena Heros, the Blood Donation event, the National Day ride. So every kind can be now. */
-export const FEATURE_OK: readonly RideKind[] = ["saturday", "petromin", "swim", "defe5k", "rm10k", "yoga", "farm", "ktri", "paint", "wed", "jcc", "workshop", "event", "runher", "vlap", "arena", "blood", "snd96", "ktbus", "fri", "t100r", "tyouth"];
+export const FEATURE_OK: readonly RideKind[] = ["saturday", "petromin", "swim", "defe5k", "rm10k", "yoga", "farm", "ktri", "paint", "wed", "jcc", "workshop", "event", "runher", "vlap", "arena", "blood", "snd96", "ktbus", "fri", "t100r", "tyouth", "alula"];
 /** The special events, featured as they are made (the booking app's FEAT_KINDS; the Farm House Night since 2026-11-13, the
  *  KAUST Triathlon since 2026-11-22, the Tee Painting Workshop since 2026-11-23). Never the Wednesday Community Ride (the user,
  *  2026-11-25: "don't feature it"). */
-export const FEATURED_KINDS: readonly RideKind[] = ["yoga", "defe5k", "rm10k", "farm", "ktri", "paint", "ktbus"];
+export const FEATURED_KINDS: readonly RideKind[] = ["yoga", "defe5k", "rm10k", "farm", "ktri", "paint", "alula", "ktbus"];
 
 /** Whether a date is featured (the booking app's _featured, 2026-11-13): one whose settings say so (bike_slots._feat,
  *  stored as JSON text or an object: staff's switch, 1 or 0); with no _feat at all its kind answers, so a special event
@@ -585,7 +596,8 @@ export function toSession(r: Row, keepAll = false, petromin = false): RideSessio
   const kind = rideKind(r);
   if (!keepAll && !petromin && kind === "petromin") return null;
   const community = r.event_kind === "community";
-  const free = community && kind !== "snd96" && r.paid_ride !== true;
+  // (a Victory Lap date paid on the organiser's website charges nothing here and is not free either: no "Free" is said, lib/vlap.ts vlKamin)
+  const free = community && kind !== "snd96" && r.paid_ride !== true && !vlKamin({ kind, vl: r.vl });
   const price = num(r.price), seats = num(r.capacity);
   return {
     id: r.id,
@@ -597,20 +609,22 @@ export function toSession(r: Row, keepAll = false, petromin = false): RideSessio
     members: community && r.open_to_all !== true,
     free,
     // KAUST Triathlon Transport's gathering time is held back while it is to be announced (bike_slots._tba, 2026-12-02)
-    times: ktbTimes(kind, r.bike_slots, slotTimes(r.bike_slots)),
+    // the AlUla Trail Race Trip is a stay, never a time of day (2026-12-28; lib/alula.ts): no times, its check-in and check-out
+    times: kind === "alula" ? null : ktbTimes(kind, r.bike_slots, slotTimes(r.bike_slots)),
+    ...stayOf(kind, r.session_date, r.bike_slots),
     // the Farm House Night gathers too (2026-11-13): its arrival, then dinner; and the Wednesday Community Ride (2026-11-25)
     gather: kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "farm" || kind === "wed" || kind === "fri" || kind === "rm10k", // and the Riyadh Marathon Build Up Race: the meeting, then the first wave (2026-12-24)
     noCarbon: community && kind !== "petromin" && kind !== "ktri", // Road Carbon goes out on a Petromin night, and is rented for the KAUST Triathlon (2026-11-25)
     description: typeof r.description === "string" && r.description.trim() ? r.description.trim().slice(0, 2000) : null,
     // the database charges an event's seat only when the event is a paid ride (_fare_now); Victory Lap's and
     // Arena Heros' price is per athlete; the Tee Painting Workshop's per person (2026-11-23)
-    price: (kind === "event" || kind === "vlap" || kind === "arena" || kind === "paint") && !free && price !== null && price > 0 ? price : null,
+    price: (kind === "event" || kind === "vlap" || kind === "arena" || kind === "paint" || kind === "alula") && !free && price !== null && price > 0 ? price : null,
     seats: kind === "event" && seats !== null && Number.isInteger(seats) && seats > 0 ? seats : null,
     routeSlug: routeSlugOf(r.route_slug),
     approval: community && kind !== "snd96" && r.needs_approval !== false, // _isApprovalRide: not the National Day ride
     capacity: seats,
     left: null,
-    collect: kind === "swim" || kind === "workshop" || kind === "event" || kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "defe5k" || kind === "rm10k" || kind === "arena" || kind === "blood" || kind === "yoga" || kind === "farm" || kind === "ktri" || kind === "paint" || kind === "wed" || kind === "ktbus" || kind === "fri" || kind === "t100r" || kind === "tyouth" ? null : collectTime(r.bike_slots),
+    collect: kind === "swim" || kind === "workshop" || kind === "event" || kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "defe5k" || kind === "rm10k" || kind === "arena" || kind === "blood" || kind === "yoga" || kind === "farm" || kind === "ktri" || kind === "paint" || kind === "wed" || kind === "ktbus" || kind === "fri" || kind === "t100r" || kind === "tyouth" || kind === "alula" ? null : collectTime(r.bike_slots),
     ...titleArOf(r),
     ...(kind === "saturday" ? { groupKm: rideGroupKm(r.bike_slots) } : {}),
     ...(newRouteOf(kind, r.bike_slots) ? { newRoute: true as const } : {}),
@@ -673,7 +687,7 @@ export const withoutPetromin = (sessions: RideSession[]): RideSession[] => sessi
  *  eyes alone (content/farm-words.ts farmName, 2026-11-13), nor the Friday Ride's (content/fri-words.ts friName, 2026-12-06); nor a test ride's (content/testride-words.ts, 2026-12-25). */
 export function kindNames(d: Record<string, unknown>): Record<RideKind, string> {
   const S = (v: unknown) => (typeof v === "string" ? v : "");
-  return { jcc: S(d.jccName), saturday: S(d.satName), swim: S(d.swimName), workshop: S(d.workshopName), snd96: S(d.snd96Name), event: S(d.eventName), runher: S(d.runHerName), vlap: S(d.vlName), defe5k: S(d.defeName), rm10k: S(d.buName), arena: S(d.arName), yoga: S(d.yogaName), ktri: S(d.ktriName), paint: S(d.paintName), wed: S(d.wedName), ktbus: S(d.ktbusName), petromin: "", blood: "", farm: "", fri: "", t100r: "", tyouth: "", testride: "" };
+  return { jcc: S(d.jccName), saturday: S(d.satName), swim: S(d.swimName), workshop: S(d.workshopName), snd96: S(d.snd96Name), event: S(d.eventName), runher: S(d.runHerName), vlap: S(d.vlName), defe5k: S(d.defeName), rm10k: S(d.buName), arena: S(d.arName), yoga: S(d.yogaName), ktri: S(d.ktriName), paint: S(d.paintName), alula: S(d.alName), wed: S(d.wedName), ktbus: S(d.ktbusName), petromin: "", blood: "", farm: "", fri: "", t100r: "", tyouth: "", testride: "" };
 }
 
 /** What to call a session, as the booking app does: a circuit night by its fixed name, any other

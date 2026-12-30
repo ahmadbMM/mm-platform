@@ -232,6 +232,7 @@ describe("validation", () => {
     expect(refusalOf({ code: "P0001", message: "A referral code works on a JCC ride or a Petromin night only.", details: "REF_CODE_SESSION" })).toBe("ref_code_session");
     expect(refusalOf({ code: "P0001", message: "This free ride is not valid on a Carbon bike.", details: "BLOOD_CODE_CARBON" })).toBe("blood_code_carbon");
     expect(refusalOf({ code: "P0001", message: "This free ride is not valid on this session.", details: "BLOOD_CODE_SESSION" })).toBe("blood_code_session");
+    expect(refusalOf({ code: "P0001", message: "This code is valid on a Road, Hybrid, Mountain or Kids bike only.", details: "WORK_CODE_BIKE" })).toBe("work_code_bike");
   });
 });
 
@@ -565,24 +566,28 @@ describe("api/booking, a locker with a ride paid online", () => {
     expect(await asked({ period: "late", codes: ["7", "8", "9"] })).toEqual([["q2", "q3", "q1"], ["7", "8", "9"]]);
     expect(await asked({ period: "both", codes: [] })).toEqual([["q2"], undefined]);
   });
-  // main's other bikes for a full type (booking_wl_also, 2026-12-25) meet staging's payment: a rider seated by them holds a place
-  it("asks a rider the other bikes seated at once to pay as any other, and says it when they could not be kept", async () => {
+  // staging: the booking steps take no other bikes for a full type any more (main, 2026-12-29: a rider names one type). A page
+  // opened before that still sends them (`also`): they reach nothing, the rider waits, and a waiting place pays nothing.
+  it("takes no other bikes with a booking any more: a rider who waits is seated by none and asked for no payment", async () => {
     const waits = { customer_create_booking: () => json([{ id: "q1", queue_num: 7, status: "waitlist", waitlist_num: 1, price: 75 }]) };
     const asks = { ...body, locker: undefined, also: [["Hybrid"]] };
-    let calls = db({ ...starts, ...waits, booking_wl_also: () => json({ ok: true, status: "waiting", type_preference: "Hybrid", size: "L", price: 75 }) }, SESSION, ON);
-    let b = await (await post(book, "/api/booking", asks)).json();
-    expect(b.pay).toEqual({ id: PAY, url: `/pay/${PAY}` });
-    expect(calls.find((c) => c.fn === "pay_booking_start")!.body.p_ids).toEqual(["q1"]);
-    // still waiting: nothing to pay
-    calls = db({ ...starts, ...waits, booking_wl_also: () => json({ ok: true, status: "waitlist" }) }, SESSION, ON);
-    b = await (await post(book, "/api/booking", asks)).json();
+    const calls = db({ ...starts, ...waits, booking_wl_also: () => json({ ok: true, status: "waiting", type_preference: "Hybrid", size: "L", price: 75 }) }, SESSION, ON);
+    const b = await (await post(book, "/api/booking", asks)).json();
+    expect(b.ok).toBe(true);
+    expect(b.booked).toEqual([expect.objectContaining({ id: "q1", status: "waitlist" })]);
     expect(b).not.toHaveProperty("pay");
+    expect(b).not.toHaveProperty("alsoSaved");
+    expect(calls.map((c) => c.fn)).not.toContain("booking_wl_also");
     expect(calls.some((c) => c.fn === "pay_booking_start")).toBe(false);
-    // one rider seated and paying, the other's bikes not kept: the pay answer says so
+    // a rider with a place beside one who waits: the place is paid, the waiting one is not, and nothing is said of bikes
     const two = { ...asks, riders: [{ name: "", height: "180", type: "Road" }, { name: "Omar Ali", height: "175", type: "Road" }], also: [[], ["Hybrid"]] };
-    db({ ...starts, customer_create_booking: () => json([{ id: "q1", queue_num: 7, status: "waiting", waitlist_num: null, price: 75 }, { id: "q2", queue_num: 8, status: "waitlist", waitlist_num: 1, price: 75 }]),
+    const again = db({ ...starts, customer_create_booking: () => json([{ id: "q1", queue_num: 7, status: "waiting", waitlist_num: null, price: 75 }, { id: "q2", queue_num: 8, status: "waitlist", waitlist_num: 1, price: 75 }]),
       booking_wl_also: () => json({ message: "boom" }, 500) }, SESSION, ON);
-    expect(await (await post(book, "/api/booking", two)).json()).toMatchObject({ ok: true, pay: { id: PAY }, alsoSaved: false });
+    const p = await (await post(book, "/api/booking", two)).json();
+    expect(p).toMatchObject({ ok: true, pay: { id: PAY } });
+    expect(p).not.toHaveProperty("alsoSaved");
+    expect(again.find((c) => c.fn === "pay_booking_start")!.body.p_ids).toEqual(["q1"]);
+    expect(again.map((c) => c.fn)).not.toContain("booking_wl_also");
   });
   it("reserves nothing when none was picked, or where the ride is not paid online: the page does it on the tickets then", async () => {
     let calls = db(starts, SESSION, ON);

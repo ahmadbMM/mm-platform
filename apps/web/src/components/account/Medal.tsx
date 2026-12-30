@@ -16,6 +16,7 @@ const SPECIAL: Record<string, [[string, string, string], string]> = {
   defe: [["#f6c3d6", "#d782a0", "#a22b63"], "#7a1d4a"], // Rode with Defe (2026-10-18)
   volunteer: [["#8fd0ff", "#1f7ae0", "#0b3b82"], "#0a3270"], // the Volunteer badge (2026-11-05)
   farm: [["#f3c7a9", "#c9502a", "#7e2034"], "#6e2c1c"], // Farmhouse Night, peach into the venue's rust and wine (2026-11-14)
+  alula: [["#f3ddbc", "#b9713f", "#6e3a1a"], "#6e3a1a"], // AlUla Trail Race Trip, the booking app's Sandstone: sand into clay into rock (2026-12-28)
   paint: [["#f5b700", "#c7362b", "#1f2a44"], "#a12a21"], // Tee Painting Workshop, the booking app's Paint Splash: sun into red and ink, a deep red rim (2026-11-24)
 }; // BadgeGrid's special() lists the same colours, to frame their tiles and pop-ups to match
 // The T100 races in Jeddah (redrawn 2026-12-09 as the booking app's _bdgT1, in T100's own look): a navy medal on a navy
@@ -92,6 +93,39 @@ export default function Medal({ icon, color, className = "" }: { icon: string; c
         <text className="bdg-rt" x="20" y="22.7" fill="#ff5e00" textAnchor="middle" fontSize="10.5" textLength="14.5" lengthAdjust="spacingAndGlyphs">10K</text>
         <text className="bdg-rt" transform="rotate(-25 20 20)" fontSize="3.2" fill="#33312f"><textPath href={`#bdg${id}`} textLength="86.5" lengthAdjust="spacing">{"RIYADH MARATHON BUILD UP RACE \u2022 JEDDAH 2026 \u2022"}</textPath></text>
         <text className="bdg-rt" x="20" y="27" fill="#33312f" textAnchor="middle" fontSize="2.5" textLength="10.5" lengthAdjust="spacing">FINISHER</text>
+      </svg>
+    );
+  }
+  // Drove the MicroVan (the booking app's _bdgVan, 2026-12-30: "i want the badge to have the van in it"): the van as it is,
+  // black, the green M running into its stripe, "micro mobility" in white on the panel and the green dots behind it, on a
+  // green medal with MICROVAN under it. Every fill is written on its shape (no <g>: .bdg-m g would paint it one colour).
+  if (icon === "microvan") {
+    const face = { fontFamily: "'Barlow Condensed','Arial Narrow',sans-serif", fontWeight: 800 } as const;
+    const wheel = (x: number) => (
+      <>
+        <circle cx={x} cy="22.9" r="2.7" fill="#0b0b0b" stroke="#161616" strokeWidth=".9" />
+        <circle cx={x} cy="22.9" r="1.4" fill="#d9dfe3" />
+        <circle cx={x} cy="22.9" r=".45" fill="#5d646a" />
+      </>
+    );
+    return (
+      <svg className={`bdg-m bdg-van ${className}`} viewBox="0 0 40 40" aria-hidden="true">
+        <defs><linearGradient id={`bdg${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#8dfcc6" /><stop offset=".45" stopColor="#12d481" /><stop offset="1" stopColor="#067a4a" /></linearGradient></defs>
+        <path fill={`url(#bdg${id})`} stroke="#055c38" strokeWidth="1.6" strokeLinejoin="round" d="M20 2.2 35.4 11.1v17.8L20 37.8 4.6 28.9V11.1z" />
+        <path fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth=".7" strokeLinejoin="round" d="M20 4.4 33.5 12.2v15.6L20 35.6 6.5 27.8V12.2z" />
+        <ellipse cx="20.2" cy="25.5" rx="12.6" ry=".8" fill="#03301d" fillOpacity=".35" />
+        <path fill="#161616" d="M7.2 22.6V20.1Q7.2 18.8 8.4 18.4L12 17.1 15.3 13.6Q16 12.8 17.1 12.8H31.7Q33.1 12.8 33.1 14.2V22.6z" />
+        <path fill="#b5ccd8" d="M16.7 14H20.3V17.2H13.6z" />
+        <path fill="#fff" fillOpacity=".55" d="M16.9 14h1.1L15.6 17.2h-1.4z" />
+        <path fill="none" stroke="#fff" strokeOpacity=".22" strokeWidth=".3" d="M21 13.8V22.1M27.2 13.8v6" />
+        <path fill="#f1fff7" d="M7.3 20.1c.1-.8.7-1.2 2.2-1.6v.9c-1 .2-1.7.5-2.2 1z" />
+        <path fill="#ff5a5f" d="M32.5 15.4h.6V18h-.6z" />
+        <path fill="none" stroke="#19f08f" strokeWidth=".95" strokeLinecap="round" strokeLinejoin="round" d="M15.5 21.4v-2.3a.95.95 0 0 1 1.9 0v2.3M17.4 19.1a.95.95 0 0 1 1.9 0v1.4a.9.9 0 0 0 .9.9h4.3" />
+        <text x="24.9" y="16.3" fill="#fff" textAnchor="middle" style={face} fontSize="2.2" textLength="4.4" lengthAdjust="spacingAndGlyphs">micro</text>
+        <text x="24.9" y="18.3" fill="#c9cfcc" textAnchor="middle" style={face} fontSize="2.2" textLength="6.2" lengthAdjust="spacingAndGlyphs">mobility</text>
+        <path fill="#19f08f" d="M28.6 15.8h.55v.55h-.55zm.9 0h.55v.55h-.55zm.9 0h.55v.55h-.55zm.9 0h.55v.55h-.55z" />
+        {wheel(12)}{wheel(27.8)}
+        <text x="20" y="31.2" fill="#fff" textAnchor="middle" style={face} fontSize="3.7" textLength="13.6" lengthAdjust="spacingAndGlyphs">MICROVAN</text>
       </svg>
     );
   }
