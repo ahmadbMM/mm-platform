@@ -2,7 +2,7 @@
 // owner switches one off here (vendor_team_off), and can sign out their own other devices too.
 
 import { rpc } from "./api";
-import { announce, app, busy, button, dialog, errorNote, note, t } from "./app";
+import { announce, app, busy, button, dialog, errorNote, note, skeleton, t } from "./app";
 import { localeTag } from "./dates";
 import { clear, h, uid } from "./dom";
 import { hasRound } from "./model";
@@ -46,7 +46,7 @@ function switchButton(main: HTMLElement, m: Member): HTMLButtonElement {
 export async function renderTeam(main: HTMLElement): Promise<void> {
   const me = app.me!;
   clear(main);
-  main.append(h("h1", {}, t("teamTitle")), h("p", { class: "loading", role: "status" }, t("loading")));
+  main.append(h("h1", {}, t("teamTitle")), skeleton(2));
   const r = await rpc<Member[]>("vendor_team");
   clear(main);
   const venue = app.lang === "ar" && me.venue.name_ar ? me.venue.name_ar : me.venue.name;

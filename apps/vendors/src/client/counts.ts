@@ -2,7 +2,7 @@
 // the month's agreed numbers on one page (#counts), to print or to save. Numbers of riders only: no amount of money.
 
 import { rpc } from "./api";
-import { announce, app, busy, button, dialog, errorNote, field, t } from "./app";
+import { announce, app, busy, button, dialog, errorNote, field, skeleton, t } from "./app";
 import { addDays, longDate, monthTitle, num, type Iso } from "./dates";
 import { clear, h, uid } from "./dom";
 import { icon } from "./icons";
@@ -86,7 +86,7 @@ export async function renderCounts(main: HTMLElement): Promise<void> {
   const L = app.lang;
   clear(main);
   const title = () => h("h1", {}, t("monTitle"));
-  main.append(title(), h("p", { class: "loading", role: "status" }, t("loading")));
+  main.append(title(), skeleton(1));
   const r = await rpc<CalDay[]>("vendor_calendar", { p_from: addDays(me.today, -395), p_to: addDays(me.today, -1) });
   clear(main);
   main.append(title());

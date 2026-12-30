@@ -2,7 +2,7 @@
 // riders see it on their breakfast pass once MicroMobility has approved it.
 
 import { rpc } from "./api";
-import { announce, app, busy, button, errorNote, field, note, t } from "./app";
+import { announce, app, busy, button, errorNote, field, note, skeleton, t } from "./app";
 import { clear, h, uid } from "./dom";
 import { icon, type IconName } from "./icons";
 import { errorKey, hasRound } from "./model";
@@ -47,7 +47,7 @@ async function shrink(file: File): Promise<string | null> {
 export function arrivalCard(): HTMLElement | null {
   if (!hasRound(app.me)) return null;
   const id = uid("arr");
-  const body = h("div", {}, h("p", { class: "loading", role: "status" }, t("loading")));
+  const body = h("div", {}, skeleton(3, true));
   const card = h("section", { class: "card arrival", id: "arrival", "aria-labelledby": id }, h("h2", { id }, t("arrTitle")), body);
   const load = async (): Promise<void> => {
     const r = await rpc<Arrival>("vendor_arrival");

@@ -2,7 +2,7 @@
 // to both dates in one tap. Until then the old date stays the venue's, and giving it back counts as no late cancel.
 
 import { rpc } from "./api";
-import { announce, app, busy, button, dialog, errorNote, field, t } from "./app";
+import { announce, app, busy, button, dialog, errorNote, field, skeleton, t } from "./app";
 import { aheadDays, loadRange } from "./calendar";
 import { addDays, hijriLabel, longDate, shortDate, type Iso } from "./dates";
 import { clear, h, uid } from "./dom";
@@ -12,7 +12,7 @@ import { moveDates, type Mine } from "./model";
 export function openMove(r: { day: Iso; mine: Mine }, after: () => void): void {
   const me = app.me!;
   const dlg = dialog(t("moveTitle"), h("p", { class: "lede" }, longDate(r.day, app.lang)));
-  const box = h("div", {}, h("p", { class: "loading", role: "status" }, t("loading")));
+  const box = h("div", {}, skeleton(3, true));
   dlg.body.append(box);
   let to: Iso = "";
   let typed = "";

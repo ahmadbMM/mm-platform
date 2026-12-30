@@ -47,6 +47,14 @@ export function deviceLang(nav: string | undefined): Lang {
   return LANGS.find((l) => l.code === code)?.code ?? "en";
 }
 
+/** Grey cards in the shape of what is on its way, as the volunteer portal's; the word itself is for a screen reader.
+ *  inside: the lines alone, in a card or a dialog that is already there. */
+export function skeleton(n = 2, inside = false): HTMLElement {
+  const line = (w: string) => h("span", { class: `skel-line ${w}`, "aria-hidden": "true" });
+  return h("div", { class: "skel", role: "status", "aria-busy": "true" }, h("span", { class: "sr-only" }, t("loading")),
+    ...Array.from({ length: n }, () => (inside ? line("w60") : h("div", { class: "skel-card", "aria-hidden": "true" }, line("w60"), line("w40")))));
+}
+
 /** Says a result out loud to screen readers (the page's one polite live region). */
 export function announce(msg: string): void {
   const live = document.getElementById("live");

@@ -27,17 +27,22 @@
   --focus: var(--mm-green-ink);
   --amber-tint: rgba(122, 90, 16, .12);
   --amber-ink: #6e5110;
-  --red-tint: rgba(179, 38, 30, .08);
-  --red-ink: #9a1f18;
+  --red-tint: rgba(163, 59, 46, .08);
+  --mm-error: #a33b2e; /* the volunteer portal's red, here in place of the tokens' own */
+  --red-ink: #a33b2e;
+  --card-2: #f4f1ea;
+  --card-3: #ece8df;
+  --r-ctl: 14px;
+  --float: 0 0 0 1px rgba(26, 25, 25, .06), 0 1px 2px rgba(64, 52, 44, .08), 0 8px 20px -8px rgba(64, 52, 44, .16);
   --track: #ece8df;
   --dark: #111511;
-  --radius: 22px;
+  --radius: 26px;
   color-scheme: light;
 }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 112px; } /* the sticky header and tabs */
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 118px; } /* the sticky header and tabs */
 body { margin: 0; background: var(--bg); color: var(--ink); font-size: 16px; line-height: 1.5; }
 html[dir="ltr"] body { font-family: var(--mm-font-en); }
 html[dir="rtl"] body { font-family: "IBM Plex Sans Arabic", "Space Grotesk", system-ui, sans-serif; line-height: 1.7; } /* Latin digits from Space Grotesk */
@@ -57,8 +62,24 @@ html[dir="rtl"] .eyebrow { letter-spacing: 0; text-transform: none; font-size: 1
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .skip { position: absolute; inset-inline-start: 12px; top: -48px; background: var(--accent); color: var(--mm-offwhite); padding: 10px 14px; border-radius: 8px; font-weight: 700; z-index: 100; }
 .skip:focus { top: 8px; }
-.boot { padding: 3rem 1rem; text-align: center; color: var(--muted); }
-.loading { color: var(--muted); padding: 1rem 0; }
+/* While something is on its way: grey cards, as the volunteer portal's (its app.css), and before the script the bar too */
+.boot { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+.boot-bar { height: 58px; margin: 0 -16px 20px; background: var(--bg); box-shadow: 0 1px 0 rgba(26, 25, 25, .08); }
+.boot-note { padding: 3rem 1rem; text-align: center; color: var(--muted); }
+.skel { display: grid; gap: 12px; }
+.skel-card { display: grid; gap: 10px; padding: 20px; min-height: 96px; background: var(--card); border-radius: var(--radius); box-shadow: var(--float); }
+.skel-line { display: block; height: 14px; border-radius: 999px; background: linear-gradient(90deg, var(--card-2) 0%, var(--card-3) 50%, var(--card-2) 100%);
+  background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+.skel-line.w60 { width: 60%; } .skel-line.w40 { width: 40%; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+/* The portal could not open: the same page in both portals */
+.boot-err { display: grid; gap: 12px; justify-items: start; }
+.boot-err h1, .boot-err p { margin: 0; }
+.boot-err h1 { font-size: 26px; letter-spacing: -.4px; line-height: 1.2; }
+.boot-err + .boot-err { margin-top: 14px; }
+.boot-err .btn-primary { justify-self: stretch; }
+.boot-ic { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 18px; background: var(--card-2); color: var(--soft-ink); }
+.boot-ic .icon, .boot-ic svg { width: 28px; height: 28px; }
 
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
@@ -68,18 +89,23 @@ html[dir="rtl"] .eyebrow { letter-spacing: 0; text-transform: none; font-size: 1
 #app { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; }
 #app[data-screen="signin"], #app[data-screen="force"] { background: linear-gradient(135deg, #fbf9f4, #e6ece6); }
 
-/* Header: the website's (site.css .mm-nav) - a 52px white bar, blurred, with a hairline ----------- */
-.bar { position: sticky; top: 0; z-index: 60; height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
-  padding: 0 clamp(16px, 4vw, 40px); background: rgba(255, 255, 255, .94); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(0, 0, 0, .08); color: var(--ink); }
-.brand { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; min-width: 0; flex: none; border-radius: 8px; }
-.brand img { height: 26px; width: auto; display: block; }
-.brand-name { font-size: 14px; font-weight: 700; padding-inline-start: 12px; border-inline-start: 1px solid rgba(0, 0, 0, .14); line-height: 20px; white-space: nowrap; }
+/* Header: the volunteer portal's glass bar, 58px, solid where the browser cannot blur or the reader asks for less ----- */
+.bar { position: sticky; top: 0; z-index: 60; min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 6px clamp(16px, 4vw, 40px); color: var(--ink); }
+.bar::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--bg); box-shadow: 0 1px 0 rgba(26, 25, 25, .08); }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .bar::before { background: rgba(251, 249, 244, .78); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); box-shadow: inset 0 -1px 0 rgba(26, 25, 25, .08); }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .bar::before { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (forced-colors: active) { .bar { border-bottom: 1px solid CanvasText; } }
+.brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ink); text-decoration: none; min-width: 0; flex: none; border-radius: 8px; }
+.brand img { height: 24px; width: auto; display: block; }
+.brand-name { font-size: 15px; font-weight: 700; padding-inline-start: 10px; border-inline-start: 1px solid rgba(26, 25, 25, .24); line-height: 20px; white-space: nowrap; }
 .bar-tools { display: flex; gap: 4px; align-items: center; min-width: 0; }
 .venue-name { margin: 0 8px 0 0; color: rgba(10, 13, 9, .68); font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 html[dir="rtl"] .venue-name { margin: 0 0 0 8px; }
 /* Sign-out as the website's round header controls. */
-.bar .btn { min-height: 40px; padding: 0 12px; border: 0; background: transparent; color: var(--ink); font-size: 14px; font-weight: 500; gap: 7px; }
+.bar .btn { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--ink); font-size: 14px; font-weight: 500; gap: 7px; }
 .bar .btn:hover { background: rgba(0, 0, 0, .07); }
 .bar .btn .icon { width: 19px; height: 19px; }
 /* The language menu (main.ts langMenu) as one of them: a native menu drawn as the globe, the language's own name and a
@@ -91,8 +117,8 @@ html[dir="rtl"] .venue-name { margin: 0 0 0 8px; }
 .lang-menu .lang-pick { display: inline-flex; inset-inline-start: 12px; }
 .lang-menu .lang-pick .icon { width: 19px; height: 19px; }
 .lang-menu .lang-down { inset-inline-end: 10px; width: 14px; height: 14px; }
-.bar select.lang { width: auto; min-height: 40px; height: 40px; padding: 0 30px 0 38px; border: 0; border-radius: 999px; background: transparent; color: var(--ink);
-  font-size: 14px; font-weight: 500; line-height: 40px; cursor: pointer; -webkit-appearance: none; appearance: none; field-sizing: content; }
+.bar select.lang { width: auto; min-height: 44px; height: 44px; padding: 0 30px 0 38px; border: 0; border-radius: 999px; background: transparent; color: var(--ink);
+  font-size: 14px; font-weight: 500; line-height: 44px; cursor: pointer; -webkit-appearance: none; appearance: none; field-sizing: content; }
 html[dir="rtl"] .bar select.lang { padding: 0 38px 0 30px; }
 .bar select.lang option { color: var(--ink); background: var(--mm-white); }
 .lang-menu:hover .lang-pick .icon path:nth-child(3) { transform-origin: 12px 12px; animation: mmGlobe 1.2s ease-in-out; }
@@ -101,7 +127,7 @@ html[dir="rtl"] .bar select.lang { padding: 0 38px 0 30px; }
 @keyframes mmGlobe { to { transform: rotate(180deg); } }
 
 /* Tabs: the website's header links (rgba ink, green ink when current), on a white strip -------------- */
-.tabs { position: sticky; top: 52px; z-index: 50; display: flex; gap: 6px; background: var(--mm-white); border-bottom: 1px solid rgba(0, 0, 0, .08);
+.tabs { position: sticky; top: 58px; z-index: 50; display: flex; gap: 6px; background: var(--bg); border-bottom: 1px solid rgba(0, 0, 0, .08);
   padding: 0 max(16px, calc((100% - 1048px) / 2)); overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
 .tab { display: inline-flex; align-items: center; gap: .45rem; padding: 0 12px; min-height: 48px; color: rgba(10, 13, 9, .68); text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; font-size: 14px; font-weight: 500; transition: color .2s ease; }
@@ -116,18 +142,25 @@ main.narrow { max-width: 492px; padding-top: clamp(32px, 7vw, 70px); }
 .page-head .lede { margin: .25rem 0 0; }
 main > h1 { margin-bottom: 1.25rem; }
 
-/* Buttons: the website's pills - green ink for the main action, white with a hairline otherwise ---- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; padding: 0 22px; border-radius: 999px; border: 1px solid transparent; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; text-decoration: none; background: none; color: inherit; transition: background .2s ease, border-color .2s ease, color .2s ease; }
-.btn-small { min-height: 40px; padding: 0 16px; font-size: 14px; }
-.btn-primary { background: var(--accent); color: var(--mm-offwhite); }
+/* Buttons: the volunteer portal's - the main action a green pill, the rest rounded, all 44px and up ---- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: 0 18px; border-radius: var(--r-ctl); border: 1px solid transparent; font: inherit; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer; text-decoration: none; background: none; color: inherit; transition: background .2s ease, border-color .2s ease, color .2s ease; }
+html[dir="rtl"] .btn { line-height: 1.4; }
+.btn-primary { min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--accent); color: var(--mm-offwhite); font-weight: 700; }
 .btn-primary:hover { background: var(--accent-hover); }
-.btn-secondary { border-color: rgba(0, 0, 0, .2); background: var(--mm-white); color: var(--ink); }
-.btn-secondary:hover { border-color: var(--ink); }
-.btn-ghost { border-color: rgba(0, 0, 0, .14); background: transparent; color: var(--ink); }
-.btn-ghost:hover { background: rgba(0, 0, 0, .05); }
-.btn-danger { border-color: rgba(179, 38, 30, .45); color: var(--mm-error); background: var(--mm-white); }
-.btn-danger:hover { background: var(--red-tint); border-color: var(--mm-error); }
-.btn:disabled { opacity: .6; cursor: not-allowed; }
+.btn-small { min-height: 44px; padding: 0 16px; font-size: 14px; }
+.btn-secondary { border-color: rgba(26, 25, 25, .24); background: var(--mm-white); color: var(--ink); }
+.btn-secondary:hover { background: var(--card-2); border-color: var(--mm-n600); }
+.btn-ghost { background: transparent; color: var(--soft-ink); }
+.btn-ghost:hover { background: var(--card-2); }
+.btn-danger { background: var(--red-tint); border-color: rgba(163, 59, 46, .24); color: var(--red-ink); }
+.btn-danger:hover { background: rgba(163, 59, 46, .14); }
+.btn:disabled { cursor: not-allowed; }
+.btn-primary:disabled { background: var(--card-3); color: var(--soft-ink); }
+.btn[aria-busy="true"] { cursor: progress; }
+.btn-primary[aria-busy="true"]:disabled { background: var(--accent); color: var(--mm-offwhite); opacity: .85; }
+.btn[aria-busy="true"]::before { content: ""; flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-inline-end-color: transparent; animation: spin .7s linear infinite; }
+.btn[aria-busy="true"] .icon { display: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
 .icon-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .14); background: var(--mm-white); color: var(--ink); cursor: pointer; flex: none; padding: 0; transition: background .2s ease, border-color .2s ease; }
 .icon-btn:hover { border-color: var(--ink); }
 .dialog-head .icon-btn { border-color: transparent; background: transparent; }
@@ -135,7 +168,7 @@ main > h1 { margin-bottom: 1.25rem; }
 .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 1.25rem; }
 
 /* Cards and fields: white, a hairline, large radii (account.css .ac-card, .rr-card) -------------- */
-.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(20px, 3vw, 28px); margin-bottom: 1.25rem; }
+.card { background: var(--card); border-radius: var(--radius); box-shadow: var(--float); padding: clamp(20px, 3vw, 28px); margin-bottom: 1.25rem; }
 .card > h2 { margin-bottom: 1rem; }
 .field { margin: 0 0 16px; position: relative; }
 .field label, .label { display: block; font-size: 13.5px; font-weight: 700; color: #2e352f; margin: 0 0 6px; }
@@ -154,14 +187,14 @@ input[type="radio"] { width: 1.15rem; height: 1.15rem; min-height: 0; accent-col
 .field-error:empty { display: none; }
 .note { display: flex; gap: 10px; align-items: flex-start; padding: 12px 16px; border-radius: 14px; margin: 12px 0; border: 1px solid; font-size: 15px; }
 .note .icon { margin-top: .2rem; }
-.note-error { background: var(--red-tint); border-color: rgba(179, 38, 30, .28); color: var(--red-ink); }
+.note-error { background: var(--red-tint); border-color: rgba(163, 59, 46, .28); color: var(--red-ink); }
 .note-ok { background: var(--accent-tint); border-color: rgba(7, 122, 75, .3); color: var(--accent-hover); }
 .note-info { background: var(--mm-white); border-color: var(--line); color: var(--ink); }
 .note-info .icon { color: var(--accent); }
 .note-warn { background: var(--amber-tint); border-color: rgba(122, 90, 16, .3); color: var(--amber-ink); }
 
 /* Sign in: the website's account card (account.css .ac-card) ----------------------------------- */
-.signin, main.narrow > .card { border-radius: 28px; padding: clamp(24px, 4vw, 40px); box-shadow: 0 30px 80px rgba(0, 0, 0, .06); border-color: rgba(0, 0, 0, .08); }
+.signin, main.narrow > .card { border-radius: 32px; padding: clamp(24px, 4vw, 40px); }
 .signin-logo { height: 34px; width: auto; display: block; margin-bottom: 22px; }
 .signin h1 { font-size: clamp(32px, 4vw, 46px); letter-spacing: -1.6px; line-height: 1; margin-bottom: 10px; }
 html[dir="rtl"] .signin h1 { letter-spacing: 0; line-height: 1.2; }
@@ -190,8 +223,8 @@ main.narrow .actions .btn { flex: 1; min-height: 52px; }
 .cal-title h2 { margin: 0; }
 .cal-grid { display: none; }
 .cal-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.cal-item { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; color: var(--ink); }
-.cal-item.is-today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.cal-item { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; background: var(--card); border-radius: var(--radius); box-shadow: var(--float); padding: 16px 18px; color: var(--ink); }
+.cal-item.is-today { box-shadow: 0 0 0 2px var(--accent); }
 .ci-date { display: flex; flex-direction: column; }
 .ci-status { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; grid-column: 1; }
 .cal-item > .btn, .cal-item > a { grid-column: 2; grid-row: 1 / span 2; }
@@ -277,11 +310,9 @@ html[dir="rtl"] .dialog-head { padding: 18px 24px 14px 16px; }
 section + section { margin-top: 2.25rem; }
 section > h2 { margin-bottom: 14px; }
 .bookings { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-.booking { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 20px; }
-/* The status classes colour the chip; on the card itself they only tint the border. */
-.booking.bs-confirmed, .booking.bs-pending, .booking.bs-declined, .booking.bs-cancelled { background: var(--card); color: var(--ink); border-style: solid; }
-.booking.bs-pending, .booking.bs-declined, .booking.bs-cancelled { border-color: var(--line); }
-.booking.bs-confirmed { border-color: rgba(7, 122, 75, .4); }
+.booking { background: var(--card); border-radius: var(--radius); box-shadow: var(--float); padding: 18px 20px; }
+/* The status classes colour the chip, never the card. */
+.booking.bs-confirmed, .booking.bs-pending, .booking.bs-declined, .booking.bs-cancelled { background: var(--card); color: var(--ink); border: 0; }
 .booking .btn .icon { color: inherit; }
 main > .note, .licence-note .note { margin-bottom: 1.5rem; }
 .b-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
@@ -327,7 +358,7 @@ html[dir="rtl"] .tier h3 { letter-spacing: 0; text-transform: none; font-size: 1
 .star-btn { display: inline-grid; place-items: center; width: 48px; height: 48px; border: 1px solid transparent; border-radius: 12px; background: transparent; cursor: pointer; padding: 0; }
 .star-btn .icon { width: 32px; height: 32px; }
 .star-btn:hover { border-color: rgba(0, 0, 0, .14); background: var(--bg); }
-.rating[aria-invalid="true"] .star-btn { border-color: rgba(179, 38, 30, .35); }
+.rating[aria-invalid="true"] .star-btn { border-color: rgba(163, 59, 46, .35); }
 .rating-words { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
 .cal-item > .fb-marker { grid-column: 2; grid-row: 1 / span 2; }
 .d-feedback { display: inline-flex; align-items: center; gap: .3rem; font-size: 12.5px; font-weight: 700; color: var(--mm-green-neon); }
@@ -371,9 +402,9 @@ html[dir="rtl"] .foot-mark { -webkit-mask-position: right center; mask-position:
   .bar { gap: 8px; }
   .brand-name { display: none; }
   .bar .btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .bar .btn { width: 40px; padding: 0; border-radius: 50%; }
-  .bar select.lang, html[dir="rtl"] .bar select.lang { width: 40px; padding: 0; color: transparent; }
-  .lang-menu .lang-pick { inset-inline-start: 10.5px; }
+  .bar .btn { width: 44px; padding: 0; border-radius: 50%; }
+  .bar select.lang, html[dir="rtl"] .bar select.lang { width: 44px; padding: 0; color: transparent; }
+  .lang-menu .lang-pick { inset-inline-start: 12.5px; }
   .lang-menu .lang-down { display: none; }
   .venue-name { margin: 0 4px; font-size: 13.5px; }
   #app[data-screen="signin"] .brand-name, #app[data-screen="force"] .brand-name { display: inline; }
@@ -412,7 +443,7 @@ main.narrow .forgot .actions .btn { flex: 0 1 auto; min-height: 44px; }
 .b-late, .b-late .icon { color: var(--red-ink); }
 .policy { margin-top: .75rem; }
 .stats { list-style: none; margin: 0 0 1.25rem; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
-.stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+.stat { background: var(--card); border-radius: var(--radius); box-shadow: var(--float); padding: 16px 18px; }
 .stat .icon { color: var(--accent); }
 .stat-label { margin: 6px 0 2px; color: var(--muted); font-size: 14px; }
 .stat-value { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.3px; }
@@ -425,11 +456,9 @@ main.narrow .forgot .actions .btn { flex: 0 1 auto; min-height: 44px; }
 .privacy-list { margin: 0; padding-inline-start: 1.2rem; display: grid; gap: 6px; }
 .foot-privacy { font-weight: 600; }
 
-/* The 404 page (static/404.html): English, Arabic, then Malay, on one card. */
-.notfound-ar { margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid var(--line); font-family: "IBM Plex Sans Arabic", "Space Grotesk", system-ui, sans-serif; line-height: 1.7; }
-.notfound-ar :is(h1, h2) { letter-spacing: 0; line-height: 1.3; }
-.notfound-ar .eyebrow { letter-spacing: 0; text-transform: none; font-size: 13px; }
-.notfound-ms { margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+/* 404.html and offline.html: a card for each language, as in the volunteer portal ---------------------- */
+[lang="ar"].card { font-family: "IBM Plex Sans Arabic", "Space Grotesk", system-ui, sans-serif; line-height: 1.7; }
+[lang="ar"].card h1 { letter-spacing: 0; line-height: 1.4; }
 
 /* 2026-12-30: the riders who started, on the day --------------------------------------------------- */
 .started { margin: 0 0 10px; padding: 12px 14px; border-radius: 14px; background: var(--accent-tint); }

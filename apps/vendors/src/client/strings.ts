@@ -408,6 +408,8 @@ const en = {
   arrDeclined: "Not approved",
   arrSent: "Sent to MicroMobility.",
   errPhoto: "This picture cannot be used. Choose another one.",
+  offTitle: "You are offline",
+  srvTitle: "Something went wrong",
 };
 
 export type Key = keyof typeof en;
@@ -808,6 +810,8 @@ const ar: Record<Key, string> = {
   arrDeclined: "لم تتم الموافقة",
   arrSent: "تم الإرسال إلى مايكروموبيليتي.",
   errPhoto: "تعذّر استخدام هذه الصورة. يُرجى اختيار صورة أخرى.",
+  offTitle: "لا يوجد اتصال بالإنترنت",
+  srvTitle: "حدث خطأ",
 };
 
 const ms: Record<Key, string> = {
@@ -1208,6 +1212,8 @@ const ms: Record<Key, string> = {
   arrDeclined: "Tidak diluluskan",
   arrSent: "Dihantar kepada MicroMobility.",
   errPhoto: "Gambar ini tidak boleh digunakan. Pilih gambar lain.",
+  offTitle: "Anda di luar talian",
+  srvTitle: "Berlaku ralat",
 };
 
 export type Lang = "en" | "ar" | "ms";

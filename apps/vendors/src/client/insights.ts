@@ -4,7 +4,7 @@
 // breakfast score over the last six shared, and the venue's own ratings.
 
 import { rpc } from "./api";
-import { app, button, errorNote, t } from "./app";
+import { app, button, errorNote, skeleton, t } from "./app";
 import { aheadDays, calendarRange } from "./calendar";
 import { addDays, longDate, num } from "./dates";
 import { clear, h, uid } from "./dom";
@@ -14,7 +14,7 @@ import { insights, scoreText, type CalDay, type SharedRatings } from "./model";
 export async function renderInsights(main: HTMLElement): Promise<void> {
   const today = app.me!.today;
   clear(main);
-  main.append(h("h1", {}, t("insightsTitle")), h("p", { class: "loading", role: "status" }, t("loading")));
+  main.append(h("h1", {}, t("insightsTitle")), skeleton(3));
   const [past, up, said] = await Promise.all([
     rpc<CalDay[]>("vendor_calendar", { p_from: addDays(today, -365), p_to: addDays(today, -1) }),
     calendarRange(today, addDays(today, aheadDays(app.me!.tier.horizon_days))),

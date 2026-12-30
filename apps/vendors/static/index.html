@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#FBF9F4">
 <meta name="color-scheme" content="light">
 <title>MicroMobility Vendors</title>
 <meta property="og:type" content="website">
@@ -18,14 +18,17 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/png">
 <link rel="icon" href="/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Vendors">
 <link rel="preload" href="/fonts/space-grotesk-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/app.css">
 <script type="module" src="/app.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div id="app"><p class="boot" role="status">Loading…</p></div>
+<div id="app"><div class="boot" role="status" aria-busy="true"><span class="sr-only">Loading…</span><div class="boot-bar" aria-hidden="true"></div><div class="skel"><div class="skel-card" aria-hidden="true"><span class="skel-line w60"></span><span class="skel-line w40"></span></div><div class="skel-card" aria-hidden="true"><span class="skel-line w60"></span><span class="skel-line w40"></span></div></div></div></div>
 <div id="live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
-<noscript><p class="boot">This portal needs JavaScript. / <span lang="ar" dir="rtl">تحتاج هذه البوابة إلى تفعيل JavaScript.</span> / <span lang="ms">Portal ini memerlukan JavaScript.</span></p></noscript>
+<noscript><p class="boot-note">This portal needs JavaScript. / <span lang="ar" dir="rtl">تحتاج هذه البوابة إلى تفعيل JavaScript.</span> / <span lang="ms">Portal ini memerlukan JavaScript.</span></p></noscript>
 </body>
 </html>

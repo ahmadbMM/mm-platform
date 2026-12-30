@@ -13,7 +13,7 @@ import { clear, h, uid } from "./dom";
 import { dropKeptFeedback, resumeFeedback } from "./feedback";
 import { icon, type IconName } from "./icons";
 import { renderInsights } from "./insights";
-import { westernDigits, type Me } from "./model";
+import { errorKey, westernDigits, type Me } from "./model";
 import { endVisit, hasNews, onSeen } from "./news";
 import { renderPrivacy } from "./privacy";
 import { LANGS, type Key, type Lang } from "./strings";
@@ -118,7 +118,7 @@ function brand(): HTMLElement {
 
 /** The header: the mark on the start side; the venue, the language and sign-out on the end. */
 function header(opts: { venue?: string; signOut?: boolean }): HTMLElement {
-  return h("header", { class: "bar" }, brand(),
+  return h("header", { class: "bar top" }, brand(),
     h("div", { class: "bar-tools" },
       opts.venue ? h("p", { class: "venue-name" }, opts.venue) : null,
       langMenu(),
@@ -317,6 +317,7 @@ app.render = () => {
   if (screen === "signin") renderSignIn();
   else if (screen === "force") renderForce();
   else if (screen === "app") renderApp();
+  else if (bootErr) renderBootErr();
 };
 
 whenSignedOut(() => {
@@ -389,6 +390,20 @@ function redrawOnNewDay(): void {
 document.addEventListener("visibilitychange", redrawOnNewDay);
 window.setInterval(redrawOnNewDay, 60_000);
 
+/** The portal could not open: the same page the volunteer portal shows, without a connection or with a fault on our side. */
+let bootErr = "";
+function renderBootErr(): void {
+  clear(root());
+  const off = bootErr === "NETWORK";
+  const retry = button(t("retry"), { kind: "primary", icon: "again", onclick: async () => { busy(retry, true, t("retry")); await boot(); } });
+  frame("loading", header({}), h("main", { id: "main", class: "narrow" },
+    h("section", { class: "card boot-err", id: "boot-err" },
+      h("span", { class: "boot-ic", "aria-hidden": "true" }, icon(off ? "offline" : "again")),
+      h("h1", {}, t(off ? "offTitle" : "srvTitle")),
+      h("p", { role: "alert" }, t(errorKey(bootErr))),
+      retry)));
+}
+
 async function boot(): Promise<void> {
   setLang(savedLang() || deviceLang(navigator.language));
   const r = await rpc<Me>("vendor_me");
@@ -399,10 +414,7 @@ async function boot(): Promise<void> {
     screen = "signin";
   } else {
     // Network or server trouble (an answer that is not vendor_me's included): say so, with a way to try again.
-    clear(root());
-    root().append(h("main", { id: "main", class: "narrow" }, h("div", { class: "card" }, h("h1", {}, t("appName")), errorNote(r.ok ? "SERVER" : r.code),
-      h("div", { class: "actions" }, button(t("retry"), { kind: "primary", onclick: () => void boot() })))));
-    return;
+    bootErr = r.ok ? "SERVER" : r.code;
   }
   app.render();
 }

@@ -3,7 +3,7 @@
 // pending one says when MicroMobility answers and how many other venues asked for the date.
 
 import { rpc } from "./api";
-import { announce, app, busy, button, dialog, errorNote, note, t, tn } from "./app";
+import { announce, app, busy, button, dialog, errorNote, note, skeleton, t, tn } from "./app";
 import { aheadDays, calendarRange, invalidateCalendar, STATUS_ICON } from "./calendar";
 import { MM_PHONE, MM_PHONE_TEXT, waLink } from "./contact";
 import { openFeedback, starRow } from "./feedback";
@@ -26,7 +26,7 @@ const BOOKING_ICON = { pending: STATUS_ICON.requested, confirmed: STATUS_ICON.co
 export async function renderBookings(main: HTMLElement): Promise<void> {
   const today = app.me!.today;
   clear(main);
-  main.append(h("h1", {}, t("bookingsTitle")), h("p", { class: "loading", role: "status" }, t("loading")));
+  main.append(h("h1", {}, t("bookingsTitle")), skeleton(3));
   // The calendar call is the one place a venue's own requests come from: read up to the plan's
   // horizon, 400 days a call. The riders' shared ratings come alongside; if that call fails the
   // section is simply left out.

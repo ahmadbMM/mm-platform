@@ -1,11 +1,13 @@
-// Builds the two icons browsers ask for by name, from the brand mark already in the site - no new
+// Builds the icons browsers and phones ask for by name, from the brand mark already in the site - no new
 // artwork:
 //   - src/app/favicon.ico: the tab icon (src/app/icon.png, the mark alone on a transparent square)
 //     at 16, 32 and 48 px, for the /favicon.ico every browser and crawler asks for;
 //   - src/app/apple-icon.png: 180 x 180 for a phone's home screen, which shows no transparency, so
 //     the mark is drawn as the share image draws it (scripts/share-image.mjs): neon on the brand black,
 //     inside the margin iOS rounds off.
-// Next serves both at /favicon.ico and /apple-icon.png and names them in every page's head;
+//   - apps/vendors and apps/volunteers static/icon-192.png and icon-512.png: the two portals' own on a phone's home
+//     screen (their manifest.webmanifest), drawn the same, a little smaller for Android, which may cut a circle.
+// Next serves the first two at /favicon.ico and /apple-icon.png and names them in every page's head;
 // next.config.ts answers /apple-touch-icon.png (and -precomposed), the addresses iPhones and
 // crawlers also ask for, with the same file.
 // Run from apps/web after the mark changes: node scripts/make-icons.mjs
@@ -23,6 +25,13 @@ const apple = `<svg xmlns="http://www.w3.org/2000/svg" width="${SIDE}" height="$
   <g transform="translate(${(SIDE - MARK_PX) / 2} ${(SIDE - MARK_PX) / 2}) scale(${MARK_PX / 223})">${MARK}</g>
 </svg>`;
 writeFileSync("src/app/apple-icon.png", await sharp(Buffer.from(apple)).png({ compressionLevel: 9 }).toBuffer());
+
+// The portals' icons: the mark inside the middle circle (80% of the side) that Android always keeps.
+for (const side of [192, 512]) {
+  const px = side * 0.7, at = (side - px) / 2;
+  const png = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}"><rect width="${side}" height="${side}" fill="#1A1919"/><g transform="translate(${at} ${at}) scale(${px / 223})">${MARK}</g></svg>`)).png({ compressionLevel: 9 }).toBuffer();
+  for (const portal of ["vendors", "volunteers"]) writeFileSync(`../${portal}/static/icon-${side}.png`, png);
+}
 
 // favicon.ico: an ICO file whose images are PNGs (every browser since 2007 reads them).
 const sizes = [16, 32, 48];
@@ -45,4 +54,4 @@ sizes.forEach((s, i) => {
   offset += pngs[i].length;
 });
 writeFileSync("src/app/favicon.ico", Buffer.concat([head, ...pngs]));
-console.log("src/app/apple-icon.png and src/app/favicon.ico written");
+console.log("src/app/apple-icon.png, src/app/favicon.ico and the portals' icons written");
