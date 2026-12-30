@@ -706,7 +706,7 @@ test("a concern that did not get through is never lost in silence: the limit in 
   await concern.getByRole("button", { name: "Close" }).click();
   await expect(concern).toHaveCount(0);
   go();
-  await expect(concern.getByRole("alert")).toHaveText("Not sent: Check your internet and try again.");
+  await expect(concern.getByRole("alert")).toHaveText("Not sent: No connection. Check your internet and try again.");
   await kept();
   await page.unroute(call);
   // the session had ended: the sign-in says it was not sent, and it is back once the same volunteer has signed in
@@ -1226,7 +1226,7 @@ test("the arrival code: a QR that did not get through is sent again by itself, a
   expect(sent).toBe(1); // still in view, not sent again
   cut = true;
   await show("4821");
-  await expect(ask.locator("#arr-msg")).toContainText("Connection problem");
+  await expect(ask.locator("#arr-msg")).toContainText("No connection. Check your internet and try again.");
   cut = false;
   await expect(ask).toHaveCount(0);
   await expect(page.locator("#w-head")).toContainText("You arrived");

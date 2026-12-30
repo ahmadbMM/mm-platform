@@ -35,7 +35,8 @@ createServer((req, res) => {
     delete headers["content-length"]; delete headers.etag;
     res.writeHead(r.statusCode, headers);
     const page = `http://localhost:${PORT}${req.url}`;
-    // a tag's end may come with the next piece: what follows the last "<" waits for it
+    // a tag's end may come with the next piece: what follows the last "<" waits for it, and a script goes out whole (OFF
+    // would take the nonce off one the browser is still reading)
     let held = "";
     let first = `<script>${OFF}</script>`; // its nonce is put on with the others
     const mark = (html) => html.replace(/<head[^>]*>/, (tag) => { const add = first; first = ""; return tag + add; }).replace(/<script(?=[\s>])[^>]*|<link(?=[^>]*\sas="script")[^>]*/g, (tag) => {
@@ -43,7 +44,7 @@ createServer((req, res) => {
       return !from || named(from[1], page, strict.sources) ? tag.replace(/^<(script|link)/, `<$1 nonce="${nonce}"`) : tag;
     });
     r.setEncoding("utf8");
-    r.on("data", (d) => { held += d; const cut = held.lastIndexOf("<"); if (cut > 0) { res.write(mark(held.slice(0, cut))); held = held.slice(cut); } });
+    r.on("data", (d) => { held += d; const open = held.lastIndexOf("<script"), cut = open > held.lastIndexOf("</script>") ? open : held.lastIndexOf("<"); if (cut > 0) { res.write(mark(held.slice(0, cut))); held = held.slice(cut); } });
     r.on("end", () => res.end(mark(held)));
   });
   up.on("error", () => { if (!res.headersSent) res.writeHead(502); res.end(); });

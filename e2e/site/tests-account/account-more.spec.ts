@@ -242,3 +242,33 @@ for (const lang of ["en", "ar"]) {
     expect(errors).toEqual([]);
   });
 }
+
+// Said to the rider alone, in Updates, as the booking app says it (2026-12-31): which devices there are is for admins.
+for (const lang of ["en", "ar"] as const) test(`a sign-in on a new device is news in Updates, and Not me signs the others out and asks for a new password (${lang})`, async ({ page }) => {
+  await signIn(page, lang);
+  const at = new Date(Date.now() - 2 * 3600e3).toISOString();
+  await page.request.post(`${STUB}/__fn`, { data: {
+    customer_device_seen: { ok: true, n: 1 }, customer_signin_news: { ok: true, rows: [{ id: 41, at, k: "computer", unread: true }] },
+    customer_sign_out_all: { ok: true, session_token: "c0de".repeat(12) },
+  } });
+  await page.context().addCookies([{ name: "mm_dev", value: "ab".repeat(16), url: test.info().project.use.baseURL as string }]);
+  await page.goto("/account");
+  await expect(row(page, "notifications").locator(".acm-row-v")).toHaveText("2"); // the unread message and the sign-in
+  await page.goto("/account/updates");
+  const li = page.locator('.acm-upd > li[data-upd="signin"]');
+  await expect(li).toHaveCount(1);
+  await expect(li.locator(".acm-upd-new")).toHaveCount(1);
+  const no = li.locator(".acm-upd-no");
+  expect((await no.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/153-updates-${test.info().project.name}-${lang}.png` });
+  await no.click();
+  const d = page.locator("dialog[open]");
+  await expect(d).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/153-not-me-${test.info().project.name}-${lang}.png` });
+  await d.getByRole("button").nth(1).click(); // Cancel changes nothing
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await no.click(); await d.getByRole("button").first().click();
+  await expect(page).toHaveURL(/\/account\/password$/);
+  const wrote = ((await state(page)) as unknown as { writes: { fn: string; a: Record<string, unknown> }[] }).writes;
+  expect(wrote.filter((w) => w.fn === "customer_signin_news").at(-1)?.a).toMatchObject({ p_not_me: 41, p_token: "c0de".repeat(12) });
+});
