@@ -3214,6 +3214,14 @@ var qrcode = function() {
     var now = v != null ? $$("[data-v]", el).filter(function (x) { return x.getAttribute("data-v") === v; })[0] : id ? document.getElementById(id) : null;
     if (now && !now.disabled) now.focus({ preventScroll: true });
   }
+  // What else can be booked now (SITE_FORM.next, every word already in the page's language; the website's
+  // lib/next-step.ts): its lines, and one button. The page built on its own has none.
+  var NEXT = (SITE_FORM && SITE_FORM.next) || {};
+  function stepHtml(x, more) {
+    if (!x || !/^\/[^\/\\]/.test(x.href || "")) return "";
+    return [x.line, more].filter(Boolean).join("\n").split("\n").map(function (l) { return '<span class="nx-l">' + esc(l) + "</span>"; }).filter(function (l) { return l !== '<span class="nx-l"></span>'; }).join("") +
+      '<a class="d-btn ghost" href="' + esc(x.href) + '">' + esc(x.go) + "</a>";
+  }
   function paintPick() {
     var notice = $("#pick-notice"), n = null, retry = false;
     if (evenings === undefined) { if (evErr) { n = tr(NET); retry = true; } else n = tr("Loading..."); }
@@ -3243,6 +3251,10 @@ var qrcode = function() {
         "<b>" + esc(spanOf(p)) + "</b><span>" + (full ? esc(tr("Full")) : pr != null ? amt(pr) : "") + "</span></button>";
     }).join(""));
     if (hasBoard && !list.length && !n) { notice.hidden = false; $(".notice-h", notice).textContent = tr("No lockers this evening."); }
+    // no locker to take: the next circuit night, and that a locker can be added to it on an evening that has them
+    var nx = $("#pick-next"), offer = !notice.hidden && !retry && !!evenings && !changing;
+    nx.innerHTML = offer ? stepHtml(NEXT.full, NEXT.full && NEXT.full.note && NEXT.full.day !== day && evenings.some(function (e) { return e.day === NEXT.full.day; }) ? NEXT.full.note : "") : "";
+    nx.hidden = !nx.innerHTML;
     $("#f-cab").hidden = !some || !day || (board && board.day === day && (!board.kind || !list.length));
     paintCab();
     var sum = $("#pick-sum"), t = total();

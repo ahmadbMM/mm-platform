@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HEARD, accountArgs, accountNameOk, accountProblems, ageOn, birthBox, birthFromParts, emailAsk, emailOk, igNorm, learnPayload, liNorm, noticeDue, PASSWORD_COMMON, passwordOk, passwordOldRuleMiss, passwordProblem, phoneOk, riyadhToday, signinIdentifier, wholeNumber, type AccountFields, type LearnFields, type LearnerFields } from "../learn";
+import { HEARD, accountArgs, accountNameOk, accountProblems, adultLearning, ageOn, birthBox, birthFromParts, emailAsk, emailOk, igNorm, learnPayload, liNorm, noticeDue, PASSWORD_COMMON, passwordOk, passwordOldRuleMiss, passwordProblem, phoneOk, riyadhToday, signinIdentifier, wholeNumber, type AccountFields, type LearnFields, type LearnerFields } from "../learn";
 import { learnFrame } from "../learn-page";
 import { natOptions } from "../nationality";
 import { namePartsOk } from "../rpc-client";
@@ -133,25 +133,40 @@ describe("learnPayload", () => {
     expect(send({ height: "" })).toEqual({ error: "height" });
     // the person holds the account, so is 5 or older (the booking app's rule); a child of theirs is fine at any age
     expect(send({ birth: "2026-03-01" })).toEqual({ error: "birth_young" });
-    expect(error({ birth: "2026-03-01", learners: [kid] })).toBe("birth_young");
+    expect(error({ birth: "2026-03-01", learners: [friend] })).toBe("birth_young");
   });
 
+  it("asks a parent whose children alone are learning for a WhatsApp number and nothing else of their own", () => {
+    const bare: Partial<LearnFields> = { birth: "", gender: "", nationality: "", height: "", profession: "", workplace: "", heard: "" };
+    const r = send({ ...bare, learners: [kid], notes: " Two sisters " });
+    expect("payload" in r && r.payload).toEqual({ notes: "Two sisters", lang: "en", whatsapp_same: true, learners: [{ who: "child", name: "Omar", age: 7, gender: "male", height: 120, level: "tried" }] });
+    expect(send({ ...bare, learners: [kid], waSame: "" })).toEqual({ error: "whatsapp" });
+    expect(send({ ...bare, learners: [kid], notes: "x".repeat(601) })).toEqual({ error: "notes" });
+    // answers left in the boxes from before "Me" was changed to a child are not sent
+    expect("payload" in send({ learners: [kid] }) && Object.keys((send({ learners: [kid] }) as { payload: object }).payload)).toEqual(["notes", "lang", "learners", "whatsapp_same"]);
+    // an adult among them brings the person's questions back
+    expect(send({ ...bare, learners: [kid, friend] })).toEqual({ error: "birth_date" });
+    // somebody who learns says what they do: none of the five picked
+    expect(send({ work: "" })).toEqual({ error: "work" });
+    expect("payload" in send({ work: "retired", profession: "Retired", workplace: "Retired" })).toBe(true);
+    expect(adultLearning([kid]) || adultLearning([{ who: "" }])).toBe(false);
+  });
   it("takes a learner's height from 80 to 250 cm", () => {
     for (const h of ["79", "251", "1.65", "", "abc"]) expect(learnerError({ height: h }, friend)?.error, h).toBe("learner_height");
     for (const h of ["80", "250", " 170 "]) expect(learnerError({ height: h }, friend), h).toBeNull();
   });
 
   it("needs the person's date of birth: a real day, not in the future, at most 99 years ago", () => {
-    expect(error({ birth: "", learners: [kid] })).toBe("birth_date");
-    for (const b of ["1996-02-30", "1996-13-01", "2026-09-29", "1926-09-28", "96-02-10"]) expect(error({ birth: b, learners: [kid] }), b).toBe("birth_real");
+    expect(error({ birth: "", learners: [friend] })).toBe("birth_date");
+    for (const b of ["1996-02-30", "1996-13-01", "2026-09-29", "1926-09-28", "96-02-10"]) expect(error({ birth: b, learners: [me] }), b).toBe("birth_real");
     // a slip in the typed year still makes a date: with the boxes filled, the date is called wrong, never missing
     for (const y of ["2078", "2987", "1908"]) expect(error({ birth: birthFromParts("3", "7", y) }), y).toBe("birth_real");
-    for (const b of ["1926-09-29", "2021-09-28", "2000-02-29"]) expect(error({ birth: b, learners: [kid] }), b).toBeNull();
+    for (const b of ["1926-09-29", "2021-09-28", "2000-02-29"]) expect(error({ birth: b, learners: [friend] }), b).toBeNull();
   });
 
   it("needs the person signing up to be 5 or older, as every account is", () => {
-    for (const b of ["2021-09-29", "2026-09-28", "2024-01-01"]) expect(error({ birth: b, learners: [kid] }), b).toBe("birth_young");
-    expect(error({ birth: "2021-09-28", learners: [kid] })).toBeNull();
+    for (const b of ["2021-09-29", "2026-09-28", "2024-01-01"]) expect(error({ birth: b, learners: [friend] }), b).toBe("birth_young");
+    expect(error({ birth: "2021-09-28", learners: [friend] })).toBeNull();
   });
 
   it("needs the person's gender, a nationality from the booking app's list and a height from 80 to 250 cm", () => {
@@ -214,19 +229,19 @@ describe("learnPayload", () => {
 
 // Step 1 for someone new: the booking app's own sign-up, its questions and rules (the owner, 2026-09-30).
 describe("accountArgs", () => {
-  const acc: AccountFields = { first: "sara", last: "al harbi", gender: "female", email: " Sara@Example.com ", phone: "0551234567", password: "Ride2Work", height: "165", privacy: true, news: true };
+  const acc: AccountFields = { first: "sara", last: "al harbi", email: " Sara@Example.com ", phone: "0551234567", password: "Ride2Work", privacy: true, news: true };
   const aerr = (x: Partial<AccountFields>) => { const r = accountArgs({ ...acc, ...x }); return "error" in r ? r.error : null; };
 
   it("sends customer_signup's argument: the name in capitals, a lower-cased email, the mobile as stored, the account's type Any", () => {
-    expect(accountArgs(acc)).toEqual({ args: { p_name: "Sara Al Harbi", p_email: "sara@example.com", p_phone: "+966551234567", p_pwd: "Ride2Work", p_height: 165, p_type_preference: "Any", p_gender: "female" } });
+    expect(accountArgs(acc)).toEqual({ args: { p_name: "Sara Al Harbi", p_email: "sara@example.com", p_phone: "+966551234567", p_pwd: "Ride2Work", p_height: null, p_type_preference: "Any", p_gender: null } });
   });
 
-  it("checks in the form's order: names, gender, email, mobile, password, height, the Privacy Notice", () => {
-    const blank: AccountFields = { first: "", last: "", gender: "", email: "", phone: "", password: "", height: "", privacy: false, news: false };
+  it("checks in the form's order: names, email, mobile, password, the Privacy Notice", () => {
+    const blank: AccountFields = { first: "", last: "", email: "", phone: "", password: "", privacy: false, news: false };
     const steps: [Partial<AccountFields>, string | null][] = [
-      [{}, "first"], [{ first: "Huda" }, "last"], [{ last: "Saleh" }, "gender"], [{ gender: "female" }, "email"],
+      [{}, "first"], [{ first: "Huda" }, "last"], [{ last: "Saleh" }, "email"],
       [{ email: "huda@example.sa" }, "phone"], [{ phone: "+966 50 123 4567" }, "password"], [{ password: "qwerty123" }, "password_common"],
-      [{ password: "Ride2Work" }, "acct_height"], [{ height: "160" }, "privacy"], [{ privacy: true }, null],
+      [{ password: "Ride2Work" }, "privacy"], [{ privacy: true }, null],
     ];
     let a = blank;
     for (const [x, want] of steps) {
@@ -255,10 +270,6 @@ describe("accountArgs", () => {
     for (const p of ["nouppercase1", "NoDigitsHere", "corniche ride", "Ride2Work"]) expect(aerr({ password: p }), p).toBeNull();
   });
 
-  it("takes a height of 80 to 250 cm, as the booking app's sign-up does", () => {
-    for (const h of ["79", "251", "", "1.65"]) expect(aerr({ height: h }), h).toBe("acct_height");
-    for (const h of ["80", "250", "١٦٥"]) expect(aerr({ height: h }), h).toBeNull();
-  });
 
   it("reads a Saudi mobile typed any usual way, and another country's with its code", () => {
     for (const p of ["0551234567", "551234567", "+966 55 123 4567", "٠٥٥١٢٣٤٥٦٧", "+44 7700 900123"]) expect(aerr({ phone: p }), p).toBeNull();
@@ -346,7 +357,7 @@ describe("the pieces", () => {
     expect(birthFromParts("3", "7", "1990")).toBe("1990-07-03");
     expect(birthFromParts("29", "2", "2000")).toBe("2000-02-29");
     for (const [d, m, y] of [["3", "", "1990"], ["31", "2", "1990"], ["3", "13", "1990"], ["3", "7", "90"], ["1", "1", "1899"]]) expect(birthFromParts(d, m, y), `${d}/${m}/${y}`).toBe("bad");
-    expect(error({ birth: "bad", learners: [kid] })).toBe("birth_real");
+    expect(error({ birth: "bad", learners: [me] })).toBe("birth_real");
   });
   it("ageOn counts whole years, the birthday itself included, and refuses a day that does not exist", () => {
     expect(ageOn("1996-02-10", "2026-02-09")).toBe(29);
@@ -442,13 +453,13 @@ describe("learnPayload: WhatsApp (2026-10-07)", () => {
 
 // Full review 2026-12-24: every wrong box of the sign-up step at once (as /signup), and the mobile under its dial code.
 describe("accountProblems and the dial code", () => {
-  const acc: AccountFields = { first: "Sara", last: "Al Harbi", gender: "female", email: "sara@example.com", phone: "055 123 4567", password: "Ride2Work", height: "165", privacy: true, news: false };
+  const acc: AccountFields = { first: "Sara", last: "Al Harbi", email: "sara@example.com", phone: "055 123 4567", password: "Ride2Work", privacy: true, news: false };
   it("lists every problem in the form's order, one per box, and none when all is well", () => {
     expect(accountProblems(acc)).toEqual([]);
-    expect(accountProblems({ ...acc, gender: "", password: "short", height: "" })).toEqual(["gender", "password", "acct_height"]);
+    expect(accountProblems({ ...acc, email: "x", password: "short" })).toEqual(["email", "password"]);
     expect(accountProblems({ ...acc, first: "", last: "", email: "x", phone: "1", password: "password", privacy: false })).toEqual(["first", "last", "email", "phone", "password_common", "privacy"]);
     // accountArgs still answers the first of them
-    expect(accountArgs({ ...acc, gender: "", height: "" })).toEqual({ error: "gender" });
+    expect(accountArgs({ ...acc, email: "x" })).toEqual({ error: "email" });
   });
   it("reads a national number under the dial code picked beside it", () => {
     const phone = (x: Partial<AccountFields>) => { const r = accountArgs({ ...acc, ...x }); return "args" in r ? r.args.p_phone : null; };

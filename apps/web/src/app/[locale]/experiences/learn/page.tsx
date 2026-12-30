@@ -5,7 +5,7 @@ import PageShell from "@/components/site/PageShell";
 import LearnAlone from "@/components/learn/LearnAlone";
 import LearnClosed from "@/components/learn/LearnClosed";
 import LearnForm from "@/components/learn/LearnForm";
-import LearnTrack from "@/components/learn/LearnTrack";
+import LearnTrack, { type TrackFacts } from "@/components/learn/LearnTrack";
 import NoticeDialog from "@/components/privacy/NoticeDialog";
 import "@/components/learn/learn.css";
 import { experiencesSchema } from "@/content/pages/experiences";
@@ -14,6 +14,7 @@ import { PRIVACY_ASK_FROM, PRIVACY_VERSION } from "@/content/privacy-notice";
 import { asLocale, resolvePage } from "@/lib/content";
 import { learnFrame } from "@/lib/learn-page";
 import { isTrackToken } from "@/lib/learn-track";
+import { loadNextSteps } from "@/lib/next-step";
 import { pageState } from "@/lib/page-state";
 
 // micromobility.sa/experiences/learn - the Learn to ride sign-up, received by the staff page
@@ -47,10 +48,14 @@ export default async function LearnPage({ params, searchParams }: { params: Prom
   const { locale } = await params;
   const track = await trackOf(searchParams);
   const L = asLocale(locale);
-  const { content, previewing, hidden } = await pageState("experiences");
+  const { content, closed, previewing, hidden } = await pageState("experiences");
   const l = resolvePage(experiencesSchema, content, L).learn;
   if (!l.on && track === null) redirect("/experiences");
   const site = resolvePage(siteSchema, content, L);
+  // the next circuit night is asked for only while the owner's two numbers offer one (circuitAge, circuitLessons)
+  const open = !closed || previewing;
+  const facts: TrackFacts = { bring: l.bring, dayPhone: l.dayPhone, circuit: site.contact.jccHref, circuitAge: l.circuitAge, circuitLessons: l.circuitLessons,
+    night: open && l.circuitAge > 0 && l.circuitLessons > 0 ? (await loadNextSteps(locale)).night : null, learn: l.on && l.taking ? "/experiences/learn" : null, signIn: open };
   const page = (
     <>
       <section className="ln-grid">
@@ -60,10 +65,10 @@ export default async function LearnPage({ params, searchParams }: { params: Prom
           <p className="ln-lead">{l.text}</p>
         </div>
         {track !== null
-          ? <LearnTrack token={isTrackToken(track) ? track : ""} locale={locale} />
+          ? <LearnTrack token={isTrackToken(track) ? track : ""} locale={locale} facts={facts} />
           : l.taking
           ? <LearnForm locale={locale} formTitle={l.formTitle} formSub={l.formSub} doneTitle={l.doneTitle} doneText={l.doneText} closedTitle={l.closedTitle} closedText={l.closedText}
-              privacyVersion={PRIVACY_VERSION} privacyAskFrom={PRIVACY_ASK_FROM} notice={NOTICE} />
+              privacyVersion={PRIVACY_VERSION} privacyAskFrom={PRIVACY_ASK_FROM} notice={NOTICE} facts={facts} />
           : <LearnClosed title={l.closedTitle} text={l.closedText} />}
       </section>
       <NoticeDialog id={NOTICE} locale={locale} />

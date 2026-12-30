@@ -76,6 +76,10 @@ account); the confirmation on the phone stays until the new registration goes th
 after its session). What the old pages left on a phone (`mm-dukan-*`, `mm-pminvite-*`) joins these once, at the first
 visit, so a ticket made there still shows.
 
+An employee's own answers (company, badge, name, mobile, height, bike; never the people they brought, never a guest's) stay
+on the phone for 30 days (`mm-petromin-last`), so the next registration starts with "Same as last time": the night, then
+Check and agree. "Not me" forgets them.
+
 ## Step counts
 `form_step` counts each step seen, each box refused at Continue and each registration, without anyone in it (read on the
 staff Petromin page as Form steps). The company step is form `pmhome` step 1 (the pick as its `done`); each kind's own
