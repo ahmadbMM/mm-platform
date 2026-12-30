@@ -11,3 +11,5 @@ html:is([lang="ar"], [lang="ur"]) .fb-kicker { letter-spacing: 0; font-size: 13p
 .fb-phone { display: flex; gap: 6px; }
 .fb-cc { flex: 0 0 auto; width: 9.5em; }
 .fb-date { max-width: 14em; }
+/* tonight's ride rated already: the way to Bookings, drawn as the send button */
+.fb-card a.rr-send.fb-go { display: flex; color: var(--mm-offwhite); align-items: center; justify-content: center; margin-top: 16px; text-decoration: none; }

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LOCALE_CODES } from "@/i18n/locales";
 import { XP_BOOK_WORDS, xpBookWords } from "@/components/xp/XpBook.words";
+import { resetSiteContent } from "../site";
 import { DELETE as ridersRemove, GET as ridersList } from "../../app/api/booking/riders/route";
 import { POST as book } from "../../app/api/booking/route";
 import { validateRiders, type BookSession } from "../booking";
@@ -244,6 +245,16 @@ describe("api/booking/riders", () => {
     calls = db();
     expect(await (await ridersRemove(req("DELETE", "/api/booking/riders", { id: ID1 }))).json()).toEqual({ ok: true });
     expect(calls).toEqual([{ fn: "customer_rider_remove", body: { p_id: "c1", p_token: TOKEN, p_rider_id: ID1 } }]);
+    // off in the booking steps, one is still removed from My Account while the booking app's switch has its page on
+    for (const [on, status] of [[true, 200], [false, 409]] as const) {
+      vi.stubEnv("MM_TEST_SITE_OPEN", "");
+      resetSiteContent();
+      vi.stubGlobal("fetch", vi.fn(async (url: string) => (url.includes("/rest/v1/site_content") ? json([{ key: "biz.public", value: { saved_riders: on } }]) : json(true))));
+      expect((await ridersRemove(req("DELETE", "/api/booking/riders", { id: ID1 }))).status).toBe(status);
+      expect(await (await ridersList(req("GET", "/api/booking/riders"))).json()).toEqual({ ok: false });
+    }
+    resetSiteContent();
+    vi.stubEnv("MM_TEST_SITE_OPEN", "1");
     db({ customer_rider_remove: () => json({ code: "PGRST202", message: "no such function" }, 404) });
     expect(await (await ridersRemove(req("DELETE", "/api/booking/riders", { id: ID1 }))).json()).toEqual({ ok: false });
   });

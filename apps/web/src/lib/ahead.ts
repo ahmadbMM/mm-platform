@@ -23,7 +23,7 @@
 const FREE: readonly string[] = ["about", "help", "terms", "privacy", "journal", "gallery", "business", "routes", "bikes", "ambassadors"];
 const FORMS: readonly string[] = ["/community/registration", "/petromin", "/saturday", "/lockers", "/farmhouse"];
 /** Drawn for each visitor, or no page at all, by the first part of the address (page-cache.ts SKIP, and proxy.ts's own). */
-const EACH: readonly string[] = ["api", "_next", "media", "b", "account", "bookings", "ask", "preview", "login", "store", "ride", "claim", "community", "petromin", "saturday", "lockers", "farmhouse"];
+const EACH: readonly string[] = ["api", "_next", "media", "b", "account", "bookings", "feedback", "ask", "preview", "login", "store", "ride", "claim", "community", "petromin", "saturday", "lockers", "farmhouse"];
 
 /** How long a mouse rests on a link before it is taken as meant (a pointer crossing the menu means none of it). */
 export const HOVER_MS = 100;

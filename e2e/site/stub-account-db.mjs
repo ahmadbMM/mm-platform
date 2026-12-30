@@ -362,7 +362,7 @@ const MANAGE_WRITES = {
       Object.assign(b, { session_id: to.id, session_date: to.session_date, session_day: to.day, queue_num: n, status: to.status === "full" ? "waitlist" : "waiting" });
       for (const l of st.lockers) if (l.booking_id === b.id) l.day = to.session_date;
     }
-    for (const k of ["height", "size", "type_preference", "addons"]) if (k in p) b[k] = p[k];
+    for (const k of ["height", "size", "type_preference", "addons", "rating_exp", "rating_bike", "rating_detail"]) if (k in p) b[k] = p[k];
     return true;
   },
   customer_create_booking: (a) => {

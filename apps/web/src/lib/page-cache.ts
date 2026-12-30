@@ -10,7 +10,8 @@ import { withStyles } from "./early-links";
 //   - in a language the request names (?lang=, or the NEXT_LOCALE cookie a first visit sets), so
 //     a visitor's language is never guessed - a first visit with neither is rendered as before;
 //   - not signed in and not a staff preview (their cookies bring their own pages: the Club card,
-//     the preview bar), and never the account page, the API, media, the NFC bike pages (a bike's
+//     the preview bar), and never the account page, the feedback page (the return desk's code: proxy.ts sends a phone signed
+//     in to the booking app on to it, so every request for it is the site's to answer), the API, media, the NFC bike pages (a bike's
 //     status is live: /bikes/42, and its old address /b/42), the forms or the Ask pages (/ask: which
 //     pages are open, a page's questions and its results change by the second, and by who is asking) and the page
 //     where a rider writes a testimonial (/testimonials/write: the sign-in, or the rider's own); the published
@@ -74,7 +75,7 @@ const JEDDAH = 3 * 60 * 60 * 1000; // UTC+3 all year
 const jeddahDay = (ms: number) => Math.floor((ms + JEDDAH) / 86_400_000);
 const HTML_LANG = new Map<string, string>(LOCALES.map((l) => [l.html.toLowerCase(), l.code]));
 const LANGS = new Set<string>(LOCALE_CODES);
-const SKIP = /^\/(?:\.well-known|api|_next|media|b|petromin|community|account|bookings|ask|preview|login|en|ar|bikes\/\d{1,6}|testimonials\/write)(?:\/|$)/;
+const SKIP = /^\/(?:\.well-known|api|_next|media|b|petromin|community|account|bookings|feedback|ask|preview|login|en|ar|bikes\/\d{1,6}|testimonials\/write)(?:\/|$)/;
 // mm_acct_next: a pending account hand-off (lib/handoff.ts HANDOFF_COOKIE), whose signed-out view names the account.
 // The front gives the site's own names here (lib/cookie-names.ts siteCookies); the browser's are private all the same.
 const PRIVATE = ["mm_acct", "mm_preview", "mm_acct_next", "__Host-mm_acct", "__Host-mm_acct_next"];

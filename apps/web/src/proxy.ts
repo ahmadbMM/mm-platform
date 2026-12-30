@@ -4,6 +4,8 @@ import { LANG_COOKIE, routing } from "./i18n/routing";
 import { hiddenPageTarget, isComingSoon, loadSiteContent, siteCanOpen } from "./lib/site";
 import { comingSoonTarget } from "./lib/coming-soon-route";
 import { PREVIEW_COOKIE, isStaffToken } from "./lib/preview";
+import { ACCOUNT_COOKIE, IN_COOKIE, OFF_COOKIE } from "./lib/account-core";
+import { DESK_RATE } from "./lib/desk-rating";
 import { askedLang } from "./lib/lang-url";
 import { BOOKING_URL, STORE_URL } from "./lib/links";
 import { NO_PAGE_CACHE } from "./lib/page-cache";
@@ -75,6 +77,21 @@ export function rideTarget(pathname: string, params: URLSearchParams): string | 
     if (/^[A-Za-z0-9-]{4,40}$/.test(code)) to.searchParams.set("satci", code);
   }
   const lang = askedLang(params);
+  if (lang) to.searchParams.set("lang", lang);
+  return to.toString();
+}
+
+// The return desk's code (2026-12-30; PRINTED: micromobility.sa/feedback never changes). A phone signed in to the booking
+// app alone (lib/account-core.ts IN_COOKIE says "b", and no account of this site comes with the request) goes there: the
+// app opens tonight's booking on its rating, or sends the phone back as /feedback?from=app when it has none, and it is
+// never sent twice. Signed in here, the page itself looks for tonight's ride (app/[locale]/feedback); signed out on both,
+// it is the form at once.
+const FEEDBACK_PAGE = /^\/feedback\/?$/;
+export function deskTarget(pathname: string, params: URLSearchParams, cookie: (name: string) => string | undefined): string | null {
+  if (!FEEDBACK_PAGE.test(pathname) || params.get("from") === "app") return null;
+  if (cookie(ACCOUNT_COOKIE) || cookie(OFF_COOKIE) || !(cookie(IN_COOKIE) ?? "").includes("b")) return null;
+  const to = new URL("my-bookings", BOOKING_URL), lang = askedLang(params);
+  to.searchParams.set("rate", DESK_RATE);
   if (lang) to.searchParams.set("lang", lang);
   return to.toString();
 }
@@ -210,6 +227,13 @@ async function answer(req: NextRequest) {
   const ride = rideTarget(pathname, searchParams);
   if (ride) {
     const res = NextResponse.redirect(ride, 307);
+    res.headers.set("Cache-Control", "private, no-store");
+    return res;
+  }
+  // Which phone it is decides, so the answer is never kept.
+  const desk = deskTarget(pathname, searchParams, (name) => req.cookies.get(name)?.value);
+  if (desk) {
+    const res = NextResponse.redirect(desk, 307);
     res.headers.set("Cache-Control", "private, no-store");
     return res;
   }

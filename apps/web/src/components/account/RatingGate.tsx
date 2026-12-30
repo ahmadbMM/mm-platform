@@ -93,6 +93,7 @@ export default function RatingGate({ part, entryId, name, when, form, noBike, re
   // the thank-you as the last screen: after a low rating, or with the Google line where the pop-up would have closed
   const [end, setEnd] = useState<"low" | "thanks" | null>(null);
   const [tell, setTell] = useState<string[]>([]);
+  const [safety, setSafety] = useState<string | null>(null); // after "Bike problem": the safety form's address
   const later = useRef(0); // the thank-you's timer, cleared if the pop-up goes first
   const live = useRef(true);
   useEffect(() => { live.current = true; return () => { live.current = false; window.clearTimeout(later.current); }; }, []);
@@ -102,10 +103,10 @@ export default function RatingGate({ part, entryId, name, when, form, noBike, re
   const last = () => (google ? setEnd("thanks") : finish());
   // the thank-you for 1.2 seconds at least, while the last screen is asked for (and, after a 9 or 10, whether to ask for a
   // testimonial); then the testimonial step, else that screen, else the pop-up goes
-  const rated = (thx: string, sent: { score: number; note: string; low: boolean; tell: string[] }) => {
+  const rated = (thx: string, sent: { score: number; note: string; low: boolean; tell: string[]; safety?: string | null }) => {
     setThanks(thx);
     if (part === "bf") { later.current = window.setTimeout(finish, 1200); return; }
-    if (sent.low) { setTell(sent.tell); setEnd("low"); return; }
+    if (sent.low) { setTell(sent.tell); setSafety(sent.safety ?? null); setEnd("low"); return; }
     const from = Date.now();
     void Promise.all([askFin(entryId, locale), askTestimonial(sent.score)]).then(([f, mine]) => {
       if (!live.current) return;
@@ -177,7 +178,7 @@ export default function RatingGate({ part, entryId, name, when, form, noBike, re
         <h2 id={`rg-title-${entryId}`} className="rg-title">{head.title}</h2>
         <p className="rg-meta"><bdi>{name}</bdi> · <bdi>{when}</bdi></p>
         {end ? (
-          <CareEnd low={end === "low"} tell={[`${name} · ${when}`, bookingNo ?? "", ...tell]} text={thanks} google={google} onDone={finish} />
+          <CareEnd low={end === "low"} tell={[`${name} · ${when}`, bookingNo ?? "", ...tell]} safety={safety} text={thanks} google={google} onDone={finish} />
         ) : thanks ? (
           <p className="rr-thanks" role="status">{thanks}</p>
         ) : (

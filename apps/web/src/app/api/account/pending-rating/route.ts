@@ -17,6 +17,8 @@ import { withinLimit } from "@/lib/rate-limit";
 import { loadSiteContent } from "@/lib/site";
 import { bizOf } from "@/lib/biz";
 import { asksGotBooked } from "@/lib/care";
+import { DESK_RATE } from "@/lib/desk-rating";
+import { deskRideOf } from "@/lib/desk-rating-server";
 import { bfForRows, bookingRef, breakfastFor, fmtDayDate, ticketRow } from "@/lib/tickets";
 import { loadTicketSessions } from "@/lib/tickets-data";
 import { riyadhClock } from "@/lib/workshop-days";
@@ -29,6 +31,8 @@ import { crossSiteRead } from "@/lib/cross-site";
 // bookings once (my_bookings) and, when one waits, that ride's session for its kind and its name,
 // and on the Saturday ride the restaurant its breakfast was at, which the form's breakfast box names
 // (the owner, 2026-10-05; the Arabic name on the Arabic page when it has one).
+// ?rate=tonight (the return desk's code, lib/desk-rating.ts): tonight's ride too, staff having closed the night or not,
+// after an older one that waits.
 // A connection asks 30 times a minute at most (lib/rate-limit.ts; past that, 429 and the pop-up waits
 // for the next page).
 const json = (body: unknown, status = 200) =>
@@ -40,9 +44,10 @@ export async function GET(req: Request) {
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ signedIn: false });
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ error: "busy" }, 429);
-  const locale = new URL(req.url).searchParams.get("locale") || "en";
+  const q = new URL(req.url).searchParams, locale = q.get("locale") || "en";
   const rows = await accountBookings(acct);
-  const clock = riyadhClock(new Date()), ride = pendingRating(rows, clock.slice(0, 10));
+  const clock = riyadhClock(new Date()), desk = async () => { const r = await deskRideOf(acct, rows); return r && !r.rated ? r : null; };
+  const ride = pendingRating(rows, clock.slice(0, 10)) ?? (q.get("rate") === DESK_RATE ? await desk() : null);
   // no ride to rate: a rated Saturday ride whose restaurant is still to ask, once its session's time has come (2026-12-15)
   const bf = ride ? [] : bfWaiting(rows, clock.slice(0, 10)).slice(0, 5);
   if (!ride && !bf.length) return json({ signedIn: true, pending: null });

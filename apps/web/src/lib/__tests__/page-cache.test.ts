@@ -68,7 +68,7 @@ describe("pageCacheKey", () => {
         expect(firstVisitKey(move("/club", lang + own), "v1"), lang + own).toBeNull();
       }
     }
-    for (const p of ["/account", "/account/contact", "/bookings", "/login", "/preview", "/petromin", "/community/registration", "/ask", "/ask/farm-ideas", "/bikes/42", "/testimonials/write", "/api/account", "/en/club"]) {
+    for (const p of ["/account", "/account/contact", "/bookings", "/feedback", "/login", "/preview", "/petromin", "/community/registration", "/ask", "/ask/farm-ideas", "/bikes/42", "/testimonials/write", "/api/account", "/en/club"]) {
       expect(pageCacheKey(move(p, "NEXT_LOCALE=ar"), "v1"), p).toBeNull();
       expect(firstVisitKey(move(p), "v1"), p).toBeNull();
     }

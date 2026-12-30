@@ -77,3 +77,6 @@ a.rr-send.fx-gate-go { display: inline-flex; align-items: center; justify-conten
 .ce-done { align-self: stretch; }
 /* Care's low score (card 32): Tell us on WhatsApp is a link drawn as the card's own button */
 a.rr-send.ce-wa { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+/* Tell us what happened (the safety form after "Bike problem"): outlined under it, so WhatsApp is the one filled button */
+a.rr-send.ce-sfy { background: transparent; color: var(--mm-green-ink); box-shadow: inset 0 0 0 1.5px var(--mm-green-ink); }
+a.rr-send.ce-sfy:hover { background: rgba(7, 122, 75, .08); }

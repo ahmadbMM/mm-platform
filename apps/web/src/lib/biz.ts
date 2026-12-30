@@ -61,6 +61,8 @@ export type BizPublic = {
   comeLast: number;
   /** What riders usually bring, by kind (bring_usual), where a date says nothing of its own. */
   bringUsual: Record<string, BringKey[]>;
+  /** The riders an account saves (saved_riders, Settings > Business): My Account's page of them shows while it is on. */
+  savedRiders: boolean;
   /** This year's Ramadan where staff made its dates public (season: {starts_on, ends_on}), or null: a visitor who is not
    *  signed in reads the month's opening hours by it (components/site/StoreHours.tsx). */
   season: Season | null;
@@ -136,6 +138,7 @@ export function bizOf(content: SiteContent | null | undefined): BizPublic {
     askMin: byKind(b.ask_min, (x) => (Number.isInteger(x) && (x as number) >= 15 && (x as number) <= 2700 ? (x as number) : null)),
     comeLast: minutesOf(b.come_last) ?? 1305,
     bringUsual: byKind(b.bring_usual, bringKeys),
+    savedRiders: b.saved_riders === true,
     season: publicSeason(b.season),
   };
 }
