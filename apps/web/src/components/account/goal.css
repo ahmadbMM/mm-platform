@@ -16,7 +16,7 @@
 .goal-step > button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--mm-line-2); border-radius: 50%; background: var(--mm-white); color: var(--mm-black); cursor: pointer; }
 .goal-step > button:disabled { opacity: .4; cursor: default; }
 .goal-step > input { box-sizing: border-box; width: 60px; height: 48px; padding: 0; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-ctl); background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-17); font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
-.goal-k { margin: 18px 0 8px; }
+.goal-dlg .goal-k { margin: 18px 0 8px; }
 .goal-ends { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .goal-ends > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 48px; padding: 6px 8px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-ctl); background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-14); font-weight: 600; cursor: pointer; }
 .goal-ends > .goal-sea { grid-column: 1 / -1; }

@@ -12,8 +12,8 @@ const SEASON = day(200);
 async function signIn(page: Page, goal: unknown = null) {
   await post(page, "/__reset", {});
   await post(page, "/__goal", { goal, season: SEASON });
-  const r = await page.request.post("/api/account", { data: { action: "signin", ident: "sara@example.com", password: "a long password" } });
-  expect(r.ok()).toBe(true);
+  const url = test.info().project.use.baseURL as string;
+  await page.context().addCookies([{ name: "mm_acct", value: "c-test~a1b2c3d4e5f6a7b8c9d0", url }, { name: "NEXT_LOCALE", value: "en", url }]);
 }
 const card = (page: Page) => page.locator("#my-goal");
 const box = (page: Page) => page.locator("dialog.goal-dlg[open]");
