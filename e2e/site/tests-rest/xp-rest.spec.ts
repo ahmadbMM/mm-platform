@@ -240,6 +240,12 @@ for (const lang of ["en", "ar"]) {
       await expect(rows.locator(".hm-up-t")).toHaveAttribute("href", `/experiences/open-sports-day/${day(3)}`);
       await expect(rows.locator(".hm-up-go")).toHaveAttribute("href", `/experiences/open-sports-day/${day(3)}/book`);
       expect(await noSideScroll(page)).toBe(true);
+      // the whole row opens the date, its line of hours too
+      const line = rows.locator(".hm-up-s");
+      await line.scrollIntoViewIfNeeded();
+      const b = (await line.boundingBox())!;
+      await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+      await expect(page).toHaveURL(new RegExp(`/experiences/open-sports-day/${day(3)}$`));
     }
   });
 

@@ -23,7 +23,8 @@ import { withStyles } from "./early-links";
 // (wrangler.edge.jsonc keep_vars) until it is removed by hand.
 //
 // After the minute (the user, 2026-11-09: the first visit after a quiet spell took up to 2.5 s): the copy still answers,
-// at once, while a fresh one is drawn behind it for the next visitor - for up to six hours, and never past midnight in
+// at once, while a fresh one is drawn behind it for the next visitor - for up to six hours (Home, whose
+// Coming up offers Book, for ten minutes: HOME_STALE), and never past midnight in
 // Jeddah, so a page that says "tonight" or names the coming ride is never a day old. A quiet spell used to mean the copy
 // was gone and the Worker cold, so that visitor waited for the whole page to be drawn (the database in Frankfurt, the
 // server's code readied on first use). A staff edit shows from the second visit after it, or within the minute on a
@@ -65,6 +66,9 @@ import { withStyles } from "./early-links";
 
 export const PAGE_TTL = 60;
 export const PAGE_STALE = 6 * 60 * 60;
+/** Home's own: Coming up offers Book on the next dates, and a copy hours old still offered one that had filled or been
+ *  called off since. Ten minutes, not a live page (LIVE): Home stays quick between two visits near each other. */
+export const HOME_STALE = 10 * 60;
 const STORED = "x-mm-stored";
 const JEDDAH = 3 * 60 * 60 * 1000; // UTC+3 all year
 const jeddahDay = (ms: number) => Math.floor((ms + JEDDAH) / 86_400_000);
@@ -392,11 +396,11 @@ export async function servePage(req: Request, env: Env, ctx: Ctx, handler: Handl
   const draw = toDraw(req);
   // a move's data answers for its minute alone, sooner than the shared store has it elsewhere: whole pages only
   const kv = rsc ? null : env.PAGES_KV ?? null;
-  const live = LIVE.test(new URL(req.url).pathname);
+  const { pathname } = new URL(req.url), live = LIVE.test(pathname), staleFor = pathname === "/" ? HOME_STALE : PAGE_STALE;
   /** How a copy kept at `stored` may answer now: "hit" within its minute; "stale" for six hours of the same day in
-   *  Jeddah, never on a live page; null when it may not. */
+   *  Jeddah (Home for ten minutes), never on a live page; null when it may not. */
   const may = (stored: number): "hit" | "stale" | null =>
-    now - stored <= PAGE_TTL * 1000 ? "hit" : now - stored <= PAGE_STALE * 1000 && jeddahDay(stored) === jeddahDay(now) && !live && !rsc ? "stale" : null;
+    now - stored <= PAGE_TTL * 1000 ? "hit" : now - stored <= staleFor * 1000 && jeddahDay(stored) === jeddahDay(now) && !live && !rsc ? "stale" : null;
   /** Keeps a page for everyone it may answer: in this data centre, and in the shared store for the others. */
   const keep = async (k: string, res: Response, at: number, text: string) => {
     const copy = toStore(res, at, text);

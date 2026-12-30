@@ -273,6 +273,15 @@ describe("servePage", () => {
     const beforeMidnight = Date.UTC(2026, 10, 9, 20, 50); // 23:50 in Jeddah
     expect(await draw(beforeMidnight, beforeMidnight + 20 * 60 * 1000)).toEqual({ state: null, drawn: 2 }); // 00:10 the next day
   });
+  it("answers Home from an old copy for ten minutes, not six hours: its Coming up offers Book on the next dates", async () => {
+    const visit = async (path: string, minutes: number) => {
+      const cache = fakeCache(), c = ctx(), handler = { fetch: async () => html() };
+      await servePage(get(path), env, c, handler, cache, T0);
+      await Promise.all(c.waits);
+      return (await servePage(get(path), env, ctx(), handler, cache, T0 + minutes * 60_000)).headers.get("x-mm-page-cache");
+    };
+    expect([await visit("/?lang=en", 5), await visit("/?lang=en", 11), await visit("/club?lang=en", 20)]).toEqual(["stale", null, "stale"]);
+  });
   it("answers a date's page and its booking steps from the copy only while fresh: they say live places", async () => {
     // ...and so do the lists that lead there (each date's places left, or fully booked): /experiences, /events (the same list
     // as a calendar) and a kind's dates; a day's later session has its date with -2
@@ -647,6 +656,8 @@ describe("servePage", () => {
     expect(await visit("/club?lang=en", T0 + 13.5 * 3600_000)).toBeNull(); // 00:30 the next day
     expect(await visit("/experiences?lang=en", T0 + 30_000)).toBe("shared"); // live places: within their minute alone
     expect(await visit("/experiences?lang=en", T0 + 90_000)).toBeNull();
+    expect(await visit("/?lang=en", T0 + 5 * 60_000)).toBe("shared"); // Home: ten minutes
+    expect(await visit("/?lang=en", T0 + 11 * 60_000)).toBeNull();
   });
   it("neither reads nor writes a page that is the visitor's own, a page never kept, or anything with PAGE_CACHE=off", async () => {
     const store = fakeStore(), handler = { fetch: async () => html() }, c = ctx();

@@ -23,6 +23,7 @@ import { readFeatured } from "@/lib/testimonials-server";
 import { xpOn } from "@/lib/xp/switch-server";
 import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { storeKey } from "@/lib/badge-cheer";
+import { inTime } from "@/lib/in-time";
 import { merchHome } from "@/lib/merch-server";
 import { buildUpHome } from "@/lib/rm10k-server";
 import { surveyHome } from "@/lib/survey-server";
@@ -113,8 +114,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const acct = decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
   const t100 = t100Home(s.content, new Date().getTime());
   //   - and, for a signed-in rider while the T100 card is up, whether they are registered (its row then opens their bookings).
-  //   - Coming up, the next dates anyone can book, the same for every visitor (lib/xp/coming-up.ts).
-  const rides = async () => { const x = hidden.includes("experiences") ? null : await loadXpAnyone(locale).catch(() => null); return x && { sessions: xpComingUp(x.sessions), today: x.today }; };
+  //   - Coming up, the next dates anyone can book, the same for every visitor (lib/xp/coming-up.ts); left out when it is late.
+  const rides = async () => { const x = hidden.includes("experiences") ? null : await inTime(loadXpAnyone(locale)); return x && { sessions: xpComingUp(x.sessions), today: x.today }; };
   const [featured, mLook, survey, buildUp, xp, mine, up] = await Promise.all([testimonialsOn(s.content) ? readFeatured() : [], merchHome(), surveyHome(acct), hidden.includes("experiences") ? null : buildUpHome(acct, locale), xpOn(s.content), acct && t100?.open && !hidden.includes("experiences") ? t100MineAt(locale) : null, rides()]);
   const merch = mLook && (mLook.show.home_card || mLook.show.popup) ? { who: acct ? storeKey(acct.id) : null, look: mLook } : null;
   return (
