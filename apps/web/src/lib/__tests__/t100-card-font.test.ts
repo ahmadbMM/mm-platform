@@ -26,6 +26,8 @@ describe("the T100 card's lettering", () => {
       all += body.length;
     }
     expect(all).toBeLessThan(30 * 1024);
+    // a browser measures each line by the first face that holds the space: a cut without one had the whole file fetched for it
+    for (const f of faces) expect(f.holds(0x20), f.url).toBe(true);
   });
   it("holds every letter of the card's words, in capitals where the card sets them so", () => {
     for (const l of T100_HOME_LANGS) {
