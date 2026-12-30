@@ -76,6 +76,13 @@
 .tk-when .tk-when-p { align-items: center; font-size: var(--mm-fs-13); }
 .tk-when .tk-seg { white-space: nowrap; }
 .tk-when .tk-sep { opacity: .55; }
+/* The dot stands in the 13px before the words it leads: words that break to a line of their own leave it outside the line's
+   start, where it is cut off (the booking app's .tk-cw). It stayed behind at the end of the line above. */
+.tk-when :is(.tk-when-d, .tk-when-p):has(> .tk-cw) { overflow-x: clip; }
+.tk-when :has(+ .tk-cw) { margin-inline-end: 13px; }
+.tk-when .tk-cw { display: inline-flex; align-items: baseline; min-width: 0; margin-inline-start: -13px; }
+.tk-when .tk-cw .tk-sep { flex: none; width: 13px; }
+.tk-when .tk-cw .tk-seg { min-width: 0; white-space: normal; }
 .tk-when .go, .tk-dw { color: var(--mm-green-ink); }
 .tk-when .tk-venue { color: var(--mm-black); font-weight: 600; }
 .tk-when .tk-route { color: var(--mm-black); }

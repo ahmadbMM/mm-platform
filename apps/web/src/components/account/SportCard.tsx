@@ -64,6 +64,7 @@ export default function SportCard({ initial, added }: { initial: SportAnswer; ad
       <div className="bt-card sp-card">
         <div className="sp-held">
           <div className="sp-held-txt">
+            <p className="sp-held-feds">{w.ask}</p>
             <p className="sp-held-yn">{held.competes ? w.yes : w.no}</p>
             {held.competes && <p className="sp-held-feds">{held.feds.map((c) => (c === SP_OTHER ? held.other || w.other : spName(c, locale, added))).join(" · ")}</p>}
           </div>

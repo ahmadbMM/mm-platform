@@ -160,6 +160,21 @@ test("the header's language menu switches the page's language and direction", as
   expect(errors.filter((e) => !/^Failed to fetch RSC payload for .*Falling back to browser navigation/.test(e)), "script errors").toEqual([]);
 });
 
+// The contact card said "opens 14:00" over "2pm–10pm", and the number without its spaces (2026-12-30).
+for (const [lang, opens, closes] of [["en", "opens 2 PM", "closes 10 PM"], ["ar", "يفتح 2 م", "يغلق 10 م"]] as const) {
+  test(`the contact card's hours and number read as the rest of the page does in ${lang}`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-30T11:00:00+03:00"));
+    const { errors } = await open(page, `/about?lang=${lang}`);
+    const card = page.locator("#contact");
+    await expect(card.locator(".hm-open em")).toContainText(opens);
+    await expect(card.locator('a[href="tel:+966566668818"]')).toHaveText("+966 56 666 8818");
+    await page.clock.setFixedTime(new Date("2026-12-30T17:00:00+03:00"));
+    await page.reload();
+    await expect(card.locator(".hm-open em")).toContainText(closes);
+    expect(errors, "script errors").toEqual([]);
+  });
+}
+
 // The words typed are found in any order, and Arabic however it is spelled (lib/fold.ts, 2026-12-30: it looked for the exact letters)
 for (const [lang, name, typed, first] of [["en", "Search", "booking cancel", "Can I cancel my booking?"], ["ar", "بحث", "الغاء حجز", "هل يمكنني إلغاء حجزي؟"]] as const) {
   test(`the header's search finds an answer by its words in ${lang}`, async ({ page }) => {

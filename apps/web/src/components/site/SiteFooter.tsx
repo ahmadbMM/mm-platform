@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import ToTop from "@/components/site/ToTop";
 import { SOCIAL_ICONS } from "@/components/site/social-icons";
 import { BOOKING_URL, bookingLink, pageOf } from "@/lib/links";
+import { showPhone } from "@/lib/phone-shown";
 import { serverL } from "@/i18n/dicts";
 import { localeInfo } from "@/i18n/locales";
 import { phrase } from "@/i18n/tx";
@@ -32,11 +33,6 @@ const SOCIAL_ORDER = ["instagram", "x", "snapchat", "tiktok", "youtube", "facebo
 /** The one row of links a page without the store's columns keeps. */
 const SLIM_ROW = ["experiences", "routes", "help", "account", "privacy"];
 
-/** "+966566668818" in international format: "+966 56 666 8818". */
-function showPhone(p: string): string {
-  const m = /^\+966(5\d)(\d{3})(\d{4})$/.exec(p.replace(/\s/g, ""));
-  return m ? `+966 ${m[1]} ${m[2]} ${m[3]}` : p;
-}
 /** The site page a link opens ("/help#returns" -> "help"), or "" for anything else. */
 const Arrow = () => <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" /></svg>;
 

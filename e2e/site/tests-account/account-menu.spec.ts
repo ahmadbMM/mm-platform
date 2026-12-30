@@ -157,6 +157,33 @@ test("Bookings: every booking ahead in one list, soonest first, then the rides d
   await expect(page.locator(".bk-past > li")).toHaveCount(1);
 });
 
+// 2026-12-30: the portal's button read dark on green, and the sport page said "No" without its question
+test("Volunteering's button is light on its green, and Sport says what its answer is to", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/account/volunteer");
+  const go = page.getByRole("link", { name: "Open the volunteer portal" });
+  await expect(go).toHaveCSS("background-color", "rgb(7, 122, 75)");
+  await expect(go).toHaveCSS("color", "rgb(251, 249, 244)");
+  await page.goto("/account/sport");
+  await expect(page.locator(".sp-held-txt p")).toHaveText(["Do you compete in a sport, professionally or as an amateur?", "No"]);
+});
+
+test("a ticket's date leaves no dot at the end of its line where the hours go to a line of their own", async ({ page }) => {
+  await signIn(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/bookings");
+  const line = page.locator(".tk-when-d", { hasText: "Gathering" }).first();
+  await expect(line).toContainText("·");
+  const g = await line.evaluate((el) => {
+    const b = (q: string) => el.querySelector(q)!.getBoundingClientRect(), L = el.getBoundingClientRect(), hours = b(".tk-cw > :last-child");
+    return { below: hours.top - b(".tk-seg").top, left: hours.left - L.left, dot: b(".tk-cw .tk-sep").right - L.left, clip: getComputedStyle(el).overflowX };
+  });
+  expect(g.below).toBeGreaterThan(5);
+  expect(Math.abs(g.left)).toBeLessThan(1.5);
+  expect(g.dot).toBeLessThanOrEqual(0.5); // outside the line, where it is cut off
+  expect(g.clip).toBe("clip");
+});
+
 test("Purchases and Workshop appointments have pages of their own", async ({ page }) => {
   await signIn(page);
   await page.goto("/account/purchases");

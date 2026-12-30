@@ -663,14 +663,14 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
         <p className="tk-when-d">
           {near && <><strong className="tk-dw">{near}</strong><span className="tk-sep" aria-hidden="true">·</span></>}
           <bdi className="tk-seg">{day}</bdi>
-          {when && <><span className="tk-sep" aria-hidden="true">·</span>{stay ? <bdi className="tk-seg">{stay}</bdi> : <Ltr>{whenFace}</Ltr>}</>}
+          {when && <span className="tk-cw"><span className="tk-sep" aria-hidden="true">·</span>{stay ? <bdi className="tk-seg">{stay}</bdi> : <Ltr>{whenFace}</Ltr>}</span>}
         </p>
         {s?.newRoute && <p className="tk-nr"><span className="nr-mark">{newRouteWords(locale).mark}</span></p>}
         {/* tonight's past card keeps only the chip (2026-10-27) */}
         {(!past || sg) && (
           <p className="tk-when-p">
             {!past && <span className="tk-venue">{venueSaid}</span>}
-            {!past && green && <><span className="tk-sep" aria-hidden="true">·</span><span className="go tk-seg">{green}</span></>}
+            {!past && green && <span className="tk-cw"><span className="tk-sep" aria-hidden="true">·</span><span className="go tk-seg">{green}</span></span>}
             {sg && <span className={`sg-chip sg-${sg.cls}`}>{sg.label}</span>}
             {said && <span className="tk-rs tk-said">{said}</span>}
             {srChip && srw && <span className={`tk-rs${"cancelled" in srChip ? " tk-rs-cx" : ""}`}><bdi>{"cancelled" in srChip ? srw.cancelled : srw.moved.replace("{0}", fmtShort(srChip.moved))}</bdi></span>}

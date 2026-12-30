@@ -12,6 +12,7 @@ import { asLocale, resolvePage } from "@/lib/content";
 import { fill } from "@/lib/fill";
 import { localHref } from "@/lib/links";
 import { pageState } from "@/lib/page-state";
+import { showPhone } from "@/lib/phone-shown";
 import { slugId } from "@/lib/slug";
 import { serverL } from "@/i18n/dicts";
 import { phrase } from "@/i18n/tx";
@@ -156,7 +157,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
             <dl>
               {S(contact.address) && <div>{dt(tx("Store", "المتجر"))}<dd>{S(contact.mapsHref) ? <a href={S(contact.mapsHref)} target="_blank" rel="noopener noreferrer">{S(contact.address)}</a> : S(contact.address)}</dd></div>}
               {S(contact.jccName) && <div>{dt(tx("Second branch", "الفرع الثاني"))}<dd>{S(contact.jccHref) ? <a href={S(contact.jccHref)} target="_blank" rel="noopener noreferrer">{S(contact.jccName)}</a> : S(contact.jccName)}{S(contact.jccAddress) && <small>{S(contact.jccAddress)}</small>}</dd></div>}
-              {S(contact.phone) && <div>{dt(tx("Phone", "الجوال"))}<dd><a href={`tel:${S(contact.phone).replace(/\s/g, "")}`} className="mm-lat">{S(contact.phone)}</a></dd></div>}
+              {S(contact.phone) && <div>{dt(tx("Phone", "الجوال"))}<dd><a href={`tel:${S(contact.phone).replace(/\s/g, "")}`} className="mm-lat">{showPhone(S(contact.phone))}</a></dd></div>}
               {S(contact.email) && <div>{dt(tx("Email", "البريد"))}<dd><a href={`mailto:${S(contact.email)}`} className="mm-lat">{S(contact.email)}</a></dd></div>}
               {hours && <div>{dt(tx("Hours", "ساعات العمل"))}<dd>{hours}</dd></div>}
               {socials.length > 0 && <div>{dt(tx("Follow us", "تابعنا"))}<dd className="ab-social">{socials.map(([k, v]) => <a key={k} href={S(v)} target="_blank" rel="noopener noreferrer">{tx(SOCIAL[k].en, SOCIAL[k].ar)}</a>)}</dd></div>}

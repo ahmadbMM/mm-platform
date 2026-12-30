@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useL } from "@/i18n/TxProvider";
+import { useL, useTxLocale } from "@/i18n/TxProvider";
+import { fmtClock } from "@/lib/clock";
 import { fill } from "@/lib/fill";
 
-// The live "Open now · closes 22:00" sign, worked out in Jeddah time from the hours staff set.
+// The live "Open now · closes 10 PM" sign, worked out in Jeddah time from the hours staff set, on the clock the rest of the
+// page reads (it said "opens 14:00" over "2pm–10pm" until 2026-12-30).
 export default function OpenNow({ openHour, closeHour, fridayClosed }: { openHour: number; closeHour: number; fridayClosed: boolean }) {
-  const tx = useL();
+  const tx = useL(), locale = useTxLocale();
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     // The time is read in the browser (Jeddah's clock, not the server's cache), after the first paint.
@@ -27,7 +29,7 @@ export default function OpenNow({ openHour, closeHour, fridayClosed }: { openHou
   const open = overnight
     ? (!closedToday && h >= openHour) || (!yesterdayClosed && h < closeHour)
     : !closedToday && h >= openHour && h < closeHour;
-  const hh = (n: number) => `${n}:00`;
+  const hh = (n: number) => fmtClock(`${Math.floor(n) % 24}:${String(Math.round((n % 1) * 60)).padStart(2, "0")}`, locale);
   const status = open ? (tx("Open now", "مفتوح الآن")) : (tx("Closed", "مغلق"));
   // After closing on a Thursday, "tomorrow" would be the closed Friday: say Saturday.
   const nextIsFriday = ksa.getDay() === 4 && fridayClosed;
