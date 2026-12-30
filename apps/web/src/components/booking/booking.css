@@ -666,7 +666,7 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 :root { --k-fri: #C2410C; --k-fri-tint: #FCEBE3; --k-fri-ink: #BA3E0B; --k-wed: #35566F; --k-wed-tint: #EBEEF1; --k-wed-ink: #35566F; --k-prep: #0F766E; --k-prep-tint: #E1F3F1; --k-prep-ink: #0F766E; --k-yoga: #7E3F98; --k-yoga-tint: #F5ECF7; --k-yoga-ink: #7E3F98; --k-farm: #8A3F27; --k-farm-tint: #F6E9E4; --k-farm-ink: #8A3F27; --k-paint: #C7362B; --k-paint-tint: #FBE9E7; --k-paint-ink: #BF3329; --k-blood: #BE123C; --k-blood-tint: #FDE8EC; --k-blood-ink: #BE123C; --k-bus: #1565B4; --k-bus-tint: #E6F0FB; --k-bus-ink: #1565B4; --k-snd: #008347; --k-snd-tint: #E3F4EB; --k-snd-ink: #007841; --k-run: #C2416E; --k-run-tint: #FBE9F0; --k-run-ink: #B23B64; --k-vl: #0D0D0D; --k-vl-tint: #EEEEEE; --k-vl-ink: #0D0D0D; --k-defe: #A22B63; --k-defe-tint: #FBEAF2; --k-defe-ink: #A22B63; --k-ktri: #1565B4; --k-ktri-tint: #E6F0FB; --k-ktri-ink: #1565B4; --k-jcc: #1E3A8A; --k-jcc-tint: #E8ECF7; --k-jcc-ink: #1E3A8A; --k-race: #02162D; --k-race-tint: #E6FFFA; --k-race-ink: #02162D; --k-rmb: #C54800; --k-rmb-tint: #FFF1D6; --k-rmb-ink: #BD4500;
   --k-evt: #7C3AED; --k-evt-tint: #F2EBFD; --k-evt-ink: #7C3AED; --k-trd: #4B5563; --k-trd-tint: #EDEEF0; --k-trd-ink: #4B5563; --k-tyouth: #006C35; --k-tyouth-tint: #E3F2EA; --k-tyouth-ink: #006C35; --k-are: #C81E27; --k-are-tint: #FAE8E9; --k-are-ink: #C81E27;
   --k-alu: #8A4A22; --k-alu-tint: #F7E9D8; --k-alu-ink: #8A4A22;
-  --k-sat: #077A4B; --k-sat-tint: #E6F2EC; --k-sat-ink: #077A4B; --k-pool: #0D7D8F; --k-pool-tint: #E3F2F4; --k-pool-ink: #0A6573; --k-pm: #A33B2E; --k-pm-tint: #F8E8E5; --k-pm-ink: #A33B2E; }
+  --k-sat: #0F5A40; --k-sat-tint: #E6F2EC; --k-sat-ink: #0F5A40; --k-pool: #0D7D8F; --k-pool-tint: #E3F2F4; --k-pool-ink: #0A6573; --k-pm: #A33B2E; --k-pm-tint: #F8E8E5; --k-pm-ink: #A33B2E; }
 /* Each kind's colour, on its card, on the card's wrapper (for its Details link beside the card), on
    the Details dialog, on a featured date's card above the event cards and on its dot in the date step's calendar
    (experiences.css). */
@@ -1245,7 +1245,7 @@ html[dir="rtl"] .tk-card.tk-card.tk-card.ev-rm10k { background-image: radial-gra
 .tk-card.tk-card.tk-card.ev-t100r { --night: #02162d; --night-2: #05274f; --night-ink: #fff; --night-ink-2: rgba(255,255,255,.76); --night-line: rgba(0,255,202,.3); --neon: #00ffca; --night-amber: #ffc107; --night-red: #ff8f8f; --night-red-line: rgba(255,143,143,.45); background-color: rgba(0, 0, 0, 0); background-image: linear-gradient(160deg, rgb(2, 22, 45) 0px, rgb(5, 39, 79) 100%); background-position: 0% 0%; background-size: auto; background-repeat: repeat; border-top: 3px solid rgb(0, 255, 202); border-right: 1px solid rgb(2, 22, 45); border-bottom: 1px solid rgb(2, 22, 45); border-left: 1px solid rgb(2, 22, 45); padding-bottom: 30px; color: rgb(255, 255, 255); }
 .tk-card.tk-card.tk-card.ev-fri { --tk-band: var(--k-fri); }
 .tk-card.tk-card.tk-card.ev-tyouth { --tk-band: var(--k-tyouth); }
-.tk-card.tk-card.tk-card.ev-saturday { --tk-band: var(--k-sat); }
+.tk-card.tk-card.tk-card.ev-saturday { --tk-band: var(--k-sat); --neon: var(--k-sat); border-color: rgba(15,90,64,.3); }
 .tk-card.tk-card.tk-card.ev-wed { --tk-band: var(--k-wed); }
 .tk-card.tk-card.tk-card.ev-swim { --tk-band: var(--k-pool); }
 .tk-card.tk-card.tk-card.ev-workshop { --tk-band: var(--k-prep); }

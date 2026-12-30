@@ -25,7 +25,7 @@ html:is([lang="ar"], [lang="ur"]) :is(.xa, .xpb) { --xa-fh: var(--cs-font-ar), v
 /* Each kind's colours and drawing (the app's .ev-<kind> block, 2026-12-10/14): the card's ground (--kb), its ink (--ko),
    the drawing (--k-art), the stripe along a card's foot (--k-motif), and the slant of a kind whose name leans. */
 .xa-k.ev-jcc { --kb: #0B1B3F; --ko: #FFFFFF; --k-art: var(--art2-jcc); --k-motif: var(--motif2-jcc); }
-.xa-k.ev-saturday { --kb: #E6F7EF; --ko: #0B3D2C; --k-art: var(--art2-sat); --k-motif: var(--motif2-sat); }
+.xa-k.ev-saturday { --kb: #0B3D2C; --ko: #FFFFFF; --k-art: var(--art2-sat); --k-motif: var(--motif2-sat); }
 .xa-k.ev-wed { --kb: #2F4D68; --ko: #FFFFFF; --k-art: var(--art2-wed); --k-motif: var(--motif2-wed); }
 .xa-k.ev-fri { --kb: #9A3412; --ko: #FFFFFF; --k-art: var(--art2-fri); --k-motif: var(--motif2-fri); }
 .xa-k.ev-swim { --kb: #0D7D8F; --ko: #FFFFFF; --k-art: var(--art2-pool); --k-motif: var(--motif2-pool); }

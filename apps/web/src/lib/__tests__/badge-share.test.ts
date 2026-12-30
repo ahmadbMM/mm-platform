@@ -77,13 +77,13 @@ describe("the day a ride badge was reached", () => {
     ["2026-09-01-sw", { kind: "swim", freeRide: false }], ["2026-10-10", { kind: "saturday", freeRide: true }], ["2026-10-11", { kind: "jcc", freeRide: false }],
   ]);
   it("is the night that made the count, for the bike rides and the Saturday rides", () => {
-    expect(shareDays(rows, ses)).toEqual({ first_lap: "2026-08-30", regular: "2026-09-26", rolling_start: "2026-09-05", tailwind: "2026-09-12", momentum: "2026-09-19", slipstream: "2026-10-03" });
+    expect(shareDays(rows, ses, "2026-12-30")).toEqual({ first_lap: "2026-08-30", regular: "2026-09-26", rolling_start: "2026-09-05", tailwind: "2026-09-12", momentum: "2026-09-19", slipstream: "2026-10-03" });
   });
   it("names none for a count a night without a day would decide, and none for anything else", () => {
     const one = recordRows([row("2026-09-05")]), odd = [...one, { ...one[0], id: "x1-1", sessionId: "x1", date: "" }];
     const s = new Map<string, RecordSession>([["2026-09-05", { kind: "saturday", freeRide: true }], ["x1", { kind: "jcc", freeRide: false }]]);
-    expect(shareDays(odd, s)).toEqual({ rolling_start: "2026-09-05" });
-    expect(shareDays([], new Map())).toEqual({});
+    expect(shareDays(odd, s, "2026-12-30")).toEqual({ rolling_start: "2026-09-05" });
+    expect(shareDays([], new Map(), "2026-12-30")).toEqual({});
   });
 });
 
@@ -222,7 +222,7 @@ describe("Share on My Account > Badges", () => {
   const props = { locale: "en", stats: null, led: 0, badges: badgeList(rows, ses, { ...empty, mine }, today, null), t: RECORD.en, typeName: (x: string) => x, dur: { h: "{h} h", hm: "{h} h {m} min", m: "{m} min" }, part: "badges" as const };
   const grid = (p: Record<string, unknown>) => find((RideRecord as (q: typeof props) => ReactNode)({ ...props, ...p } as typeof props), BadgeGrid);
   it("hands the grid the rider's first name and each earned badge's day: given, else reached", () => {
-    const g = grid({ share: { first: "Sara", rode: shareDays(rows, ses) } });
+    const g = grid({ share: { first: "Sara", rode: shareDays(rows, ses, "2026-12-30") } });
     expect(g?.props.share).toEqual({ locale: "en", first: "Sara" });
     const items = g?.props.items as { slug: string; on: boolean; day?: string }[];
     expect(items.find((x) => x.slug === "marshal")?.day).toBe("20 Oct 2026"); // the day staff gave it

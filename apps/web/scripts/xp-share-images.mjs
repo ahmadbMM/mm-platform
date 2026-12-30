@@ -22,6 +22,7 @@ const SHAPES = [["", 630], ["-4x3", 900], ["-1x1", 1200]];
 
 const GLYPH = {
   people: `<circle cx="9" cy="8.6" r="3.1"/><path d="M3.4 19.4c.6-3.2 2.8-5 5.6-5s5 1.8 5.6 5M15.2 5.9a3 3 0 0 1 0 5.6M17.6 14.6c1.7.6 2.8 2.2 3.1 4.8"/>`,
+  talk: `<path d="M4 5h11v7H9l-3 2.5V12H4zM18 9h2v7h-2v2.5L15 16h-4v-1.5"/>`,
   wave: `<path d="M2.8 9.2c1.5-1.3 3.1-1.3 4.6 0s3.1 1.3 4.6 0 3.1-1.3 4.6 0 3.1 1.3 4.6 0M2.8 14.8c1.5-1.3 3.1-1.3 4.6 0s3.1 1.3 4.6 0 3.1-1.3 4.6 0 3.1 1.3 4.6 0"/>`,
   star: `<path d="M12 2.6 14.47 9.2 21.51 9.51 15.99 13.9 17.88 20.69 12 16.8 6.12 20.69 8.01 13.9 2.49 9.51 9.53 9.2Z"/>`,
   plan: `<path d="M7 5h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM9 3v4M15 3v4M9 13l2 2 4-4"/>`,
@@ -34,7 +35,7 @@ const GLYPH = {
 /** slug, colour, mark, the English name, the Arabic name. */
 export const XP_SHARE_KINDS = [
   ["open-sports-day", "#2f63ad", "bike", "Open Sports Day", "يوم الرياضة المفتوح"],
-  ["saturday-ride", "#077a4b", "people", "Saturday Social Ride", "جولة السبت الاجتماعية"],
+  ["saturday-ride", "#0f5a40", "talk", "Saturday Social Ride", "جولة السبت الاجتماعية"],
   ["pool", "#0d7d8f", "wave", "Triathlon Pool Session", "جلسة مسبح الترايثلون"],
   ["yoga", "#7e3f98", "lotus", "Hatha Yoga for Cyclists", "هاثا يوغا لراكبي الدراجات"],
   ["kaust-triathlon", "#1565b4", "wave", "KAUST Triathlon", "ترايثلون كاوست"],
@@ -61,7 +62,8 @@ function lines(name, max) {
   return best;
 }
 
-const MARK = `<path d="M27.5 189 V49.75 A14.75 14.75 0 0 1 57 49.75 V170.25 A14.75 14.75 0 0 0 86.5 170.25 V49.75 A14.75 14.75 0 0 1 116 49.75 V165 A24 24 0 0 0 140 189 H195" fill="none" stroke="#fff" stroke-width="23.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+// The official mark, from the brand's own vector file (the owner, 2026-12-30: "it must be the same shape"); never redraw it.
+const MARK = `<path d="M 152.36 173.07 C 138.62 173.07 127.45 161.9 127.45 148.17 L 127.45 54.28 C 127.45 39.91 115.76 28.22 101.39 28.22 C 87.02 28.22 75.33 39.91 75.33 54.28 L 75.33 169.72 C 75.33 171.57 73.83 173.07 71.98 173.07 C 70.13 173.07 68.62 171.57 68.62 169.72 L 68.62 54.28 C 68.62 39.91 56.93 28.22 42.57 28.22 C 28.2 28.22 16.51 39.91 16.51 54.28 L 16.51 195.78 L 39.21 195.78 L 39.21 54.28 C 39.21 52.44 40.72 50.93 42.57 50.93 C 44.41 50.93 45.92 52.44 45.92 54.28 L 45.92 169.72 C 45.92 184.09 57.61 195.78 71.98 195.78 C 86.34 195.78 98.03 184.09 98.03 169.72 L 98.03 54.28 C 98.03 52.44 99.54 50.93 101.39 50.93 C 103.23 50.93 104.74 52.44 104.74 54.28 L 104.74 155.01 C 104.74 177.49 123.03 195.78 145.51 195.78 L 206.14 195.78 L 206.14 173.07 Z M 152.36 173.07" fill="#fff"/>`;
 const EN_FONT = "Helvetica Neue, Helvetica, Arial, sans-serif";
 const AR_FONT = "Geeza Pro, Noto Sans Arabic, sans-serif";
 

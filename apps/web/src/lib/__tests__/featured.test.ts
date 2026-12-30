@@ -255,7 +255,7 @@ describe("Featured's look", () => {
     // a kind's colour set (booking.css --k-*) read as its hex
     const hexOf = (v: string) => (v.startsWith("var(") ? new RegExp(`${v.slice(4, -1)}: (#[0-9A-Fa-f]{6});`).exec(booking)![1] : v);
     const bands = ["#077a4b", ...["saturday", "swim", "petromin", "defe5k", "yoga", "farm", "ktri"].map((k) => hexOf(new RegExp(`\\.xs-feat-card, \\.xs-cal-mk\\)\\.ev-${k} \\{ --ev: (#[0-9a-f]{6}|var\\(--k-[a-z]+\\));`).exec(booking)![1])), "#b4532f", "#8A3F27"];
-    expect(bands.slice(1, 4)).toEqual(["#077A4B", "#0D7D8F", "#A33B2E"]);
+    expect(bands.slice(1, 4)).toEqual(["#0F5A40", "#0D7D8F", "#A33B2E"]);
     for (const hex of bands) expect(1.05 / (lum(hex) + 0.05), hex).toBeGreaterThanOrEqual(4.5);
   });
   it("keeps yoga's card in the Sunset Hatha tokens, its glow mirrored where the page reads from the right", () => {
