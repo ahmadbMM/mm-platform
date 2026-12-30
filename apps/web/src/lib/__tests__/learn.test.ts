@@ -133,7 +133,7 @@ describe("learnPayload", () => {
     expect(send({ height: "" })).toEqual({ error: "height" });
     // the person holds the account, so is 5 or older (the booking app's rule); a child of theirs is fine at any age
     expect(send({ birth: "2026-03-01" })).toEqual({ error: "birth_young" });
-    expect(error({ birth: "2026-03-01", learners: [kid] })).toBe("birth_young");
+    expect(error({ birth: "2026-03-01", learners: [friend] })).toBe("birth_young");
   });
 
   it("asks a parent whose children alone are learning for a WhatsApp number and nothing else of their own", () => {
@@ -143,9 +143,12 @@ describe("learnPayload", () => {
     expect(send({ ...bare, learners: [kid], waSame: "" })).toEqual({ error: "whatsapp" });
     expect(send({ ...bare, learners: [kid], notes: "x".repeat(601) })).toEqual({ error: "notes" });
     // answers left in the boxes from before "Me" was changed to a child are not sent
-    expect("payload" in send({ learners: [kid] }) && Object.keys((send({ learners: [kid] }) as { payload: object }).payload)).toEqual(["notes", "lang", "whatsapp_same", "learners"]);
+    expect("payload" in send({ learners: [kid] }) && Object.keys((send({ learners: [kid] }) as { payload: object }).payload)).toEqual(["notes", "lang", "learners", "whatsapp_same"]);
     // an adult among them brings the person's questions back
     expect(send({ ...bare, learners: [kid, friend] })).toEqual({ error: "birth_date" });
+    // somebody who learns says what they do: none of the five picked
+    expect(send({ work: "" })).toEqual({ error: "work" });
+    expect("payload" in send({ work: "retired", profession: "Retired", workplace: "Retired" })).toBe(true);
     expect(adultLearning([kid]) || adultLearning([{ who: "" }])).toBe(false);
   });
   it("takes a learner's height from 80 to 250 cm", () => {
@@ -154,16 +157,16 @@ describe("learnPayload", () => {
   });
 
   it("needs the person's date of birth: a real day, not in the future, at most 99 years ago", () => {
-    expect(error({ birth: "", learners: [kid] })).toBe("birth_date");
-    for (const b of ["1996-02-30", "1996-13-01", "2026-09-29", "1926-09-28", "96-02-10"]) expect(error({ birth: b, learners: [kid] }), b).toBe("birth_real");
+    expect(error({ birth: "", learners: [friend] })).toBe("birth_date");
+    for (const b of ["1996-02-30", "1996-13-01", "2026-09-29", "1926-09-28", "96-02-10"]) expect(error({ birth: b, learners: [me] }), b).toBe("birth_real");
     // a slip in the typed year still makes a date: with the boxes filled, the date is called wrong, never missing
     for (const y of ["2078", "2987", "1908"]) expect(error({ birth: birthFromParts("3", "7", y) }), y).toBe("birth_real");
-    for (const b of ["1926-09-29", "2021-09-28", "2000-02-29"]) expect(error({ birth: b, learners: [kid] }), b).toBeNull();
+    for (const b of ["1926-09-29", "2021-09-28", "2000-02-29"]) expect(error({ birth: b, learners: [friend] }), b).toBeNull();
   });
 
   it("needs the person signing up to be 5 or older, as every account is", () => {
-    for (const b of ["2021-09-29", "2026-09-28", "2024-01-01"]) expect(error({ birth: b, learners: [kid] }), b).toBe("birth_young");
-    expect(error({ birth: "2021-09-28", learners: [kid] })).toBeNull();
+    for (const b of ["2021-09-29", "2026-09-28", "2024-01-01"]) expect(error({ birth: b, learners: [friend] }), b).toBe("birth_young");
+    expect(error({ birth: "2021-09-28", learners: [friend] })).toBeNull();
   });
 
   it("needs the person's gender, a nationality from the booking app's list and a height from 80 to 250 cm", () => {
@@ -354,7 +357,7 @@ describe("the pieces", () => {
     expect(birthFromParts("3", "7", "1990")).toBe("1990-07-03");
     expect(birthFromParts("29", "2", "2000")).toBe("2000-02-29");
     for (const [d, m, y] of [["3", "", "1990"], ["31", "2", "1990"], ["3", "13", "1990"], ["3", "7", "90"], ["1", "1", "1899"]]) expect(birthFromParts(d, m, y), `${d}/${m}/${y}`).toBe("bad");
-    expect(error({ birth: "bad", learners: [kid] })).toBe("birth_real");
+    expect(error({ birth: "bad", learners: [me] })).toBe("birth_real");
   });
   it("ageOn counts whole years, the birthday itself included, and refuses a day that does not exist", () => {
     expect(ageOn("1996-02-10", "2026-02-09")).toBe(29);

@@ -2,6 +2,7 @@ import { cleanName, nameOk, namePartsOk, normalizePhone, toAsciiDigits } from ".
 import { signinIdent } from "./account-step";
 import { emPhone } from "./emergency";
 import { NATIONALITIES } from "@/content/nationalities";
+import type { Work } from "./work-status";
 
 // The Learn to ride sign-up (components/learn/LearnForm.tsx, at /experiences/learn): what the form
 // checks before it sends, and what it sends. Since 2026-09-30 it has two steps (the owner: "apply the
@@ -76,6 +77,9 @@ export type LearnFields = {
   linkedin: string;
   profession: string;
   workplace: string;
+  /** Working, student, at home, retired or looking for work (lib/work-status.ts), "" while none is picked; the answer
+   *  of somebody who does not work is in both boxes above already. */
+  work?: Work | "";
   heard: Heard | "";
   notes: string;
   /** Is the account's mobile their WhatsApp number too (the owner, 2026-10-07): "yes", "no" (then
@@ -90,7 +94,7 @@ export type LearnFields = {
  *  own, with their place in the list, and the sign-up's. "learners" is the list itself - none, more
  *  than five, "self" twice or the same learner twice (the form names the card for the last two). */
 export type LearnerError = "learner_who" | "learner_name" | "learner_age" | "learner_gender" | "learner_height" | "level";
-export type PersonError = "whatsapp" | "birth_date" | "birth_real" | "birth_young" | "gender" | "nationality" | "height" | "instagram" | "linkedin" | "profession" | "workplace" | "heard_from" | "notes";
+export type PersonError = "whatsapp" | "birth_date" | "birth_real" | "birth_young" | "gender" | "nationality" | "height" | "instagram" | "linkedin" | "work" | "profession" | "workplace" | "heard_from" | "notes";
 export type LearnProblem = { error: LearnerError; index: number } | { error: "learners"; index?: number } | { error: PersonError; index?: undefined };
 
 /** One learner, as learn_apply() reads them. */
@@ -334,9 +338,10 @@ export function learnPayload(f: LearnFields, lang: string, today: string = riyad
   const whatsapp = f.waSame === "no" ? typedPhone(f.waCc, f.whatsapp) : "";
   if (f.waSame === "no" && !phoneOk(whatsapp)) return { error: "whatsapp" };
   const notes = f.notes.trim();
-  const rest = { notes, lang: /^[a-z]{2}$/.test(lang) ? lang : "en", whatsapp_same: f.waSame === "yes", ...(f.waSame === "no" ? { whatsapp } : {}) };
+  const said = { notes, lang: /^[a-z]{2}$/.test(lang) ? lang : "en" };
+  const wa = { whatsapp_same: f.waSame === "yes", ...(f.waSame === "no" ? { whatsapp } : {}) };
   // Only children are learning: nothing more is asked of the parent.
-  if (!adultLearning(learners)) return chars(notes) > NOTES_MAX ? { error: "notes" } : { payload: { ...rest, learners } };
+  if (!adultLearning(learners)) return chars(notes) > NOTES_MAX ? { error: "notes" } : { payload: { ...said, learners, ...wa } };
   if (!f.birth) return { error: "birth_date" };
   const age = ageOn(f.birth, today);
   // Typed, but not a date (birthFromParts' "bad"), in the future or over 99 years ago (2078 for 1978): the date is what is wrong.
@@ -349,6 +354,7 @@ export function learnPayload(f: LearnFields, lang: string, today: string = riyad
   const instagram = igNorm(f.instagram), linkedin = liNorm(f.linkedin);
   if (!igOk(instagram)) return { error: "instagram" };
   if (!liOk(linkedin)) return { error: "linkedin" };
+  if (f.work === "") return { error: "work" };
   const profession = f.profession.trim().replace(/\s+/g, " ");
   if (chars(profession) < 2 || chars(profession) > 80 || !/\p{L}/u.test(profession) || /[<>"`{}]/.test(profession)) return { error: "profession" };
   const workplace = f.workplace.trim().replace(/\s+/g, " ");
@@ -358,7 +364,7 @@ export function learnPayload(f: LearnFields, lang: string, today: string = riyad
   // "Me" takes the person's own age, gender and height (the database does the same).
   const all = learners.map((l) => (l.who === "self" ? { ...l, age, gender: f.gender as Gender, height } : l));
   return { payload: { birth_date: f.birth, gender: f.gender, nationality: f.nationality, height, instagram, linkedin, profession, workplace,
-    heard_from: f.heard, ...rest, learners: all } };
+    heard_from: f.heard, ...said, learners: all, ...wa } };
 }
 
 /**

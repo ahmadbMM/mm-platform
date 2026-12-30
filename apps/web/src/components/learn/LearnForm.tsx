@@ -27,7 +27,9 @@ import LearnTrack from "./LearnTrack";
 import { isTrackToken, openItem, riyadhParts, trackItems, trackPath, type TrackItem } from "@/lib/learn-track";
 import { fmtDayDate } from "@/lib/tickets";
 import { latinDigits } from "@/lib/ask";
+import { WORK, workBoxes, workOf, type Work } from "@/lib/work-status";
 import { AR_F, T } from "./LearnForm.text";
+import { learnPlusWords } from "./LearnPlus.words";
 import { ArrowIcon, TickIcon } from "@/components/site/Icons";
 
 // The Learn to ride sign-up card (/experiences/learn, right column), in two steps (the owner,
@@ -101,10 +103,10 @@ const KNOWN_OF: Record<string, Known> = { whatsapp: "whatsapp", birth_date: "bir
 // marked invalid and described by the message, so a screen reader names the field with the problem (WCAG 3.3.1).
 const FIELD_OF: Record<string, string> = { learner_who: "who", learner_name: "name", learner_age: "age", learner_height: "height", learner_gender: "gender",
   level: "level", whatsapp: "whatsapp", birth_date: "birth", birth_real: "birth", birth_young: "birth", gender: "gender", nationality: "nationality", height: "height",
-  instagram: "instagram", linkedin: "linkedin", profession: "profession", workplace: "workplace", heard_from: "heard", notes: "notes" };
+  instagram: "instagram", linkedin: "linkedin", work: "work", profession: "profession", workplace: "workplace", heard_from: "heard", notes: "notes" };
 const EMPTY: LearnerFields = { who: "", name: "", age: "", gender: "", height: "", level: "" };
 const NO_ACCOUNT: AccountFields = { first: "", last: "", gender: "", email: "", cc: "+966", phone: "", password: "", privacy: false, news: false };
-const NO_FORM: Form = { learners: [{ key: 0, ...EMPTY }], birth: "", gender: "", nationality: "", height: "", instagram: "", linkedin: "", profession: "", workplace: "", heard: "", notes: "", waSame: "", whatsapp: "", waCc: "+966" };
+const NO_FORM: Form = { learners: [{ key: 0, ...EMPTY }], birth: "", gender: "", nationality: "", height: "", instagram: "", linkedin: "", profession: "", workplace: "", work: "", heard: "", notes: "", waSame: "", whatsapp: "", waCc: "+966" };
 // The box each of the sign-up step's problems sits under.
 const ACCT_BOX = (e: AccountError) => (e === "password_common" ? "password" : e);
 // Where the Privacy Notice's name goes in the translated sentence (LearnForm.text.ts, privacy).
@@ -124,6 +126,7 @@ const PWD_LOOK: PwdLook = { h: "h3", form: "ln-pc", title: "ln-step-title", sub:
 
 export default function LearnForm(p: LearnFormProps) {
   const t0 = useLocalize(T);
+  const pw = learnPlusWords(p.locale);
   const id = useId();
   const next = useRef(1); // the next card's key
   const [stage, setStage] = useState<Stage>("ask");
@@ -299,7 +302,7 @@ export default function LearnForm(p: LearnFormProps) {
     if (birth) setBd({ y: birth.slice(0, 4), m: String(+birth.slice(5, 7)), d: String(+birth.slice(8, 10)) });
     else if (other) setBd({ d: "", m: "", y: "" });
     const keep = <T,>(typed: T, none: T) => (other ? none : typed);
-    setF((x) => ({ ...x, gender: g, height: h, birth: birth || keep(x.birth, ""), nationality: me?.nationality || keep(x.nationality, ""), instagram: me?.instagram || keep(x.instagram, ""),
+    setF((x) => ({ ...x, work: workOf(me?.profession || keep(x.profession, "")) || keep(x.work, ""), gender: g, height: h, birth: birth || keep(x.birth, ""), nationality: me?.nationality || keep(x.nationality, ""), instagram: me?.instagram || keep(x.instagram, ""),
       linkedin: me?.linkedin || keep(x.linkedin, ""), profession: me?.profession || keep(x.profession, ""), workplace: me?.workplace || keep(x.workplace, ""), heard: heard || keep(x.heard, ""),
       waSame: waSame || keep(x.waSame, ""), whatsapp: me?.whatsapp || keep(x.whatsapp, ""), waCc: keep(x.waCc, "+966"), notes: keep(x.notes, ""),
       learners: other ? [{ key: next.current++, ...EMPTY }] : x.learners }));
@@ -390,6 +393,7 @@ export default function LearnForm(p: LearnFormProps) {
     setProbs((x) => (x.some((y) => ACCT_BOX(y) === box) ? x.filter((y) => ACCT_BOX(y) !== box) : x));
   };
   const setContact = <K extends keyof Details>(k: K, v: Details[K]) => { setF((x) => ({ ...x, [k]: v })); setErr(null); };
+  const setWork = (w: Work) => { setF((x) => ({ ...x, work: w, ...workBoxes(w, x, skip.includes("workplace")) })); setErr(null); };
   const setBirth = (k: "d" | "m" | "y", v: string) => {
     const n = { ...bd, [k]: v };
     setBd(n);
@@ -434,6 +438,7 @@ export default function LearnForm(p: LearnFormProps) {
       : r.error === "learner_age" && who === "other" ? e.learner_age_other
       : r.error === "learner_name" && who === "other" ? e.learner_name_other
       : r.error === "learners" && i !== undefined ? e.learner_twice
+      : r.error === "work" ? pw.workErr
       : e[r.error] || e.generic;
     const field = FIELD_OF[r.error];
     if (i === undefined) return setErr({ text, field });
@@ -957,13 +962,23 @@ export default function LearnForm(p: LearnFormProps) {
           <small className="ln-hint">{t.linkedinHint}</small>
           {flagNote("linkedin")}
         </label>}
-        {!skip.includes("profession") && <label className="ln-field">
+        {/* Somebody who works gives a profession and a company; for the others the answer is both (lib/work-status.ts). */}
+        {(!skip.includes("profession") || !skip.includes("workplace")) && (
+          <>
+            <span className="ln-label" id={`${id}wk`}>{pw.work}</span>
+            <div className="ln-pills" role="radiogroup" aria-labelledby={`${id}wk`} {...bad("work")}>
+              {WORK.map((w) => radio(`${id}wk`, f.work === w, () => setWork(w), pw[w], "ln-pill"))}
+            </div>
+            {f.work !== "working" && <>{flagNote("profession") || flagNote("workplace")}</>}
+          </>
+        )}
+        {f.work === "working" && !skip.includes("profession") && <label className="ln-field">
           <span>{t.profession}</span>
           <input dir="auto" className="ln-input" value={f.profession} onChange={(e) => setContact("profession", e.target.value)} autoComplete="organization-title" autoCapitalize="words" list={`${id}-prof-sugg`} maxLength={80} placeholder={t.professionPh} {...bad("profession")} />
           <AnswerList id={`${id}-prof-sugg`} field="profession" />
           {flagNote("profession")}
         </label>}
-        {!skip.includes("workplace") && <label className="ln-field">
+        {f.work === "working" && !skip.includes("workplace") && <label className="ln-field">
           <span>{t.workplace}</span>
           <input dir="auto" placeholder=" " className="ln-input" value={f.workplace} onChange={(e) => setContact("workplace", e.target.value)} autoComplete="organization" autoCapitalize="words" list={`${id}-work-sugg`} maxLength={120} {...bad("workplace")} />
           <AnswerList id={`${id}-work-sugg`} field="workplace" />
