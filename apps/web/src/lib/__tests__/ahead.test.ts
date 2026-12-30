@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { forgetQuiet } from "@/components/account/quiet";
 import { AHEAD_RULES, aheadOf, isOut, sayOut } from "../ahead";
-import { ACCOUNT_FREE_PAGES, pageCacheKey } from "../page-cache";
+import { ACCOUNT_FREE_PAGES, FORM_PAGES, pageCacheKey } from "../page-cache";
 
 // Fetching a page as a visitor goes to its link (lib/ahead.ts): only what the edge answers for that visitor
 // (lib/page-cache.ts pageCacheKey, the edge's own rule), whichever kind of link it is.
@@ -43,32 +43,31 @@ const SAMPLE: Record<string, string> = { "[kind]": "saturday-ride", "[date]": "2
 const pages = (dir: string, at = ""): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
   e.isDirectory() ? (e.name === "[...rest]" ? [] : pages(join(dir, e.name), SAMPLE[e.name] === "" ? at : `${at}/${SAMPLE[e.name] ?? e.name}`)) : e.name === "page.tsx" ? [at || "/"] : []);
 const PAGES = [...new Set(pages(APP))];
-const FORMS = ["/community/registration", "/petromin", "/saturday", "/lockers", "/farmhouse"];
 
 describe("the pages fetched ahead", () => {
   it("knows the site's pages from its folders", () => {
-    for (const p of ["/", "/club", "/account", "/bookings", "/journal/chain-care", "/experiences/saturday-ride/2026-12-26/book", ...FORMS]) expect(PAGES, p).toContain(p);
+    for (const p of ["/", "/club", "/account", "/bookings", "/journal/chain-care", "/experiences/saturday-ride/2026-12-26/book", ...FORM_PAGES]) expect(PAGES, p).toContain(p);
     expect(PAGES.filter((p) => /[[\]]/.test(p))).toEqual([]); // a new kind of folder needs a sample above
   });
   it("are only ones the edge answers for that visitor, by a plain link and by the site's own, signed in or not", () => {
     for (const out of [true, false]) {
       for (const p of PAGES) {
-        if (!FORMS.includes(p)) expect(!!when(p, out), `${p} by a plain link, out ${out}`).toBe(kept(p, out));
-        expect(aheadOf(p, out), `${p} by the site's link, out ${out}`).toBe(!FORMS.includes(p) && kept(p, out, true));
+        expect(!!when(p, out), `${p} by a plain link, out ${out}`).toBe(kept(p, out));
+        expect(aheadOf(p, out), `${p} by the site's link, out ${out}`).toBe(kept(p, out, true));
       }
     }
   });
   it("for a signed-in rider, are the pages that are the same for everyone, and no other", () => {
     for (const p of ACCOUNT_FREE_PAGES) { expect(aheadOf(`/${p}`, false), p).toBe(true); expect(when(`/${p}/more`, false), p).toBe("moderate"); }
+    for (const p of FORM_PAGES) { expect(aheadOf(p, false), p).toBe(true); expect(when(p, false), p).toBe("moderate"); }
     for (const p of ["/", "/club", "/experiences", "/results", "/events", "/account", "/bookings"]) { expect(aheadOf(p, false), p).toBe(false); expect(when(p, false), p).toBeNull(); }
   });
-  it("are fetched as the link is pressed, not before, where they say a date's places, and for a registration form", () => {
+  it("are fetched as the link is pressed, not before, where they say a date's places", () => {
     for (const p of ["/experiences", "/experiences/yoga", "/experiences/yoga/2026-12-26", "/experiences/yoga/2026-12-26/book"]) expect(when(p, true), p).toBe("conservative");
-    for (const p of FORMS) for (const out of [true, false]) { expect(when(p, out), p).toBe("conservative"); expect(aheadOf(p, out), p).toBe(false); }
     for (const p of ["/", "/club", "/events", "/journal/chain-care"]) expect(when(p, true), p).toBe("moderate");
   });
   it("are never an address with a question in it, a file, another site's, one that does something when asked, or an old language address", () => {
-    const never = ["/events?kind=yoga", "/journal?tag=care", "/about?x=1", "/experiences?view=calendar&month=2027-01", "/community/registration?classic=1", "/share/route.pdf", "/site/logo.png",
+    const never = ["/events?kind=yoga", "/journal?tag=care", "/about?x=1", "/experiences?view=calendar&month=2027-01", "/community/registration?inv=0123456789abcdef", "/community", "/lockers/7", "/lockers/r/x", "/share/route.pdf", "/site/logo.png",
       "https://stepdragon.com.sa/about", "https://experiences.micromobility.sa/", "//evil.example/about", "/api/account/volunteer-portal", "/api/account/app-signin", "/api/account/handoff/start", "/store", "/store/x", "/media/home/x",
       "/ride/route", "/claim/0123", "/account/updates", "/account/contact", "/ask/farm-ideas", "/preview", "/login", "/bikes/42", "/testimonials/write", "/ar", "/ar/club", "/en/about", "/de/journal/chain-care", "mailto:x@example.com", "tel:+966", "#card", ""];
     for (const out of [true, false]) for (const href of never) {

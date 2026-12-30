@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { ACCOUNT_FREE_PAGES, BROWSER_CACHE, NO_PAGE_CACHE, PAGE_STALE, firstVisitKey, pageCacheKey, pageLang, plainCanonical, servePage } from "../page-cache";
+import { ACCOUNT_FREE_PAGES, BROWSER_CACHE, FORM_PAGES, NO_PAGE_CACHE, PAGE_STALE, firstVisitKey, pageCacheKey, pageLang, plainCanonical, servePage } from "../page-cache";
 
 // The edge page cache (lib/page-cache.ts): which requests may be answered from a copy, and how.
 const SITE = "https://micromobility.sa";
@@ -68,7 +68,7 @@ describe("pageCacheKey", () => {
         expect(firstVisitKey(move("/club", lang + own), "v1"), lang + own).toBeNull();
       }
     }
-    for (const p of ["/account", "/account/contact", "/bookings", "/feedback", "/login", "/preview", "/petromin", "/community/registration", "/ask", "/ask/farm-ideas", "/bikes/42", "/testimonials/write", "/api/account", "/en/club"]) {
+    for (const p of ["/account", "/account/contact", "/bookings", "/feedback", "/login", "/preview", "/ask", "/ask/farm-ideas", "/bikes/42", "/testimonials/write", "/api/account", "/en/club"]) {
       expect(pageCacheKey(move(p, "NEXT_LOCALE=ar"), "v1"), p).toBeNull();
       expect(firstVisitKey(move(p), "v1"), p).toBeNull();
     }
@@ -114,14 +114,35 @@ describe("pageCacheKey", () => {
     // lib/page-state.ts reads the staff preview's cookie alone, which is never kept
     expect(readFileSync(join(src, "lib/page-state.ts"), "utf8")).not.toMatch(/ACCOUNT_COOKIE|readAccount|getAccount/);
     const pages = ACCOUNT_FREE_PAGES.flatMap((name) => { const p = pagesUnder(join(src, "app/[locale]", name)); expect(p.length, name).toBeGreaterThan(0); return p; });
-    expect(readers([join(src, "app/layout.tsx"), join(src, "app/[locale]/layout.tsx"), ...pages])).toEqual([]);
+    const forms = FORM_PAGES.map((p) => join(src, "app/[locale]", p, "page.tsx"));
+    expect(readers([join(src, "app/layout.tsx"), join(src, "app/[locale]/layout.tsx"), ...pages, ...forms])).toEqual([]);
+    // nor does a form's page read the questions in its address, which its key and its drawing leave out
+    for (const f of [...forms, join(src, "components/forms/FormPage.tsx")]) expect(readFileSync(f, "utf8"), f).not.toMatch(/searchParams/);
     // the walk does find a reader where there is one: the Club's page reads the account
     expect(readers([join(src, "app/[locale]/club/page.tsx")])).toContain("lib/account.ts");
   }, 30_000);
-  it("never keeps the account page, the API, media, bike tag pages, forms or files", () => {
-    for (const p of ["/account", "/api/account", "/media/home/x.jpg", "/b/42", "/bikes/42", "/bikes/000042/", "/petromin", "/community/registration", "/preview", "/en/club", "/robots.txt", "/_next/static/x.js"]) {
+  it("never keeps the account page, the API, media, bike tag pages or files", () => {
+    for (const p of ["/account", "/api/account", "/media/home/x.jpg", "/b/42", "/bikes/42", "/bikes/000042/", "/preview", "/en/club", "/robots.txt", "/_next/static/x.js"]) {
       expect(pageCacheKey(get(`${p}${p.includes("?") ? "&" : "?"}lang=en`), "v1"), p).toBeNull();
     }
+  });
+  it("keeps a registration form's first screen for everyone, signed in or not, whatever its address asks", () => {
+    for (const p of FORM_PAGES) {
+      const key = `https://page-cache.micromobility.sa${p}?lang=en&v=v1`;
+      expect(pageCacheKey(get(`${p}?lang=en`), "v1"), p).toBe(key);
+      expect(pageCacheKey(get(p, "NEXT_LOCALE=en; mm_acct=a~b"), "v1"), p).toBe(key);
+      // an invitation, a one-time code, an application's own link: read by the form in the browser, never part of a key
+      for (const q of ["inv=0123456789abcdef", "code=secret&lang=en", "track=secret", "locker=7&from=ig"]) expect(pageCacheKey(get(`${p}?${q}`, "NEXT_LOCALE=en"), "v1"), q).toBe(key);
+      expect(firstVisitKey(get(`${p}?code=secret`), "v1"), p).not.toMatch(/secret/);
+      // a staff preview and a waiting hand-off are still drawn, and so is a language the site does not have
+      for (const c of ["mm_preview=t", "mm_acct_next=c1~t"]) expect(pageCacheKey(get(`${p}?lang=en`, c), "v1"), p + c).toBeNull();
+      expect(pageCacheKey(get(`${p}?lang=xx&inv=1`), "v1"), p).toBeNull();
+      expect(firstVisitKey(get(`${p}?lang=xx&inv=1`), "v1"), p).toBeNull();
+      // a move inside the site keeps its questions, and is drawn with them
+      expect(pageCacheKey(new Request(`${SITE}${p}?inv=1&_rsc=x`, { headers: { cookie: "NEXT_LOCALE=en", rsc: "1" } }), "v1"), p).toBeNull();
+    }
+    // only the forms' own addresses: a locker's tag and a page's questions elsewhere are as they were
+    for (const p of ["/lockers/7", "/club", "/about"]) expect(pageCacheKey(get(`${p}?lang=en&inv=1`), "v1"), p).toBeNull();
   });
   it("never keeps an Ask page: the list, a page of questions or its big screen, in any language, signed in or not", () => {
     for (const p of ["/ask", "/ask/", "/ask/farm-ideas", "/ask/farm-ideas/", "/ask/farm-ideas/screen"]) {
@@ -205,6 +226,16 @@ describe("servePage", () => {
     page.end();
     await Promise.all(c2.waits);
     expect([...m.values()]).toEqual(["<html>frame the late part</html>"]);
+  });
+  it("draws a form's kept page without the visitor's own code, link or account, and gives it to the next one", async () => {
+    const cache = fakeCache(), handler = { fetch: vi.fn(async (req: Request) => html(`<html>${new URL(req.url).search}${req.headers.get("cookie")}</html>`)) }, c = ctx();
+    const env = { CF_VERSION_METADATA: { id: "v1" } };
+    await servePage(get("/community/registration?lang=ar&code=secret1&track=secret2&utm_source=ig", "NEXT_LOCALE=en; mm_acct=a~b"), env, c, handler, cache);
+    await Promise.all(c.waits);
+    const next = await servePage(get("/community/registration?lang=ar&inv=0123456789abcdef"), env, ctx(), handler, cache);
+    expect(next.headers.get("x-mm-page-cache")).toBe("hit");
+    expect(await next.text()).toBe("<html>?lang=arNEXT_LOCALE=en</html>");
+    expect(handler.fetch).toHaveBeenCalledTimes(1);
   });
   it("keeps nothing but a whole HTML page, and is off with PAGE_CACHE=off", async () => {
     const cache = fakeCache();
