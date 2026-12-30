@@ -144,7 +144,7 @@ function brief(r: Row): HTMLElement {
         ? h("span", {}, t("briefTimes", { gather: clockText(L, times.gather), start: clockText(L, times.start) }),
           arrive ? h("span", { class: "brief-arrive" }, ` ${t("briefArrive", { from: clockText(L, arrive[0]), to: clockText(L, arrive[1]) })}`) : null)
         : h("span", {}, t("briefNoTime"))),
-      r.riders != null ? h("li", {}, icon("users"), h("span", {}, tn(ridersKey(r, app.me!.today), r.riders))) : null,
+      r.riders != null ? h("li", { class: "brief-riders" }, icon("users"), h("span", {}, tn(ridersKey(r, app.me!.today), r.riders))) : null,
       r.expect && r.started == null ? h("li", { class: "brief-expect" }, icon("chart"), h("strong", {}, t(r.expect.fixed ? "expect" : "expectSoFar", { low: num(r.expect.low, L), high: num(r.expect.high, L) }))) : null,
       overSeats(r.riders, v.seats) ? h("li", { class: "b-late" }, icon("alert"), h("span", {}, t("overSeats", { seats: num(v.seats!, L) }))) : null,
       h("li", {}, icon("phone"), h("span", {}, `${t("briefContact")} `),

@@ -87,7 +87,6 @@ html[dir="rtl"] .eyebrow { letter-spacing: 0; text-transform: none; font-size: 1
 
 /* The page: header, (tabs,) the page, footer - the footer kept at the bottom of short pages. */
 #app { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; }
-#app[data-screen="signin"], #app[data-screen="force"] { background: linear-gradient(135deg, #fbf9f4, #e6ece6); }
 
 /* Header: the volunteer portal's glass bar, 58px, solid where the browser cannot blur or the reader asks for less ----- */
 .bar { position: sticky; top: 0; z-index: 60; min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
@@ -437,6 +436,8 @@ main.narrow .forgot .actions .btn { flex: 0 1 auto; min-height: 44px; }
 .brief h4 { margin: 0 0 6px; font-size: 15px; }
 .brief-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
 .brief-list li { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; overflow-wrap: anywhere; }
+.brief-list li > :nth-child(2):last-child { flex: 1; min-width: 0; } /* the line beside its drawing, never under it */
+.brief:has(.started-n) .brief-riders { display: none; } /* the panel above says how many booked */
 .brief-list .icon { color: var(--accent); flex: none; margin-top: 2px; }
 .brief-list a { color: var(--accent); font-weight: 600; }
 .b-pending { margin-top: 4px; }
@@ -449,7 +450,7 @@ main.narrow .forgot .actions .btn { flex: 0 1 auto; min-height: 44px; }
 .stat-value { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.3px; }
 .ins-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 .ins-table th, .ins-table td { text-align: start; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
-.ins-table thead th { color: var(--muted); font-size: 13px; font-weight: 700; }
+.ins-table thead th { overflow-wrap: normal; color: var(--muted); font-size: 13px; font-weight: 700; }
 .ins-table tr.is-off { color: var(--muted); }
 .card:has(> .ins-table) { overflow-x: auto; }
 .privacy h2 { font-size: 18px; margin: 1.5rem 0 .5rem; }
@@ -503,6 +504,7 @@ main.narrow .forgot .actions .btn { flex: 0 1 auto; min-height: 44px; }
 /* How riders arrive ----------------------------------------------------------------------------------- */
 .arr-photo img { display: block; width: 100%; max-height: 320px; object-fit: cover; border-radius: 14px; margin-bottom: 10px; }
 .arrival .actions.start { margin-top: 0; }
+.field label.btn { display: inline-flex; margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
 .arrival > div > .chip { margin: 0 0 14px; }
 input[type="file"].sr-only:focus-visible + .btn { outline: 3px solid var(--focus); outline-offset: 2px; }
 input[type="checkbox"] { width: 1.25rem; height: 1.25rem; min-height: 0; accent-color: var(--accent); margin: 0; padding: 0; }
