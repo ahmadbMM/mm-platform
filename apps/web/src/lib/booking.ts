@@ -516,12 +516,12 @@ export const REFUSALS = ["signin", "closed", "members", "rejected", "already", "
   "waitlist_full", "not_open", "waiver", "invalid", "generic", "offline", "origin", "slow", "men_only", "women_only",
   "ref_code_carbon", "ref_code_session", "blood_code_carbon", "blood_code_session", "work_code_bike", "place_gone", "saturday_link", "waiver_outdated",
   "type_closed", "type_full", "members_first", "member_bikes_full", "run_age", "run_km", "run_details", "share", "blood_age", "blood_details",
-  "vl_age", "vl_one_each", "vl_no_team", "vl_team_full", "vl_team_self", "vl_gender", "vl_race", "vl_div", "vl_shirt", "vl_team_locked", "vl_details", "bus_full", "van_full", "fri_tag", "shirt_size"] as const;
+  "vl_age", "vl_one_each", "vl_no_team", "vl_team_full", "vl_team_self", "vl_gender", "vl_race", "vl_div", "vl_shirt", "vl_team_locked", "vl_details", "bus_full", "van_full", "fri_tag", "shirt_size", "book_stopped"] as const;
 export type Refusal = (typeof REFUSALS)[number];
 /** Several dates in one go: the refusals that are the account's or the database's own, not one date's. The dates after one
  *  would meet the same, so none is tried (lib/booking-server.ts makeSeveral), and it is said once, as a single booking says
  *  it, where no date was booked. */
-export const MDT_STOPS: readonly string[] = ["signin", "fix_first", "waiver", "waiver_outdated", "shirt_size", "generic"] satisfies Refusal[];
+export const MDT_STOPS: readonly string[] = ["signin", "fix_first", "waiver", "waiver_outdated", "shirt_size", "book_stopped", "generic"] satisfies Refusal[];
 
 /** A session for one gender that this account may not book (lib/session-gender.ts genderOk; the booking app's _sgOk):
  *  the refusal that words it ("This session is for women only."), else null. An account with no gender on file books
@@ -536,6 +536,8 @@ export function refusalOf(err: { code?: string; message?: string; details?: stri
   const d = String(err?.details ?? "").trim();
   const md = `${m} ${d}`;
   if (/STALE_SESSION/.test(m)) return "signin";
+  // staff have stopped new bookings until an hour (_book_stop_guard, 2026-12-30; lib/book-stop.ts)
+  if (/BOOKINGS_STOPPED/.test(m)) return "book_stopped";
   // the last place went to another device while this rider was booking one (rentals 20261111030000; asked for with
   // seat_only): nothing was kept, and the rider chooses the waitlist or another ride
   if (/PLACE_GONE/.test(m)) return "place_gone";

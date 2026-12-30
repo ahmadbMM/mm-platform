@@ -12,6 +12,7 @@ import { bookingEntries, liveSession, rpcCall, typesLeft, waitlistRefused, waive
 import { bizOf, loadFares } from "./biz";
 import { siteBookingWindow, notOpenYet } from "./booking-window";
 import { mfHeld } from "./members-first";
+import { bookStopDetail } from "./book-stop";
 import { loadRides, placesTaken, taggedRides, withTagged, sessionRows, slotTimes, timesText, typeCounts, typeLeftOf, upcoming, waitingByType, SESSION_COLS_CLOSED, SESSION_COLS_GENDER, SESSION_COLS_OUT, SESSION_COLS_PUBLIC_AT, SESSION_COLS_SVC, type RideSession } from "./rides";
 import { genderOk, sessionGender } from "./session-gender";
 import { loadSiteContent } from "./site";
@@ -247,7 +248,7 @@ function editRefusal(r: Refusal): ManageError {
   const m: Partial<Record<Refusal, ManageError>> = {
     signin: "signin", closed: "closed", waiver: "waiver", waiver_outdated: "waiver_outdated", fix_first: "fix_first", waitlist_full: "waitlist_full",
     type_closed: "type_closed", type_full: "type_full", members_first: "members_first", group_cap: "cap", cap: "cap", not_open: "not_open",
-    members: "members", place_gone: "type_full",
+    members: "members", place_gone: "type_full", book_stopped: "book_stopped",
   };
   return m[r] ?? "generic";
 }
@@ -311,7 +312,7 @@ export async function editBooking(acct: Session, body: { session: string; key: s
       if (c.error === "paid_type") return fail("paid_type", i >= 0 ? { i } : {});
       if (c.db) {
         const why = editRefusal(refusalOf(c.db));
-        return fail(why, { ...(i >= 0 ? { i } : {}), detail: (why === "cap" ? capNumber(c.db) : S(c.db.details)) || undefined });
+        return fail(why, { ...(i >= 0 ? { i } : {}), detail: (why === "cap" ? capNumber(c.db) : why === "book_stopped" ? bookStopDetail(c.db) : S(c.db.details)) || undefined });
       }
       return fail(c.error === "refused" && i >= 0 ? "type_full" : "generic", i >= 0 ? { i } : {});
     }
@@ -373,7 +374,7 @@ export async function editBooking(acct: Session, body: { session: string; key: s
   if (made && made.error) {
     const why = made.status === 0 ? "generic" : editRefusal(refusalOf(made.error));
     // the cap's number is in its message (its details are the word GROUP_CAP), as a move reads it below
-    return fail(why, { detail: (why === "cap" ? capNumber(made.error) : S(made.error.details)) || undefined, ...partial });
+    return fail(why, { detail: (why === "cap" ? capNumber(made.error) : why === "book_stopped" ? bookStopDetail(made.error) : S(made.error.details)) || undefined, ...partial });
   }
   const added = Array.isArray(made?.data) ? made.data : [];
   return { ok: true, added: added.length, waitlisted: added.some((x) => x && x.status === "waitlist") };

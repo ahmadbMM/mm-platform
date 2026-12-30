@@ -9,6 +9,7 @@ import { useLocalize } from "@/i18n/TxProvider";
 import { fill } from "@/i18n/tx";
 import { intlOf, isRtl } from "@/i18n/locales";
 import { dayClock } from "@/lib/clock";
+import { bookStopRefused } from "./BookStop.words";
 import type SignInForm from "@/components/account/SignIn";
 import type Ticket from "@/components/booking/TicketCard";
 import { T as TICKET } from "@/components/booking/tickets.text";
@@ -1946,6 +1947,7 @@ function waiverWords(s: Pick<BookSession, "kind">, t: BookingText, m: BookMoreWo
 /** A refusal in the booking app's words. `detail`: MEMBERS_FIRST's moment everyone may book, GROUP_CAP's number. */
 function errWords(e: string, detail: string | undefined, t: BookingText, m: BookMoreWords, locale: string, cap: number): string {
   if (e === "busy") return t.promoMsg.busy; // too many requests in a minute (lib/rate-limit.ts)
+  if (e === "book_stopped") return bookStopRefused(detail, locale);
   if (e === "type_closed") return m.typeClosed;
   if (e === "type_full") return m.typeFull;
   if (e === "member_bikes_full") return m.mbFull;

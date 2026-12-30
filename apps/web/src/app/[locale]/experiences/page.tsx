@@ -62,6 +62,8 @@ import { ArrowIcon } from "@/components/site/Icons";
 import { kindThemeWords } from "@/components/experiences/KindTheme.words";
 import { kindMarks, sunriseHhmm } from "@/lib/kind-theme";
 import { mfAt } from "@/lib/members-first";
+import { bookStopOn } from "@/lib/book-stop";
+import BookStopNote from "@/components/experiences/BookStopNote";
 import { FIX_PAGES } from "@/lib/fix-pages";
 import { membersFirstWords } from "@/components/experiences/MembersFirst.words";
 import { remindable, remindAt, remindWhen } from "@/lib/open-remind";
@@ -718,6 +720,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   return (
     <PageShell locale={locale} site={site} hours={<StoreHours site={site} />} preview={previewing} hidden={hidden} plain>
       <div className="xp">
+        {bookStopOn(biz.bookStop, drawn.getTime()) && <BookStopNote stop={biz.bookStop} locale={locale} />}
         {flowOn ? (
           // the booking steps on the date picked (BookingFlow), in place of the hero and the steps
           <div className="xp-wrap xq-flow">

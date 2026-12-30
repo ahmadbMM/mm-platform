@@ -97,7 +97,7 @@ export function ChangeAsk({ facts, moved, day = "", w, typeNames, sarWord, busy,
 
 /** A refusal in the booking app's words (its toasts, said here in the dialog by its buttons). `extra` gives the time
  *  members book first until and the like, when the answer has one. */
-export function sayError(w: ManageWords, a: Extract<Answer, { ok: false }>, extra: { members?: string; group?: string } = {}): string {
+export function sayError(w: ManageWords, a: Extract<Answer, { ok: false }>, extra: { members?: string; group?: string; stop?: string } = {}): string {
   switch (a.error) {
     case "signin": return w.signin;
     case "busy": return w.busy;
@@ -114,6 +114,7 @@ export function sayError(w: ManageWords, a: Extract<Answer, { ok: false }>, extr
     case "fix_first": return w.fixOwn;
     case "members_first": return extra.members ? fillN(w.mfRefused, extra.members) : w.rsNotOpen;
     case "not_open": return w.rsNotOpen;
+    case "book_stopped": return extra.stop ?? w.failed;
     case "members": return w.members;
     case "fri_tag": return w.friLock;
     case "paid_move": return w.rsPaid;
