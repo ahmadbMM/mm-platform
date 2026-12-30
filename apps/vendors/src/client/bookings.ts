@@ -10,9 +10,9 @@ import { openFeedback, starRow } from "./feedback";
 import { addDays, hijriLabel, longDate, num, type Iso } from "./dates";
 import { clear, h, uid } from "./dom";
 import { icon } from "./icons";
-import { arrivalWindow, awaitingFeedback, awaitsFeedback, barClasses, BOOKING_KEY, canCancelSeries, cancellable, canRequest, clockText, commentGroups, feedbackOf, feedbackOpen, KIND_KEY, lateCancel, overSeats, ratingText, reasonText, ridersKey, rideTimes, scoreText, sharedByBooking, sharedLows, sharedScores, staffNoteText, within48h, type CalDay, type Mine, type SharedRatings } from "./model";
+import { arrivalWindow, awaitingFeedback, awaitsFeedback, barClasses, BOOKING_KEY, cameCount, canCancelSeries, cancellable, canRequest, clockText, commentGroups, feedbackOf, feedbackOpen, KIND_KEY, lateCancel, overSeats, ratingText, reasonText, ridersKey, rideTimes, scoreText, sharedByBooking, sharedLows, sharedScores, staffNoteText, within48h, type CalDay, type Mine, type SharedRatings } from "./model";
 
-type Row = { day: Iso; mine: Mine; riders: number | null; ride_time?: string | null; decide_by?: Iso | null; others_pending?: number | null; riders_final?: boolean | null };
+type Row = { day: Iso; mine: Mine; riders: number | null; ride_time?: string | null; decide_by?: Iso | null; others_pending?: number | null; riders_final?: boolean | null; came: number | null } & Pick<CalDay, "booked" | "started" | "expect">;
 
 /** The riders' shared breakfast ratings by booking id, for the screen being drawn. */
 let shared = new Map<number, SharedRatings>();
@@ -38,7 +38,7 @@ export async function renderBookings(main: HTMLElement): Promise<void> {
     main.append(errorNote(!up.ok ? up.code : (past as { code: string }).code), button(t("retry"), { onclick: () => void renderBookings(main) }));
     return;
   }
-  const rows = (days: CalDay[]): Row[] => days.filter((d) => d.mine).map((d) => ({ day: d.day, mine: d.mine!, riders: d.riders, ride_time: d.ride_time, decide_by: d.decide_by, others_pending: d.others_pending, riders_final: d.riders_final }));
+  const rows = (days: CalDay[]): Row[] => days.filter((d) => d.mine).map((d) => ({ ...d, mine: d.mine!, riders: d.day < today ? d.booked ?? d.riders : d.riders, came: cameCount(d) }));
   const upcoming = rows(up.data || []);
   const before = rows(past.data || []).reverse();
   // Today's breakfast sits under Upcoming, so both answers are counted.
@@ -78,7 +78,7 @@ function card(main: HTMLElement, r: Row): HTMLElement {
       h("span", { class: `chip bs-${m.status}` }, icon(BOOKING_ICON[m.status]), h("span", {}, t(BOOKING_KEY[m.status])))),
     h("p", { class: "b-meta" }, icon(m.kind === "recurring" ? "repeat" : "calendar"), h("span", {}, t(KIND_KEY[m.kind]))),
     (m.status === "confirmed" || m.status === "pending") && r.riders != null && !(m.status === "confirmed" && r.day >= today)
-      ? h("p", { class: "b-meta" }, icon("users"), h("span", {}, tn(ridersKey(r, today), r.riders)))
+      ? h("p", { class: "b-meta" }, icon("users"), h("span", {}, r.day < today && r.started != null && r.booked != null ? startedLine(r) : tn(ridersKey(r, today), r.riders)))
       : null,
     m.status === "pending" && r.day >= today ? pendingInfo(r) : null,
     m.status === "confirmed" && r.day >= today ? brief(r) : null,
@@ -116,6 +116,7 @@ function brief(r: Row): HTMLElement {
   const waText = `${longDate(r.day, L)} - ${L === "ar" && v.name_ar ? v.name_ar : v.name}`;
   return h("section", { class: "brief", "aria-labelledby": id },
     h("h4", { id }, t("briefTitle")),
+    r.day === app.me!.today ? startedPanel(r) : null,
     h("ul", { class: "brief-list" },
       h("li", {}, icon("clock"), times
         ? h("span", {}, t("briefTimes", { gather: clockText(L, times.gather), start: clockText(L, times.start) }),
@@ -135,6 +136,37 @@ function brief(r: Row): HTMLElement {
       r.mine.series_id != null
         ? h("a", { class: "btn btn-secondary btn-small", href: `/cal/${r.mine.id}.ics?series=1&lang=${L}` }, icon("repeat"), h("span", {}, t("calAddSeries")))
         : null));
+}
+
+const startedLine = (r: Row) => t("startedLine", { n: num(r.started!, app.lang), booked: num(r.booked!, app.lang) });
+
+/** On the day, from the ride's start: how many riders have started, of those booked. It reads the day again every minute
+ *  while the page is on the screen, and fills itself in; before the start it is empty. */
+const LIVE_MS = 60_000;
+let live = 0;
+function startedPanel(r: Row): HTMLElement {
+  const box = h("div", { class: "started" });
+  const paint = (n: number | null | undefined, booked: number | null | undefined) => {
+    box.hidden = n == null;
+    if (n == null) return;
+    clear(box);
+    box.append(h("p", { class: "started-label" }, t("startedLabel")),
+      h("p", { class: "started-n" }, h("strong", {}, num(n, app.lang)), booked != null ? h("span", {}, ` ${t("startedOf", { booked: num(booked, app.lang) })}`) : null));
+  };
+  paint(r.started, r.booked);
+  window.clearInterval(live);
+  // An older database has no such number: nothing to ask for.
+  if (r.started === undefined) return box;
+  live = window.setInterval(async () => {
+    if (!box.isConnected) { window.clearInterval(live); return; }
+    if (document.visibilityState !== "visible") return;
+    const a = await rpc<CalDay[]>("vendor_calendar", { p_from: r.day, p_to: r.day });
+    const d = a.ok && Array.isArray(a.data) ? a.data[0] : null;
+    if (!d || !box.isConnected) return;
+    Object.assign(r, { started: d.started, booked: d.booked, came: cameCount(d) });
+    paint(d.started, d.booked);
+  }, LIVE_MS);
+  return box;
 }
 
 /** MicroMobility's answer to the venue's feedback, once staff have written one. */

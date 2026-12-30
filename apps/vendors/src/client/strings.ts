@@ -335,6 +335,9 @@ const en = {
   privacyLink: "Privacy notice",
   profileReadOnly: "Only the venue's owner can change these details.",
   listSep: ", ",
+  startedLabel: "Started",
+  startedOf: "of {booked} booked",
+  startedLine: "Started: {n} of {booked} booked",
 };
 
 export type Key = keyof typeof en;
@@ -662,6 +665,9 @@ const ar: Record<Key, string> = {
   privacyLink: "إشعار الخصوصية",
   profileReadOnly: "يستطيع مالك المنشأة فقط تعديل هذه البيانات.",
   listSep: "، ",
+  startedLabel: "بدأوا الجولة",
+  startedOf: "من أصل {booked} مسجّلين",
+  startedLine: "بدأوا الجولة: {n} من أصل {booked} مسجّلين",
 };
 
 const ms: Record<Key, string> = {
@@ -989,6 +995,9 @@ const ms: Record<Key, string> = {
   privacyLink: "Notis privasi",
   profileReadOnly: "Hanya pemilik premis boleh menukar butiran ini.",
   listSep: ", ",
+  startedLabel: "Sudah mula",
+  startedOf: "daripada {booked} yang menempah",
+  startedLine: "Sudah mula: {n} daripada {booked} yang menempah",
 };
 
 export type Lang = "en" | "ar" | "ms";

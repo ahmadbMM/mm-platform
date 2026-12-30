@@ -34,6 +34,7 @@ const feedback = new Map(); // booking id -> row, as vendor_feedback_save answer
 const shared = []; // the riders' breakfast ratings staff shared, as vendor_shared_ratings_mine answers
 let nextId = 1;
 let locked = false;
+let old = false; // a database before the round of 30 December 2026: none of its keys or functions
 // The breakfast window for feedback: from the day itself until 14 days after.
 const feedbackOpen = (b) => b.status === "confirmed" && today >= b.day && today <= add(b.day, 14);
 const within48h = (day) => Date.parse(`${day}T00:00:00+03:00`) - Date.now() < 48 * 3600_000;
@@ -104,10 +105,11 @@ createServer((req, res) => {
       feedback.clear();
       shared.length = 0;
       locked = false;
+      old = false;
       tier.modes = ["single", "multi"];
       tier.horizon_days = 120;
-      for (const day of [...dates.keys()]) if (day > add(today, 200)) dates.delete(day);
-      for (const d of dates.values()) Object.assign(d, { others: 0, off: false });
+      for (const day of [...dates.keys()]) if (day > add(today, 200) || new Date(`${day}T00:00:00Z`).getUTCDay() !== 6) dates.delete(day);
+      for (const d of dates.values()) Object.assign(d, { others: 0, off: false, booked: undefined, started: undefined, expect: undefined });
       Object.assign(venue, { contact_name: "", contact_phone: "", contact_email: "", offer_en: "", offer_ar: "" });
       return ok(res, { ok: true });
     }
@@ -128,6 +130,9 @@ createServer((req, res) => {
     }
     // MicroMobility calls off the ride of the last booking's day: the rows stay, vendor_calendar answers otherwise.
     if (req.url === "/__calloff") { const b = bookings.at(-1); dates.get(b.day).off = true; return ok(res, b); }
+    // A date's numbers: {day, booked, started, expect}. __old: the database before them.
+    if (req.url === "/__day") { Object.assign(dates.get(a.day), a); return ok(res, { ok: true }); }
+    if (req.url === "/__old") { old = true; return ok(res, { ok: true }); }
     if (req.url === "/__sessions") return ok(res, { n: sessions.size });
     if (req.url === "/__bookings") return ok(res, bookings);
     if (req.url === "/__past") {
@@ -139,7 +144,7 @@ createServer((req, res) => {
     if (req.url === "/__book") {
       // A booking straight in: {offset: days from today to the Saturday at or after it, status, series, others}.
       // {day: "tomorrow"} opens tomorrow (whatever weekday) for a breakfast inside 48 hours.
-      const day = a.day === "tomorrow" ? add(today, 1) : [...dates.keys()].find((d) => d >= add(today, a.offset || 0));
+      const day = a.day === "tomorrow" ? add(today, 1) : a.day === "today" ? today : [...dates.keys()].find((d) => d >= add(today, a.offset || 0));
       if (!dates.has(day)) dates.set(day, { state: "open", reason: "", taken: false, others: 0 });
       const sid = a.series ? (series.find((s) => s.id === 1) || (series.push({ id: 1 }), series[0])).id : null;
       const b = { id: nextId++, day, status: a.status || "confirmed", kind: sid ? "recurring" : "single", series_id: sid, note: "", staff_note: "" };
@@ -210,6 +215,8 @@ createServer((req, res) => {
           const live = mine && ["pending", "confirmed"].includes(mine.status);
           out.push({
             day, state: d.off ? "closed" : d.state, reason: d.off ? "ride_off" : d.state === "closed" ? d.reason : "", mine, taken: d.taken,
+            ...(old ? {} : { booked: live && day <= today ? d.booked ?? 12 : null, started: live && mine.status === "confirmed" && day <= today ? d.started ?? null : null,
+              expect: live && mine.status === "confirmed" && day >= today ? d.expect ?? null : null }),
             riders: live ? 12 : null, ride_time: live ? "05:45 - 06:15" : null,
             decide_by: mine?.status === "pending" ? add(day, -tier.min_lead_days) : null,
             others_pending: mine?.status === "pending" ? d.others : null,
