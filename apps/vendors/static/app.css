@@ -457,3 +457,16 @@ main.narrow .forgot .actions .btn { flex: 0 1 auto; min-height: 44px; }
 .tab-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); flex: none; }
 .b-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .chip-new { background: var(--accent); color: var(--mm-offwhite); }
+
+/* Team: a login to a card on a phone, each fact under the last --------------------------------------- */
+.team-act { text-align: end; white-space: nowrap; }
+@media (max-width: 720px) {
+  .team, .team tbody { display: block; }
+  .team thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .team tr { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .team tr:last-child { border-bottom: 0; }
+  .ins-table.team th, .ins-table.team td { display: block; border: 0; padding: 2px 0; }
+  .ins-table.team td[dir="ltr"] { width: fit-content; }
+  .ins-table.team td:empty { display: none; }
+  .ins-table.team .team-act { padding-top: 10px; text-align: start; }
+}

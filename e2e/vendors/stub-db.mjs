@@ -34,6 +34,7 @@ const feedback = new Map(); // booking id -> row, as vendor_feedback_save answer
 const shared = []; // the riders' breakfast ratings staff shared, as vendor_shared_ratings_mine answers
 let nextId = 1;
 let locked = false;
+let mate = true; // Sara's login is on
 let old = false; // a database before the round of 30 December 2026: none of its keys or functions
 // The breakfast window for feedback: from the day itself until 14 days after.
 const feedbackOpen = (b) => b.status === "confirmed" && today >= b.day && today <= add(b.day, 14);
@@ -120,6 +121,7 @@ createServer((req, res) => {
       shared.length = 0;
       locked = false;
       old = false;
+      mate = true;
       tier.modes = ["single", "multi"];
       tier.horizon_days = 120;
       for (const day of [...dates.keys()]) if (day > add(today, 200) || new Date(`${day}T00:00:00Z`).getUTCDay() !== 6) dates.delete(day);
@@ -216,7 +218,7 @@ createServer((req, res) => {
         if (!role("owner")) return err(res, "FORBIDDEN", 403);
         return ok(res, [
           { id: 7, name: "Owner", login: user.login, role: user.role, active: true, last_login_at: new Date().toISOString(), me: true },
-          { id: 8, name: "Sara", login: "0501234567", role: "viewer", active: true, last_login_at: null, me: false },
+          { id: 8, name: "Sara", login: "0501234567", role: "viewer", active: mate, last_login_at: null, me: false },
         ]);
       case "vendor_calendar": {
         if (!(a.p_to >= a.p_from) || daysApart(a.p_from, a.p_to) > 400) return err(res, "BAD_RANGE");
@@ -282,6 +284,12 @@ createServer((req, res) => {
         };
         feedback.set(b.id, row);
         return ok(res, row);
+      }
+      case "vendor_team_off": {
+        if (!role("owner") || a.p_user === user.id) return err(res, "FORBIDDEN", 403);
+        if (a.p_user !== 8) return err(res, "NOT_FOUND", 404);
+        mate = false;
+        return ok(res, undefined);
       }
       case "vendor_count_say": {
         if (old) return err(res, "no such function", 404);

@@ -318,7 +318,7 @@ const en = {
   insOutOf10: "{score} / 10",
   insOutOf5: "{score} / 5",
   teamTitle: "Team",
-  teamIntro: "Everyone who can sign in for {venue}. MicroMobility adds and removes logins: contact us for a change.",
+  teamIntro: "Everyone who can sign in for {venue}. MicroMobility adds logins: contact us for a new one.",
   teamLogin: "Login",
   teamName: "Name",
   teamRole: "Role",
@@ -372,6 +372,10 @@ const en = {
   saveFile: "Save as a file",
   isNew: "New",
   newAnswer: "New answer",
+  teamSwitch: "Switch off",
+  teamSwitchTitle: "Switch off this login",
+  teamSwitchSay: "{name} is signed out at once and can no longer sign in. Only MicroMobility can switch the login on again.",
+  teamSwitched: "Login switched off",
 };
 
 export type Key = keyof typeof en;
@@ -682,7 +686,7 @@ const ar: Record<Key, string> = {
   insOutOf10: "{score} / 10",
   insOutOf5: "{score} / 5",
   teamTitle: "الفريق",
-  teamIntro: "كل من يمكنه تسجيل الدخول باسم {venue}. تضيف مايكروموبيليتي الحسابات وتزيلها: تواصل معنا لأي تغيير.",
+  teamIntro: "كل من يمكنه تسجيل الدخول باسم {venue}. تضيف مايكروموبيليتي الحسابات: يُرجى التواصل معنا لإضافة حساب.",
   teamLogin: "اسم الدخول",
   teamName: "الاسم",
   teamRole: "الدور",
@@ -736,6 +740,10 @@ const ar: Record<Key, string> = {
   saveFile: "حفظ كملف",
   isNew: "جديد",
   newAnswer: "رد جديد",
+  teamSwitch: "إيقاف",
+  teamSwitchTitle: "إيقاف هذا الحساب",
+  teamSwitchSay: "يُسجَّل خروج {name} فورًا ولا يمكن الدخول بهذا الحساب بعد ذلك. إعادة تشغيله تتم من مايكروموبيليتي فقط.",
+  teamSwitched: "تم إيقاف الحساب",
 };
 
 const ms: Record<Key, string> = {
@@ -1046,7 +1054,7 @@ const ms: Record<Key, string> = {
   insOutOf10: "{score} / 10",
   insOutOf5: "{score} / 5",
   teamTitle: "Pasukan",
-  teamIntro: "Semua orang yang boleh log masuk untuk {venue}. MicroMobility menambah dan membuang akaun log masuk: hubungi kami untuk sebarang perubahan.",
+  teamIntro: "Semua orang yang boleh log masuk untuk {venue}. MicroMobility menambah akaun log masuk: hubungi kami untuk akaun baharu.",
   teamLogin: "ID log masuk",
   teamName: "Nama",
   teamRole: "Peranan",
@@ -1100,6 +1108,10 @@ const ms: Record<Key, string> = {
   saveFile: "Simpan sebagai fail",
   isNew: "Baharu",
   newAnswer: "Jawapan baharu",
+  teamSwitch: "Nyahaktifkan",
+  teamSwitchTitle: "Nyahaktifkan akaun ini",
+  teamSwitchSay: "{name} dilog keluar serta-merta dan tidak boleh log masuk lagi. Hanya MicroMobility boleh mengaktifkannya semula.",
+  teamSwitched: "Akaun dinyahaktifkan",
 };
 
 export type Lang = "en" | "ar" | "ms";

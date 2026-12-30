@@ -63,6 +63,7 @@ export const RPCS = new Set([
   "vendor_team",
   // 20261231171900
   "vendor_count_say",
+  "vendor_team_off",
 ]);
 
 /** Error codes the database raises on purpose, with the status each one is answered with. */
