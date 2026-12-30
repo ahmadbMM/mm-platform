@@ -187,6 +187,16 @@ html[lang="ur"] .title { line-height: 1.4; } /* Urdu's taller letters need the r
 .notice { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--wash); font-size: 14px; }
 .notice b { font-size: 14.5px; }
 .notice .d-btn { margin-top: 4px; }
+/* What else can be booked now, under a full or closed line (NEXT in app.js) */
+.nx { display: grid; gap: 6px; }
+.nx[hidden] { display: none; }
+/* No code? three short lines under the box */
+.no-code > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; list-style: none; }
+.no-code > summary::-webkit-details-marker { display: none; }
+.no-code-in { display: grid; gap: 14px; padding: 4px 0 6px; font-size: 14px; }
+.no-code-in p { margin: 0; }
+.nx-l { overflow-wrap: anywhere; }
+.nx .d-btn, .notice .nx .d-btn { margin-top: 4px; text-decoration: none; }
 .who { margin: 0; padding: 9px 12px; background: var(--wash); border: 1px solid var(--line); border-radius: var(--r-ctl); color: var(--mute); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .small { margin: 0; color: var(--mute); font-size: 13.5px; text-align: center; }
 .small.start { text-align: start; }
@@ -630,13 +640,15 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
         <span id="state" class="chip state" role="status"></span>
         <span class="chip"><svg aria-hidden="true"><use href="#i-key"/></svg><span data-t="Booking needs a ride code">Booking needs a ride code</span></span>
       </div>
-      <div id="land-notice" class="notice" hidden><b class="notice-h"></b><span class="notice-p"></span></div>
+      <div id="land-notice" class="notice" hidden><b class="notice-h"></b><span class="notice-p"></span><div id="land-next" class="nx" hidden></div></div>
       <p id="land-who" class="who" hidden></p>
       <div id="f-code" class="field">
         <label for="code" data-t="Ride code">Ride code</label>
         <input enterkeyhint="go" id="code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" maxlength="40">
         <p class="err" aria-live="polite"></p>
       </div>
+      <!-- No code? Who gets one, joining the Community, and a ride anybody can book: the website's words (SITE_FORM.next) -->
+      <details id="no-code" class="no-code" hidden><summary></summary><div class="no-code-in"></div></details>
       <button id="go" class="d-btn" type="submit" disabled>
         <span class="btn-label" id="go-label">Continue</span>
       </button>
@@ -828,7 +840,7 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
       <!-- Step 3: the booking. The ride (when the code takes more than one), the group, the bike, the review and the waiver. -->
       <form id="s-book" class="step" data-step="3" novalidate hidden>
         <p id="b-who" class="who" hidden></p>
-        <div id="b-notice" class="notice" hidden><b class="notice-h"></b><span class="notice-p"></span><button type="button" id="b-open" class="d-btn ghost" hidden data-t="Open my booking">Open my booking</button></div>
+        <div id="b-notice" class="notice" hidden><b class="notice-h"></b><span class="notice-p"></span><button type="button" id="b-open" class="d-btn ghost" hidden data-t="Open my booking">Open my booking</button><div id="b-next" class="nx" hidden></div></div>
         <div id="f-ride" class="field" hidden>
           <span class="label" id="ride-label" data-t="Which Saturday?">Which Saturday?</span>
           <div id="rides" class="opts" role="radiogroup" aria-labelledby="ride-label"></div>
@@ -5907,6 +5919,23 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     $("#partner").hidden = th !== "sa";
     $("#partner-imc").hidden = th !== "imc";
   }
+  // What else can be booked now (SITE_FORM.next, every word already in the page's language; the website's
+  // lib/next-step.ts): its lines, and one button. The page built on its own has none.
+  var NEXT = (SITE_FORM && SITE_FORM.next) || {};
+  function stepHtml(x, more) {
+    if (!x || !/^\/[^\/\\]/.test(x.href || "")) return "";
+    return [x.line, more].filter(Boolean).join("\n").split("\n").map(function (l) { return '<span class="nx-l">' + esc(l) + "</span>"; }).filter(function (l) { return l !== '<span class="nx-l"></span>'; }).join("") +
+      '<a class="d-btn ghost" href="' + esc(x.href) + '">' + esc(x.go) + "</a>";
+  }
+  // "No code?" under the box. `taken`: the ride the line above offers already, which is not said twice.
+  function paintNoCode(on, taken) {
+    var d = $("#no-code"), x = NEXT.noCode;
+    d.hidden = !on || !x;
+    if (d.hidden) return;
+    $("summary", d).textContent = x.title;
+    $(".no-code-in", d).innerHTML = (x.who ? '<p class="nx-l">' + esc(x.who) + "</p>" : "") + '<div class="nx">' + stepHtml(x.join) + "</div>" +
+      (x.ride && x.ride.href !== taken ? '<div class="nx">' + stepHtml(x.ride) + "</div>" : "");
+  }
   function paintLanding() {
     paintTheme();
     var r = landRide(), eb = $("#eyebrow");
@@ -5946,6 +5975,9 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     if (!busy) go.disabled = state === "loading" || state === "none" || state === "opens" || state === "fbk";
     $("#go-label").textContent = state === "error" ? tr("Try again") : tr("Continue");
     $("#f-code").hidden = state === "none" || state === "opens" || state === "fbk";
+    var nx = $("#land-next"), nxHtml = n && state !== "error" ? stepHtml(NEXT.full) : "";
+    nx.hidden = !nxHtml; nx.innerHTML = nxHtml;
+    paintNoCode(!$("#f-code").hidden && !code && state !== "loading" && state !== "error", nxHtml ? NEXT.full.href : "");
     watchOpens();
   }
   $("#code").addEventListener("input", function () { clearMsg("f-code"); });
@@ -7274,6 +7306,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     n.hidden = !st;
     if (st) { $(".notice-h", n).textContent = tr(map[st][0], { when: bookOpens }); $(".notice-p", n).textContent = map[st][1] ? tr(map[st][1]) : ""; }
     $("#b-open").hidden = st !== "already";
+    var nx = $("#b-next"); nx.innerHTML = st === "closed" ? stepHtml(NEXT.full) : ""; nx.hidden = !nx.innerHTML;
     $("#book").disabled = !!st;
     paintWho();
   }

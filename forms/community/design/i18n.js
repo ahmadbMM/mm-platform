@@ -2,6 +2,13 @@
    form shares with the booking site (consent boxes, date picker, gender) come from shared/shared.js. */
 var FORM_T = {
  "ar": {
+  "What do you do?": "الوضع الحالي",
+  "Working": "العمل",
+  "Student": "الدراسة",
+  "At home": "في المنزل",
+  "Retired": "التقاعد",
+  "Looking for work": "البحث عن عمل",
+  "Choose one of the five.": "يُرجى اختيار إجابة من الخمس.",
   "Forgot password?": "نسيت كلمة المرور؟",
   "This is the same as what is on your account. Please correct it.": "هذا مطابق لما هو مسجل في حسابك. يُرجى تصحيحه.",
   "Community": "المجتمع",
@@ -177,6 +184,13 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "يُرجى استخدام 8 أحرف على الأقل، منها حرف كبير ورقم."
  },
  "fr": {
+  "What do you do?": "Que faites-vous ?",
+  "Working": "En activité",
+  "Student": "Études",
+  "At home": "Au foyer",
+  "Retired": "À la retraite",
+  "Looking for work": "En recherche d’emploi",
+  "Choose one of the five.": "Choisissez l’une des cinq réponses.",
   "Forgot password?": "Mot de passe oublié ?",
   "This is the same as what is on your account. Please correct it.": "C’est identique à ce qui figure sur votre compte. Veuillez le corriger.",
   "Community": "Communauté",
@@ -352,6 +366,13 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "Utilisez au moins 8 caractères, dont une majuscule et un chiffre."
  },
  "es": {
+  "What do you do?": "¿A qué te dedicas?",
+  "Working": "Trabajo",
+  "Student": "Estudio",
+  "At home": "En casa",
+  "Retired": "Jubilación",
+  "Looking for work": "Busco trabajo",
+  "Choose one of the five.": "Elige una de las cinco.",
   "Forgot password?": "¿Olvidaste la contraseña?",
   "This is the same as what is on your account. Please correct it.": "Es lo mismo que figura en tu cuenta. Corrígelo, por favor.",
   "Community": "Comunidad",
@@ -527,6 +548,13 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "Usa al menos 8 caracteres, con una mayúscula y un número."
  },
  "pt": {
+  "What do you do?": "O que você faz?",
+  "Working": "Trabalho",
+  "Student": "Estudo",
+  "At home": "Em casa",
+  "Retired": "Aposentadoria",
+  "Looking for work": "Em busca de trabalho",
+  "Choose one of the five.": "Escolha uma das cinco.",
   "Forgot password?": "Esqueceu a senha?",
   "This is the same as what is on your account. Please correct it.": "É igual ao que está na sua conta. Corrija, por favor.",
   "Community": "Comunidade",
@@ -702,6 +730,13 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "Use pelo menos 8 caracteres, com uma letra maiúscula e um número."
  },
  "ur": {
+  "What do you do?": "آپ کی موجودہ حیثیت",
+  "Working": "ملازمت یا کام",
+  "Student": "تعلیم",
+  "At home": "گھر پر",
+  "Retired": "ریٹائرمنٹ",
+  "Looking for work": "ملازمت کی تلاش",
+  "Choose one of the five.": "پانچ میں سے ایک کا انتخاب کریں۔",
   "Forgot password?": "پاس ورڈ بھول گئے؟",
   "This is the same as what is on your account. Please correct it.": "یہ وہی ہے جو آپ کے اکاؤنٹ میں درج ہے۔ براہِ کرم اسے درست کریں۔",
   "Community": "کمیونٹی",
@@ -877,6 +912,13 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "کم از کم 8 حروف استعمال کریں، جن میں ایک بڑا حرف اور ایک ہندسہ ہو۔"
  },
  "hi": {
+  "What do you do?": "आप क्या करते हैं?",
+  "Working": "नौकरी या काम",
+  "Student": "पढ़ाई",
+  "At home": "घर पर",
+  "Retired": "सेवानिवृत्त",
+  "Looking for work": "काम की तलाश",
+  "Choose one of the five.": "पाँच में से एक चुनें।",
   "Forgot password?": "पासवर्ड भूल गए?",
   "This is the same as what is on your account. Please correct it.": "यह वही है जो आपके खाते में पहले से है। कृपया इसे सही करें।",
   "Community": "समुदाय",
@@ -1052,6 +1094,13 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "कम से कम 8 अक्षर इस्तेमाल करें, जिनमें एक बड़ा अक्षर और एक अंक हो।"
  },
  "tl": {
+  "What do you do?": "Ano ang ginagawa mo?",
+  "Working": "Nagtatrabaho",
+  "Student": "Estudyante",
+  "At home": "Sa bahay",
+  "Retired": "Retirado",
+  "Looking for work": "Naghahanap ng trabaho",
+  "Choose one of the five.": "Pumili ng isa sa lima.",
   "Forgot password?": "Nakalimutan ang password?",
   "This is the same as what is on your account. Please correct it.": "Pareho ito sa nasa account mo. Pakiwasto ito.",
   "Community": "Komunidad",
@@ -1227,6 +1276,13 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "Gumamit ng hindi bababa sa 8 character, may isang malaking titik at isang numero."
  },
  "ne": {
+  "What do you do?": "तपाईं के गर्नुहुन्छ?",
+  "Working": "काम गर्दै",
+  "Student": "विद्यार्थी",
+  "At home": "घरमा",
+  "Retired": "अवकाशप्राप्त",
+  "Looking for work": "काम खोज्दै",
+  "Choose one of the five.": "पाँचमध्ये एक छान्नुहोस्।",
   "Forgot password?": "पासवर्ड बिर्सनुभयो?",
   "This is the same as what is on your account. Please correct it.": "यो तपाईंको खातामा भएको जस्तै हो। कृपया यसलाई सच्याउनुहोस्।",
   "Community": "समुदाय",
@@ -1402,6 +1458,13 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "कम्तीमा 8 अक्षर प्रयोग गर्नुहोस्, एउटा ठूलो अक्षर र एउटा अंकसहित।"
  },
  "bn": {
+  "What do you do?": "আপনি কী করেন?",
+  "Working": "কর্মরত",
+  "Student": "পড়াশোনা",
+  "At home": "বাড়িতে",
+  "Retired": "অবসরে",
+  "Looking for work": "চাকরি খুঁজছি",
+  "Choose one of the five.": "পাঁচটির একটি বেছে নিন।",
   "Forgot password?": "পাসওয়ার্ড ভুলে গেছেন?",
   "This is the same as what is on your account. Please correct it.": "এটি আপনার অ্যাকাউন্টে যা আছে তার মতোই। অনুগ্রহ করে এটি সংশোধন করুন।",
   "Community": "কমিউনিটি",
@@ -1577,6 +1640,13 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "কমপক্ষে 8টি অক্ষর ব্যবহার করুন, একটি বড় হাতের অক্ষর ও একটি সংখ্যাসহ।"
  },
  "id": {
+  "What do you do?": "Apa kegiatan Anda?",
+  "Working": "Bekerja",
+  "Student": "Pelajar",
+  "At home": "Di rumah",
+  "Retired": "Pensiun",
+  "Looking for work": "Mencari kerja",
+  "Choose one of the five.": "Pilih salah satu dari lima.",
   "Forgot password?": "Lupa kata sandi?",
   "This is the same as what is on your account. Please correct it.": "Ini sama dengan yang ada di akun Anda. Mohon perbaiki.",
   "Community": "Komunitas",
@@ -1752,6 +1822,13 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "Gunakan minimal 8 karakter, dengan huruf kapital dan angka."
  },
  "ms": {
+  "What do you do?": "Apa yang anda lakukan?",
+  "Working": "Bekerja",
+  "Student": "Pelajar",
+  "At home": "Di rumah",
+  "Retired": "Bersara",
+  "Looking for work": "Mencari kerja",
+  "Choose one of the five.": "Pilih satu daripada lima.",
   "Forgot password?": "Terlupa kata laluan?",
   "This is the same as what is on your account. Please correct it.": "Ini sama dengan yang ada dalam akaun anda. Sila betulkan.",
   "Community": "Komuniti",
@@ -1927,6 +2004,13 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "Gunakan sekurang-kurangnya 8 aksara, dengan huruf besar dan nombor."
  },
  "de": {
+  "What do you do?": "Was machst du?",
+  "Working": "Berufstätig",
+  "Student": "Studium oder Schule",
+  "At home": "Zu Hause",
+  "Retired": "Im Ruhestand",
+  "Looking for work": "Auf Jobsuche",
+  "Choose one of the five.": "Bitte eine der fünf Antworten wählen.",
   "Forgot password?": "Passwort vergessen?",
   "This is the same as what is on your account. Please correct it.": "Das ist dasselbe wie in deinem Konto. Bitte korrigiere es.",
   "Community": "Community",
@@ -2102,6 +2186,13 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "Verwende mindestens 8 Zeichen, darunter einen Großbuchstaben und eine Ziffer."
  },
  "ru": {
+  "What do you do?": "Чем вы занимаетесь?",
+  "Working": "Работаю",
+  "Student": "Учусь",
+  "At home": "Дома",
+  "Retired": "На пенсии",
+  "Looking for work": "Ищу работу",
+  "Choose one of the five.": "Выберите один из пяти вариантов.",
   "Forgot password?": "Забыли пароль?",
   "This is the same as what is on your account. Please correct it.": "Это совпадает с тем, что указано в вашем аккаунте. Исправьте, пожалуйста.",
   "Community": "Сообщество",
@@ -2277,6 +2368,13 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "Используйте не менее 8 символов, включая заглавную букву и цифру."
  },
  "zh": {
+  "What do you do?": "您目前的状态",
+  "Working": "在职",
+  "Student": "学生",
+  "At home": "居家",
+  "Retired": "退休",
+  "Looking for work": "正在找工作",
+  "Choose one of the five.": "请从五项中选择一项。",
   "Forgot password?": "忘记密码？",
   "This is the same as what is on your account. Please correct it.": "与您账户中的信息相同，请更正。",
   "Community": "社区",
@@ -2452,6 +2550,13 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "请至少使用 8 个字符，并包含一个大写字母和一个数字。"
  },
  "ja": {
+  "What do you do?": "ご職業の状況",
+  "Working": "就業中",
+  "Student": "学生",
+  "At home": "家庭",
+  "Retired": "退職",
+  "Looking for work": "求職中",
+  "Choose one of the five.": "5つから1つ選んでください。",
   "Forgot password?": "パスワードをお忘れですか？",
   "This is the same as what is on your account. Please correct it.": "アカウントに登録されている内容と同じです。修正してください。",
   "Community": "コミュニティ",

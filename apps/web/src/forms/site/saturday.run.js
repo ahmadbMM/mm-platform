@@ -699,6 +699,23 @@ var MMAccount = (function () {
     $("#partner").hidden = th !== "sa";
     $("#partner-imc").hidden = th !== "imc";
   }
+  // What else can be booked now (SITE_FORM.next, every word already in the page's language; the website's
+  // lib/next-step.ts): its lines, and one button. The page built on its own has none.
+  var NEXT = (SITE_FORM && SITE_FORM.next) || {};
+  function stepHtml(x, more) {
+    if (!x || !/^\/[^\/\\]/.test(x.href || "")) return "";
+    return [x.line, more].filter(Boolean).join("\n").split("\n").map(function (l) { return '<span class="nx-l">' + esc(l) + "</span>"; }).filter(function (l) { return l !== '<span class="nx-l"></span>'; }).join("") +
+      '<a class="d-btn ghost" href="' + esc(x.href) + '">' + esc(x.go) + "</a>";
+  }
+  // "No code?" under the box. `taken`: the ride the line above offers already, which is not said twice.
+  function paintNoCode(on, taken) {
+    var d = $("#no-code"), x = NEXT.noCode;
+    d.hidden = !on || !x;
+    if (d.hidden) return;
+    $("summary", d).textContent = x.title;
+    $(".no-code-in", d).innerHTML = (x.who ? '<p class="nx-l">' + esc(x.who) + "</p>" : "") + '<div class="nx">' + stepHtml(x.join) + "</div>" +
+      (x.ride && x.ride.href !== taken ? '<div class="nx">' + stepHtml(x.ride) + "</div>" : "");
+  }
   function paintLanding() {
     paintTheme();
     var r = landRide(), eb = $("#eyebrow");
@@ -738,6 +755,9 @@ var MMAccount = (function () {
     if (!busy) go.disabled = state === "loading" || state === "none" || state === "opens" || state === "fbk";
     $("#go-label").textContent = state === "error" ? tr("Try again") : tr("Continue");
     $("#f-code").hidden = state === "none" || state === "opens" || state === "fbk";
+    var nx = $("#land-next"), nxHtml = n && state !== "error" ? stepHtml(NEXT.full) : "";
+    nx.hidden = !nxHtml; nx.innerHTML = nxHtml;
+    paintNoCode(!$("#f-code").hidden && !code && state !== "loading" && state !== "error", nxHtml ? NEXT.full.href : "");
     watchOpens();
   }
   $("#code").addEventListener("input", function () { clearMsg("f-code"); });
@@ -2066,6 +2086,7 @@ var MMAccount = (function () {
     n.hidden = !st;
     if (st) { $(".notice-h", n).textContent = tr(map[st][0], { when: bookOpens }); $(".notice-p", n).textContent = map[st][1] ? tr(map[st][1]) : ""; }
     $("#b-open").hidden = st !== "already";
+    var nx = $("#b-next"); nx.innerHTML = st === "closed" ? stepHtml(NEXT.full) : ""; nx.hidden = !nx.innerHTML;
     $("#book").disabled = !!st;
     paintWho();
   }

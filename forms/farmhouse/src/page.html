@@ -166,6 +166,11 @@ html:is([lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .title { font-family
 .notice { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--wash); font-size: 14px; }
 .notice b { font-size: 14.5px; }
 .notice .d-btn { margin-top: 4px; }
+/* What else can be booked now, under a full or closed line (NEXT in app.js) */
+.nx { display: grid; gap: 6px; }
+.nx[hidden] { display: none; }
+.nx-l { overflow-wrap: anywhere; }
+.nx .d-btn, .notice .nx .d-btn { margin-top: 4px; text-decoration: none; }
 .who { margin: 0; padding: 9px 12px; background: var(--wash); border: 1px solid var(--line); border-radius: var(--r-ctl); color: var(--mute); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 #draft-clear { margin-block: -10px; } /* 40 px to tap, the line no taller */
 .small { margin: 0; color: var(--mute); font-size: 13.5px; text-align: center; }
@@ -606,7 +611,7 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
         <span id="state" class="chip state" role="status" hidden></span>
         <span class="chip"><svg aria-hidden="true"><use href="#i-key"/></svg><span data-t="Booking needs a code">Booking needs a code</span></span>
       </div>
-      <div id="land-notice" class="notice" hidden><b class="notice-h"></b><span class="notice-p"></span></div>
+      <div id="land-notice" class="notice" hidden><b class="notice-h"></b><span class="notice-p"></span><div id="land-next" class="nx" hidden></div></div>
       <p id="land-who" class="who" hidden></p>
       <div id="f-code" class="field">
         <label for="code" data-t="Booking code">Booking code</label>
@@ -807,7 +812,7 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
           <span><b data-t="Your account has been created">Your account has been created</b><span class="ok-sub" data-t="You can sign in to the MicroMobility app with it any time.">You can sign in to the MicroMobility app with it any time.</span></span>
         </div>
         <p id="b-who" class="who" hidden></p>
-        <div id="b-notice" class="notice" hidden><b class="notice-h"></b><span class="notice-p"></span><button type="button" id="b-open" class="d-btn ghost" hidden data-t="Open my booking">Open my booking</button></div>
+        <div id="b-notice" class="notice" hidden><b class="notice-h"></b><span class="notice-p"></span><button type="button" id="b-open" class="d-btn ghost" hidden data-t="Open my booking">Open my booking</button><div id="b-next" class="nx" hidden></div></div>
         <div id="f-held" class="field" hidden>
           <span class="label" data-t="Already on your booking">Already on your booking</span>
           <ul id="held" class="held"></ul>
@@ -4995,6 +5000,14 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   function igOf(n) { var h = String((n && n.ig) || "").replace(/^@/, ""); return /^[A-Za-z0-9._]{1,30}$/.test(h) ? h : ""; }
 
   /* ── The landing ─────────────────────────────────────────────────────── */
+  // What else can be booked now (SITE_FORM.next, every word already in the page's language; the website's
+  // lib/next-step.ts): its lines, and one button. The page built on its own has none.
+  var NEXT = (SITE_FORM && SITE_FORM.next) || {};
+  function stepHtml(x, more) {
+    if (!x || !/^\/[^\/\\]/.test(x.href || "")) return "";
+    return [x.line, more].filter(Boolean).join("\n").split("\n").map(function (l) { return '<span class="nx-l">' + esc(l) + "</span>"; }).filter(function (l) { return l !== '<span class="nx-l"></span>'; }).join("") +
+      '<a class="d-btn ghost" href="' + esc(x.href) + '">' + esc(x.go) + "</a>";
+  }
   function fact(dt, dd) { return '<div class="fact"><dt>' + esc(dt) + "</dt><dd>" + dd + "</dd></div>"; }
   var STATES = { open: "Places open", full: "Fully booked", over: "Bookings closed" };
   var landErr = null; // "over": the code is good, but no night it opens is still ahead
@@ -5027,6 +5040,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var msg = state === "full" ? "The Farmhouse Night is fully booked." : state === "over" ? "Bookings for the Farmhouse Night are closed." : "";
     note.hidden = !msg;
     if (msg) { $(".notice-h", note).textContent = tr(msg); $(".notice-p", note).textContent = ""; }
+    var nx = $("#land-next"); nx.innerHTML = msg ? stepHtml(NEXT.full) : ""; nx.hidden = !nx.innerHTML;
     $("#go-label").textContent = tr("Continue");
   }
   $("#code").addEventListener("input", function () { clearMsg("f-code"); });
@@ -6337,6 +6351,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var mk = st === "cap" && SEAT_MAX === 1 ? "cap1" : st; // one place per account: its own words
     if (st) { $(".notice-h", n).textContent = tr(map[mk][0]); $(".notice-p", n).textContent = map[mk][1] ? tr(map[mk][1]) : ""; }
     $("#b-open").hidden = st !== "cap";
+    var nx = $("#b-next"); nx.innerHTML = st === "closed" || st === "full" ? stepHtml(NEXT.full) : ""; nx.hidden = !nx.innerHTML;
     $("#book").disabled = !!st;
     $("#review").hidden = !!st; $("#f-waiver").hidden = !!st;
     paintWho();

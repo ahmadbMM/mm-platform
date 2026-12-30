@@ -203,6 +203,14 @@
   function igOf(n) { var h = String((n && n.ig) || "").replace(/^@/, ""); return /^[A-Za-z0-9._]{1,30}$/.test(h) ? h : ""; }
 
   /* ── The landing ─────────────────────────────────────────────────────── */
+  // What else can be booked now (SITE_FORM.next, every word already in the page's language; the website's
+  // lib/next-step.ts): its lines, and one button. The page built on its own has none.
+  var NEXT = (SITE_FORM && SITE_FORM.next) || {};
+  function stepHtml(x, more) {
+    if (!x || !/^\/[^\/\\]/.test(x.href || "")) return "";
+    return [x.line, more].filter(Boolean).join("\n").split("\n").map(function (l) { return '<span class="nx-l">' + esc(l) + "</span>"; }).filter(function (l) { return l !== '<span class="nx-l"></span>'; }).join("") +
+      '<a class="d-btn ghost" href="' + esc(x.href) + '">' + esc(x.go) + "</a>";
+  }
   function fact(dt, dd) { return '<div class="fact"><dt>' + esc(dt) + "</dt><dd>" + dd + "</dd></div>"; }
   var STATES = { open: "Places open", full: "Fully booked", over: "Bookings closed" };
   var landErr = null; // "over": the code is good, but no night it opens is still ahead
@@ -235,6 +243,7 @@
     var msg = state === "full" ? "The Farmhouse Night is fully booked." : state === "over" ? "Bookings for the Farmhouse Night are closed." : "";
     note.hidden = !msg;
     if (msg) { $(".notice-h", note).textContent = tr(msg); $(".notice-p", note).textContent = ""; }
+    var nx = $("#land-next"); nx.innerHTML = msg ? stepHtml(NEXT.full) : ""; nx.hidden = !nx.innerHTML;
     $("#go-label").textContent = tr("Continue");
   }
   $("#code").addEventListener("input", function () { clearMsg("f-code"); });
@@ -1545,6 +1554,7 @@
     var mk = st === "cap" && SEAT_MAX === 1 ? "cap1" : st; // one place per account: its own words
     if (st) { $(".notice-h", n).textContent = tr(map[mk][0]); $(".notice-p", n).textContent = map[mk][1] ? tr(map[mk][1]) : ""; }
     $("#b-open").hidden = st !== "cap";
+    var nx = $("#b-next"); nx.innerHTML = st === "closed" || st === "full" ? stepHtml(NEXT.full) : ""; nx.hidden = !nx.innerHTML;
     $("#book").disabled = !!st;
     $("#review").hidden = !!st; $("#f-waiver").hidden = !!st;
     paintWho();

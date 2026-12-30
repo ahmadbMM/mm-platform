@@ -5,6 +5,7 @@ import FormPage from "@/components/forms/FormPage";
 import CommunitySiteForm from "@/components/forms/CommunitySiteForm";
 import * as form from "@/forms/site/community.markup";
 import { markupIn } from "@/lib/form-markup";
+import { loadFormNext } from "@/lib/next-step";
 import { loadSiteContent } from "@/lib/site";
 import { circuitOpen } from "@/lib/xp/circuit-open";
 
@@ -24,10 +25,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function CommunityRegistrationPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const night = await circuitOpen(await loadSiteContent());
+  const [night, next] = await Promise.all([loadSiteContent().then(circuitOpen), loadFormNext("community", locale)]);
   return (
     <FormPage locale={locale}>
-      <CommunitySiteForm lang={locale} markup={markupIn(form, locale)} night={night} />
+      <CommunitySiteForm lang={locale} markup={markupIn(form, locale)} night={night} next={next} />
     </FormPage>
   );
 }

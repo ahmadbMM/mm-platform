@@ -70,13 +70,15 @@
         <span id="state" class="chip state" role="status"></span>
         <span class="chip"><svg aria-hidden="true"><use href="#i-key"/></svg><span data-t="Booking needs a ride code">Booking needs a ride code</span></span>
       </div>
-      <div id="land-notice" class="notice" hidden><b class="notice-h"></b><span class="notice-p"></span></div>
+      <div id="land-notice" class="notice" hidden><b class="notice-h"></b><span class="notice-p"></span><div id="land-next" class="nx" hidden></div></div>
       <p id="land-who" class="who" hidden></p>
       <div id="f-code" class="field">
         <label for="code" data-t="Ride code">Ride code</label>
         <input enterkeyhint="go" id="code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" maxlength="40">
         <p class="err" aria-live="polite"></p>
       </div>
+      <!-- No code? Who gets one, joining the Community, and a ride anybody can book: the website's words (SITE_FORM.next) -->
+      <details id="no-code" class="no-code" hidden><summary></summary><div class="no-code-in"></div></details>
       <button id="go" class="d-btn" type="submit" disabled>
         <span class="btn-label" id="go-label">Continue</span>
       </button>
@@ -268,7 +270,7 @@
       <!-- Step 3: the booking. The ride (when the code takes more than one), the group, the bike, the review and the waiver. -->
       <form id="s-book" class="step" data-step="3" novalidate hidden>
         <p id="b-who" class="who" hidden></p>
-        <div id="b-notice" class="notice" hidden><b class="notice-h"></b><span class="notice-p"></span><button type="button" id="b-open" class="d-btn ghost" hidden data-t="Open my booking">Open my booking</button></div>
+        <div id="b-notice" class="notice" hidden><b class="notice-h"></b><span class="notice-p"></span><button type="button" id="b-open" class="d-btn ghost" hidden data-t="Open my booking">Open my booking</button><div id="b-next" class="nx" hidden></div></div>
         <div id="f-ride" class="field" hidden>
           <span class="label" id="ride-label" data-t="Which Saturday?">Which Saturday?</span>
           <div id="rides" class="opts" role="radiogroup" aria-labelledby="ride-label"></div>

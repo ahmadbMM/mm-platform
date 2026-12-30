@@ -135,6 +135,14 @@ html[lang="ur"] .mmf-saturday .title { line-height: 1.4; }
 .mmf-saturday .notice { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--wash); font-size: 14px; }
 .mmf-saturday .notice b { font-size: 14.5px; }
 .mmf-saturday .notice .d-btn { margin-top: 4px; }
+.mmf-saturday .nx { display: grid; gap: 6px; }
+.mmf-saturday .nx[hidden] { display: none; }
+.mmf-saturday .no-code > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; list-style: none; }
+.mmf-saturday .no-code > summary::-webkit-details-marker { display: none; }
+.mmf-saturday .no-code-in { display: grid; gap: 14px; padding: 4px 0 6px; font-size: 14px; }
+.mmf-saturday .no-code-in p { margin: 0; }
+.mmf-saturday .nx-l { overflow-wrap: anywhere; }
+.mmf-saturday .nx .d-btn, .mmf-saturday .notice .nx .d-btn { margin-top: 4px; text-decoration: none; }
 .mmf-saturday .who { margin: 0; padding: 9px 12px; background: var(--wash); border: 1px solid var(--line); border-radius: var(--r-ctl); color: var(--mute); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .mmf-saturday .small { margin: 0; color: var(--mute); font-size: 13.5px; text-align: center; }
 .mmf-saturday .small.start { text-align: start; }

@@ -5,6 +5,7 @@ import FormPage from "@/components/forms/FormPage";
 import LockersSiteForm from "@/components/forms/LockersSiteForm";
 import * as form from "@/forms/site/lockers.markup";
 import { markupIn } from "@/lib/form-markup";
+import { loadFormNext } from "@/lib/next-step";
 
 // micromobility.sa/lockers - a locker reserved from a drawing of the cabinet, as a page of the website (the user,
 // 2026-11-09): the site's header, footer and languages around the page forms/lockers builds, which keeps every rule and
@@ -20,9 +21,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function LockersPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
+  const next = await loadFormNext("lockers", locale);
   return (
     <FormPage locale={locale}>
-      <LockersSiteForm lang={locale} markup={markupIn(form, locale)} />
+      <LockersSiteForm lang={locale} markup={markupIn(form, locale)} next={next} />
     </FormPage>
   );
 }

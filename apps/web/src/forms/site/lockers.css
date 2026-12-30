@@ -102,6 +102,10 @@ html[lang="ur"] .mmf-lockers .title { line-height: 1.4; }
 .mmf-lockers .notice { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--wash); font-size: 14px; }
 .mmf-lockers .notice b { font-size: 14.5px; }
 .mmf-lockers .notice .d-btn { margin-top: 4px; }
+.mmf-lockers .nx { display: grid; gap: 6px; }
+.mmf-lockers .nx[hidden] { display: none; }
+.mmf-lockers .nx-l { overflow-wrap: anywhere; }
+.mmf-lockers .nx .d-btn, .mmf-lockers .notice .nx .d-btn { margin-top: 4px; text-decoration: none; }
 .mmf-lockers .who { margin: 0; padding: 9px 12px; background: var(--wash); border: 1px solid var(--line); border-radius: var(--r-ctl); color: var(--mute); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .mmf-lockers .small { margin: 0; color: var(--mute); font-size: 13.5px; text-align: center; }
 .mmf-lockers .small.start { text-align: start; }

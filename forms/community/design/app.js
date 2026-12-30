@@ -30,6 +30,8 @@
   // The website says whether a circuit night can be booked now (SITE_FORM.night): "Application sent" then offers one. The
   // page built on its own does not know, and keeps "Open the booking site".
   var NIGHT = !!(SITE_FORM && SITE_FORM.night === true);
+  // What the website offers an applicant who was not approved (its lib/next-step.ts); none on the page built on its own.
+  var DECLINED = SITE_FORM && SITE_FORM.next && SITE_FORM.next.declined && Array.isArray(SITE_FORM.next.declined.steps) ? SITE_FORM.next.declined : null;
 
   var SH = window.SHARED, SPD = window.SPORT_DATA || null;
   // On the website the page carries English only and its reader's language comes as a file (forms/shared/site-form.mjs):
@@ -129,6 +131,7 @@
       var own = CF[x] && CF[x].label && typeof CF[x].label[lang] === "string" ? CF[x].label[lang].trim() : "";
       if (own) lab.textContent = own;
     });
+    jobPaint();
   }
   async function loadQuestions() {
     try {
@@ -145,6 +148,7 @@
     var r = ["f-name", "f-gender", "f-height", "f-phone", "f-wa", "f-wanum", "f-email", "f-em-name", "f-em-phone", "f-em-rel", "f-pwd",
       "f-xgender", "f-xheight", "f-gname", "f-grel", "f-gphone", "f-sport", "f-spfeds", "f-spother", "f-xem-name", "f-xem-phone", "f-xem-rel"];
     Object.keys(CF_FIELD).forEach(function (x) { if (qReq(x) && r.indexOf(CF_FIELD[x]) < 0) r.push(CF_FIELD[x]); });
+    if (qReq("profession") || qReq("workplace")) r.push("f-job");
     return r;
   }
   function paintReq() {
@@ -782,6 +786,32 @@
   tiles("#genders", "f-gender", function (v) { gender = v; });
   tiles("#xgenders", "f-xgender", function (v) { xgender = v; });
   tiles("#types", "f-type", function (v) { bikeType = v; });
+  /* Working, student, at home, retired or looking for work, above Profession and Company: only somebody who works is
+     asked the two, and for the others the answer, in English, is kept for both (they stay required). The website's
+     Learn to ride form has the same list (apps/web/src/lib/work-status.ts). */
+  var job = "", JOB_KEPT = { student: "Student", home: "At home", retired: "Retired", looking: "Looking for work" };
+  function jobOf(v) { // the answer a kept profession stands for (the database tidies its capitals)
+    v = clean(v).toLowerCase(); if (!v) return "";
+    return Object.keys(JOB_KEPT).filter(function (j) { return JOB_KEPT[j].toLowerCase() === v; })[0] || "working";
+  }
+  function jobPaint() {
+    var f = $("#f-job");
+    if (!f.hasAttribute("data-skipped")) f.hidden = !(qOn("profession") || qOn("workplace"));
+    [["f-prof", "profession"], ["f-work", "workplace"]].forEach(function (x) {
+      var el = $("#" + x[0]); el.hidden = el.hasAttribute("data-skipped") || !qOn(x[1]) || job !== "working";
+    });
+  }
+  function jobSet(v) {
+    job = v;
+    ["#prof", "#work"].forEach(function (s) {
+      var el = $(s), typed = jobOf(el.value) === "working";
+      if (v === "working") { if (!typed) el.value = ""; }
+      else if (v && !(s === "#work" && typed && $("#f-work").hasAttribute("data-skipped"))) el.value = JOB_KEPT[v]; // a company on the account that is not asked stays
+    });
+    clearMsg("f-prof"); clearMsg("f-work");
+    jobPaint();
+  }
+  tiles("#jobs", "f-job", jobSet);
   tiles("#grels", "f-grel", function (v) { grel = v; });
   tiles("#was", "f-wa", function (v, byKey) {
     waSame = v === "yes";
@@ -1099,6 +1129,7 @@
     [["f-gname", "f-grel", "f-gphone", "f-gack"], vGuardian],
     [["f-type"], function (H) { if (!bikeType && (qReq("bike_type") || qReq("own_bike"))) H["f-type"] = [k("Choose the bike you will ride")]; }],
     [["f-sport", "f-spfeds", "f-spother"], vSport],
+    [["f-job"], function (H) { if (!job && (qReq("profession") || qReq("workplace"))) H["f-job"] = [k("Choose one of the five.")]; }],
     [["f-prof"], function (H) { var p = clean($("#prof").value); if (!p ? qReq("profession") : qOn("profession") && (p.length < 2 || p.length > 80 || !/\p{L}/u.test(p) || /[<>"`{}]/.test(p))) H["f-prof"] = [k("Enter your profession")]; }],
     // Their company (the owner, 2026-09-29; sent as workplace), checked as profession is, up to 120.
     [["f-work"], function (H) { var w = clean($("#work").value); if (!w ? qReq("workplace") : qOn("workplace") && (Array.from(w).length < 2 || Array.from(w).length > 120 || !/\p{L}/u.test(w) || /[<>"`{}]/.test(w))) H["f-work"] = [k("Enter your company")]; }],
@@ -1141,7 +1172,7 @@
     if (acct.needEm) { var ec = emCheck("xem", acct.phone, {}); if (ec && ec.one) ans.emergency = em(ec.one); if (ec && ec.two) ans.emergency2 = em(ec.two); }
     Object.keys(ans).forEach(function (x) {
       if (fixed.indexOf(x) < 0) return;
-      var id = x === "whatsapp" ? (ans[x].same ? "f-wa" : "f-wanum") : SAME_FIELD[x];
+      var id = x === "whatsapp" ? (ans[x].same ? "f-wa" : "f-wanum") : job !== "working" && (x === "profession" || x === "workplace") ? "f-job" : SAME_FIELD[x];
       if (!H[id] && MMAccount.same(x, ans[x], held)) H[id] = [SAME_AGAIN];
     });
   }
@@ -1408,6 +1439,7 @@
     if (me.linkedin) { $("#li").value = me.linkedin; liPaint(); }
     if (me.profession) $("#prof").value = me.profession;
     if (me.workplace) $("#work").value = me.workplace;
+    if (jobOf(me.profession)) { tileSet("#jobs", jobOf(me.profession)); job = jobOf(me.profession); if (job !== "working" && !clean($("#work").value)) $("#work").value = JOB_KEPT[job]; }
     // One bike question: their own bike, or the bike type they ride (a type of "Any" is no answer).
     var bt = me.own_bike === true || me.bike_type === "Own" ? "Own" : ["Road", "Hybrid", "Mountain"].indexOf(me.bike_type) >= 0 ? me.bike_type : null;
     if (bt) { bikeType = bt; tileSet("#types", bt); }
@@ -1465,7 +1497,8 @@
   function skipKnown(me) {
     $$("[data-skipped]").forEach(function (el) { el.removeAttribute("data-skipped"); el.hidden = false; });
     $$(".flag").forEach(function (el) { el.remove(); });
-    if (!acct || acct.made || !me) { liPaint(); return; }
+    if (!acct || acct.made || !me) { jobPaint(); liPaint(); return; }
+    $("#f-prof").hidden = !qOn("profession"); $("#f-work").hidden = !qOn("workplace"); // whether they are asked again, then the answer above them decides
     var pl = MMAccount.plan(me, SKIP.map(function (x) { return x[1]; }));
     SKIP.forEach(function (x) {
       var el = $("#" + x[0]); if (!el || (el.hidden && x[0] !== "f-li")) return;
@@ -1475,13 +1508,19 @@
       el.hidden = true; el.setAttribute("data-skipped", "");
       if (x[0] === "f-wa") { $("#f-wanum").hidden = true; $("#f-wanum").setAttribute("data-skipped", ""); }
     });
+    // the answer above profession and company: not asked again when it opens nothing that is
+    var jobFlag = pl.flagged.indexOf("profession") >= 0 || pl.flagged.indexOf("workplace") >= 0;
+    var profHeld = $("#f-prof").hasAttribute("data-skipped");
+    if (job && !jobFlag && profHeld && (job !== "working" || $("#f-work").hasAttribute("data-skipped"))) { $("#f-job").hidden = true; $("#f-job").setAttribute("data-skipped", ""); }
+    else if (job !== "working" && jobFlag) { var jn = document.createElement("span"); jn.className = "flag"; jn.textContent = tr("Please check"); $("#job-label").appendChild(jn); }
+    jobPaint();
     // the sport question, answered on the account already and not flagged: not asked again
     if (spHeld && fixed.indexOf("sport") < 0 && !Object.keys(runChecks(["f-sport", "f-spfeds", "f-spother"]).hard).length) { $("#f-sport").hidden = true; $("#f-sport").setAttribute("data-skipped", ""); }
     liPaint(); spPaint();
   }
   $("#acct-skip-show").addEventListener("click", function () {
     $$("[data-skipped]").forEach(function (el) { el.removeAttribute("data-skipped"); if (el.id !== "f-wanum" || waSame === false) el.hidden = false; });
-    liPaint(); spPaint(); paintChrome();
+    jobPaint(); liPaint(); spPaint(); paintChrome();
     var two = flowAll().filter(function (s) { return SCREEN_STEP[s] === 2; });
     goScreen(two[0]);
   });
@@ -1500,8 +1539,9 @@
     if (minorNow()) row(tr("A parent or guardian"), [clean($("#gname").value), tileText("#grels", grel), iso(fmtPhone(e164(GPK)))].filter(Boolean).join(" · "), "f-gname");
     if (asks("f-type")) row(tr("Which bike will you ride?"), tileText("#types", bikeType), "f-type");
     if (SPD && asks("f-sport")) row(spW().title || "Sport", sp.competes === false ? spW().no : sp.competes ? listJoin(sp.feds.map(function (c) { return c === "other" && spOtherClean(sp.other) ? spOtherClean(sp.other) : spName(c); })) : "", "f-sport");
-    if (asks("f-prof")) row(tr("Profession"), clean($("#prof").value), "f-prof");
-    if (asks("f-work")) row(tr("Company"), clean($("#work").value), "f-work");
+    if (asks("f-job") && job && job !== "working") row(tr("What do you do?"), tileText("#jobs", job), "f-job");
+    if (job === "working" && asks("f-prof")) row(tr("Profession"), clean($("#prof").value), "f-prof");
+    if (job === "working" && asks("f-work")) row(tr("Company"), clean($("#work").value), "f-work");
     if (asks("f-ig")) row(tr("Instagram"), igNorm($("#ig").value) ? "@" + igNorm($("#ig").value) : "", "f-ig", true);
     if (asks("f-li")) row(tr("LinkedIn"), liNorm($("#li").value), "f-li", true);
     if (asks("f-heard") && $("#heard").value) row(site("heardLabel"), site("heard_" + $("#heard").value), "f-heard");
@@ -1814,7 +1854,7 @@
   // account made here is signed in with what was typed for it). Sent, or Start over, and it is gone.
   var DRAFT = MMAccount.draft("mm-community-draft", 3), DR = null;
   var NO_KEEP = { pwd: 1, lpw: 1, "nat-q": 1 };
-  var TILE_GROUPS = ["#genders", "#xgenders", "#was", "#types", "#haves", "#sports", "#grels"];
+  var TILE_GROUPS = ["#genders", "#xgenders", "#was", "#types", "#haves", "#sports", "#grels", "#jobs"];
   // Only what the visitor typed or picked is kept (a country code left as it came is not an answer).
   var touched = {};
   // A draft's answers not put back yet (the membership step's, until the account is signed in again): every save
@@ -1903,6 +1943,7 @@
         if (d.li) { liOpen = true; liPaint(); }
         if (d.sp && !$("#f-sport").hasAttribute("data-skipped")) { sp.competes = d.sp.competes; sp.feds = spClean(d.sp.feds || []); sp.other = $("#sp-other").value; touched.sp = 1; if (pend) pend.sp = null; spPaint(); }
         paintMinor();
+        if (!job && jobOf($("#prof").value || $("#work").value)) { jobSet(jobOf($("#prof").value || $("#work").value)); tileSet("#jobs", job); touched["#jobs"] = 1; } // a draft from before this question
       }
       EM_PRE.forEach(function (p) { emCcFace(p); $("#" + p + "-rel").classList.toggle("ph", !$("#" + p + "-rel").value); });
     } finally { prefilling = false; }
@@ -1993,7 +2034,11 @@
       var rd = d.ride || {}, when = [dayText(rd.date, true), rd.time ? iso(rd.time) : "", rd.title || ""].filter(Boolean).join(" · ");
       add("done", tr("Invited to a ride"), (when ? esc(when) + ". " : "") + esc(rd.cancelled ? tr("That ride was cancelled. Our team will be in touch.") : tr("Your place is in {tab} on the booking site.", { tab: site("tabMyRides") })));
       acts.push(openSite());
-    } else if (d.status === "rejected") add("end", tr("Not approved this time"), esc(tr("Thank you for applying. We could not approve your application this time.")));
+    } else if (d.status === "rejected") add("end", tr("Not approved this time"), esc(tr("Thank you for applying. We could not approve your application this time.")) + (DECLINED && DECLINED.again ? '<span class="tk-again">' + esc(DECLINED.again) + "</span>" : ""));
+    // Not approved: what needs no membership, each with its button (SITE_FORM.next, in the page's language)
+    if (d.status === "rejected" && DECLINED && DECLINED.steps.length) acts.push('<div class="tk-free"><b>' + esc(DECLINED.title) + "</b>" + DECLINED.steps.map(function (x) {
+      return /^\/[^\/\\]/.test(x.href) ? (x.line ? x.line.split("\n").map(function (l) { return "<span>" + esc(l) + "</span>"; }).join("") : "") + '<a class="submit submit-line" href="' + esc(x.href) + '">' + esc(x.go) + "</a>" : "";
+    }).join("") + "</div>");
     $("#track-steps").innerHTML = steps.join("");
     $("#track-acts").innerHTML = acts.join("") + '<a class="submit submit-line" href="' + HELP_WA + '" target="_blank" rel="noopener">' + esc(tr("WhatsApp us")) + "</a>";
   }

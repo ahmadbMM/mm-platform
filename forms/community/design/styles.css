@@ -399,6 +399,9 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
 .tk-step b { display: block; font-size: 15px; font-weight: 600; }
 .tk-step p { margin: 4px 0 0; color: var(--ink-2); font-size: 13px; }
 .tk-next b { color: var(--ink-3); font-weight: 500; }
+.tk-again { display: block; margin-top: 6px; color: var(--ink); }
+.tk-free { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; text-align: start; }
+.tk-free b { font-size: 15px; }
 .tk-note { display: block; margin-top: 6px; padding: 8px 12px; border-inline-start: 3px solid var(--go); background: var(--go-wash); color: var(--ink); }
 .tk-wait { display: flex; align-items: center; gap: 10px; color: var(--ink-2); }
 
