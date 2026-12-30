@@ -10,6 +10,8 @@ import { siteSchema } from "@/content/pages/site";
 import { asLocale, resolvePage } from "@/lib/content";
 import { pageState } from "@/lib/page-state";
 import { slugId } from "@/lib/slug";
+import { waWith } from "@/lib/wa";
+import { HOST_TAB } from "@/lib/links";
 import { serverL } from "@/i18n/dicts";
 import { ArrowIcon } from "@/components/site/Icons";
 
@@ -37,6 +39,16 @@ export default async function BusinessPage({ params }: { params: Promise<{ local
   const services: BizService[] = list(b.services.items).map((s, i) => ({
     id: slugId(S(list(en.services.items)[i]?.tab), `service-${i + 1}`), tab: S(s.tab), image: S(s.image), title: S(s.title), text: S(s.text), points: lines(s.points),
   })).filter((s) => s.tab && s.title);
+  // "Host a breakfast", once staff have written what a host gives and what it gets
+  const gives = lines(b.host.gives), gets = lines(b.host.gets), phone = S(b.host.phone).replace(/\D/g, "");
+  if (gives.length && gets.length) {
+    const wa = phone ? `https://wa.me/${phone}` : S(site.social.whatsapp);
+    services.push({
+      id: HOST_TAB, tab: S(b.host.tab), image: S(b.host.image), title: S(b.host.title), text: "", points: [],
+      groups: [{ title: tx("What a host gives", "ما يقدمه المضيف"), points: gives }, { title: tx("What a host gets", "ما يحصل عليه المضيف"), points: gets }],
+      wa: wa ? { href: waWith(wa, tx("Hello, we would like to host the Saturday breakfast.", "مرحباً، نرغب في استضافة إفطار السبت.")), label: tx("Message us on WhatsApp", "مراسلتنا عبر واتساب") } : undefined,
+    });
+  }
   const logos = (v: unknown): BizLogo[] => list(v).map((x) => ({ name: S(x.name), logo: S(x.logo), size: LOGO_SIZES[S(x.logo)] })).filter((x) => x.name || x.logo);
   return (
     <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
@@ -57,6 +69,7 @@ export default async function BusinessPage({ params }: { params: Promise<{ local
         </section>
         <BusinessBody
           locale={locale}
+          whatsapp={S(site.social.whatsapp)}
           services={services}
           highlights={list(b.highlights.items).map((h) => ({ value: S(h.value), label: S(h.label) })).filter((h) => h.value)}
           clientsTitle={S(b.logos.clientsTitle)} clients={logos(b.logos.clients)}

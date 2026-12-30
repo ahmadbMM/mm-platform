@@ -1,16 +1,18 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import MessageForm from "@/components/site/MessageForm";
 import { bg } from "@/lib/img";
 
 // The service tabs and the enquiry form share one piece of state: the form notes which service
 // the visitor was reading (the tab's id, from its English name), so the staff page knows.
-export type BizService = { id: string; tab: string; image: string; title: string; text: string; points: string[] };
+export type BizService = { id: string; tab: string; image: string; title: string; text: string; points: string[]; groups?: { title: string; points: string[] }[]; wa?: { href: string; label: string } };
 /** `size`: the picture's own width and height, where the site knows it (logo-sizes.ts). */
 export type BizLogo = { name: string; logo: string; size?: readonly [width: number, height: number] };
 type Props = {
   locale: string;
+  /** The site's WhatsApp link, for a sent request. */
+  whatsapp: string;
   services: BizService[];
   highlights: { value: string; label: string }[];
   clientsTitle: string; clients: BizLogo[];
@@ -30,6 +32,18 @@ export default function BusinessBody(p: Props) {
   const [tab, setTab] = useState(0);
   const svc = p.services[tab] || p.services[0];
   const uid = useId();
+  // An address that names a tab (/business#host-a-breakfast) opens it, after the first paint: the server cannot see the hash.
+  useEffect(() => {
+    const fromHash = () => {
+      const i = p.services.findIndex((s) => s.id === window.location.hash.slice(1));
+      if (i < 0) return;
+      setTab(i);
+      document.getElementById("bz-svc")?.scrollIntoView({ block: "center" });
+    };
+    const t = setTimeout(fromHash, 0);
+    window.addEventListener("hashchange", fromHash);
+    return () => { clearTimeout(t); window.removeEventListener("hashchange", fromHash); };
+  }, [p.services]);
   // The tabs as a tab list, as the Help page's: one stop for Tab, the arrow keys (mirrored right to left), Home and End.
   function onTabKey(e: React.KeyboardEvent<HTMLDivElement>) {
     const n = p.services.length, rtl = getComputedStyle(e.currentTarget).direction === "rtl";
@@ -55,8 +69,10 @@ export default function BusinessBody(p: Props) {
           <div className="bz-svc-img" style={svc.image ? { backgroundImage: `url(${JSON.stringify(bg(svc.image))})` } : undefined} role="img" aria-label={svc.title} />
           <div>
             <h2>{svc.title}</h2>
-            <p>{svc.text}</p>
-            <ul className="bz-points">{svc.points.map((x, i) => <li key={i}>{x}</li>)}</ul>
+            {svc.text && <p>{svc.text}</p>}
+            {svc.points.length > 0 && <ul className="bz-points">{svc.points.map((x, i) => <li key={i}>{x}</li>)}</ul>}
+            {svc.groups?.map((g) => <div key={g.title} className="bz-group"><h3>{g.title}</h3><ul className="bz-points">{g.points.map((x, i) => <li key={i}>{x}</li>)}</ul></div>)}
+            {svc.wa && <a href={svc.wa.href} className="bz-btn" target="_blank" rel="noopener noreferrer">{svc.wa.label}</a>}
           </div>
         </section>
       )}
@@ -78,7 +94,7 @@ export default function BusinessBody(p: Props) {
             <h2>{p.form.title}</h2>
             <p>{p.form.text}</p>
           </div>
-          <MessageForm locale={p.locale} kind="business" topic={svc ? svc.id : ""} withCompany withGroup sendLabel={p.form.button} doneTitle={p.form.doneTitle} doneText={p.form.doneText} />
+          <MessageForm locale={p.locale} kind="business" topic={svc ? svc.id : ""} withCompany withGroup whatsapp={p.whatsapp} sendLabel={p.form.button} doneTitle={p.form.doneTitle} doneText={p.form.doneText} />
         </div>
       </section>
     </>

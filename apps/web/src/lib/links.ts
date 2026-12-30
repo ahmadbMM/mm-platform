@@ -74,3 +74,6 @@ export function bookingLink(href: string, locale: string): string {
     return href;
   }
 }
+
+/** The Business page's "Host a breakfast" tab (/business#host-a-breakfast), which the vendor portal's sign-in page links to. */
+export const HOST_TAB = "host-a-breakfast";

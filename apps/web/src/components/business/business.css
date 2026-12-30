@@ -21,6 +21,8 @@ html:is([lang="ar"], [lang="ur"]) .bz-eyebrow { letter-spacing: 0; font-size: 13
 .bz-points { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .bz-points li { font-size: 15px; color: #2e352f; }
 .bz-points li::before { content: "+"; color: #077a4b; font-weight: 700; margin-inline-end: 8px; }
+.bz-group { margin-bottom: 22px; }
+.bz-group h3 { font-size: 16px; margin: 0 0 10px; }
 .bz-proof-wrap { padding: 0 7vw 70px; }
 .bz-proof { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
 .bz-proof div { padding: 28px; border-radius: 24px; background: #fff; box-shadow: 0 20px 60px rgba(0, 0, 0, .07); }

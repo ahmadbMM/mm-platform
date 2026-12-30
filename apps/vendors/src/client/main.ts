@@ -219,6 +219,10 @@ function renderSignIn(): void {
     h("p", { class: "lede" }, t("signInIntro")),
     login.wrap, pw.wrap, msg, h("div", { class: "actions" }, go), forgot,
     h("p", { class: "hint contact" }, icon("info"), h("span", {}, t("noAccount"))));
+  // the website's "Host a breakfast", for a cafe or a farm with no account yet: only while the website shows it
+  void post<{ on: boolean }>("/api/host").then((r) => {
+    if (r.ok && r.data?.on && form.isConnected) form.append(h("div", { class: "actions start" }, h("a", { class: "btn btn-secondary btn-small", href: "https://micromobility.sa/business#host-a-breakfast", rel: "noopener" }, h("span", {}, t("hostBreakfast")))));
+  });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     clear(msg);

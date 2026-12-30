@@ -3,7 +3,7 @@
 export const T = {
   en: {
     name: "Name", company: "Company", email: "Email", phone: "Mobile", message: "Message",
-    placeholderBiz: "What would you like to build with us?", placeholderHelp: "How can we help?", ref: "Reference", another: "Send another",
+    placeholderBiz: "What would you like to build with us?", placeholderHelp: "How can we help?", ref: "Reference", another: "Send another", share: "Share", copied: "Copied", whatsapp: "WhatsApp",
     gdate: "Wanted date", gpeople: "Number of people", gcity: "City", gbikes: "Bikes", gnone: "Not decided", jeddah: "Jeddah", riyadh: "Riyadh",
     bikesOurs: "We need your bikes", bikesOwn: "We bring our own bikes",
     repeat: (r: string) => `We already have this message: its reference is ${r}.`,
@@ -16,7 +16,7 @@ export const T = {
   },
   ar: {
     name: "الاسم", company: "الشركة", email: "البريد الإلكتروني", phone: "الجوال", message: "الرسالة",
-    placeholderBiz: "ماذا تريد أن تبني معنا؟", placeholderHelp: "كيف نقدر نساعدك؟", ref: "رقم الرسالة", another: "رسالة أخرى",
+    placeholderBiz: "ماذا تريد أن تبني معنا؟", placeholderHelp: "كيف نقدر نساعدك؟", ref: "رقم الرسالة", another: "رسالة أخرى", share: "مشاركة", copied: "تم النسخ", whatsapp: "واتساب",
     gdate: "التاريخ المطلوب", gpeople: "عدد الأشخاص", gcity: "المدينة", gbikes: "الدراجات", gnone: "لم يُحدَّد بعد", jeddah: "جدة", riyadh: "الرياض",
     bikesOurs: "نحتاج إلى دراجاتكم", bikesOwn: "سنحضر دراجاتنا معنا",
     repeat: (r: string) => `لدينا هذه الرسالة بالفعل: رقمها ${r}.`,

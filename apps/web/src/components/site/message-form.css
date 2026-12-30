@@ -16,5 +16,11 @@ textarea.mf-input { min-height: 110px; resize: vertical; }
 .mf-done span { color: var(--mm-n600); font-size: var(--mm-fs-15); line-height: 1.6; }
 .mf-done small { color: var(--mm-n600); font-size: var(--mm-fs-13); }
 .mf-again { margin-top: 8px; cursor: pointer; border: 1px solid rgba(0, 0, 0, .2); background: var(--mm-white); border-radius: var(--mm-r-pill); padding: 10px 20px; font-weight: 700; font-family: inherit; color: var(--mm-black); min-height: 44px; }
+.mf-recap { width: 100%; max-width: 460px; margin: 14px 0 0; border-block-start: 1px solid rgba(7, 122, 75, .25); text-align: start; }
+.mf-recap div { display: grid; grid-template-columns: minmax(96px, .7fr) 1.3fr; gap: 12px; padding: 10px 0; border-block-end: 1px solid rgba(7, 122, 75, .25); font-size: var(--mm-fs-14); line-height: 1.5; }
+.mf-recap dt { color: var(--mm-n600); }
+.mf-recap dd { margin: 0; color: var(--mm-black); font-weight: 600; overflow-wrap: anywhere; white-space: pre-line; }
+.mf-pass { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
+.mf-pass .mf-again { margin-top: 0; display: inline-flex; align-items: center; justify-content: center; }
 @media (max-width: 760px) { .mf-fields { grid-template-columns: 1fr; } }
 @media (max-width: 760px), (pointer: coarse) { .mf-input { font-size: var(--mm-fs-field); } } /* 16px on phones, on their side too: iOS zooms the page into a smaller field */

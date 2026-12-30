@@ -56,6 +56,21 @@ export const businessSchema = {
       ],
     },
     {
+      // A cafe or a farm that offers to host the Saturday breakfast: one more tab after the services, and what the vendor
+      // portal's sign-in page links to. Shown only once staff have written both what a host gives and what it gets.
+      id: "host",
+      label: bi("Host a breakfast", "استضافة إفطار"),
+      hint: bi("One more tab after the services. It shows once both \"What a host gives\" and \"What a host gets\" are written.", "تبويب إضافي بعد الخدمات، يظهر بعد كتابة «ما يقدمه المضيف» و«ما يحصل عليه المضيف»."),
+      fields: [
+        txt("tab", 30, "Tab", "التبويب", "Host a breakfast", "استضافة إفطار"),
+        { id: "image", type: "image", label: bi("Photo", "الصورة"), def: "/site/home/entry-riders.jpg" },
+        txt("title", 70, "Title", "العنوان", "Host the Saturday breakfast", "استضافة إفطار السبت"),
+        { ...long("gives", 320, "What a host gives (one per line)", "ما يقدمه المضيف (سطر لكل نقطة)", "", ""), optional: true },
+        { ...long("gets", 320, "What a host gets (one per line)", "ما يحصل عليه المضيف (سطر لكل نقطة)", "", ""), optional: true },
+        { ...txt("phone", 24, "Who answers: WhatsApp number (with +966)", "من يرد: رقم واتساب (مع ‎+966)", "", ""), optional: true, mono: true, hint: bi("Empty: the website's own WhatsApp.", "الفارغ: واتساب الموقع.") },
+      ],
+    },
+    {
       id: "highlights",
       label: bi("Highlights", "أبرز النقاط"),
       fields: [

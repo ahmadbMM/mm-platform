@@ -347,6 +347,20 @@ async function calendarFile(req: Request, env: Env, booking: number): Promise<Re
   } });
 }
 
+/** Whether the website's Business page shows "Host a breakfast" (apps/web content/pages/business.ts `host`): the page is
+ *  switched on and staff have written both what a host gives and what it gets. The sign-in page links to it only then. */
+async function hostOpen(env: Env): Promise<boolean> {
+  try {
+    const res = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/site_content?select=key,value&key=in.(page.business.visible,site.coming_soon,business.host.gives,business.host.gets)`, {
+      headers: { ...publicKeyHeaders(env.SUPABASE_ANON_KEY), Accept: "application/json" }, signal: AbortSignal.timeout(3000),
+    });
+    const rows = (res.ok ? await res.json() : []) as { key: string; value: unknown }[];
+    const at = new Map(rows.map((r) => [r.key, r.value]));
+    const said = (k: string) => { const v = at.get(k) as { en?: unknown; ar?: unknown } | undefined; return [v?.en, v?.ar].some((x) => typeof x === "string" && !!x.trim()); };
+    return at.get("page.business.visible") === true && at.get("site.coming_soon") === false && said("business.host.gives") && said("business.host.gets");
+  } catch { return false; }
+}
+
 async function route(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
   if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
@@ -355,6 +369,7 @@ async function route(req: Request, env: Env): Promise<Response> {
     if (!sameOrigin(req)) return fail("ORIGIN", 403);
     if (url.pathname === "/api/login") return login(req, env);
     if (url.pathname === "/api/logout") return logout(req, env);
+    if (url.pathname === "/api/host") return json({ on: await hostOpen(env) });
     const m = /^\/api\/rpc\/([a-z_]{1,40})$/.exec(url.pathname);
     if (m) return rpc(req, env, m[1]);
     return fail("NOT_FOUND", 404);
