@@ -9,7 +9,6 @@ import { useLocalize } from "@/i18n/TxProvider";
 import { fill } from "@/i18n/tx";
 import { intlOf, isRtl } from "@/i18n/locales";
 import { dayClock } from "@/lib/clock";
-import { bookStopRefused } from "./BookStop.words";
 import type SignInForm from "@/components/account/SignIn";
 import type Ticket from "@/components/booking/TicketCard";
 import { T as TICKET } from "@/components/booking/tickets.text";
@@ -941,6 +940,8 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     if (e === "waiver" && sel) { setWaiverOk(null); if (step !== 3) go(3); requestAnimationFrame(() => document.getElementById("bk-waiver")?.scrollIntoView({ behavior: glide(), block: "center" })); return; }
     // a page older than the waiver in force: said, then the page reloads into the current one (the booking app's own way)
     if (e === "waiver_outdated") { setErr(errText(e)); window.setTimeout(() => { try { window.location.reload(); } catch { /* stays */ } }, 2500); return; }
+    // new bookings stopped by staff: the words in every language are fetched only then
+    if (e === "book_stopped") { void import("./BookStop.words").then((x) => setErr(x.bookStopRefused(detail, locale)), () => setErr(t.err.offline)); return; }
     setErr(errText(e, detail));
   };
   // Several dates: a date that was not booked, by its day and time, and the reason in words
@@ -1947,7 +1948,6 @@ function waiverWords(s: Pick<BookSession, "kind">, t: BookingText, m: BookMoreWo
 /** A refusal in the booking app's words. `detail`: MEMBERS_FIRST's moment everyone may book, GROUP_CAP's number. */
 function errWords(e: string, detail: string | undefined, t: BookingText, m: BookMoreWords, locale: string, cap: number): string {
   if (e === "busy") return t.promoMsg.busy; // too many requests in a minute (lib/rate-limit.ts)
-  if (e === "book_stopped") return bookStopRefused(detail, locale);
   if (e === "type_closed") return m.typeClosed;
   if (e === "type_full") return m.typeFull;
   if (e === "member_bikes_full") return m.mbFull;
