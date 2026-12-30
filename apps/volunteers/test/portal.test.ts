@@ -708,3 +708,24 @@ describe("the shell page", () => {
     expect(readFileSync(join(__dirname, "..", "static", "sw.js"), "utf8")).not.toContain("boot.js");
   });
 });
+
+describe("the work points on Home", () => {
+  const levels = [{ points: 5, pct: 50 }, { points: 10, pct: 100 }];
+  const home = async (points: unknown) => { says.volunteer_me = { body: { ...account("v1", "Aisha Volunteer"), points } }; await open({ hash: "#me" }); return p.one("#points"); };
+  it("are a bar to the next discount, with Redeem only once one is reached", async () => {
+    const low = await home({ points: 3, levels });
+    expect(low?.textContent).toContain("Points: 3/5");
+    expect(low?.textContent).toContain("50% off a bike");
+    expect(low?.querySelectorAll("i")[0].className).toBe("w60");
+    expect(p.one("#points-redeem")).toBeNull();
+    p.close();
+    const mid = await home({ points: 7, levels });
+    expect(mid?.textContent).toContain("Points: 7/10");
+    expect(p.one("#points-redeem")).not.toBeNull();
+  });
+  it("are not there on a database without them, or while the rule is off", async () => {
+    expect(await home(undefined)).toBeNull();
+    p.close();
+    expect(await home(null)).toBeNull();
+  });
+});

@@ -44,6 +44,8 @@ export type Me = { signedIn?: false; id: string; name: string; hours: number; ac
   mine: Mine[]; record: RecordRow[]; events?: EventHours[]; first_on: string | null; last_on: string | null; sessions: number; cert_signer: string | null; cert_title: string | null;
   // this year's hours of every volunteer together (no names, no ranks), and hours staff added with no session
   team?: { hours: number; volunteers: number; events: number } | null; extra_hours?: { id: number; on: string; hours: number }[] | null;
+  /** The work points (rentals 20261230233000): an hour is a point, and each level a discount on a bike. Null while the rule is off. */
+  points?: { points: number; levels: { points: number; pct: number }[] } | null;
   /** The database takes a concern (volunteer_concern) and staff's inbox shows it: Report a concern is drawn. */
   concern?: boolean | null;
   /** The agreement's version in force holds the conduct lines: they are part of what is agreed to. */
