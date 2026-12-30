@@ -61,10 +61,10 @@ export default function HelpBody(p: Props) {
           {cur.items.map((it, i) => (
             <div key={i} id={it.anchor} className={`hp-q${open === i ? " open" : ""}`}>
               <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}>
-                <strong>{it.q}</strong><span className="hp-chip" aria-hidden="true">{open === i ? "−" : "+"}</span>
+                <strong dir="auto">{it.q}</strong><span className="hp-chip" aria-hidden="true">{open === i ? "−" : "+"}</span>
               </button>
               {open === i && (
-                <p>{answerParts(it.a).map((x, k) => ("href" in x
+                <p dir="auto">{answerParts(it.a).map((x, k) => ("href" in x
                   ? <a key={k} href={x.href} target="_blank" rel="noopener noreferrer" dir={x.kind === "map" ? undefined : "ltr"}>{x.text || p.mapWord}</a>
                   : x.text))}</p>
               )}

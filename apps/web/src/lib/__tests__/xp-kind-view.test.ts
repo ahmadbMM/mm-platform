@@ -381,8 +381,35 @@ describe("the page (XpKindView)", () => {
       const el = waits(XpKindView(propsOf({ x: extra({ weatherLate: Promise.resolve(w) as never }) })));
       return render((await (el?.props as { children: Promise<ReactElement> }).children));
     };
-    expect(await drawn(null)).toMatch(/^<p class="xpk-chips" style="visibility:hidden">/);
+    expect(await drawn(null)).toBe(""); // nothing over the room, which stays
     expect(await drawn({ tempC: 27, symbol: "clearsky_day" })).toMatch(/^<p class="xpk-chips"><span class="xpk-chip" data-weather="clearsky_day"/);
+  });
+  it("says what it feels like in the chip's own words when the forecast's reader gives it, and keeps the longer room in the humid months", () => {
+    const text = (html: string) => html.replace(/<[^>]+>/g, "");
+    const html = text(page({ x: extra({ weather: { tempC: 31, feelsC: 38, symbol: "fair_night" } }) }));
+    expect(html).toContain("31°C, feels like 38°C");
+    expect(html).not.toContain("31°C at");
+    const late = (date: string) => text(page({ at: at("jcc", [xs({ id: "j", date })], "j"), x: extra({ weatherLate: new Promise<null>(() => {}) }) }));
+    expect(late("2026-07-05")).toContain("30°C, feels like 38°C");
+    expect(late("2026-12-08")).toContain("30°C at 8 PM");
+  });
+  it("draws a trip's plan as a row a day under its date, in place of the steps, and nothing while it is not written", () => {
+    const trip = { ...free({ id: "a1", date: "2027-01-21", kind: "alula" }), start: null, end: null, minutes: null, stay: { in: "2027-01-21", out: "2027-01-23", text: "x" } };
+    const html = page({ at: at("alula", [trip], "a1"), facts: { ...FACTS, steps: ["Not said"], days: [{ n: 1, text: "Check in" }, { n: 3, text: "Check out" }] } });
+    expect(html).toMatch(/<h3>Day 1 · 21 Jan<\/h3><p>Check in<\/p>/);
+    expect(html).toMatch(/<h3>Day 3 · 23 Jan<\/h3><p>Check out<\/p>/);
+    expect(html).not.toContain("Not said");
+    expect(html).not.toContain("Day 2");
+    expect(page({ at: at("alula", [trip], "a1"), facts: FACTS })).not.toContain("xpk-steps");
+  });
+  it("puts the weather's questions after the kind's own, each asked once, and the way on under an answer that has one", () => {
+    const wxFaq = [{ q: "What if the weather is bad?", a: "Ours." }];
+    const said = { pitch: "", faq: [{ q: "Can my child learn to ride?", a: "Yes.", link: { href: "/experiences/learn", label: "Sign up for a lesson" } }] };
+    const html = page({ facts: FACTS, x: extra({ said, wxFaq }) });
+    expect(html.indexOf("Can my child")).toBeLessThan(html.indexOf("What if the weather"));
+    expect(html).toContain('<a class="xpk-faq-go" href="/experiences/learn">Sign up for a lesson</a>');
+    const own = page({ facts: { ...FACTS, faq: [{ q: "What if the weather is bad?", a: "Theirs." }] }, x: extra({ said, wxFaq }) });
+    expect(own).toContain("Theirs."); expect(own).not.toContain("Ours."); expect(own).not.toContain("Can my child");
   });
   it("draws the questions as folded rows and the steps numbered, only when staff wrote some", () => {
     const html = page({ facts: { ...FACTS, steps: ["Collect your bike", "Ride the circuit"], faq: [{ q: "Do I need my own bike?", a: "No." }] } });

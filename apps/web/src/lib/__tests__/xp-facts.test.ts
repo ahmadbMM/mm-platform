@@ -22,10 +22,10 @@ describe("the facts' schema", () => {
   });
   it("has the general fields, then one section a kind with the same fields each", () => {
     expect(xpSchema.sections[0].id).toBe("general");
-    expect(xpSchema.sections[0].fields.map((f) => f.id)).toEqual(["googleRating", "googleCount", "googleUrl", "sinceLine", "quotesOn", "ridersOn", "privateOn", "privateText", "payRow", "cancelRow", "weatherDays", "ratingMin"]);
+    expect(xpSchema.sections[0].fields.map((f) => f.id)).toEqual(["googleRating", "googleCount", "googleUrl", "sinceLine", "quotesOn", "ridersOn", "privateOn", "privateText", "payRow", "cancelRow", "weatherDays", "ratingMin", "weather", "heat"]);
     const kinds = xpSchema.sections.slice(1);
     expect(kinds.map((s) => s.id)).toEqual(XP_FACT_KINDS.map((k) => k[0]));
-    for (const s of kinds) expect(s.fields.map((f) => f.id), s.id).toEqual(["pitch", "about", "minutes", "placeName", "city", "street", "pin", "route", "host", "included", "bring", "steps", "faq", "photos"]);
+    for (const s of kinds) expect(s.fields.map((f) => f.id), s.id).toEqual(["pitch", "about", "minutes", "placeName", "city", "street", "pin", "route", "host", "included", "bring", "steps", "faq", "photos", ...(s.id === "alula" ? ["day1", "day2", "day3"] : [])]); // the trip's plan, a day each
     expect(new Set(xpSchema.sections.map((s) => s.id)).size).toBe(xpSchema.sections.length);
   });
   it("describes every kind but the three whose words are the server's alone, and names none of them", () => {

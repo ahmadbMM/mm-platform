@@ -42,7 +42,7 @@ import { xpKindFor, xpKindOf, xpKindsOfCard, xpSeenBy, type XpKind, type XpSlug,
 export type XpStatus = "open" | "few" | "full" | "waitlist" | "notOpen" | "membersFirst";
 export type XpHeld = "booked" | "waitlist" | "reserved";
 /** The forecast at the start time (XF16); filled by the weather's own reader, absent until then. */
-export type XpWeather = { tempC: number; symbol: string };
+export type XpWeather = { tempC: number; symbol: string; /** What it feels like, when that is three degrees or more above the air. */ feelsC?: number };
 
 export type XpSession = {
   /** The booking system's session id (the booking is made on it). */

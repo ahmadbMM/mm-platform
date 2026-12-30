@@ -23,6 +23,9 @@ import { fmtClock, kmText } from "@/lib/tickets";
 import { xpKindsWords } from "./XpKinds.words";
 import type { XpGeneral, XpKindFacts } from "@/lib/xp/facts";
 import { xpAnswers } from "@/content/xp-answers";
+import { learnTeaser } from "@/components/learn/LearnTeaser";
+import { asLocale } from "@/lib/content";
+import { outdoorRide, weatherAnswers } from "@/lib/xp/weather-answers";
 import { ticketPlusWords } from "@/components/booking/TicketPlus.words";
 import { loadPlaces } from "@/lib/ticket-plus-server";
 import { bizOf } from "@/lib/biz";
@@ -142,7 +145,12 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     km: satKm ? [kmW(satKm.beg), kmW(satKm.int)] : friKmV && !one ? friKmV.map(kmW) : undefined,
     one: one && friKmV?.length ? kmW(friKmV[0]) : undefined, free: !!src?.free, cap: bizOf(xp?.content ?? null).jccAccountCap,
     bikesOut: t100BikesOut(xp?.content),
+    // the lessons are said while they take sign-ups, with the button's own words (Experiences > Learn to ride)
+    learn: kind === "jcc" && xp ? learnTeaser(resolvePage(experiencesSchema, xp.content, xp.locale).learn)?.button : undefined,
   });
+  // the weather's questions, once staff have answered them (lib/xp/weather-answers.ts)
+  const today = xp?.today ?? new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10);
+  const wxFaq = outdoorRide(kind) ? weatherAnswers(xp?.content ?? null, asLocale(locale), src?.date ?? today) : [];
   const wk = at.dates.length ? undefined : xp?.weekly?.find((w) => w.kind === kind);
   // the places staff wrote up, asked only when a date here names one (2026-12-25)
   const acct = at.dates.some((s) => s.placeId) ? decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value) : null;
@@ -150,11 +158,12 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
   return {
     general,
     said,
+    wxFaq,
     plus: { w: ticketPlusWords(locale), places, usual: bizOf(xp?.content ?? null).bringUsual },
     newcomer: fresh,
     ...(wk && xp ? { weekly: weeklyLine(wk, locale, xp.today, xp.season) } : {}),
     newRoute: src?.newRoute ? newRouteFor(raw, xp?.content ?? null, locale) : null,
-    today: xp?.today ?? new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10),
+    today,
     viewer: { member: !!xp?.viewer.member, petromin: !!xp?.viewer.petromin, signedIn: !!xp?.viewer.signedIn, ...(xp?.viewer.applied ? { applied: xp.viewer.applied } : {}) },
     handoff: (s) => bookingAt(app, at.kind.card, s.id),
     who,

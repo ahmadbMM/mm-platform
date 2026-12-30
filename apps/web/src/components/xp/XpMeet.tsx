@@ -1,3 +1,4 @@
+import { xpDirections, xpMapHref } from "@/lib/xp/directions";
 import type { XpSession } from "@/lib/xp/session";
 import PlacePop, { type PlaceView, type PlaceWords } from "@/components/place/PlacePop";
 import XpKindDir from "./XpKindDir";
@@ -15,14 +16,6 @@ import type { XpKindWords } from "./XpKind.words";
 // Where staff wrote the place up (2026-12-25, `rich`), Directions opens its photo, its note and what is there first.
 
 export type XpMeetProps = { place: XpSession["place"]; title: string; words: Pick<XpKindWords, "directions" | "apple" | "google" | "close">; rich?: { p: PlaceView; w: PlaceWords } | null };
-
-/** Where Directions lead for a pin: the place in Google Maps, and in Apple Maps. */
-export function xpDirections(pin: string): { google: string; apple: string } {
-  return {
-    google: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(pin)}`,
-    apple: `https://maps.apple.com/?daddr=${encodeURIComponent(pin)}&dirflg=d`,
-  };
-}
 
 /** The drawn map: ground and a few streets, which stretch to the card's width, and the pin in the kind's colour, which
  *  keeps its size in the card's middle. Hidden from a screen reader: the place's name beside it says what it shows. */
@@ -47,7 +40,7 @@ function MapCard() {
 export default function XpMeet({ place, title, words, rich = null }: XpMeetProps) {
   if (!place?.name) return null;
   const pin = place.pin ? xpDirections(place.pin) : null;
-  const href = pin?.google ?? (place.map && /^https?:\/\//.test(place.map) ? place.map : null);
+  const href = xpMapHref(place);
   return (
     <section className="xpk-sec xpk-meet" data-pin={place.pin ?? undefined}>
       <h2 className="xpk-h">{title}</h2>

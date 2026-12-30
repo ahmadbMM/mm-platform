@@ -17,6 +17,7 @@ export default function XpFaq({ items, title }: XpFaqProps) {
         <details key={i}>
           <summary><span>{x.q}</span><XpkIcon name="down" size={18} /></summary>
           <p>{x.a}</p>
+          {x.link && <a className="xpk-faq-go" href={x.link.href}>{x.link.label}</a>}
         </details>
       ))}
     </section>

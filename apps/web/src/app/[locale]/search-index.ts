@@ -28,6 +28,8 @@ import type { SearchItem } from "@/lib/site-search";
 import type { SiteContent } from "@/lib/site";
 import { loadXpAnyone } from "@/lib/xp/load";
 import { xpSearchPrices, xpSearchRides } from "@/lib/xp/search-rides";
+import { plainAnswer } from "@/lib/help-answer";
+import { weatherAnswers } from "@/lib/xp/weather-answers";
 import { xpWeekly } from "@/lib/xp/weekly";
 import { riyadhClock } from "@/lib/workshop-days";
 
@@ -88,9 +90,8 @@ export async function searchIndex(locale: string): Promise<SearchItem[]> {
   const on = (p: string) => !hidden.includes(p);
   const items: SearchItem[] = [];
   // a result is one link, so an address inside an answer is left out of its line
-  const bare = (t: string) => t.replace(/\s*[:：]\s*https:\/\/\S+/g, ".").replace(/https:\/\/\S+/g, "");
   const qa = (rows: Sec[], href: string, values: Record<string, string> = {}) => {
-    for (const x of rows) if (S(x.q)) items.push({ title: fill(S(x.q), values), text: bare(fill(S(x.a), values)), href });
+    for (const x of rows) if (S(x.q)) items.push({ title: fill(S(x.q), values), text: plainAnswer(fill(S(x.a), values)), href });
   };
   const tx = serverL(L), site = resolvePage(siteSchema, content, L), c = site.contact as Sec;
   const join = (...x: string[]) => x.filter(Boolean).join(" · ");
@@ -106,7 +107,8 @@ export async function searchIndex(locale: string): Promise<SearchItem[]> {
   if (xp) items.push(...xp.items);
   if (on("help")) {
     const h = resolvePage(helpSchema, content, L);
-    for (const t of HELP_TOPICS) qa(list(h.topics[t]), t === "faq" ? "/help" : `/help#${t}`);
+    for (const t of HELP_TOPICS) qa(list(h.topics[t]), `/help#${t}`);
+    qa(weatherAnswers(content, L, riyadhClock(new Date()).slice(0, 10)), "/help#rides");
   }
   if (on("about")) {
     const hours = S(resolvePage(siteSchema, content, L).contact.hoursText);

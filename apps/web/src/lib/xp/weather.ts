@@ -31,23 +31,36 @@ export function wxPoint(pin: string | null | undefined): { lat: string; lon: str
 export const riyadhMs = (date: string, hhmm: string | null | undefined): number =>
   (/^\d{4}-\d{2}-\d{2}$/.test(date) && /^\d{2}:\d{2}$/.test(hhmm ?? "") ? Date.parse(`${date}T${hhmm}:00+03:00`) : NaN);
 
-/** The air temperature and the sky the forecast gives nearest a moment, within three hours of it; null when the
- *  forecast does not reach it or is not one. */
+/** What the air feels like: Steadman's apparent temperature (the Australian Bureau of Meteorology's), from the degrees, the
+ *  relative humidity (%) and the wind (m/s), as MET Norway gives them; null when one is missing. */
+export function feelsLike(t: unknown, rh: unknown, wind: unknown): number | null {
+  if (![t, rh, wind].every((v) => typeof v === "number" && Number.isFinite(v))) return null;
+  const [c, h, w] = [t as number, rh as number, wind as number];
+  if (h < 0 || h > 100 || w < 0) return null;
+  return c + 0.33 * (h / 100) * 6.105 * Math.exp((17.27 * c) / (237.7 + c)) - 0.7 * w - 4;
+}
+/** How many degrees above the air it must feel before that is said (the owner's pick 20-A, 2026-12-30). */
+const FEELS_MIN = 3;
+
+/** The air temperature, what it feels like when that is well above it, and the sky the forecast gives nearest a moment, within
+ *  three hours of it; null when the forecast does not reach it or is not one. */
 export function weatherAt(forecast: unknown, at: number): XpWeather | null {
   const ts = (forecast as { properties?: { timeseries?: unknown } } | null)?.properties?.timeseries;
   if (!Array.isArray(ts) || !Number.isFinite(at)) return null;
-  let best: { d: number; t: number; symbol: string } | null = null;
+  let best: { d: number; t: number; f: number | null; symbol: string } | null = null;
   for (const e of ts) {
-    const row = e as { time?: unknown; data?: { instant?: { details?: { air_temperature?: unknown } }; next_1_hours?: { summary?: { symbol_code?: unknown } }; next_6_hours?: { summary?: { symbol_code?: unknown } } } } | null;
+    const row = e as { time?: unknown; data?: { instant?: { details?: { air_temperature?: unknown; relative_humidity?: unknown; wind_speed?: unknown } }; next_1_hours?: { summary?: { symbol_code?: unknown } }; next_6_hours?: { summary?: { symbol_code?: unknown } } } } | null;
     const time = Date.parse(String(row?.time ?? ""));
-    const t = row?.data?.instant?.details?.air_temperature;
+    const at0 = row?.data?.instant?.details, t = at0?.air_temperature;
     if (!Number.isFinite(time) || typeof t !== "number" || !Number.isFinite(t)) continue;
     const d = Math.abs(time - at);
     if (d > NEAR_MS || (best && d >= best.d)) continue;
     const code = row?.data?.next_1_hours?.summary?.symbol_code ?? row?.data?.next_6_hours?.summary?.symbol_code;
-    best = { d, t, symbol: typeof code === "string" && /^[a-z_]{1,40}$/.test(code) ? code : "" };
+    best = { d, t, f: feelsLike(t, at0?.relative_humidity, at0?.wind_speed), symbol: typeof code === "string" && /^[a-z_]{1,40}$/.test(code) ? code : "" };
   }
-  return best ? { tempC: Math.round(best.t), symbol: best.symbol } : null;
+  if (!best) return null;
+  const tempC = Math.round(best.t), feelsC = best.f === null ? tempC : Math.round(best.f); // the two degrees as they are read
+  return { tempC, symbol: best.symbol, ...(feelsC - tempC >= FEELS_MIN ? { feelsC } : {}) };
 }
 
 /** MET Norway's forecast for a pin, kept an hour for everyone; null when there is no such pin or it cannot be read. */

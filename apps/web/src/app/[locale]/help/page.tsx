@@ -11,6 +11,8 @@ import { siteSchema } from "@/content/pages/site";
 import { asLocale, resolvePage } from "@/lib/content";
 import { pageState } from "@/lib/page-state";
 import { serverL } from "@/i18n/dicts";
+import { riyadhClock } from "@/lib/workshop-days";
+import { weatherAnswers, withMore } from "@/lib/xp/weather-answers";
 
 // micromobility.sa/help - answers, WhatsApp and a call, and a message form whose messages land in
 // the staff page (Messages).
@@ -34,9 +36,11 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
   const tx = serverL(locale);
   const qas = (v: unknown) => list(v).map((x) => ({ q: S(x.q), a: S(x.a) }));
   const english = resolvePage(helpSchema, content, "en").topics as Sec;
+  // the weather's questions, one text here and on every outdoor ride, once staff have answered them (the owner, 2026-12-30)
+  const wx = weatherAnswers(content, L, riyadhClock(new Date()).slice(0, 10));
   const tabs: HelpTab[] = HELP_TOPICS.map((id) => ({
     id, label: S(h.topics[`${id}Tab`]),
-    items: qas(h.topics[id]).map((x, i) => ({ ...x, anchor: helpAnchor(qas(english[id])[i]?.q ?? "") })).filter((x) => x.q && x.a),
+    items: withMore<HelpTab["items"][number]>(qas(h.topics[id]).map((x, i) => ({ ...x, anchor: helpAnchor(qas(english[id])[i]?.q ?? "") })).filter((x) => x.q && x.a), id === "rides" ? wx : []),
   })).filter((x) => x.items.length > 0);
   const phone = S(site.contact.phone).replace(/[^\d+]/g, "");
   const wa = S(site.social.whatsapp) || (phone ? `https://wa.me/${phone.replace(/\D/g, "")}` : "");

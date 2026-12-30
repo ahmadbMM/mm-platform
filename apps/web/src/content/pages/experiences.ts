@@ -228,7 +228,7 @@ export const experiencesSchema = {
           item: [txt("title", 60, "Title", "العنوان", "", ""), long("text", 240, "Text", "النص", "", "")],
           def: [
             { title: bi("Your account", "حسابك"), text: bi("Book with your MicroMobility account. New here? Create one as you book - it takes a minute.", "الحجز بحساب مايكروموبيليتي. ولمن ليس لديه حساب، يُنشأ أثناء الحجز خلال دقيقة.") },
-            { title: bi("Pay at the booth", "الدفع عند الكشك"), text: bi("Payment is collected at the booth at the Corniche Circuit. Have your queue number ready when you arrive.", "الدفع يتم عند الكشك في حلبة الكورنيش. جهّز رقم طابورك عند وصولك.") },
+            { title: bi("Pay at the booth", "الدفع عند الكشك"), text: bi("Payment is collected at the booth at the Corniche Circuit, by card or cash. Have your queue number ready when you arrive.", "الدفع يتم عند الكشك في حلبة الكورنيش، بالبطاقة أو نقدًا. يُرجى تجهيز رقم الطابور عند الوصول.") },
             { title: bi("Your height, your size", "طولك يحدد مقاسك"), text: bi("Enter each rider's height when you book and the bike size is set for you. Kids' bikes too.", "يُكتب طول كل مشارك عند الحجز ويُحدَّد مقاس الدراجة تلقائيًا. ودراجات الأطفال متوفرة أيضًا.") },
             { title: bi("Come early", "الحضور المبكر"), text: bi("Bikes are handed out first come, first served, so the earlier you arrive, the more likely you ride the type you chose.", "تُوزَّع الدراجات على أساس الأول فالأول، فكلما وصلت أبكر زادت فرصتك في نوع الدراجة الذي اخترته.") },
           ],

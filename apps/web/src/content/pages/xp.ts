@@ -28,7 +28,7 @@ const JEDDAH = bi("Jeddah", "جدة");
 const THUWAL = bi("Thuwal", "ثول"); // KAUST's town
 
 /** The facts a kind starts with (see above: only what the site already states). */
-type KindDefaults = { minutes?: number; place?: Bi; city?: Bi; pin?: string; route?: Bi; host?: Bi; pitch?: Bi; included?: readonly Bi[]; bring?: readonly Bi[] };
+type KindDefaults = { minutes?: number; place?: Bi; city?: Bi; pin?: string; route?: Bi; host?: Bi; pitch?: Bi; included?: readonly Bi[]; bring?: readonly Bi[]; includedHint?: Bi };
 
 /** The rides that have a line and three answers of the site's own while staff write none (content/xp-answers.ts). */
 const OWN = bi("Empty: the site's own words are shown, where it has them.", "فارغ: تظهر كلمات الموقع نفسه إن وُجدت.");
@@ -47,7 +47,7 @@ export const kindFields = (d: KindDefaults = {}) => [
     hint: bi("Latitude,longitude, for the map picture and Directions (21.624565,39.106812).", "خط العرض,خط الطول لصورة الخريطة والاتجاهات (21.624565,39.106812)."), def: bi(d.pin ?? "", d.pin ?? "") },
   txt("route", 80, "Route or distance", "المسار أو المسافة", d.route),
   txt("host", 60, "Usual host", "المقدّم المعتاد", d.host, bi("Said as \"with <name>\" unless the date names its own.", "يُذكر بصيغة «مع <الاسم>» ما لم يحدد الموعد مقدّمه.")),
-  lines("included", "Included", "ما هو مشمول", d.included),
+  lines("included", "Included", "ما هو مشمول", d.included, d.includedHint),
   lines("bring", "Bring", "ما يلزم إحضاره", d.bring),
   lines("steps", "What you'll do, in order", "ما ستفعله بالترتيب"),
   {
@@ -61,6 +61,15 @@ export const kindFields = (d: KindDefaults = {}) => [
     item: [{ id: "image", type: "image" as const, label: bi("Photo", "الصورة"), def: "" }, txt("alt", 120, "What it shows", "ماذا تُظهر")] as const,
     def: [] as readonly ItemValue[],
   },
+] as const;
+
+// The AlUla Trail Race Trip's plan (the owner's pick 22, 2026-12-30): "What you'll do" day by day, in place of the numbered
+// steps, each day under its own date (lib/xp/facts.ts days). The plan is the owner's to give, so all three start empty and an
+// empty day is not shown; the booking app reads the same keys (site_content xp.alula.day1 ...).
+const TRIP_DAYS = [
+  long("day1", 600, "Day 1", "اليوم 1", bi("", ""), bi("What happens on the check-in day. Empty: the day is not shown.", "ما يحدث يوم تسجيل الوصول. فارغ: لا يظهر اليوم.")),
+  long("day2", 600, "Day 2", "اليوم 2", bi("", ""), bi("Empty: the day is not shown.", "فارغ: لا يظهر اليوم.")),
+  long("day3", 600, "Day 3", "اليوم 3", bi("", ""), bi("Empty: the day is not shown.", "فارغ: لا يظهر اليوم.")),
 ] as const;
 
 const HELMET = bi("Helmet", "خوذة");
@@ -80,7 +89,7 @@ export const XP_FACT_KINDS = [
   ["ktbus", "KAUST Triathlon Transport", "النقل إلى ترايثلون كاوست", { pitch: bi("To KAUST Urban Beach and back", "إلى شاطئ كاوست الحضري والعودة") }],
   ["defe5k", "DEFE 5KM Run", "سباق دفء 5 كم", { pitch: bi("Breast cancer awareness run", "جري للتوعية بسرطان الثدي") }],
   ["rm10k", "Riyadh Marathon Build Up Race", "السباق التحضيري لماراثون الرياض", { place: bi("Jeddah Promenade", "بروميناد جدة") }],
-  ["alula", "AlUla Trail Race Trip", "رحلة سباق درب العلا", {}],
+  ["alula", "AlUla Trail Race Trip", "رحلة سباق درب العلا", { includedHint: bi("What the price covers, one thing a line, and what it does not (\"Not included: ...\").", "ما يشمله السعر، كل بند في سطر، وما لا يشمله («غير مشمول: ...»).") }],
   ["petromin", "Petromin nights", "ليالي بترومين", { included: [HELMET] }],
   ["runher", "Run for Her", "نركض لأجلها", {}],
   ["vlap", "Victory Lap", "فيكتوري لاب", {}],
@@ -116,8 +125,13 @@ export const xpSchema = {
         { id: "weatherDays", type: "number" as const, label: bi("Weather on sessions this many days ahead", "الطقس للجلسات خلال هذه الأيام"),
           hint: bi("0 turns it off.", "0 لإيقافه."), def: 5, min: 0, max: 7, step: 1 },
         { id: "ratingMin", type: "number" as const, label: bi("Fewest ratings before a kind's average shows", "أقل عدد تقييمات لإظهار المتوسط"), def: 20, min: 5, max: 1000, step: 1 },
+        // two questions on every outdoor ride and in Help, on the booking app too, shown once staff answer them (lib/xp/weather-answers.ts)
+        long("weather", 400, "Answer: What if the weather is bad?", "جواب: ماذا لو كان الطقس سيئًا؟", bi("", ""),
+          bi("Shown on every outdoor ride and in Help, all year. Empty: the question is not shown.", "يظهر في كل جولة خارجية وفي المساعدة طوال العام. فارغ: لا يظهر السؤال.")),
+        long("heat", 400, "Answer: Is it too hot to ride?", "جواب: هل الجو حار جدًا للركوب؟", bi("", ""),
+          bi("Shown on every outdoor ride and in Help, May to October. Empty: the question is not shown.", "يظهر في كل جولة خارجية وفي المساعدة من مايو إلى أكتوبر. فارغ: لا يظهر السؤال.")),
       ],
     },
-    ...XP_FACT_KINDS.map(([id, en, ar, d]) => ({ id, label: bi(en, ar), fields: kindFields(d) })),
+    ...XP_FACT_KINDS.map(([id, en, ar, d]) => ({ id, label: bi(en, ar), fields: id === "alula" ? [...kindFields(d), ...TRIP_DAYS] : kindFields(d) })),
   ],
 } as const satisfies PageSchema;
