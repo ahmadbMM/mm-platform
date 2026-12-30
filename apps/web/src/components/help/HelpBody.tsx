@@ -2,13 +2,17 @@
 
 import { useEffect, useId, useState } from "react";
 import MessageForm from "@/components/site/MessageForm";
+import { answerParts } from "@/lib/help-answer";
 
 // The answer tabs (only those with questions), the accordion, and the message form, which notes
-// the tab the visitor was reading. #rides, #delivery, #returns, #warranty open that tab (footer links).
-export type HelpTab = { id: string; label: string; items: { q: string; a: string }[] };
+// the tab the visitor was reading. #rides, #delivery, #returns, #warranty open that tab (footer links); an answer's own name
+// (#service) opens its tab on it.
+export type HelpTab = { id: string; label: string; items: { q: string; a: string; anchor?: string }[] };
 type Props = {
   locale: string;
   tabs: HelpTab[];
+  /** What a map's address in an answer is called ("Map"). */
+  mapWord: string;
   form: { title: string; text: string; button: string; doneTitle: string; doneText: string };
 };
 
@@ -19,8 +23,12 @@ export default function HelpBody(p: Props) {
   // After the first paint (the server cannot see the hash), and whenever the hash changes.
   useEffect(() => {
     const fromHash = () => {
-      const i = p.tabs.findIndex((x) => x.id === window.location.hash.slice(1));
-      if (i >= 0) { setTab(i); setOpen(0); }
+      const name = window.location.hash.slice(1), i = p.tabs.findIndex((x) => x.id === name);
+      if (i >= 0) { setTab(i); setOpen(0); return; }
+      const t = name ? p.tabs.findIndex((x) => x.items.some((it) => it.anchor === name)) : -1;
+      if (t < 0) return;
+      setTab(t); setOpen(p.tabs[t].items.findIndex((it) => it.anchor === name));
+      requestAnimationFrame(() => document.getElementById(name)?.scrollIntoView({ block: "center" }));
     };
     const t = setTimeout(fromHash, 0);
     window.addEventListener("hashchange", fromHash);
@@ -51,18 +59,22 @@ export default function HelpBody(p: Props) {
       {cur && (
         <div className="hp-list" role="tabpanel" id={`${uid}p`} aria-labelledby={p.tabs.length > 1 ? `${uid}t${p.tabs.indexOf(cur)}` : undefined}>
           {cur.items.map((it, i) => (
-            <div key={i} className={`hp-q${open === i ? " open" : ""}`}>
+            <div key={i} id={it.anchor} className={`hp-q${open === i ? " open" : ""}`}>
               <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}>
                 <strong>{it.q}</strong><span className="hp-chip" aria-hidden="true">{open === i ? "−" : "+"}</span>
               </button>
-              {open === i && <p>{it.a}</p>}
+              {open === i && (
+                <p>{answerParts(it.a).map((x, k) => ("href" in x
+                  ? <a key={k} href={x.href} target="_blank" rel="noopener noreferrer" dir={x.kind === "map" ? undefined : "ltr"}>{x.text || p.mapWord}</a>
+                  : x.text))}</p>
+              )}
             </div>
           ))}
         </div>
       )}
       <div className="hp-ask" id="message">
         <h2>{p.form.title}</h2>
-        <p>{p.form.text}</p>
+        {p.form.text && <p>{p.form.text}</p>}
         <MessageForm locale={p.locale} kind="help" topic={cur ? cur.id : "other"} sendLabel={p.form.button} doneTitle={p.form.doneTitle} doneText={p.form.doneText} />
       </div>
     </>

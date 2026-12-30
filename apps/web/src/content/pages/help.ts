@@ -1,8 +1,10 @@
 import { bi, type PageSchema } from "@/content/types";
 
-// The help centre (Help.dc.html): answers in five tabs, WhatsApp and a call, and - so a question
+// The help centre (Help.dc.html): answers in tabs, WhatsApp and a call, and - so a question
 // can be asked here too - a message form that lands in the staff page's Messages. A tab with no
-// answers is not shown. The "Rides & bookings" answers (help.topics.rides, 2026-11-16) are shared
+// answers is not shown: "FAQ" ships empty since 2026-12-30 (the page opens on the ride answers, the store's follow), and is
+// there for staff to fill. An address written in an answer (https://...) becomes a link on the page (lib/help-answer.ts).
+// The "Rides & bookings" answers (help.topics.rides, 2026-11-16) are shared
 // with the booking app's Account > Help (rider-help.js), which shows staff's saved list and falls
 // back to its own copy of these defaults; it finds its translations of an answer by the English
 // shipped here, so its defaults (RH_QA) and these change together, word for word. The warranty
@@ -15,20 +17,18 @@ const txt = <I extends string>(id: I, max: number, en: string, ar: string, dEn: 
 const long = <I extends string>(id: I, max: number, en: string, ar: string, dEn: string, dAr: string) => ({ id, type: "longtext" as const, max, label: bi(en, ar), def: bi(dEn, dAr) });
 const qa = (q: [string, string], a: [string, string]) => ({ q: bi(...q), a: bi(...a) });
 const answers = <I extends string>(id: I, en: string, ar: string, def: ReturnType<typeof qa>[]) => ({
-  id, type: "list" as const, maxItems: 12, label: bi(en, ar),
+  id, type: "list" as const, maxItems: 20, label: bi(en, ar),
   item: [txt("q", 120, "Question", "السؤال", "", ""), long("a", 700, "Answer", "الإجابة", "", "")],
   def,
 });
 
-// The shipped answer to "How do I book a bike service?" sends people to the Workshop page, which leads to Home while it is
-// switched off.
-const SERVICE_ON_PAGE = "Request it on the Workshop page:";
-/** A tab's questions as a visitor reads them. `byMessage`, given while the Workshop page is off, stands in for that one shipped
- *  answer (known by its English, whatever the page's language), never for one staff wrote. */
-export const helpAnswers = <T extends { a: string }>(items: readonly T[], english: readonly { a: string }[], byMessage: string | null): T[] =>
-  items.map((x, i) => (byMessage && english[i]?.a.startsWith(SERVICE_ON_PAGE) ? { ...x, a: byMessage } : x));
+// The answer an address can name: /help#service opens it, on its tab (known by its shipped English question).
+const SERVICE_Q = "How do I book a bike service?";
+/** The name an answer opens by in the page's address, from its English question. */
+export const helpAnchor = (englishQ: string): string | undefined => (englishQ === SERVICE_Q ? "service" : undefined);
 
-export const HELP_TOPICS = ["faq", "rides", "delivery", "returns", "warranty"] as const;
+/** The tabs in the order a visitor meets them. */
+export const HELP_TOPICS = ["rides", "faq", "delivery", "returns", "warranty"] as const;
 
 export const helpSchema = {
   page: "help",
@@ -50,28 +50,39 @@ export const helpSchema = {
       label: bi("Questions and answers", "الأسئلة والإجابات"),
       hint: bi("A tab with no questions is hidden.", "التبويب بلا أسئلة لا يظهر."),
       fields: [
-        txt("faqTab", 30, "Tab 1: name", "التبويب ١: الاسم", "FAQ", "أسئلة شائعة"),
-        answers("faq", "Tab 1: questions", "التبويب ١: الأسئلة", [
-          qa(["Where are you and what are your hours?", "وين موقعكم وأوقات العمل؟"],
-            ["Thu Al-Nurayn St, Al Sharafeyah, Jeddah. Saturday to Thursday, 2pm to 10pm; closed on Friday.", "شارع ذي النورين، الشرفية، جدة. من السبت إلى الخميس، من 2 ظهراً حتى 10 مساءً، والجمعة مغلق."]),
-          qa(["How do I book a bike service?", "كيف أحجز صيانة لدراجتي؟"],
-            ["Request it on the Workshop page: pick the service and a day, and the team calls to confirm. Your reference number lets you follow your bike until it is ready.", "اطلبها من صفحة الورشة: اختر الخدمة واليوم، وسيتصل بك الفريق للتأكيد. وبرقم طلبك تتابع دراجتك حتى تجهز."]),
-        ]),
-        txt("ridesTab", 30, "Tab 2: name", "التبويب ٢: الاسم", "Rides & bookings", "الجولات والحجوزات"),
-        answers("rides", "Tab 2: questions", "التبويب ٢: الأسئلة", [
+        txt("ridesTab", 30, "Tab 1: name", "التبويب ١: الاسم", "Rides & bookings", "الجولات والحجوزات"),
+        answers("rides", "Tab 1: questions", "التبويب ١: الأسئلة", [
           qa(["How do I book?", "كيف يتم الحجز؟"],
             ["Choose an experience and a date, add who is coming and confirm. Your booking then shows under Bookings.", "باختيار التجربة والتاريخ، وإضافة المشاركين، ثم التأكيد. يظهر حجزك بعدها في «الحجوزات»."]),
-          qa(["Can I cancel my booking?", "هل يمكنني إلغاء حجزي؟"],
-            ["Yes. Find it under Bookings and tap Cancel, so someone else can take the place.", "نعم، بالضغط على «إلغاء» على الحجز في «الحجوزات»، ليأخذ مكانك شخص آخر."]),
+          qa(["How much does it cost, and what is included?", "كم السعر، وماذا يشمل؟"],
+            ["Each experience shows its price before you book. On Open Sports Day the price is per bike, for the session, and a helmet comes with every bike.", "يظهر سعر كل تجربة قبل الحجز. في يوم الرياضة المفتوح يكون السعر لكل دراجة في الجلسة، ومع كل دراجة خوذة."]),
+          qa(["How do I pay?", "كيف يتم الدفع؟"],
+            ["At the booth when you arrive, by card or cash. Some events are paid by bank transfer instead, and say so when you book.", "عند الكشك لدى الوصول، بالبطاقة أو نقدًا. وبعض الفعاليات تُدفع بتحويل بنكي، ويظهر ذلك عند الحجز."]),
+          qa(["Who is each session for?", "لمن كل جلسة؟"],
+            ["Open Sports Day is open to everyone with an account. The Saturday and Wednesday community rides, the pool sessions and yoga are for Community members. Each experience says who it is for.\nTo join the Community, apply here and our team reviews it: https://micromobility.sa/community/registration", "يوم الرياضة المفتوح متاح لكل من لديه حساب. جولتا السبت والأربعاء وجلسات المسبح واليوغا لأعضاء المجتمع. وتوضح كل تجربة لمن هي.\nللانضمام إلى المجتمع، يُقدَّم الطلب هنا ويراجعه فريقنا: https://micromobility.sa/community/registration"]),
+          qa(["What is the minimum age?", "ما الحد الأدنى للعمر؟"],
+            ["Riders must be at least 5 years old. Kids' bikes are for riders up to 144 cm tall. Some events have a minimum age of their own, shown on the event.", "يجب ألا يقل عمر المشارك عن 5 سنوات. دراجات الأطفال لمن لا يزيد طولهم على 144 سم. ولبعض الفعاليات حد أدنى خاص بها للعمر، يظهر في صفحة الفعالية."]),
           qa(["Where do we meet?", "أين نلتقي؟"],
-            ["Your ticket under Bookings shows where and when to meet.", "تذكرتك في «الحجوزات» تبيّن مكان اللقاء ووقته."]),
+            ["Open Sports Day is at the Jeddah Corniche Circuit: https://maps.app.goo.gl/RgRGuy6gDT4F6Lve8\nThe Saturday Social Ride usually starts here: https://maps.app.goo.gl/pdcMn1mGcCdabia7A\nYour ticket under Bookings shows where and when to meet.", "يوم الرياضة المفتوح في حلبة كورنيش جدة: https://maps.app.goo.gl/RgRGuy6gDT4F6Lve8\nجولة السبت الاجتماعية تنطلق عادةً من هنا: https://maps.app.goo.gl/pdcMn1mGcCdabia7A\nتذكرتك في «الحجوزات» تبيّن مكان اللقاء ووقته."]),
+          qa(["What should I bring?", "ماذا يلزم إحضاره؟"],
+            ["If you ride one of our bikes, the bike and the helmet are ready for you. The Friday Ride is on your own bike. For yoga, bring your mat and wear comfortable clothing.", "عند ركوب إحدى دراجاتنا، تكون الدراجة والخوذة جاهزتين لك. جولة الجمعة على دراجتك الخاصة. ولليوغا تلزم سجادة اليوغا مع ملابس مريحة."]),
           qa(["Do I need my own helmet?", "هل تلزم خوذة خاصة؟"],
             ["No. Helmets are required. One comes with every bike.", "لا. الخوذة إلزامية، ونوفّرها مع كل دراجة."]),
+          qa(["Can I reserve a locker?", "هل يمكن حجز خزانة؟"],
+            ["Yes, on evenings that have lockers: add one when you book. Our team keeps the key and opens the locker for you. Collect everything the same evening.", "نعم، في الأمسيات التي تتوفر فيها الخزائن: تُضاف الخزانة عند الحجز. يبقى المفتاح مع فريقنا الذي يفتح لك الخزانة. ويلزم استلام كل الأغراض في الأمسية نفسها."]),
+          qa(["Can I cancel my booking?", "هل يمكنني إلغاء حجزي؟"],
+            ["Yes. Find it under Bookings and tap Cancel, so someone else can take the place.", "نعم، بالضغط على «إلغاء» على الحجز في «الحجوزات»، ليأخذ مكانك شخص آخر."]),
           qa(["What if I need help during a ride?", "ماذا عن المساعدة أثناء الجولة؟"],
             ["Tap Need help? on your ticket under Bookings to message or call us, with your location.", "زر «طلب المساعدة» على تذكرتك في «الحجوزات» لمراسلتنا أو الاتصال بنا، مع موقعك."]),
           qa(["I left something behind.", "ماذا عن الأغراض المنسية بعد الجولة؟"],
             ["Things left behind are kept for 14 days. Send us a message below with your booking date and what you left.", "نحتفظ بالأغراض المنسية 14 يومًا. يُرجى إرسال رسالة من الأسفل بتاريخ حجزك ووصف الغرض."]),
+          qa(["What accessibility help is there?", "ما التسهيلات المتاحة لذوي الإعاقة؟"],
+            ["The website and the booking app come in 16 languages: change the language at the top of the page or in Account. The booking app follows your phone's text size, and Account has a text size of its own. This page and its message form work with a keyboard alone.\nIf you need a hand at the booth, tick it under Help when I arrive in Account, Riding.\nIf something is hard to use, message tech support on WhatsApp: https://wa.me/966579543997", "الموقع وتطبيق الحجز متاحان بـ 16 لغة، ويمكن تغيير اللغة من أعلى الصفحة أو من الحساب. يتبع تطبيق الحجز حجم النص في هاتفك، وفي الحساب خيار خاص لحجم النص. ويمكن استخدام هذه الصفحة ونموذج الرسالة فيها بلوحة المفاتيح وحدها.\nللمساعدة عند الكشك، يمكن تحديدها في «المساعدة عند وصولي» ضمن الحساب ثم الركوب.\nعند صعوبة استخدام أي شيء، يُرجى مراسلة الدعم الفني عبر واتساب: https://wa.me/966579543997"]),
+          qa(["Where is the store, and when is it open?", "أين يقع المتجر، ومتى يفتح؟"],
+            ["Thu Al-Nurayn St, Al Sharafeyah, Jeddah. Saturday to Thursday, 2pm to 10pm; closed on Friday.", "شارع ذي النورين، الشرفية، جدة. من السبت إلى الخميس، من 2 ظهراً حتى 10 مساءً، والجمعة مغلق."]),
         ]),
+        txt("faqTab", 30, "Tab 2: name", "التبويب ٢: الاسم", "FAQ", "أسئلة شائعة"),
+        answers("faq", "Tab 2: questions", "التبويب ٢: الأسئلة", []),
         txt("deliveryTab", 30, "Tab 3: name", "التبويب ٣: الاسم", "Shipping & delivery", "الشحن والتوصيل"),
         answers("delivery", "Tab 3: questions", "التبويب ٣: الأسئلة", [
           qa(["Do you deliver across Saudi Arabia?", "هل توصلون إلى جميع مناطق المملكة؟"],
@@ -104,6 +115,8 @@ export const helpSchema = {
             ["Yes: two years of free maintenance. Spare parts are not included.", "نعم: صيانة مجانية لمدة سنتين، ولا تشمل قطع الغيار."]),
           qa(["Is there a replacement service?", "هل تتوفر خدمة استبدال؟"],
             ["Yes, a two-year replacement service for all the brands we sell. Terms and conditions apply.", "نعم، خدمة استبدال لمدة سنتين تشمل جميع العلامات التجارية التي نبيعها. تطبق الشروط والأحكام."]),
+          qa([SERVICE_Q, "كيف أحجز صيانة لدراجتي؟"],
+            ["Message us on WhatsApp or call the store with your bike and what it needs.", "برسالة واتساب أو اتصال بالمتجر، مع ذكر نوع دراجتك وما تحتاجه."]),
         ]),
       ],
     },
@@ -112,10 +125,10 @@ export const helpSchema = {
       label: bi("Message form and contact", "نموذج الرسالة والتواصل"),
       fields: [
         txt("formTitle", 60, "Form title", "عنوان النموذج", "Send us a message", "مراسلتنا"),
-        long("formText", 200, "Form text", "نص النموذج", "The team replies by phone or email within working hours.", "يرد الفريق بالاتصال أو بالبريد خلال ساعات العمل."),
+        long("formText", 200, "Form text", "نص النموذج", "The team replies on WhatsApp or by phone.", "يرد الفريق عبر واتساب أو بالاتصال."),
         txt("button", 30, "Button", "الزر", "Send message", "إرسال الرسالة"),
         txt("doneTitle", 60, "After sending: title", "بعد الإرسال: العنوان", "Message sent", "تم إرسال رسالتك"),
-        long("doneText", 200, "After sending: text", "بعد الإرسال: النص", "Thank you - we'll reply within working hours.", "شكراً لك - سنرد عليك خلال ساعات العمل."),
+        { ...long("doneText", 200, "After sending: text", "بعد الإرسال: النص", "", ""), optional: true, hint: bi("Empty: only the title above is said.", "الفارغ: يظهر العنوان أعلاه وحده.") },
         txt("ctaTitle", 60, "Contact box: title", "صندوق التواصل: العنوان", "Still need a hand?", "محتاج مساعدة أكثر؟"),
         long("ctaText", 200, "Contact box: text", "صندوق التواصل: النص", "The store team in Jeddah replies Saturday to Thursday, 2pm to 10pm.", "فريق المتجر في جدة يرد من السبت إلى الخميس، من 2 ظهراً حتى 10 مساءً."),
       ],
