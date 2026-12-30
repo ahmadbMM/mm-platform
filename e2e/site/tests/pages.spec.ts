@@ -226,7 +226,10 @@ test("the header has Book, and the phone's menu reaches Help, WhatsApp and the s
   const rows = page.locator("#mm-nav-sheet :is(a, button):visible");
   await expect(rows.nth((await rows.count()) - 2)).toHaveAttribute("href", "/help");
   await expect(rows.last()).toHaveAttribute("href", /^https:\/\/wa\.me\/\d+$/);
-  await expect(page.locator("#mm-nav-sheet .mm-sheet-cart")).toHaveAttribute("target", "_blank");
+  // staging: with the site's own store open the cart is a page here, not the Salla store's in a tab of its own
+  const carts = page.locator("#mm-nav-sheet .mm-sheet-cart");
+  if (await page.locator(".mm-nav[data-own]").count()) await expect(carts.first()).toHaveAttribute("href", "/store/cart");
+  else await expect(carts).toHaveAttribute("target", "_blank");
   for (const path of ["/experiences", "/lockers"]) {
     await open(page, `${path}?lang=en`);
     await expect(page.locator(".mm-nav-burger")).toBeVisible();
