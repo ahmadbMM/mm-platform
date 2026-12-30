@@ -19,13 +19,14 @@ const full = {
 describe("memberArea", () => {
   it("reads a member's area, dropping rows it cannot show", () => {
     const a = memberArea({ status: 200, data: full, message: "" });
-    expect(a).toMatchObject({ ok: true, member: true, firstName: "Sara", credits: 240, tier: 1, next: 500, rides: 12, groupRides: 4, birthDate: "1990-09-27" });
+    expect(a).toMatchObject({ ok: true, member: true, firstName: "Sara", rides: 12, groupRides: 4, birthDate: "1990-09-27" });
     if (!a.ok || !a.member) throw new Error("not a member");
     expect(a.last).toEqual([{ date: "2026-09-20", title: "", kind: "saturday", rated: true }, { date: "2026-09-13", title: "Founders ride", kind: "saturday", rated: false }]);
     expect(a.upcoming.map((u) => u.id)).toEqual(["2026-10-04", "2026-10-18-ev"]);
     expect(a.upcoming[0]).toMatchObject({ time: "05:45 - 06:15", booked: true });
     expect(a.upcoming[1]).toMatchObject({ kind: "event", time: null, booked: false });
-    expect(memberArea({ status: 200, data: { ...full, tier: 7, credits: "12", birth_date: null }, message: "" })).toMatchObject({ tier: 0, credits: 12, birthDate: null });
+    expect(memberArea({ status: 200, data: { ...full, birth_date: null }, message: "" })).toMatchObject({ birthDate: null });
+    expect(a).not.toHaveProperty("credits"); // the function still answers them; the site says no credits (2026-12-30)
   });
   it("knows a signed-in visitor who is not a member, a session that is not accepted, and a database without the function", () => {
     expect(memberArea({ status: 200, data: { ok: true, member: false, first_name: "Omar" }, message: "" })).toEqual({ ok: true, member: false, firstName: "Omar" });
@@ -64,12 +65,12 @@ describe("announcementsOf", () => {
 });
 
 describe("the member area's counts", () => {
-  it("say 1 ride, 1 community ride and 1 credit in English, and give translators the plural template", async () => {
+  it("say 1 ride and 1 community ride in English, and give translators the plural template", async () => {
     const { T } = await import("@/components/club/MembersArea.text");
     const { englishOf, localize } = await import("@/i18n/tx");
-    expect([T.en.rides("1"), T.en.groupRides("1"), T.en.toNext("1", "Pro")]).toEqual(["1 ride", "1 community ride", "1 credit to reach Pro"]);
-    expect([T.en.rides("12"), T.en.groupRides("3"), T.en.toNext("40", "Pro")]).toEqual(["12 rides", "3 community rides", "40 credits to reach Pro"]);
-    expect(englishOf(T.en)).toEqual(expect.arrayContaining(["{0} rides", "{0} community rides", "{0} credits to reach {1}"]));
+    expect([T.en.rides("1"), T.en.groupRides("1")]).toEqual(["1 ride", "1 community ride"]);
+    expect([T.en.rides("12"), T.en.groupRides("3")]).toEqual(["12 rides", "3 community rides"]);
+    expect(englishOf(T.en)).toEqual(expect.arrayContaining(["{0} rides", "{0} community rides"]));
     // a translated language reads its dictionary's template, whatever the number (its own forms)
     expect(localize(T, "fr", { "{0} rides": "{0} sorties" }).rides("1")).toBe("1 sorties");
   });
@@ -91,7 +92,7 @@ describe("the members' rides for one gender (the owner, 2026-10-28: \"make all p
     const area = read ? { ...a, upcoming: a.upcoming.map((r) => ({ ...r, gender: rule.get(r.id) ?? null })) } : a;
     const w = genderText(makeL("en", null));
     return renderToStaticMarkup(createElement(MembersArea, {
-      locale: "en", L: "en", area, tierNames: ["Member", "Pro", "Legend"], nameOf: () => "Triathlon Pool Session",
+      locale: "en", L: "en", area, count: null, nameOf: () => "Triathlon Pool Session",
       bookAt: (id: string) => `https://book.example.test/?session=${id}`, today: "2026-10-28", empty: "None",
       sgOf: (r) => (r.gender === undefined ? null : genderChip(r, w)), refusalOf: (r) => genderBlock(r, viewer, w),
     }));
@@ -140,7 +141,7 @@ describe("a members' ride the member only waits for (bug hunt 2026-11-18: a wait
     if (!a.ok || !a.member) throw new Error("not a member");
     expect(a.upcoming.map((r) => [r.booked, r.waitlist])).toEqual([[false, true], [true, false]]);
     const html = renderToStaticMarkup(createElement(MembersArea, {
-      locale: "en", L: "en", area: a, tierNames: ["Member", "Pro", "Legend"], nameOf: () => "Saturday Social Ride",
+      locale: "en", L: "en", area: a, count: null, nameOf: () => "Saturday Social Ride",
       bookAt: (id: string) => `https://book.example.test/?session=${id}`, today: "2026-10-01", empty: "None",
     }));
     const rows = (/<section class="club-up".*?<\/section>/.exec(html)?.[0] ?? "").match(/<li[^>]*>.*?<\/li>/g) ?? [];

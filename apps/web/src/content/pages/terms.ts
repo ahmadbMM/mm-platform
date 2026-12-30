@@ -68,8 +68,8 @@ export const termsSchema = {
               "- نراجع طلبات متجرنا الإلكتروني ونؤكدها قبل تجهيزها، وتُشحن مجاناً إلى جميع مناطق المملكة. ويمكنك أيضاً استلام طلبك من متجرنا في جدة.\n- يمكنك إرجاع المنتج خلال 7 أيام، أو استبداله خلال 15 يوماً، من تاريخ استلامه، بشرط أن يكون غير مستخدم وفي تغليفه الأصلي ومعه الفاتورة. ولا يمكن إرجاع المنتجات المصنوعة أو المعدّلة خصيصاً لك ما لم يكن فيها عيب.\n- بعد استلامنا المنتج المُرجَع وفحصه، يُعاد المبلغ بطريقة الدفع نفسها التي استخدمتها.\n- يشمل ضماننا العيوب المصنعية مع دعم فني كامل بعد البيع، وتوضح صفحة المساعدة ما يشمله.",
             ]),
             clause(["Club and Ambassadors", "النادي والسفراء"], [
-              "Club tiers and ride credits, and Ambassador codes and points, work as described on the Club and Ambassadors pages.",
-              "تعمل مستويات النادي وأرصدة الرحلات، وأكواد السفراء ونقاطهم، وفق ما هو موضح في صفحتَي النادي والسفراء.",
+              "Club membership and titles, and Ambassador codes and points, work as described on the Club and Ambassadors pages.",
+              "تعمل عضوية النادي وألقابه، وأكواد السفراء ونقاطهم، وفق ما هو موضح في صفحتَي النادي والسفراء.",
             ]),
             clause(["Your personal data", "بياناتك الشخصية"], [
               "How we collect, use and protect your personal data is set out in our Privacy Notice.",

@@ -4,10 +4,11 @@ import { fieldValue, type Locale } from "./content";
 import type { SessionGender } from "./session-gender";
 
 // The members' area on /club (components/club/MembersArea.tsx): what member_area hands a signed-in
-// community member - membership and since when, credits and tier, rides done and the last five,
+// community member - membership and since when, rides done and the last five,
 // the upcoming members' rides, their own birthday, the announcements. Members never see each
 // other here: nothing in the answer names another person. The Blood Donation event is no ride: member_area
-// gives it as it gives any community session, and neither list says it. The plain logic, so it can be tested.
+// gives it as it gives any community session, and neither list says it. The credits and tier the function still answers
+// are not read (the owner, 2026-12-30: no credits on the Club page); the card wears the rider's title (lib/rider-titles.ts). The plain logic, so it can be tested.
 
 export type MemberRide = { date: string; title: string; kind: string | null; rated: boolean };
 export type MemberUpcoming = { id: string; date: string; title: string; kind: string | null; time: string | null; booked: boolean;
@@ -19,7 +20,7 @@ export type MemberUpcoming = { id: string; date: string; title: string; kind: st
   gender?: SessionGender | null };
 export type MemberArea =
   | { ok: true; member: false; firstName: string }
-  | { ok: true; member: true; firstName: string; since: string | null; credits: number; tier: 0 | 1 | 2; next: number | null; rides: number; groupRides: number; last: MemberRide[]; upcoming: MemberUpcoming[]; birthDate: string | null; announcements: unknown }
+  | { ok: true; member: true; firstName: string; since: string | null; rides: number; groupRides: number; last: MemberRide[]; upcoming: MemberUpcoming[]; birthDate: string | null; announcements: unknown }
   /** signin: the cookie's session is not accepted · unavailable: the database does not have the function yet, or answered nothing usable. */
   | { ok: false; error: "signin" | "unavailable" };
 
@@ -48,7 +49,6 @@ export function memberArea(r: { status: number; data: unknown; message: string }
   if (!d || d.ok !== true) return { ok: false, error: d?.error === "denied" ? "signin" : "unavailable" };
   const firstName = S(d.first_name).trim();
   if (d.member !== true) return { ok: true, member: false, firstName };
-  const tier = d.tier === 1 || d.tier === 2 ? d.tier : 0;
   const last: MemberRide[] = (Array.isArray(d.last) ? d.last : [])
     .filter((x): x is Record<string, unknown> => !!x && typeof x === "object" && DATE.test(S(x.date)) && x.kind !== "blood")
     .map((x) => ({ date: S(x.date).slice(0, 10), title: S(x.title).trim(), kind: S(x.kind) || null, rated: x.rated === true }))
@@ -60,8 +60,6 @@ export function memberArea(r: { status: number; data: unknown; message: string }
   return {
     ok: true, member: true, firstName,
     since: S(d.since) || null,
-    credits: Math.max(0, Math.round(N(d.credits) ?? 0)),
-    tier, next: N(d.next),
     rides: Math.max(0, Math.round(N(d.rides) ?? 0)), groupRides: Math.max(0, Math.round(N(d.group_rides) ?? 0)),
     last, upcoming,
     birthDate: DATE.test(S(d.birth_date)) ? S(d.birth_date).slice(0, 10) : null,

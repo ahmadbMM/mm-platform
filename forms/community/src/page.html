@@ -5415,7 +5415,8 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   // database belongs to: a hand-over code or a change link made in one database means nothing in the other.
   var BOOKING_URL = SITE_FORM && /^https:\/\/[^\s"'<>\\?#]+\/$/.test(SITE_FORM.booking || "") ? SITE_FORM.booking : "https://experiences.micromobility.sa/";
   var HELP_WA = "https://wa.me/966534423513";
-  // The website says whether a circuit night can be booked now (SITE_FORM.night): "Application sent" then offers one. The
+  // The website says whether a circuit night can be booked now (SITE_FORM.night): "Application sent" then offers one, and
+  // so does the page of an application still waiting. The
   // page built on its own does not know, and keeps "Open the booking site".
   var NIGHT = !!(SITE_FORM && SITE_FORM.night === true);
 
@@ -7029,7 +7030,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   }
   // The booking app, on Home or on the circuit's dates.
   function appUrl(to) { return BOOKING_URL + "?" + (to ? to + "&" : "") + "lang=" + lang; }
-  // The two ways to it from here open it signed in, as the Saturday and Farm House forms do: a one-time code (two minutes,
+  // The ways to it from here open it signed in, as the Saturday and Farm House forms do: a one-time code (two minutes,
   // one use; customer_handoff_create) asked for at the tap, the button busy meanwhile. With no code the app opens as the
   // link says, and goes on after its own sign-in. A tap that opens another tab keeps the plain link.
   var going = false, handedOff = false;
@@ -7053,7 +7054,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   window.addEventListener("pageshow", function (e) {
     if (!e.persisted) return;
     if (handedOff) { location.reload(); return; } // signed in over there: a fresh page here, not the last applicant's
-    going = false; $("#book-link").removeAttribute("aria-busy"); $("#member-go").removeAttribute("aria-busy");
+    going = false; ["#book-link", "#member-go", "#track-book"].forEach(function (id) { var a = $(id); if (a) a.removeAttribute("aria-busy"); });
   });
   function showMember() {
     hideBanner(); DRAFT.clear(); DR = null; $("#draft-note").hidden = true;
@@ -7375,7 +7376,11 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       add("now", tr("Changes asked"), esc(tr("Our team asked you to change:")) + " " + esc(listJoin(fs)) + (d.fix.note ? '<span class="tk-note">' + esc(d.fix.note) + "</span>" : ""));
       if (/^[0-9a-f]{36}$/.test(d.fix.token || "")) acts.push('<a class="submit" href="' + esc(BOOKING_URL + "?appfix=" + d.fix.token + "&lang=" + lang) + '">' + esc(tr("Make the changes")) + "</a>");
     } else if (d.fix_done_at) add("done", tr("Changes sent"), esc(dayText(d.fix_done_at)));
-    if (d.status === "pending") add(d.fix ? "next" : "now", tr("With our team"), esc(tr("Our team reviews every application and replies on WhatsApp.")));
+    if (d.status === "pending") {
+      add(d.fix ? "next" : "now", tr("With our team"), esc(tr("Our team reviews every application and replies on WhatsApp.")));
+      // Meanwhile, the nights anyone can book, as "Application sent" offers them (the owner, 2026-12-30); after the changes asked, when there are any.
+      if (NIGHT) acts.push('<a id="track-book" class="submit' + (acts.length ? " submit-line" : "") + '" href="' + esc(appUrl("ev=jcc")) + '">' + esc(tr("Book a circuit night")) + "</a>");
+    }
     else if (d.status === "approved") { add("done", tr("Approved"), esc(dayText(d.decided_at)) + ". " + esc(tr("Welcome to the community. You can now book the community rides on the booking site."))); acts.push(openSite()); }
     else if (d.status === "invited") {
       var rd = d.ride || {}, when = [dayText(rd.date, true), rd.time ? iso(rd.time) : "", rd.title || ""].filter(Boolean).join(" · ");
@@ -7384,6 +7389,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     } else if (d.status === "rejected") add("end", tr("Not approved this time"), esc(tr("Thank you for applying. We could not approve your application this time.")));
     $("#track-steps").innerHTML = steps.join("");
     $("#track-acts").innerHTML = acts.join("") + '<a class="submit submit-line" href="' + HELP_WA + '" target="_blank" rel="noopener">' + esc(tr("WhatsApp us")) + "</a>";
+    if ($("#track-book")) toApp("#track-book", function () { return "ev=jcc"; });
   }
   function openSite() { return '<a class="submit submit-line" href="' + esc(BOOKING_URL + "?lang=" + lang) + '">' + esc(tr("Open the booking site")) + "</a>"; }
   // The changes staff asked for, and their link, are the applicant's own: community_track gives them only to the

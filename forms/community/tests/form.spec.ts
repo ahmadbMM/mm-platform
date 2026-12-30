@@ -1817,6 +1817,41 @@ test('the thank-you card links to the status page, which says where the applicat
   expect(tr.errs).toEqual([]);
 });
 
+// A waiting applicant is shown the nights anyone can book (the owner, 2026-12-30), as "Application sent" shows them.
+test('the status page of a waiting application offers a circuit night when one is open, after the changes asked; a decided one never', async ({ page }) => {
+  await night(page);
+  const waiting = { ok: true, first: 'Karim', lang: 'en', status: 'pending', sent_at: '2026-10-20T08:00:00Z', updated_at: null, decided_at: null, fix: null, fix_done_at: null, ride: null };
+  let answer: unknown = waiting;
+  await open(page, `?track=${TRACK}&lang=en`, { community_track: () => json(answer) }, null, true);
+  await expect(page.locator('#track-acts a')).toHaveText(['Book a circuit night', 'WhatsApp us']);
+  await expect(page.locator('#track-book')).toHaveAttribute('href', 'https://experiences.micromobility.sa/?ev=jcc&lang=en');
+  answer = { ...waiting, fix: { asked_at: '2026-10-21T08:00:00Z', fields: ['instagram'], note: null, token: 'ef'.repeat(18) } };
+  await page.reload();
+  await expect(page.locator('#track-acts a')).toHaveText(['Make the changes', 'Book a circuit night', 'WhatsApp us']);
+  answer = { ...waiting, status: 'rejected', decided_at: '2026-10-23T08:00:00Z' };
+  await page.reload();
+  await expect(page.locator('#track-acts a')).toHaveText(['WhatsApp us']);
+  answer = waiting;
+  await page.reload();
+  expect(await wentTo(page, () => page.click('#track-book'))).toBe('https://experiences.micromobility.sa/?ev=jcc&lang=en');
+});
+test('the status page of a waiting application, no circuit night open: WhatsApp alone; opened signed in, the night opens signed in', async ({ page }) => {
+  const waiting = () => json({ ok: true, first: 'Karim', lang: 'en', status: 'pending', sent_at: '2026-10-20T08:00:00Z', updated_at: null, decided_at: null, fix: null, fix_done_at: null, ride: null });
+  await night(page, false);
+  await open(page, `?track=${TRACK}&lang=en`, { community_track: waiting }, null, true);
+  await expect(page.locator('#track-steps .tk-now b')).toHaveText('With our team');
+  await expect(page.locator('#track-acts a')).toHaveText(['WhatsApp us']);
+
+  const p2 = await page.context().newPage();
+  await night(p2);
+  await open(p2, '?lang=en', { customer_community_apply: () => json({ ok: true, updated: false, track: TRACK }), community_track: waiting, customer_handoff_create: () => json(HC) });
+  await accountStep(p2);
+  await apply(p2);
+  await p2.click('#track-link');
+  await expect(p2.locator('#track-book')).toHaveText('Book a circuit night');
+  expect(await wentTo(p2, () => p2.click('#track-book'))).toBe(`https://experiences.micromobility.sa/?signin=${HC}&ev=jcc&lang=en`);
+});
+
 test('the status page: invited to a ride, not approved, a link that leads nowhere, and Arabic', async ({ page }) => {
   let answer: unknown = { ok: true, first: 'Karim', lang: 'en', status: 'invited', sent_at: '2026-10-20T08:00:00Z', updated_at: '2026-10-22T08:00:00Z', decided_at: '2026-10-23T08:00:00Z',
     fix: null, fix_done_at: '2026-10-22T08:00:00Z', ride: { date: '2026-10-31', day: 'Saturday', title: null, time: '05:45 - 06:15', cancelled: false } };

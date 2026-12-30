@@ -46,8 +46,8 @@ html:is([lang="ar"], [lang="ur"]) .club-eyebrow { letter-spacing: 0; font-size: 
 .club-marquee i { color: #03ff89; font-style: normal; }
 @media (prefers-reduced-motion: reduce) { .club-marquee div, .club-cardviz::after { animation: none; } }
 .club-join { padding: 60px 7vw 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 1180px; margin: 0 auto; box-sizing: content-box; align-items: start; }
-.club-lookup, .club-earn, .club-mine { background: #fff; border: 1px solid rgba(0, 0, 0, .09); border-radius: 26px; padding: 34px; box-sizing: border-box; }
-.club-lookup h2 { font-size: clamp(24px, 2.6vw, 34px); letter-spacing: -1px; margin: 0 0 8px; }
+.club-lookup, .club-side, .club-mine { background: #fff; border: 1px solid rgba(0, 0, 0, .09); border-radius: 26px; padding: 34px; box-sizing: border-box; }
+.club-lookup h2, .club-side h2 { font-size: clamp(24px, 2.6vw, 34px); letter-spacing: -1px; margin: 0 0 8px; }
 .club-lookup > p { color: #57605a; font-size: 14.5px; line-height: 1.6; margin: 0 0 18px; }
 /* A visitor not signed in: Sign in (on /account), and Apply to join. */
 .club-signin { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 16px; }
@@ -72,37 +72,32 @@ html:is([lang="ar"], [lang="ur"]) .club-eyebrow { letter-spacing: 0; font-size: 
   .club-part { flex: 1 1 0; min-width: 0; padding: 0 8px; }
 }
 @media (max-width: 420px) { .club-part { padding: 0 4px; font-size: 13px; } } /* four parts since the Leaderboard (2026-11-27) */
-.club-earn { display: flex; flex-direction: column; gap: 14px; }
-.club-earn h3 { font-size: 15px; text-transform: uppercase; letter-spacing: 1.5px; color: #4a534c; margin: 0; }
-html:is([lang="ar"], [lang="ur"]) .club-earn h3 { letter-spacing: 0; }
-.club-earn-row { display: flex; align-items: center; gap: 14px; border-bottom: 1px solid rgba(0, 0, 0, .07); padding-bottom: 12px; }
-.club-earn-row span { flex: 1; font-size: 14px; color: #2b332d; font-weight: 600; }
-.club-earn-row strong { color: #077a4b; font-size: 13.5px; white-space: nowrap; }
-.club-earn p { color: #5f6862; font-size: 12.5px; line-height: 1.6; margin: 4px 0 0; }
+/* Beside the card: how joining works, or a member's five titles. */
+.club-side h2 { margin-bottom: 18px; }
+.club-steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; gap: 14px; }
+.club-steps li { counter-increment: step; display: flex; align-items: center; gap: 14px; font-size: var(--mm-fs-15); line-height: 1.5; font-weight: 600; }
+.club-steps li::before { content: counter(step); flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--mm-green-wash); color: var(--mm-green-ink); font-weight: 700; font-variant-numeric: tabular-nums; }
 .club-sec { padding: 40px 7vw; max-width: 1180px; margin: 0 auto; box-sizing: content-box; }
 .club-center { text-align: center; margin-bottom: 36px; }
 .club-center p { color: #077a4b; text-transform: uppercase; letter-spacing: 2px; font-size: 12px; font-weight: 700; margin: 0 0 10px; }
 html:is([lang="ar"], [lang="ur"]) :is(.club-center p, .club-rides-head p) { letter-spacing: 0; font-size: 13px; }
 html:is([lang="ar"], [lang="ur"]) :is(.club-cardviz-brand span, .club-cardviz-label) { letter-spacing: 0; }
 .club-sec h2 { font-size: clamp(28px, 3.4vw, 48px); letter-spacing: -1.5px; margin: 0; }
-.club-tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: stretch; }
-.club-tier { background: #fff; border: 1.5px solid rgba(0, 0, 0, .1); border-radius: 26px; padding: 28px; display: flex; flex-direction: column; gap: 14px; }
-.club-tier.legend { background: linear-gradient(135deg, #123019, #11150f 72%); color: #fbf9f4; border-color: rgba(3, 255, 137, .3); }
-.club-tier .club-cardviz { padding: 18px; border-radius: 18px; box-shadow: 0 18px 44px rgba(0, 0, 0, .28); }
-.club-tier .club-cardviz-num { font-size: 21px; letter-spacing: -.4px; }
-.club-tier > div > strong { font-size: 22px; display: block; }
-.club-tier > div > small { color: #5f6862; font-size: 13px; }
-.club-tier.legend > div > small { color: rgba(251, 249, 244, .6); }
-.club-tier ul { list-style: none; margin: 0; padding: 16px 0 0; border-top: 1px solid rgba(0, 0, 0, .09); display: flex; flex-direction: column; gap: 9px; flex: 1; }
-.club-tier.legend ul { border-top-color: rgba(255, 255, 255, .14); }
-.club-tier li { display: flex; gap: 9px; font-size: 13.5px; line-height: 1.4; }
-.club-tier li::before { content: ""; flex: none; width: 14px; height: 14px; margin-top: 2px; color: #077a4b; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; }
-.club-tier.legend li::before { color: #03ff89; }
-.club-perks-text { color: #57605a; font-size: 15px; max-width: 600px; margin: 8px 0 28px; }
-.club-perks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-.club-perks > div { background: #fff; border: 1px solid rgba(0, 0, 0, .08); border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 10px; }
-.club-perks strong { font-size: 16.5px; }
-.club-perks span { color: #57605a; font-size: 14px; line-height: 1.6; }
+/* What members get: the application form's four lines, each with its drawing. */
+.club-gets { list-style: none; margin: 26px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.club-gets li { background: #fff; border: 1px solid rgba(0, 0, 0, .08); border-radius: var(--mm-r-panel); padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.club-gets li > span { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--mm-green-wash); color: var(--mm-green-ink); }
+.club-gets strong { font-size: var(--mm-fs-17); line-height: 1.4; }
+/* The five titles (TitleLadder.tsx): across the page, or one under the other in the card beside a member's area. */
+.club-ladder { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+.club-ladder li { min-width: 0; background: #fff; border: 1px solid rgba(0, 0, 0, .1); border-radius: var(--mm-r-panel); padding: 24px 20px; display: flex; flex-direction: column; gap: 6px; }
+.club-ladder strong { font-size: var(--mm-fs-20); line-height: 1.3; overflow-wrap: anywhere; }
+.club-ladder span { color: #57605a; font-size: var(--mm-fs-14); }
+.club-ladder .legend { background: linear-gradient(135deg, #123019, #11150f 72%); color: #fbf9f4; border-color: rgba(3, 255, 137, .3); }
+.club-ladder .legend span { color: rgba(251, 249, 244, .7); }
+.club-side .club-ladder { grid-template-columns: 1fr; gap: 10px; }
+.club-side .club-ladder li { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 14px; border-radius: var(--mm-r-ctl); padding: 14px 18px; }
+.club-side .club-ladder strong { font-size: var(--mm-fs-17); }
 .club-rides { margin: 0 auto 70px; border-radius: 32px; background: #11150f; color: #fbf9f4; padding: clamp(30px, 4vw, 52px); max-width: 1180px; box-sizing: border-box; width: calc(100% - 14vw); }
 .club-rides-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 26px; }
 .club-rides-head p { color: #03ff89; text-transform: uppercase; letter-spacing: 2px; font-size: 12px; font-weight: 700; margin: 0 0 8px; }
@@ -125,10 +120,18 @@ html:is([lang="ar"], [lang="ur"]) :is(.club-cardviz-brand span, .club-cardviz-la
   .club-hero { grid-template-columns: 1fr; padding: 54px 22px 44px; gap: 30px; }
   .club-hero h1 { font-size: 39px; letter-spacing: -1.9px; }
   .club-join { grid-template-columns: 1fr; padding: 40px 16px 24px; }
-  .club-lookup, .club-earn, .club-mine { padding: 24px 18px; }
+  .club-lookup, .club-side, .club-mine { padding: 24px 18px; }
   .club-sec { padding: 32px 22px; }
-  .club-tiers { grid-template-columns: 1fr; }
+  .club-gets { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .club-ladder { grid-template-columns: 1fr; gap: 10px; }
+  .club-ladder li { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 14px; border-radius: var(--mm-r-ctl); padding: 16px 18px; }
+  .club-ladder strong { font-size: var(--mm-fs-17); }
   .club-rides { width: calc(100% - 32px); border-radius: 24px; }
+}
+@media (max-width: 600px) {
+  .club-gets { grid-template-columns: 1fr; }
+  .club-gets li { flex-direction: row; align-items: center; gap: 14px; padding: 14px 18px; border-radius: var(--mm-r-ctl); }
+  .club-gets strong { font-size: var(--mm-fs-15); }
 }
 /* The members' area (MembersArea.tsx), for a signed-in member, in the card's place. */
 .club-members h2 { font-size: clamp(24px, 2.6vw, 34px); letter-spacing: -1px; margin: 0; }

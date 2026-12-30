@@ -49,7 +49,7 @@ Micromobility is a bicycle company in Jeddah, Saudi Arabia (since 2016). It runs
 - a bike store (the exclusive Saudi distributor of the Battle, Alvas, Camp and Strauss brands, and an authorised Garmin seller), with an online store;
 - a workshop, meaning a bike service and repair centre;
 - "experiences": bike rental and evening ride sessions at the Jeddah Corniche Circuit (the Formula 1 track), community group rides, a Saturday social ride, a triathlon pool session and events;
-- a members' Club, with ride credits and tiers;
+- a members' Club (the Community membership, by application);
 - an Ambassador program, with personal codes and points;
 - corporate services: fleets, events, activations and maintenance contracts.
 
@@ -89,10 +89,10 @@ Keep each term consistent everywhere it appears.
 - **service** (bike service): a maintenance or repair job. **tune-up**: a basic service.
 - **Store**: the bike shop, both physical and online.
 - **booking app**: the separate web app where rides are booked.
-- **credits** (Club ride credits) and **points** (ambassador points) are two different things. Keep them apart.
+- **points** (ambassador points): the Club has none; its ride credits are gone since 2026-12-30.
 - **code**: a personal promo or ambassador code.
 - **waitlist**: the queue for a place when a session is full.
-- **tier**: a membership level. The tier names are Scout, Captain, Elite (ambassadors) and Rider, Pro, Legend (Club). **Every language translates them** (the owner's decision, 2026-09-25): a real word of the language, never the English and never a sound-for-sound transliteration (スカウト, स्काउट, رايدر). Render each name the same way everywhere it appears, and add the language's word for "level" (Stufe, nivel, स्तर, درجہ, ランク…) where the bare name would read as a plain word ("Fahrer" alone is "driver"). Tier names are filled into templates such as "{0} credits to reach {1}". The names in use:
+- **tier**: a membership level. The tier names are Scout, Captain and Elite (ambassadors; the Club's Rider, Pro and Legend are gone since 2026-12-30). The Club's **titles** (Newcomer, Regular, Pro, Elite, Legend) are the booking app's own words, in `components/club/RiderTitles.words.ts`: a text that names them says them as that file does. **Every language translates them** (the owner's decision, 2026-09-25): a real word of the language, never the English and never a sound-for-sound transliteration (スカウト, स्काउट, رايدر). Render each name the same way everywhere it appears, and add the language's word for "level" (Stufe, nivel, स्तर, درجہ, ランク…) where the bare name would read as a plain word ("Fahrer" alone is "driver"). Tier names are filled into templates such as "{0} pts to reach {1}". The names in use:
 
   | | Scout | Captain | Elite | Rider | Pro | Legend |
   |---|---|---|---|---|---|---|

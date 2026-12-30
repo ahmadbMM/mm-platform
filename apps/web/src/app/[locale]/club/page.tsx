@@ -5,12 +5,13 @@ import PageShell, { navFrom } from "@/components/site/PageShell";
 import { MembersSkeleton } from "@/components/site/Skeleton";
 import ClubRides from "@/components/club/ClubRides";
 import MembersArea from "@/components/club/MembersArea";
+import TitleLadder from "@/components/club/TitleLadder";
+import { riderTitleWords } from "@/components/club/RiderTitles.words";
 import "@/components/club/club.css";
 import { clubSchema } from "@/content/pages/club";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
 import { asLocale, resolvePage } from "@/lib/content";
-import { fill, fmtNum } from "@/lib/fill";
 import { BOOKING_URL, bookingLink, bookingPage, localHref } from "@/lib/links";
 import { xpHere } from "@/lib/xp-list";
 import { XP_KINDS } from "@/lib/xp/kinds";
@@ -20,7 +21,7 @@ import { readAccount, rpcServer } from "@/lib/account";
 import { readAskList } from "@/lib/ask-server";
 import { storeKey } from "@/lib/badge-cheer";
 import { memberArea, memberTitle } from "@/lib/members";
-import { readBuildup, readFirstFive, readHubFeed, readInterests, readInviteCode, readMemberHub, readMentor, readSeason, readSuggestions } from "@/lib/member-hub-server";
+import { readBuildup, readHubFeed, readInterests, readInviteCode, readMemberHub, readMentor, readRides, readSeason, readSuggestions } from "@/lib/member-hub-server";
 import { readBookings } from "@/lib/account";
 import { lastAndAhead, recapLeads } from "@/lib/hub-feed";
 import { seasonKind } from "@/lib/hub-season";
@@ -40,7 +41,8 @@ import { DATE_STYLES, datePattern } from "@/lib/date-pattern";
 import { serverL } from "@/i18n/dicts";
 import { ArrowIcon } from "@/components/site/Icons";
 
-// micromobility.sa/club - the Community membership as the Club: how it works, a member's card,
+// micromobility.sa/club - the Community membership as the Club: how to join, a member's card, what members get, the
+// booking app's five titles by rides completed (the owner's pick 101, 2026-12-30: no credits, no perk nobody can claim),
 // the upcoming community rides. Joining is the community application, received by the staff
 // page (Community > Applications). A signed-in member sees the members' area (member_area, read with
 // the account's own session; components/club/MembersArea.tsx) - their own membership, never another
@@ -53,9 +55,15 @@ import { ArrowIcon } from "@/components/site/Icons";
 // with its chip, and a member of the other gender reads "This session is for women only." in place of Book.
 type Sec = Record<string, unknown>;
 const S = (v: unknown) => (typeof v === "string" ? v : "");
-const N = (v: unknown) => (typeof v === "number" ? v : 0);
 const list = (v: unknown) => (Array.isArray(v) ? (v as Sec[]) : []);
 const lines = (v: string) => v.split("\n").map((x) => x.trim()).filter(Boolean);
+// What members get, each line beside the drawing it has on the application form (forms/community/design/index.html .gets).
+const GETS = [
+  ["rides", "M3 19h18M5.5 15a6.5 6.5 0 0 1 13 0M12 4.5v2M5.2 7.7l1.4 1.4M18.8 7.7l-1.4 1.4"],
+  ["bike", "M2 16a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0M15 16a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0M5.5 16l4-7.5h6l3 7.5M9.5 8.5 8 5.5H6M13 8.5l-3 7.5"],
+  ["badges", "M7 15a5 5 0 1 0 10 0a5 5 0 1 0-10 0M8.6 11.2 6 3h4l2 5 2-5h4l-2.6 8.2"],
+  ["events", "M6.5 5h11a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM3.5 10h17M8 3v4M16 3v4"],
+] as const;
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -71,10 +79,6 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
   const { content, previewing, hidden } = await pageState("club");
   const site = resolvePage(siteSchema, content, L);
   const c = resolvePage(clubSchema, content, L);
-  const r = c.rules;
-  const shown = { perTen: fmtNum(N(r.perTen), locale), groupRidePts: fmtNum(N(r.groupRidePts), locale), reviewPts: fmtNum(N(r.reviewPts), locale), proAt: fmtNum(N(r.proAt), locale), legendAt: fmtNum(N(r.legendAt), locale) };
-  const F = (v: unknown) => fill(S(v), shown);
-  const tierNames: [string, string, string] = [S(c.tiers.t1Name), S(c.tiers.t2Name), S(c.tiers.t3Name)];
   const applyHref = localHref(S(c.hero.applyHref), locale);
   // The rebuilt Experiences (the owner's pick XG03, 2026-12-01; lib/xp/switch.ts): while their switch is on for this
   // request, "See the rides", "Book a ride" and each upcoming session stay on this site - the list at /experiences, a
@@ -100,16 +104,6 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
     try { const u = new URL(bookingLink(S(c.rides.allHref), locale)); u.searchParams.set("ev", ev); u.searchParams.set("session", id); return u.toString(); } catch { return ridesHref; }
   };
   const words = lines(S(c.hero.marquee));
-  const earn = [
-    { label: S(c.earn.paidLabel), value: fill(tx("{n} / SAR 10", "{n} لكل 10 ر.س"), { n: shown.perTen }), on: N(r.perTen) > 0 },
-    { label: S(c.earn.groupLabel), value: `+${shown.groupRidePts}`, on: N(r.groupRidePts) > 0 },
-    { label: S(c.earn.reviewLabel), value: `+${shown.reviewPts}`, on: N(r.reviewPts) > 0 },
-  ].filter((x) => x.on);
-  const tiers = [
-    { name: tierNames[0], req: S(c.tiers.t1Req), perks: lines(F(c.tiers.t1Perks)) },
-    { name: tierNames[1], req: fill(tx("{n} credits", "{n} رصيد"), { n: shown.proAt }), perks: lines(F(c.tiers.t2Perks)) },
-    { name: tierNames[2], req: fill(tx("{n} credits", "{n} رصيد"), { n: shown.legendAt }), perks: lines(F(c.tiers.t3Perks)) },
-  ];
   // ── The card (#card): the members' area, "not a member yet", or the way in ──
   // Which of them it is, is known before anything is sent: only a member has more to read, so only a member's card is ever
   // waited for behind its shape (lib/soon.ts). Anyone else would see a card on its way and then a small box, the page below
@@ -118,6 +112,7 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
   const raw = await readAccount();
   const acct = raw === "unread" ? null : raw;
   const area = acct ? memberArea(await rpcServer<unknown>("member_area", { p_id: acct.id, p_token: acct.token })) : null;
+  const isMember = !!(area?.ok && area.member);
   const card = async () => {
     // Plan my Saturdays and My month (the booking app's new features F10 and F13; lib/member-hub.ts): the member's own
     // reads, begun here beside the reads below and awaited before the page is drawn
@@ -125,19 +120,18 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
     // The Build-up plan (the booking app's _bupHtml, 2026-11-18; lib/buildup-plan.ts): the member's bookings and the sessions
     // as the account sees them, begun here too; a ride's Book waits for the booking window, as the app's _bwOpen(s, 1) does
     const bwin = siteBookingWindow(content);
-    const isMember = !!(acct && area?.ok && area.member);
-    // the member's own bookings, read once for the Build-up plan, the first five rides and the recap
+    // the member's own bookings, read once for the Build-up plan, the card's title, the first five rides and the recap
     const rowsP = acct && isMember ? readBookings(acct) : null;
     const bupP = acct && area?.ok && area.member
       ? readBuildup(acct, riyadhClock(new Date()).slice(0, 10), sessionGender(acct.profile?.gender), (s) => !sessionEnded(s.date, s.times, riyadhClock(new Date())) && !(bwin && notOpenYet(s.date, bwin, riyadhClock(new Date()), s.kind)), rowsP ?? undefined)
       : null;
     // The Community tab's own cards (lib/hub-feed.ts; the booking app's member-hub.js): its one read (hub_feed), the
-    // Mentorship programme (mentor_feed), the invitation's code (member_invite_code) and the first five rides (from the
-    // bookings above), begun here too
+    // Mentorship programme (mentor_feed), the invitation's code (member_invite_code), the rides completed and the first
+    // five of them (from the bookings above), begun here too
     const hubP = acct && isMember ? readHubFeed(acct) : null;
     const mtP = acct && isMember ? readMentor(acct) : null;
     const invP = acct && isMember ? readInviteCode(acct) : null;
-    const p5P = acct && rowsP ? rowsP.then((rows) => readFirstFive(acct, rows)) : null;
+    const ridesP = acct && rowsP ? rowsP.then((rows) => readRides(acct, rows)) : null;
     // My interests (the booking app's _intFetch, 2026-11-18; lib/member-interests.ts), begun here too
     const intP = acct && area?.ok && area.member ? readInterests(acct) : null;
     // and Suggest a ride's own rows (the booking app's _rsgFetch; lib/ride-suggestions.ts)
@@ -163,7 +157,7 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
     const interests = intP ? await intP : null;
     const suggestions = rsgP ? await rsgP : null;
     const season = seasonKind(ssnP ? await ssnP : null, today);
-    const [hubFeed, mentor, invite, p5, myRows] = await Promise.all([hubP, mtP, invP, p5P, rowsP]);
+    const [hubFeed, mentor, invite, ridden, myRows] = await Promise.all([hubP, mtP, invP, ridesP, rowsP]);
     // the Saturday report of the member's own ride just finished leads the area, with nothing booked ahead (the app's recap)
     const la = lastAndAhead(myRows ?? [], today);
     const recap = !!myRows && recapLeads(hubFeed?.post ?? null, la.last, la.ahead, drawn.getTime());
@@ -180,7 +174,7 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
     const opensWhen = (date: string) => (window ? opensAt(date, window) : null);
     const sgWords = genderText(tx); // a members' ride's chip (men only, women only, or mixed on a pool session) and refusal
     return members?.member ? (
-      <MembersArea hub={hubFeed} recap={recap} yearKinds={yearKinds} p5={p5} mentor={mentor} invite={invite} bup={bup ? { plan: bup, name: bupName } : null} interests={interests} suggestions={suggestions} me={acct ? storeKey(acct.id) : ""} season={season} plan={plan} month={month} kindName={(k) => kindOf[k] || enName[k] || k} asks={asks} title={title} communityHref={bookingPage("/members", navFrom(site).booking, locale)} chatHref={bookingPage("/members?hv=chat", navFrom(site).booking, locale)} accountHref={bookingPage("/account/badges", navFrom(site).booking, locale)} locale={locale} L={L} area={members} tierNames={tierNames} nameOf={nameOf} bookAt={bookAt} today={today} empty={S(c.rides.empty)} emptyNext={{ href: ridesHref, label: S(c.hero.ridesBtn) }} opens={opens} opensAt={opensWhen} opensWords={opensInWords(tx)}
+      <MembersArea hub={hubFeed} recap={recap} yearKinds={yearKinds} p5={ridden?.p5 ?? null} mentor={mentor} invite={invite} bup={bup ? { plan: bup, name: bupName } : null} interests={interests} suggestions={suggestions} me={acct ? storeKey(acct.id) : ""} season={season} plan={plan} month={month} kindName={(k) => kindOf[k] || enName[k] || k} asks={asks} title={title} communityHref={bookingPage("/members", navFrom(site).booking, locale)} chatHref={bookingPage("/members?hv=chat", navFrom(site).booking, locale)} accountHref={bookingPage("/account/badges", navFrom(site).booking, locale)} locale={locale} L={L} area={members} count={ridden?.count ?? null} nameOf={nameOf} bookAt={bookAt} today={today} empty={S(c.rides.empty)} emptyNext={{ href: ridesHref, label: S(c.hero.ridesBtn) }} opens={opens} opensAt={opensWhen} opensWords={opensInWords(tx)}
         sgOf={(r) => (r.gender === undefined ? null : genderChip(r, sgWords))} refusalOf={(r) => genderBlock(r, viewer, sgWords)} />
     ) : members ? (
       <div className="club-lookup">
@@ -206,23 +200,21 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
           <div>
             <p className="club-eyebrow">{S(c.hero.eyebrow)}</p>
             <h1>{S(c.hero.title)}</h1>
-            <p className="club-hero-text">{F(c.hero.text)}</p>
+            <p className="club-hero-text">{S(c.hero.text)}</p>
             <div className="club-hero-btns">
               <a className="primary" href={applyHref}>{S(c.hero.applyBtn)}</a>
               <a className="line" href={ridesHref}>{S(c.hero.ridesBtn)}</a>
             </div>
             <div className="club-stats">
-              {list(c.hero.stats).map((s, i) => S(s.value) && <div key={i}><strong>{F(s.value)}</strong><span>{F(s.label)}</span></div>)}
+              {list(c.hero.stats).map((s, i) => S(s.value) && <div key={i}><strong>{S(s.value)}</strong><span>{S(s.label)}</span></div>)}
             </div>
           </div>
           <div className="club-cardviz tier-1" aria-hidden="true">
             <div className="club-cardviz-top">
               <span className="club-cardviz-brand"><img src="/site/logo-mark.png" alt="" /><span>{tx("Membership card", "بطاقة العضوية")}</span></span>
-              <span className="club-pill">{tierNames[1]}</span>
+              <span className="club-pill">{riderTitleWords(locale).names.regular}</span>
             </div>
             <div className="club-cardviz-bottom">
-              <span className="club-cardviz-label">{tx("ride credits", "رصيد ركوب")}</span>
-              <strong className="club-cardviz-num">—</strong>
               <div className="club-cardviz-foot"><strong>{tx("Your card awaits", "بطاقتك بانتظارك")}</strong><span>{tx("Join to activate your card", "الانضمام لتفعيل بطاقتك")}</span></div>
             </div>
           </div>
@@ -233,38 +225,32 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
           </div>
         )}
         <section className="club-join" id="card">
-          {await soon(card(), <MembersSkeleton label={tx("Loading…", "جارٍ التحميل…")} />, area?.ok && area.member ? SOON_MS : Infinity)}
-          {earn.length > 0 && (
-            <div className="club-earn">
-              <h3>{S(c.earn.title)}</h3>
-              {earn.map((e, i) => <div key={i} className="club-earn-row"><span>{e.label}</span><strong>{e.value}</strong></div>)}
-              <p>{F(c.earn.note)}</p>
-            </div>
-          )}
-        </section>
-        <section className="club-sec">
-          <div className="club-center"><p>{S(c.tiers.eyebrow)}</p><h2>{S(c.tiers.title)}</h2></div>
-          <div className="club-tiers">
-            {tiers.map((x, i) => (
-              <div key={i} className={`club-tier${i === 2 ? " legend" : ""}`}>
-                <div className={`club-cardviz tier-${i}`} aria-hidden="true">
-                  <div className="club-cardviz-top">
-                    <span className="club-cardviz-brand"><img src={i === 2 ? "/site/logo-mark-dark.png" : "/site/logo-mark.png"} alt="" /><span>{tx("Membership card", "بطاقة العضوية")}</span></span>
-                    <span className="club-pill">{x.name}</span>
-                  </div>
-                  <div className="club-cardviz-bottom"><strong className="club-cardviz-num">{x.req}</strong></div>
-                </div>
-                <div><strong>{x.name}</strong><small>{x.req}</small></div>
-                <ul>{x.perks.map((pk, j) => <li key={j}>{pk}</li>)}</ul>
-              </div>
-            ))}
+          {await soon(card(), <MembersSkeleton label={tx("Loading…", "جارٍ التحميل…")} />, isMember ? SOON_MS : Infinity)}
+          <div className="club-side">
+            {/* a member has joined: the titles stand beside their card, not further down */}
+            {isMember ? <><h2>{S(c.titles.eyebrow)}</h2><TitleLadder locale={locale} /></> : <>
+              <h2>{S(c.join.title)}</h2>
+              <ol className="club-steps">{list(c.join.steps).map((x, i) => S(x.text) && <li key={i}><span>{S(x.text)}</span></li>)}</ol>
+            </>}
           </div>
         </section>
         <section className="club-sec">
-          <h2>{S(c.perks.title)}</h2>
-          <p className="club-perks-text">{S(c.perks.text)}</p>
-          <div className="club-perks">{list(c.perks.items).map((x, i) => S(x.title) && <div key={i}><strong>{F(x.title)}</strong><span>{F(x.text)}</span></div>)}</div>
+          <h2>{S(c.gets.title)}</h2>
+          <ul className="club-gets">
+            {GETS.map(([k, d]) => S(c.gets[k]) && (
+              <li key={k}>
+                <span aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg></span>
+                <strong>{S(c.gets[k])}</strong>
+              </li>
+            ))}
+          </ul>
         </section>
+        {!isMember && (
+          <section className="club-sec">
+            <div className="club-center"><p>{S(c.titles.eyebrow)}</p><h2>{S(c.titles.title)}</h2></div>
+            <TitleLadder locale={locale} />
+          </section>
+        )}
         <section className="club-rides">
           <div className="club-rides-head">
             <div><p>{S(c.rides.eyebrow)}</p><h2>{S(c.rides.title)}</h2></div>
@@ -277,7 +263,7 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
           <h2 style={{ marginBottom: 22 }}>{S(c.faq.title)}</h2>
           <div className="club-faq">
             {list(c.faq.items).map((x, i) => S(x.q) && (
-              <details key={i} open={i === 0}><summary>{F(x.q)}</summary><p>{F(x.a)}</p></details>
+              <details key={i} open={i === 0}><summary>{S(x.q)}</summary><p>{S(x.a)}</p></details>
             ))}
           </div>
         </section>
