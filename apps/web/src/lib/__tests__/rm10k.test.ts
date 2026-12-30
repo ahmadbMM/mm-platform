@@ -272,18 +272,18 @@ describe("its own large card on Home and on Experiences", () => {
     expect(html).not.toContain("data-buildup-card");
     expect(html).not.toContain("Build Up Race");
   });
-  it("draws the race's own course, the one its row and its page wear, never turned round for Arabic", () => {
+  it("draws the race's own course, the one its page wears, never turned round for Arabic", () => {
     const css = (p: string) => readFileSync(fileURLToPath(new URL(`../../components/${p}`, import.meta.url)), "utf8");
     const kind = css("experiences/kind-art.css"), own = css("rm10k/buildup-home.css");
-    const art = /--art2-rmb:(url\("[^"]*"\) center\/cover no-repeat);/.exec(kind)?.[1];
-    expect(art).toBeTruthy();
-    expect(own).toContain(`background: ${art}, var(--buh-heat);`);
+    // its large card is the course over the heat; its rows wear the countdown posts, as every kind's drawing (2026-12-30)
+    expect(kind).toMatch(/--art2-rmb:url\("[^"]*"\) right bottom\/auto 100% no-repeat,linear-gradient\(to bottom,#B3200F,#C43A08\);/);
+    expect(own).toContain("background: var(--buh-heat);");
     for (const v of ["--rt-rmb", "--rt-rmb-n"]) {
       const line = new RegExp(`${v}:url\\("[^"]*"\\);`).exec(kind)?.[0];
       expect(line, v).toContain("M76 138l-2 54"); // the organiser's course, from its start
       expect(own, v).toContain(line);
     }
-    expect(kind).toContain('html[dir="rtl"] .ev-rm10k .k-art { transform: none; }');
+    expect(css("xp/xp-app.css")).toContain('html[dir="rtl"] .xa-k.ev-rm10k .xa-hero-art { transform: none; }');
     expect(own).not.toMatch(/\.buh-art[^{]*\{[^}]*scaleX/);
   });
 });

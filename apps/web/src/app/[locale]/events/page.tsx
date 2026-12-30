@@ -70,7 +70,7 @@ type Sec = Record<string, unknown>;
 const S = (v: unknown) => (typeof v === "string" ? v : "");
 const N = (v: unknown) => (typeof v === "number" ? v : 0);
 const list = (v: unknown) => (Array.isArray(v) ? (v as Sec[]) : []);
-const KIND_COLOUR: Record<RideKind, string> = { jcc: "#2f63ad", saturday: "#077a4b", swim: "#0d7d8f", workshop: "#0f766e", snd96: "#00894a", petromin: "#a33b2e", event: "#6d28d9", runher: "#c2416e", vlap: "#0d0d0d", defe5k: "#a22b63", rm10k: "#c54800", arena: "#c81e27", blood: "#0b1f16", yoga: "#7e3f98", farm: "#8a3f27", ktri: "#1565b4", paint: "#3d34a5", wed: "#1f5fa8", ktbus: "#1565b4", fri: "#c2410c", t100r: "#02162d", tyouth: "#006c35", testride: "#c2410c", alula: "#8a4a22" };
+const KIND_COLOUR: Record<RideKind, string> = { jcc: "#2f63ad", saturday: "#077a4b", swim: "#0d7d8f", workshop: "#0f766e", snd96: "#00894a", petromin: "#a33b2e", event: "#7c3aed", runher: "#c2416e", vlap: "#0d0d0d", defe5k: "#a22b63", rm10k: "#c54800", arena: "#c81e27", blood: "#be123c", yoga: "#7e3f98", farm: "#8a3f27", ktri: "#1565b4", paint: "#c7362b", wed: "#35566f", ktbus: "#1565b4", fri: "#c2410c", t100r: "#02162d", tyouth: "#006c35", testride: "#4b5563", alula: "#8a4a22" };
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 

@@ -74,8 +74,8 @@ describe("the kinds' order (the booking app's COMM_MARKS)", () => {
     expect(listed("swim")).toEqual([["sw"], []]);
     expect(listed("saturday")).toEqual([[], ["sat1", "sat2"]]); // nothing featured among them: no headings
   });
-  it("draws every themed kind (the owner's picks on the session themes page, 2026-12-10); Arena and Event keep none", () => {
-    expect(["saturday", "swim", "petromin", "yoga", "defe5k", "jcc", "event", "arena", "fri", "wed"].filter(hasKindArt)).toEqual(["saturday", "swim", "petromin", "yoga", "defe5k", "jcc", "fri", "wed"]);
+  it("draws every themed kind (the owner's picks on the session themes page, 2026-12-10 and 12-30)", () => {
+    expect(["saturday", "swim", "petromin", "yoga", "defe5k", "jcc", "event", "arena", "fri", "wed"].filter(hasKindArt)).toEqual(["saturday", "swim", "petromin", "yoga", "defe5k", "jcc", "event", "arena", "fri", "wed"]);
   });
 });
 

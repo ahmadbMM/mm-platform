@@ -32,26 +32,29 @@
 
 /* the kinds' colours (the app's styles.css body:not(.view-staff) .ev-*) */
 .xh .ev-jcc { --kb: #0b1b3f; --ko: #fff; --k-art: var(--art2-jcc); --k-tint: #e8ecf7; --k-ink: #1e3a8a; }
-.xh .ev-saturday { --kb: #077a4b; --ko: #fff; --k-art: var(--art2-sat); --k-tint: #e6f2ec; --k-ink: #077a4b; }
-.xh .ev-wed { --kb: #0b1f3f; --ko: #fff; --k-art: var(--art2-wed); --k-tint: #e6eef8; --k-ink: #1f5fa8; }
-.xh .ev-fri { --kb: #c2410c; --ko: #fff; --k-art: var(--art2-fri); --k-tint: #fcebe3; --k-ink: #ba3e0b; --k-lean: -9deg; }
+.xh .ev-saturday { --kb: #e6f7ef; --ko: #0b3d2c; --k-art: var(--art2-sat); --k-tint: #e6f2ec; --k-ink: #077a4b; }
+.xh .ev-wed { --kb: #2f4d68; --ko: #ffffff; --k-art: var(--art2-wed); --k-tint: #ebeef1; --k-ink: #35566f; }
+.xh .ev-fri { --kb: #9a3412; --ko: #ffffff; --k-art: var(--art2-fri); --k-tint: #fcebe3; --k-ink: #ba3e0b; }
 .xh .ev-swim { --kb: #0d7d8f; --ko: #fff; --k-art: var(--art2-pool); --k-tint: #e3f2f4; --k-ink: #0a6573; }
-.xh .ev-workshop { --kb: #134e4a; --ko: #fff; --k-art: var(--art2-prep); --k-tint: #e1f3f1; --k-ink: #0f766e; }
-.xh .ev-yoga { --kb: #f5ecf7; --ko: #40204f; --k-art: var(--art2-yoga); --k-tint: #f5ecf7; --k-ink: #7e3f98; }
+.xh .ev-workshop { --kb: #0f3f3c; --ko: #ffffff; --k-art: var(--art2-prep); --k-tint: #e1f3f1; --k-ink: #0f766e; }
+.xh .ev-yoga { --kb: #f3e9f6; --ko: #40204f; --k-art: var(--art2-yoga); --k-tint: #f5ecf7; --k-ink: #7e3f98; }
 .xh .ev-farm { --kb: #1c1410; --ko: #fff; --k-art: var(--art2-farm); --k-tint: #f6e9e4; --k-ink: #8a3f27; }
 .xh .ev-paint { --kb: #fff; --ko: #1f1f1f; --k-art: var(--art2-paint); --k-tint: #fbe9e7; --k-ink: #bf3329; }
 .xh .ev-alula { --kb: #e9c79c; --ko: #3a2416; --k-art: var(--art2-alu); --k-tint: #f7e9d8; --k-ink: #8a4a22; }
-.xh .ev-blood { --kb: #fff; --ko: #4c0519; --k-art: var(--art2-blood); --k-tint: #fde8ec; --k-ink: #be123c; }
-.xh .ev-ktbus { --kb: #eef5fc; --ko: #0b2f57; --k-art: var(--art2-bus); --k-tint: #e6f0fb; --k-ink: #1565b4; }
+.xh .ev-blood { --kb: #fff5f6; --ko: #4c0519; --k-art: var(--art2-blood); --k-tint: #fde8ec; --k-ink: #be123c; }
+.xh .ev-ktbus { --kb: #0f4c8a; --ko: #ffffff; --k-art: var(--art2-bus); --k-tint: #e6f0fb; --k-ink: #1565b4; }
 .xh .ev-petromin { --kb: #111; --ko: #fff; --k-art: var(--art2-pm); --k-tint: #f8e8e5; --k-ink: #a33b2e; }
 .xh .ev-snd96 { --kb: #03301c; --ko: #fff; --k-art: var(--art2-snd); --k-tint: #e3f4eb; --k-ink: #007841; }
 .xh .ev-runher { --kb: #c2416e; --ko: #fff; --k-art: var(--art2-run); --k-tint: #fbe9f0; --k-ink: #b23b64; }
 .xh .ev-vlap { --kb: #0d0d0d; --ko: #fff; --k-art: var(--art2-vl); --k-tint: #eee; --k-ink: #0d0d0d; --k-lean: -9deg; }
-.xh .ev-rm10k { --kb: #b3200f; --ko: #fff; --k-art: var(--art2-rmb), var(--bu-heat); --k-tint: #fff1d6; --k-ink: #bd4500; }
-.xh .ev-defe5k { --kb: #fbeaf2; --ko: #4a1230; --k-art: var(--art2-defe); --k-tint: #fbeaf2; --k-ink: #a22b63; }
-.xh .ev-ktri { --kb: #f8fafc; --ko: #0b2f57; --k-art: var(--art2-ktri); --k-tint: #e6f0fb; --k-ink: #1565b4; }
+.xh .ev-rm10k { --kb: #b3200f; --ko: #ffffff; --k-art: var(--art2-rmb); --k-tint: #fff1d6; --k-ink: #bd4500; }
+.xh .ev-defe5k { --kb: #fdf0f6; --ko: #4a1230; --k-art: var(--art2-defe); --k-tint: #fbeaf2; --k-ink: #a22b63; }
+.xh .ev-ktri { --kb: #e8f4ff; --ko: #0b2f57; --k-art: var(--art2-ktri); --k-tint: #e6f0fb; --k-ink: #1565b4; }
 .xh .ev-t100r { --kb: #02162d; --ko: #fff; --k-art: var(--art2-race); --k-tint: #e6fffa; --k-ink: #02162d; }
-.xh .ev-tyouth { --kb: #006c35; --ko: #fff; --k-tint: #e3f4eb; --k-ink: #006c35; }
+.xh .ev-event { --kb: #f8f3ff; --ko: #2e1065; --k-art: var(--art2-evt); --k-tint: #f2ebfd; --k-ink: #7c3aed; }
+.xh .ev-testride { --kb: #3f3f46; --ko: #ffffff; --k-art: var(--art2-trd); --k-tint: #edeef0; --k-ink: #4b5563; }
+.xh .ev-arena { --kb: #24090b; --ko: #ffffff; --k-art: var(--art2-are); --k-tint: #fae8e9; --k-ink: #c81e27; }
+.xh .ev-tyouth { --kb: #005a2c; --ko: #ffffff; --k-art: var(--art2-tyouth); --k-tint: #e3f2ea; --k-ink: #006c35; }
 
 /* Open Sports Day's own card (.osd-hero) */
 .xh-hero-w { position: relative; display: flex; margin: 4px 0 18px; }
@@ -64,10 +67,6 @@
   .xh-hero > .k-art::after { background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 78%, transparent) 50%, transparent 85%); }
   .xh-x > .k-art::after { background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 80%, transparent) 46%, transparent 78%); }
 }
-/* the drawing is mirrored in RTL with its veil (experiences.css .k-art); only the workshop's is not, so its veil alone is turned */
-[dir="rtl"] .xh .ev-workshop > .k-art::after { transform: scaleX(-1); }
-/* the Build Up Race's: its own course (kind-art.css --rt-rmb), clear of the words and the (i) */
-.xh .xh-x.ev-rm10k > .k-art::after { background: var(--rt-rmb) var(--bu-side) 58px center / min(150px, 100% - 276px) auto no-repeat, linear-gradient(var(--bu-turn), rgba(179, 32, 15, .94) 0, rgba(179, 32, 15, .8) 46%, rgba(179, 32, 15, 0) 78%); }
 .xh-hero-t { font-size: 26px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
 .xh-hero-s { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: var(--mm-fs-15); font-weight: 600; font-variant-numeric: tabular-nums; opacity: .92; text-shadow: 0 0 5px var(--kb), 0 0 10px var(--kb); }
 /* a full night, in words (.osd-hero-st); the bikes of last time (.osd-hero-ag) */

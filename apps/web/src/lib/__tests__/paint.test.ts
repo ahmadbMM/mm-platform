@@ -247,10 +247,10 @@ describe.skip("the Tee Painting Workshop on Experiences", () => { // staging: ma
 
 describe("the Tee Painting Workshop on Events", () => {
   beforeEach(asMember);
-  it("is listed to a member in its indigo with its start and end and where, booked on the community card, never its price", async () => {
+  it("is listed to a member in its red with its start and end and where, booked on the community card, never its price", async () => {
     const html = await eventsPage([TP, JCC]);
     expect(html).toContain("Tee Painting Workshop");
-    expect(html).toContain("--kind:#3d34a5");
+    expect(html).toContain("--kind:#c7362b");
     expect(html).toContain("<span><bdi>Red Mug Caffe</bdi></span>");
     expect(html).toContain("ev=community&amp;session=2099-11-28-tp");
     expect(html).not.toContain("130");
