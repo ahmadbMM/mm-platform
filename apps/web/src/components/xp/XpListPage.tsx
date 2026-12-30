@@ -21,6 +21,7 @@ import { buBibOn, isBu } from "@/lib/rm10k";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { fmtClock } from "@/lib/tickets";
 import { keepAsked } from "@/lib/funnel";
+import { xpShareCard } from "@/lib/xp/share-card";
 import { xpChips, xpHeroOf, xpListHref, xpListQuery, xpNextBooking, xpOfChip, xpPaneOf, xpWhatsApp, type XpHome } from "@/lib/xp-list";
 import type { XpPage } from "@/lib/xp/load";
 import { xpDayLabel, xpOldAddress } from "@/lib/xp/session";
@@ -73,6 +74,8 @@ export function xpListMeta(xp: XpPage, query: Query, home: XpHome = "/experience
     path: calendar ? "/experiences?view=calendar" : "/experiences", locale: xp.locale, closed: xp.closed,
     title: calendar ? `${kindThemeWords(xp.locale).cal.cal} · ${name} · ${SITE_NAME}` : `${name} · ${SITE_NAME}`,
     description: S(resolvePage(experiencesSchema, xp.content, xp.locale).hero.text),
+    // ?about=<kind>: the link of a kind with no date just now, sent on here by its own page
+    shareImage: xpShareCard(ID(query.about), xp.locale),
   });
 }
 

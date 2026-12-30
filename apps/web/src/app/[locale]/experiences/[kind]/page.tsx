@@ -1,6 +1,6 @@
 import StoreHours from "@/components/site/StoreHours";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import PageShell from "@/components/site/PageShell";
 import XpKind from "@/components/xp/XpKind";
 import { xpKindWords } from "@/components/xp/XpKind.words";
@@ -9,6 +9,7 @@ import { xpWords } from "@/components/xp/xp.words";
 import { pageMeta } from "@/lib/seo";
 import { mdtIdsOf } from "@/lib/booking-draft";
 import { xpKindMeta } from "@/lib/xp/kind-meta";
+import { xpShareCard } from "@/lib/xp/share-card";
 import { loadXp } from "@/lib/xp/load";
 import { resolveXp, xpKindShown } from "@/lib/xp/session";
 
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const at = xp && resolveXp(xp.sessions, kind);
   if (!xp || !at || !xpKindShown(at, xp.viewer)) return { robots: { index: false, follow: false } };
   const m = xpKindMeta(at, { name: xp.names[at.kind.kind], facts: xp.facts.kinds[at.kind.kind], locale, today: xp.today, every: xpKindWords(locale).every, words: xpWords(locale) });
-  return pageMeta({ path: m.path, locale, title: m.title, description: m.description, shareDescription: m.shareDescription, image: m.image, closed: xp.closed || m.noindex });
+  return pageMeta({ path: m.path, locale, title: m.title, description: m.description, shareDescription: m.shareDescription, image: m.image, shareImage: xpShareCard(at.kind.slug, locale), closed: xp.closed || m.noindex });
 }
 
 export default async function XpKindPage({ params, searchParams }: Params) {
@@ -36,6 +37,9 @@ export default async function XpKindPage({ params, searchParams }: Params) {
   const pick = mdtIdsOf((await searchParams)?.pick, "");
   const xp = await loadXp(locale);
   const at = xp && resolveXp(xp.sessions, kind);
+  // a kind everyone may see, between its dates (the Blood Donation event, the Friday Ride): its link still opens somewhere, on
+  // the list, under its own picture (lib/xp/share-card.ts)
+  if (at && at.kind.seen === "all" && !xpKindShown(at, xp!.viewer)) redirect(`/experiences?about=${at.kind.slug}${locale === "en" ? "" : `&lang=${locale}`}`);
   if (!xp || !at || !xpKindShown(at, xp.viewer)) notFound();
   return (
     <PageShell locale={locale} site={xp.site} hours={<StoreHours site={xp.site} />} preview={xp.previewing} hidden={xp.hidden} plain>
