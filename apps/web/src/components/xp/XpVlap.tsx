@@ -36,7 +36,7 @@ export function useVlap(o: {
   const rtl = isRtl(locale);
   const [f, setF] = useState<VlForm>(VL_EMPTY);
   const [err, setErr] = useState<Err | null>(null);
-  const [asking, setAsking] = useState(false);
+  const [req, setReq] = useState<AbortController | null>(null), asking = !!req; // a code being read
   const w = words.vlap, mine = !!sel && kindStep(sel) === "vlap";
   const cfg = vlConfig(sel?.vl, sel?.id), ed = cfg.ed ?? 1;
   const set = (p: Partial<VlForm>) => { setF((v) => ({ ...v, ...p })); setErr(null); };
@@ -48,22 +48,27 @@ export function useVlap(o: {
     requestAnimationFrame(() => document.getElementById(`xpb-vl-${id}`)?.scrollIntoView({ behavior: glide(), block: "center" }));
   };
 
+  // the gender, the race or the team changed while a code was being read: that answer is no longer asked for
+  const drop = () => { req?.abort(); setReq(null); };
+
   // a partner's code, read before it is joined (vl_team_peek): the race and the division follow the team's
   const check = async (a: RunnerAccount) => {
     if (asking || !sel || !w) return;
     const code = vlCodeNorm(f.code);
     if (!vlCodeOk(code)) { say("code", w.codeBad); return; }
-    setAsking(true); setErr(null);
+    const c = new AbortController();
+    setReq(c); setErr(null);
     try {
-      const r = await fetch("/api/booking/kind", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ vlPeek: { sessionId: sel.id, code } }) });
+      const r = await fetch("/api/booking/kind", { method: "POST", signal: c.signal, credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ vlPeek: { sessionId: sel.id, code } }) });
       const b = (await r.json().catch(() => null)) as ({ ok?: boolean; error?: string; full?: boolean } & Partial<VlPeek>) | null;
+      if (c.signal.aborted) return;
       if (b?.error === "signin") { window.location.reload(); return; }
       if (!b?.ok || !b.race || !b.div) { say("code", b?.error === "busy" ? tk.ktErrBusy : b?.error === "noTeam" ? w.errNoTeam : t.err.generic); return; }
       if (b.full) { say("code", w.errFull); return; }
       const g = genderOf(a);
       if (b.need && g && b.need !== g) { say("code", needs(b.need)); return; }
       set({ code, race: b.race, div: b.div, peek: { code, race: b.race, div: b.div, partner: b.partner ?? "", need: b.need ?? null } });
-    } catch { say("code", t.err.offline); } finally { setAsking(false); }
+    } catch { if (!c.signal.aborted) say("code", t.err.offline); } finally { if (!c.signal.aborted) setReq(null); }
   };
 
   const fe = (...at: Err["at"][]) => (err && at.includes(err.at) ? <p className="bk-ferr" role="alert">{err.msg}</p> : null);
@@ -96,6 +101,8 @@ export function useVlap(o: {
           <div className="bk-field" id="xpb-vl-gender">
             <span className="bk-label" id="xpb-vl-gender-l">{w.gender}</span>
             {pills("xpb-vl-gender-l", [{ k: "female", name: w.female }, { k: "male", name: w.male }], f.gender, (k) => {
+              if (k === f.gender) return;
+              drop();
               const n = k as VlGender, r = f.race && VL_RACE_G[f.race];
               // a race of the other gender's is taken back, and so is a team that needs the other
               set({ gender: n, ...(r && r !== n ? { race: null, peek: null } : f.peek?.need && f.peek.need !== n ? { peek: null } : {}) });
@@ -106,14 +113,14 @@ export function useVlap(o: {
         <div className="bk-field" id="xpb-vl-race">
           <span className="bk-label" id="xpb-vl-race-l">{w.race}</span>
           {races.length
-            ? opts("xpb-vl-race-l", races.map((r) => ({ k: r, name: tk.vlRaces[r], line: vlIsDbl(r) ? w.withP : w.solo })), f.race, (k) => { if (k !== f.race) set({ race: k as VlForm["race"], peek: null, ...(vlIsDbl(k) ? {} : { mode: "new" as const }) }); }, busy)
+            ? opts("xpb-vl-race-l", races.map((r) => ({ k: r, name: tk.vlRaces[r], line: vlIsDbl(r) ? w.withP : w.solo })), f.race, (k) => { if (k === f.race) return; drop(); set({ race: k as VlForm["race"], peek: null, ...(vlIsDbl(k) ? {} : { mode: "new" as const }) }); }, busy)
             : <p className="xpb-k-d">{w.noRaces}</p>}
           {fe("race", "other")}
         </div>
         {dbl && (
           <div className="bk-field" id="xpb-vl-team">
             <span className="bk-label" id="xpb-vl-team-l">{w.team}</span>
-            {opts("xpb-vl-team-l", [{ k: "new", name: w.tNew, line: w.tNewSub }, { k: "join", name: w.tJoin, line: w.tJoinSub }, ...(cfg.pair ? [{ k: "pair", name: w.tPair, line: w.tPairSub }] : [])], f.mode, (k) => { if (k !== f.mode) set({ mode: k as VlForm["mode"], peek: null }); }, busy)}
+            {opts("xpb-vl-team-l", [{ k: "new", name: w.tNew, line: w.tNewSub }, { k: "join", name: w.tJoin, line: w.tJoinSub }, ...(cfg.pair ? [{ k: "pair", name: w.tPair, line: w.tPairSub }] : [])], f.mode, (k) => { if (k === f.mode) return; drop(); set({ mode: k as VlForm["mode"], peek: null }); }, busy)}
             {join && (
               <div className="xpb-k-sub" id="xpb-vl-join">
                 <label htmlFor="xpb-vl-code">{tk.vlTeamCode}</label>

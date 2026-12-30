@@ -297,3 +297,27 @@ test("the header's buttons all fit a 320 px screen, on the pages with the bag to
     }
   }
 });
+
+test("Victory Lap: the answer to a team's code is dropped once another race is picked", async ({ page }) => {
+  await start(page, { lang: "en" });
+  await page.route("**/api/account/emergency", (r) => (r.request().method() === "GET" ? r.fulfill({ json: { signedIn: true, need: false, two: true } }) : r.continue()));
+  await fn(page, { vlap_member: true });
+  let answer = () => {};
+  const held = new Promise<void>((go) => { answer = go; });
+  await page.route("**/api/booking/kind", async (r) => { await held; await r.fulfill({ json: { ok: true, race: "xd", div: "op", partner: "Omar", need: null, full: false } }).catch(() => {}); });
+  await page.goto(`/experiences/victory-lap/${day(6)}/book`);
+  const step = page.locator("[data-kind-step=runner]");
+  await step.locator("#xpb-vl-race [data-opt=xd]").click();
+  await step.locator("#xpb-vl-team [data-opt=join]").click();
+  await step.locator("#xpb-vl-code").fill("4k7q");
+  await step.locator(".xpb-vl-code button").click();
+  await expect(page.locator(".bk-foot .bk-btn")).toBeDisabled();
+  await step.locator("#xpb-vl-race [role=radio]:not([data-opt=xd])").first().click();
+  const race = await step.locator("#xpb-vl-race [aria-checked=true]").getAttribute("data-opt");
+  await step.locator("#xpb-vl-div [data-opt=so]").click();
+  await expect(page.locator(".bk-foot .bk-btn")).toBeEnabled();
+  answer();
+  await page.waitForTimeout(500);
+  await expect(step.locator(`#xpb-vl-race [data-opt=${race}]`)).toHaveAttribute("aria-checked", "true");
+  await expect(step.locator("#xpb-vl-div [data-opt=so]")).toHaveAttribute("aria-checked", "true");
+});

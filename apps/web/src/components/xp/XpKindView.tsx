@@ -156,7 +156,8 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
     { k: "host", label: kw.host, value: src?.host || facts.host },
     // where it is paid is this site's own booking's, said where a price is (a free session has nothing to pay)
     // (a Victory Lap date paid on its organiser's website says that instead: the owner's 2nd Edition, 2026-12-28)
-    { k: "pay", label: kw.pay, value: src?.pay ?? (at.kind.here && src?.priceFrom != null && !src.free ? x.general.payRow : "") },
+    // (one paid by bank transfer is not paid at the booth either: it says nothing here, its ticket says how)
+    { k: "pay", label: kw.pay, value: src?.pay ?? (at.kind.here && kind !== "vlap" && src?.priceFrom != null && !src.free ? x.general.payRow : "") },
   ];
   const more: XpFact[] = [
     { k: "included", label: kw.included, value: facts.included },
