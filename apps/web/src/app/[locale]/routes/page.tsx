@@ -10,6 +10,9 @@ import { elevationProfile, loadGpx, profilePaths, type GpxTrack } from "@/lib/gp
 import { localHref } from "@/lib/links";
 import { pageState } from "@/lib/page-state";
 import { serverL } from "@/i18n/dicts";
+import { DATE_STYLES, datePattern, fmtPattern } from "@/lib/date-pattern";
+import { nextOnRoute, openDates } from "@/lib/next-date";
+import { loadRides } from "@/lib/rides";
 import { ArrowIcon } from "@/components/site/Icons";
 
 // micromobility.sa/routes - places to ride in and around Jeddah, each with a map link and, when
@@ -36,6 +39,9 @@ export default async function RoutesPage({ params }: { params: Promise<{ locale:
   const routes = c.routes.items.filter((r) => r.name);
   // The GPX files, read together; one that cannot be read leaves its route as it was.
   const tracks: (GpxTrack | null)[] = await Promise.all(routes.map((r) => (r.gpxHref ? loadGpx(r.gpxHref) : Promise.resolve(null))));
+  // when each route is ridden next, once the dates have pages of their own
+  const dates = hidden.includes("experiences") ? [] : openDates(await loadRides(), content);
+  const day = datePattern(locale, DATE_STYLES.rideDay);
   const n = (v: number) => fmtNum(v, locale);
   const time = (m: number) => {
     const h = Math.floor(m / 60), rest = m % 60;
@@ -70,6 +76,7 @@ export default async function RoutesPage({ params }: { params: Promise<{ locale:
               r.stravaHref && { href: r.stravaHref, label: "Strava" },
               r.komootHref && { href: r.komootHref, label: "Komoot" },
             ].filter((x): x is { href: string; label: string; download?: boolean } => !!x);
+            const next = nextOnRoute(dates, r.slug);
             return (
               <div key={i} className="pg-route">
                 <div className="pg-route-head">
@@ -87,6 +94,12 @@ export default async function RoutesPage({ params }: { params: Promise<{ locale:
                   </figure>
                 )}
                 {r.text && <p>{r.text}</p>}
+                {next && (
+                  <div className="pg-route-next">
+                    <span>{fill(tx("Next ride here: {day}", "الجولة القادمة هنا: {day}"), { day: fmtPattern(day, next.date) })}</span>
+                    <a className="pg-btn" href={localHref(next.href, locale)}>{tx("View the ride", "عرض الجولة")}</a>
+                  </div>
+                )}
                 {links.length > 0 && (
                   <div className="pg-route-links">
                     {links.map((l) => (

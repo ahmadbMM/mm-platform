@@ -38,6 +38,9 @@ html:is([lang="ar"], [lang="ur"]) .pg-stats span { letter-spacing: 0; }
 .pg-stats strong { font-size: 18px; color: #1a1919; text-transform: none; letter-spacing: -.3px; }
 .pg-route p { margin: 0; color: #57605a; font-size: 14.5px; line-height: 1.6; }
 .pg-route a { color: #077a4b; font-weight: 700; font-size: 13.5px; margin-top: auto; }
+.pg-route-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; border-top: 1px solid rgba(0, 0, 0, .08); padding-top: 12px; margin-top: auto; font-size: 14.5px; }
+.pg-route .pg-route-next a { margin: 0; min-height: 44px; padding: 0 20px; }
+.pg-route-next + .pg-route-links { margin-top: 0; }
 .pg-route-links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: auto; }
 .pg-route .pg-route-links a { margin-top: 0; }
 /* The elevation profile, drawn from the route's GPX file (lib/gpx.ts). */
@@ -120,3 +123,11 @@ html:is([lang="ar"], [lang="ur"]) .pg-month { letter-spacing: 0; }
 .pg-missing { min-height: 60vh; }
 .pg-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
 button.pg-btn { border: 0; cursor: pointer; font: inherit; font-weight: 700; font-size: 15px; }
+
+/* A past race's page */
+.pg-race-facts { display: flex; flex-wrap: wrap; gap: 16px 40px; margin: 22px 0 26px; }
+.pg-race-facts dt { color: #57605a; font-size: 13.5px; }
+.pg-race-facts dd { margin: 2px 0 0; font-weight: 700; font-size: 18px; }
+.pg-race-course { display: block; width: 100%; max-width: 860px; height: auto; border-radius: 22px; margin: 0 0 26px; }
+.pg-race-go { display: flex; flex-wrap: wrap; gap: 12px; }
+@media (max-width: 480px) { .pg-race-go .pg-btn { flex: 1 1 100%; } }
