@@ -1684,7 +1684,7 @@ test('the shared sign-in: a temporary password goes to the booking site first; a
     customer_pwd_state: () => json(temp),
   }, null, true);
   await page.click('#haves .tile[data-v="yes"]');
-  await expect(page.locator('#f-lid label')).toHaveText('Email or phone');
+  await expect(page.locator('#f-lid label')).toHaveText('Email or mobile number');
   await page.fill('#lid', 'Karim.Mansour@Gmail.com');
   await page.click('#login');
   await expect(page.locator('#f-lpw .err')).toHaveText('Enter your password.');

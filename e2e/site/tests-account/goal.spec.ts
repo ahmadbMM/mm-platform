@@ -64,7 +64,7 @@ test("a goal is above the sessions done; a request that fails says so and keeps 
   await n.fill("10");
   await page.route("**/api/account/goal", (r) => r.abort());
   await box(page).getByRole("button", { name: "Save" }).click();
-  await expect(box(page).getByRole("alert")).toHaveText("Connection error. Check your network.");
+  await expect(box(page).getByRole("alert")).toHaveText("No connection. Check your internet and try again.");
   await expect(n).toHaveValue("10");
   await box(page).getByRole("button", { name: "Cancel" }).click();
   await expect(card(page).locator(".goal-n")).toHaveText("5 of 8 Sessions");
@@ -109,7 +109,7 @@ test("a goal that cannot be read says so with Try again, and one just saved stay
   await page.waitForTimeout(1000);
   await expect(card(page).locator(".goal-n")).toHaveText("5 of 10 Sessions");
   await page.reload();
-  await expect(card(page)).toContainText("Connection error. Check your network.");
+  await expect(card(page)).toContainText("Something went wrong on our side. Try again in a minute.");
   await expect(card(page).getByRole("button", { name: "Set a goal" })).toHaveCount(0);
   await post(page, "/__fn", { customer_goal: { ok: true, goal: { target: 10, done: 5, starts_on: day(-20), ends_on: day(20), reached: false }, season_end: SEASON, today: day(0), new_badge: false } });
   await card(page).getByRole("button", { name: "Try again" }).click();

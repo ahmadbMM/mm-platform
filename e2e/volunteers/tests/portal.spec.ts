@@ -1261,9 +1261,10 @@ const hold = (page: Page, code: string) => page.evaluate((c) => { (window as unk
 /** The blood night is today, or a day ahead, with what staff write for its place and its role. */
 const PLACE = { say: "Corniche Circuit, north gate", say_ar: "حلبة الكورنيش، البوابة الشمالية", aid: "White tent beside gate 3", aid_ar: "الخيمة البيضاء بجانب البوابة 3",
   asks: [{ q: "Where is the parking?", q_ar: "أين المواقف؟", a: "Behind gate 3.", a_ar: "خلف البوابة 3." }, { q: "Not answered yet", q_ar: null, a: null, a_ar: null }] };
+/** The shift is today, an hour from now whatever the clock says: "Running late" is offered from three hours before the start. */
 async function theDay(page: Page, days = 0): Promise<void> {
   await stub(page, "__date", { id: BD, days });
-  await stub(page, "__opp", { id: BD, patch: { closes_at: new Date(Date.now() + (days + 1) * 86400000).toISOString(), place: PLACE, role_says: { Guide: { en: "Show donors the way in and out", ar: "إرشاد المتبرعين إلى الدخول والخروج" } } } });
+  await stub(page, "__opp", { id: BD, patch: { ...(days ? {} : { starts_at: new Date(Date.now() + 3600000).toISOString() }), closes_at: new Date(Date.now() + (days + 1) * 86400000).toISOString(), place: PLACE, role_says: { Guide: { en: "Show donors the way in and out", ar: "إرشاد المتبرعين إلى الدخول والخروج" } } } });
   await page.reload();
 }
 

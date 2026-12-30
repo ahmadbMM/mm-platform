@@ -172,6 +172,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     .map((r) => `  ${f}:${r.line}  ${r.prop}: ${r.raw}${r.t ? `  ->  ${r.t}` : ""}`);
   if (has("--list")) { for (const f of named) console.log(list(f).join("\n")); process.exit(0); }
   if (has("--fix")) {
+    // the page without a connection (public/offline/) loads this one file: the tokens are not there to be read
+    if (named.some((f) => f.includes("public/offline/"))) { console.error("check-css: public/offline/page.css keeps its raw values; it is shown without the site's tokens"); process.exit(1); }
     for (const f of named) { const css = rd(f), done = fixCss(css, tokens, has("--snap")); writeFileSync(new URL(f, ROOT), done); console.log(`${f}: ${JSON.stringify(countOf(css))} -> ${JSON.stringify(countOf(done))}`); }
     process.exit(0);
   }

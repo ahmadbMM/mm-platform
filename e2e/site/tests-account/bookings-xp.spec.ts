@@ -38,6 +38,13 @@ const kinds = (page: Page) => grid(page).evaluate((g) => [...g.children].filter(
 }));
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
 
+/** The site keeps the sessions ahead for a minute: a list read under an earlier spec's sessions is waited out, so the next
+ *  date offered is this scene's whatever ran before. */
+async function dated(page: Page) {
+  test.setTimeout(180_000);
+  await expect.poll(async () => { await page.reload(); return page.locator(".bk-past > li").nth(0).locator("a.xpt-recap-go").count(); }, { timeout: 75_000, intervals: [100, 5_000] }).toBe(1);
+}
+
 test.describe("with the switch on", () => {
   test.use({ storageState: XP_V2 });
 
@@ -108,6 +115,7 @@ test.describe("with the switch on", () => {
   test("a ride done and rated says the rider's own count and offers the kind's next date", async ({ page }) => {
     await signIn(page);
     await page.goto("/bookings");
+    await dated(page);
     const past = page.locator(".bk-past > li");
     // newest first: the Saturday ride of 9 days ago, the circuit night of 12, the Saturday ride of 16
     await expect(past).toHaveCount(3);
@@ -163,6 +171,7 @@ test.describe("with the switch on", () => {
   test("in Arabic: mirrored, the right plural for each number, Western digits", async ({ page }) => {
     await signIn(page, "ar");
     await page.goto("/bookings?lang=ar");
+    await dated(page);
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     expect(await kinds(page)).toEqual(["ticket", "الورشة", "خزائنك", "row", "row", "التطوع", "cancelled"]);
     // two days is its own word, 3 to 10 take the plural

@@ -7,6 +7,7 @@ import { fill } from "@/i18n/tx";
 import { TickIcon } from "@/components/site/Icons";
 import { onBackdrop } from "@/lib/backdrop";
 import { hubDay } from "@/lib/hub-feed";
+import { netSay } from "@/lib/net-words";
 import { GOAL_MAX, goalEnds, type Goal } from "@/lib/goal";
 import { postAcc, reloadSignedOut } from "./AccForm";
 import type { GoalWords } from "./Goal.words";
@@ -65,7 +66,7 @@ export default function GoalCard({ locale, first, season, failed, today, w }: Pr
       return;
     }
     if (a.error === "low") setF((o) => o && { ...o, low: Math.min(GOAL_MAX, (a.done ?? 0) + 1) }); // a session was finished meanwhile
-    setErr(a.error === "low" ? w.low : a.error === "refused" ? w.pick : a.error === "busy" ? w.errBusy : w.errConn);
+    setErr(a.error === "low" ? w.low : a.error === "refused" ? w.pick : a.error === "busy" ? w.errBusy : netSay(w.errConn, a.error));
   }
   function save(e: React.FormEvent) {
     e.preventDefault();

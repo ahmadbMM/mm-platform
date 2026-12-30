@@ -77,7 +77,7 @@ const mine = () => [...db.shifts.entries()].map(([id, sh]) => {
   const open = Date.parse(o.closes_at) > Date.now() && (!o.opens_at || Date.parse(o.opens_at) <= Date.now());
   const cert = db.certs.get(id);
   return { id, title: o.title, ride_kind: o.ride_kind, date: o.date, time: o.time, location: o.location, status: sh.status, role: sh.role ?? null, lead: !!sh.lead,
-    clock_in: sh.clock_in ?? null, clock_out: sh.clock_out ?? null, opens_at: o.opens_at, closes_at: o.closes_at, starts_at: `${o.date}T17:00:00+03:00`,
+    clock_in: sh.clock_in ?? null, clock_out: sh.clock_out ?? null, opens_at: o.opens_at, closes_at: o.closes_at, starts_at: o.starts_at ?? `${o.date}T17:00:00+03:00`,
     briefing: sh.status === "accepted" || sh.status === "done" ? o.briefing : null, cancelled: false,
     can_work: (sh.status === "accepted" || sh.status === "done") && db.rider.status === "active" && open,
     reward: sh.reward ?? null, cert: cert ? { serial: cert.serial, hours: cert.hours } : null,
