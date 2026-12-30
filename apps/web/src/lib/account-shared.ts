@@ -376,7 +376,17 @@ var MMAccount = (function () {
     return { step: function () { return step; }, onceUp: function (fn) { setTimeout(function () { if (down) waiting.push(fn); else fn(); }, 0); } };
   }
 
-  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext, scrollBehavior: scrollBehavior, eyes: eyes, errorSummary: errorSummary, press: press };
+  /* The word the link they came by carried (?from=, or what the website kept of it in this tab), told to the database
+     once a new account exists. It keeps only a word staff made as a link's name; nothing waits for it, and a failure
+     changes nothing. */
+  function cameBy(rpc, id, token) {
+    var w = "", ok = function (v) { v = String(v || "").toLowerCase(); return /^[a-z0-9]{1,16}$/.test(v) && v.replace(/\D/g, "").length < 6 ? v : ""; };
+    try { w = ok(new URLSearchParams(location.search).get("from")); } catch (e) {}
+    if (!w) try { w = ok((JSON.parse(sessionStorage.getItem("mm_fnl") || "{}") || {}).f); } catch (e) {}
+    if (w) rpc("customer_came_from", { p_id: id, p_token: token, p_link: w });
+  }
+
+  return { ident: ident, cameBy: cameBy, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext, scrollBehavior: scrollBehavior, eyes: eyes, errorSummary: errorSummary, press: press };
 })();
 
 export default MMAccount;
