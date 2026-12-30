@@ -141,8 +141,8 @@ describe("pageCacheKey", () => {
       // a move inside the site keeps its questions, and is drawn with them
       expect(pageCacheKey(new Request(`${SITE}${p}?inv=1&_rsc=x`, { headers: { cookie: "NEXT_LOCALE=en", rsc: "1" } }), "v1"), p).toBeNull();
     }
-    // only the forms' own addresses: a locker's tag and a page's questions elsewhere are as they were
-    for (const p of ["/lockers/7", "/club", "/about"]) expect(pageCacheKey(get(`${p}?lang=en&inv=1`), "v1"), p).toBeNull();
+    // only the forms' own addresses: one with a slash at its end is redirected by the site with its questions, a locker's tag and a page's questions elsewhere are as they were
+    for (const p of ["/community/registration/", "/saturday/", "/lockers/7", "/club", "/about"]) expect(pageCacheKey(get(`${p}?lang=en&inv=1`), "v1"), p).toBeNull();
   });
   it("never keeps an Ask page: the list, a page of questions or its big screen, in any language, signed in or not", () => {
     for (const p of ["/ask", "/ask/", "/ask/farm-ideas", "/ask/farm-ideas/", "/ask/farm-ideas/screen"]) {
@@ -236,6 +236,17 @@ describe("servePage", () => {
     expect(next.headers.get("x-mm-page-cache")).toBe("hit");
     expect(await next.text()).toBe("<html>?lang=arNEXT_LOCALE=en</html>");
     expect(handler.fetch).toHaveBeenCalledTimes(1);
+  });
+  it("sends a form's address with a slash at its end to the site whole: its redirect keeps the invitation, the code, the locker", async () => {
+    for (const p of ["/community/registration/?inv=0123456789abcdef", "/saturday/?code=SAT-1", "/lockers/?locker=7"]) for (const cookie of ["", "NEXT_LOCALE=en"]) {
+      const handler = { fetch: vi.fn(async (req: Request) => { const u = new URL(req.url); return new Response(null, { status: 301, headers: { location: u.pathname.replace(/\/$/, "") + u.search } }); }) };
+      expect(pageCacheKey(get(p, cookie), "v1"), p).toBeNull();
+      const cache = fakeCache(), c = ctx();
+      const res = await servePage(get(p, cookie), { CF_VERSION_METADATA: { id: "v1" } }, c, handler, cache);
+      await Promise.all(c.waits);
+      expect(res.headers.get("location"), p).toBe(p.replace("/?", "?"));
+      expect(cache.m.size, p).toBe(0);
+    }
   });
   it("keeps nothing but a whole HTML page, and is off with PAGE_CACHE=off", async () => {
     const cache = fakeCache();

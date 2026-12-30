@@ -110,9 +110,10 @@ const ACCOUNT = "mm_acct";
 export const ACCOUNT_FREE_PAGES = ["about", "help", "terms", "privacy", "journal", "gallery", "business", "routes", "bikes", "ambassadors"] as const;
 const ACCOUNT_FREE = new RegExp(`^/(?:${ACCOUNT_FREE_PAGES.join("|")})(?:/|$)`);
 /** The registration forms (proxy.ts SITE_FORMS): pages whose server side reads neither the account nor the address's questions
- *  (the same test walks them), so everyone, signed in or not, is given the same copy. */
+ *  (the same test walks them), so everyone, signed in or not, is given the same copy. These addresses exactly: one with a
+ *  slash at its end is redirected to them by the site (proxy.ts formAddress), with the questions it came with. */
 export const FORM_PAGES = ["/community/registration", "/petromin", "/saturday", "/lockers", "/farmhouse"] as const;
-const isForm = (pathname: string) => (FORM_PAGES as readonly string[]).includes(pathname.replace(/\/$/, ""));
+const isForm = (pathname: string) => (FORM_PAGES as readonly string[]).includes(pathname);
 const accountFree = (pathname: string) => ACCOUNT_FREE.test(pathname) || isForm(pathname);
 const privateCookies = (pathname: string) => (accountFree(pathname) ? PRIVATE.filter((n) => n !== ACCOUNT) : PRIVATE);
 /** A request with the same cookie named twice in a way that matters: the key would read one, the site the other. */

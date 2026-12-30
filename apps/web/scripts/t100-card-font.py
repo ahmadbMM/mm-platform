@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """The T100 card's own cut of Archivo (OFL, public/fonts/OFL-Archivo.txt; src/components/t100/t100-home.css).
 
-The card drew its few words with the whole variable file (88 KB, every weight and width). These three hold what it is set in and
+The card drew its few words with the whole variable file (88 KB, every weight and width). These four hold what it is set in and
 no more: `wide` (125%, 900) for the race's name and the figures, `text` (100%, 700 to 800) for the lines and the button, `label`
-(84%, 700, letters and the space) for the timer's words. Written to public/fonts/t100/<name>.<sum>.woff2, named by their content, so a
+(84%, 700, letters and the space) for the timer's words, `plain` (100%, 400) for the date and hours of a registered rider's next
+training, fetched on that card alone. Every weight the card uses needs its cut: a browser takes the nearest one the family has,
+never the whole file's. Written to public/fonts/t100/<name>.<sum>.woff2, named by their content, so a
 browser keeps them for a year (public/_headers). A character outside them is drawn from the whole file, which only then is fetched.
 
 Run by hand when the card's lettering changes, then put the names it prints in t100-home.css:
@@ -19,7 +21,7 @@ ACCENTS = [*range(0xC0, 0xC5), 0xC7, 0xC8, 0xC9, 0xCA, 0xCD, 0xCE, 0xD1, *range(
 # the space too: a browser measures a line by the first face that holds one, and fetched the whole file for it
 LETTERS = [0x20, *range(0x41, 0x5B), *range(0x61, 0x7B)] + ACCENTS
 ALL = [*range(0x20, 0x7F), 0xB7, 0x2013, 0x2019] + ACCENTS
-CUTS = {'wide': ({'wght': 900, 'wdth': 125}, ALL), 'text': ({'wght': (700, 800), 'wdth': 100}, ALL), 'label': ({'wght': 700, 'wdth': 84}, LETTERS)}
+CUTS = {'wide': ({'wght': 900, 'wdth': 125}, ALL), 'text': ({'wght': (700, 800), 'wdth': 100}, ALL), 'label': ({'wght': 700, 'wdth': 84}, LETTERS), 'plain': ({'wght': 400, 'wdth': 100}, ALL)}
 
 
 def ranges(codes):
