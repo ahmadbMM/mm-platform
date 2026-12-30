@@ -139,7 +139,6 @@ Keep each term consistent everywhere it appears.
   - VAT: your language's term for value-added tax.
   - CR: the Saudi Commercial Registration number.
   - Unified No.: the Saudi Unified National Number of a company.
-  - Maroof: a Saudi e-commerce verification service; keep "Maroof".
 - **Pop-up**: a temporary stand at the circuit.
 
 ## Your language

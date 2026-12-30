@@ -30,7 +30,7 @@ export default async function TestimonialWritePage({ params, searchParams }: { p
   const session = await askSession();
   const at = await askSite(locale);
   return (
-    <TmFrame locale={locale} at={at}>
+    <TmFrame locale={locale} at={at} plain>
       <SignedInAs locale={locale} session={session} handoff={(await searchParams).handoff} />
       <div className="pg tm-page tm-write-page">
         <p className="pg-eyebrow">{t.eyebrow}</p>

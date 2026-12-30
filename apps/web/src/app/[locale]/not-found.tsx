@@ -25,7 +25,7 @@ export default async function NotFound() {
   const book = hidden.includes("experiences") ? bookingLink(nav.booking, locale) : localHref("/experiences", locale);
   const title = tx("Page not found", "الصفحة غير موجودة");
   return (
-    <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
+    <PageShell locale={locale} site={site} preview={previewing} hidden={hidden} plain>
       <title>{stagingTitle(`${title} · ${SITE_NAME}`)}</title>
       <div className="pg pg-missing">
         <p className="pg-eyebrow">404</p>

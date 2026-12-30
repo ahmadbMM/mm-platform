@@ -26,7 +26,7 @@ export default async function FeedbackPage({ params }: { params: Promise<{ local
   const site = resolvePage(siteSchema, content, asLocale(locale));
   const w = careWords(locale).fb;
   return (
-    <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
+    <PageShell locale={locale} site={site} preview={previewing} hidden={hidden} plain>
       <div className="ac ac-in">
         <div className="fb-page">
           <p className="fb-kicker">{w.kicker}</p>

@@ -17,7 +17,7 @@ export function footerFrom(site: Record<string, Sec>): FooterContent {
   const list = (v: unknown) => (Array.isArray(v) ? (v as Sec[]) : []);
   const links = (v: unknown) => list(v).map((l) => ({ label: S(l.label), href: S(l.href) }));
   return {
-    contact: { address: S(c.address), mapsHref: S(c.mapsHref), jccName: S(c.jccName), jccAddress: S(c.jccAddress), jccHref: S(c.jccHref), email: S(c.email), phone: S(c.phone), supportPhone: S(c.supportPhone), communityPhone: S(c.communityPhone), hoursText: S(c.hoursText) },
+    contact: { address: S(c.address), mapsHref: S(c.mapsHref), jccName: S(c.jccName), jccAddress: S(c.jccAddress), jccHref: S(c.jccHref), jccHoursText: S(c.jccHoursText), email: S(c.email), phone: S(c.phone), supportPhone: S(c.supportPhone), communityPhone: S(c.communityPhone), hoursText: S(c.hoursText) },
     social: Object.fromEntries(Object.entries(site.social).map(([k, x]) => [k, S(x)])),
     legal: { company: S(site.legal.company), vat: S(site.legal.vat), cr: S(site.legal.cr), legalName: S(site.legal.legalName), unified: S(site.legal.unified), address: S(site.legal.address) },
     payments: list(f.payments).map((p) => ({ name: S(p.name), logo: S(p.logo) })),
@@ -42,9 +42,10 @@ export function navFrom(site: Record<string, Sec>): { labels: Record<string, str
   };
 }
 
-/** `hidden`: the pages staff have not switched on, left out of the header and footer. `plain`: a registration form's
- *  page and every page a ride is found and booked on - no store cart in the header and a footer without
- *  the store's payment marks, returns and links (a ride is paid at the booth).
+/** `hidden`: the pages staff have not switched on, left out of the header and footer. `plain`: every page where
+ *  nothing is sold - a registration form's, a ride's, the account's (sign-in, Forgot password, the live map, Results), feedback, a
+ *  survey, the 404 - has no store cart in the header and a footer without the store's payment marks, returns and links (the owner,
+ *  2026-12-25 and 30: a ride is paid at the booth). Home, Merch, Help and the pages about the company keep both.
  *  `hours`: the footer's store hours on a page that reads the account (StoreHours.tsx); absent, the everyday ones. */
 export default function PageShell({ locale, site, preview, hidden = [], plain = false, hours, children }: { locale: string; site: Record<string, Sec>; preview: boolean; hidden?: string[]; plain?: boolean; hours?: ReactNode; children: ReactNode }) {
   return (

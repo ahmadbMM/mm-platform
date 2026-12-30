@@ -8,13 +8,10 @@ import RainBand from "@/components/site/RainBand";
 import BuildStory, { type Step } from "@/components/home/BuildStory";
 import PhotoWall from "@/components/home/PhotoWall";
 import FitQuiz, { type QuizText } from "@/components/home/FitQuiz";
-import OpenNow from "@/components/home/OpenNow";
 import ReviewsStrip, { type Review } from "@/components/home/ReviewsStrip";
-import LazyMap from "@/components/home/LazyMap";
-import { storeMap } from "@/lib/structured-data";
+import FindUs from "@/components/home/FindUs";
 import LazyBackgrounds from "@/components/site/LazyBackgrounds";
 import { ArrowIcon } from "@/components/site/Icons";
-import Stars from "@/components/testimonials/Stars";
 import LearnTeaser, { type LearnTeaserText } from "@/components/learn/LearnTeaser";
 import MerchHome from "@/components/merch/MerchHome";
 import type { MerchLook } from "@/lib/merch";
@@ -81,8 +78,6 @@ export default function HomePage({ locale, home, site, preview, hidden = [], lea
   // the featured testimonials, as riders wrote them (their own direction), each with its stars; the "since" line, else
   // what it is about, under the name the rider chose (or "A MicroMobility rider")
   if (featured.length) reviews.push(...tmStripItems(featured, serverLocalize(TM, locale)));
-  const rating = N(v.rating);
-  const ratingIn = <><span className="stars" aria-hidden="true"><Stars value={rating} label="" size={15} /></span><span className="mm-lat">{rating.toFixed(1)}</span><small>{S(v.ratingLabel)}</small></>;
   const recs = (k: "road" | "city" | "trail") => ({ name: S(q[`${k}Name`]), image: S(q[`${k}Image`]), price: N(q[`${k}Price`]),
     why: { speed: S(q[`${k}Speed`]), comfort: S(q[`${k}Comfort`]), value: S(q[`${k}Value`]) } });
   const quiz: QuizText = {
@@ -231,25 +226,7 @@ export default function HomePage({ locale, home, site, preview, hidden = [], lea
           </section>
         )}
 
-        {/* Visit */}
-        <section className="hm-visit" id="visit" aria-label={S(v.title)}>
-          <div>
-            <h2>{S(v.title)}</h2>
-            <p className="lead">{S(v.text)}</p>
-            <p className="meta">{S(contact.address)}<br />{S(contact.hoursText)}</p>
-            {/* A link staff cleared (Website > Whole site > Contact) is left out, not drawn as a link to this page. */}
-            {S(contact.jccHref) && S(contact.jccName) && <p className="meta"><a href={S(contact.jccHref)} target="_blank" rel="noopener noreferrer">{S(contact.jccName)} {arrow}</a></p>}
-            <OpenNow openHour={N(contact.openHour)} closeHour={N(contact.closeHour)} fridayClosed={contact.fridayClosed === true} />
-            <div className="hm-visit-btns">
-              {/* the stars fill as the number says (4.2 is never five full stars), and without a reviews link it is no link */}
-              {rating > 0 && (S(v.reviewsHref)
-                ? <a href={S(v.reviewsHref)} target="_blank" rel="noopener noreferrer" className="rating">{ratingIn}</a>
-                : <span className="rating">{ratingIn}</span>)}
-              {S(contact.mapsHref) && <a href={S(contact.mapsHref)} target="_blank" rel="noopener noreferrer" className="dark">{S(v.directions)}</a>}
-            </div>
-          </div>
-          <LazyMap title={S(v.title)} src={storeMap(contact, locale)} />
-        </section>
+        <FindUs locale={locale} v={v} contact={contact} datesHref={H("/experiences")} />
       </main>
       <SiteFooter locale={locale} c={footer} hidden={hidden} booking={book0} hours={<StoreHours site={site} />} />
       {preview && <PreviewBar locale={locale} />}

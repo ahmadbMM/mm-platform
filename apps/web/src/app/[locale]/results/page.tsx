@@ -81,7 +81,7 @@ export default async function ResultsPage({ params, searchParams }: { params: Pr
   const rw = rsecWords(locale), bw = boardWords(locale), xw = rrWords(locale);
   const session = await askSession();
   const at = await askSite(locale);
-  const frame = (body: React.ReactNode) => <TmFrame locale={locale} at={at}>{body}</TmFrame>;
+  const frame = (body: React.ReactNode) => <TmFrame locale={locale} at={at} plain>{body}</TmFrame>;
   // the site's sign-in, as My Account and Bookings show it; signed in, the page opens again where it was
   const signIn = async () => {
     const { content } = await pageState();

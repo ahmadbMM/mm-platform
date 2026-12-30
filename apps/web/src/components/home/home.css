@@ -157,24 +157,30 @@ html:is([lang="ar"], [lang="ur"]) :is(.hm-hero-meta .hm-coord, .hm-hero-eyebrow,
 .hm-split p { margin: 0 0 16px; color: #d5dbd6; font-size: var(--mm-fs-15); line-height: 1.55; }
 .hm-split .hm-btn { min-width: 180px; }
 
-/* Visit */
-.hm-visit { padding: var(--hm-theme) 6vw; display: grid; grid-template-columns: .7fr 1.3fr; gap: 36px; align-items: center; }
+/* Find us: the store and where rides start side by side, the store's map under them; on a phone the map comes straight after the store */
+.hm-visit { padding: var(--hm-theme) 6vw; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.hm-visit > .hm-visit-head, .hm-visit > .hm-map, .hm-visit:not(:has(.hm-place-rides)) > .hm-place { grid-column: 1 / -1; }
+.hm-visit > .hm-map { order: 1; }
+.hm-place { display: flex; flex-direction: column; align-items: flex-start; box-sizing: border-box; background: #fff; border: 1px solid rgba(0, 0, 0, .07); border-radius: var(--mm-r-card); padding: 28px; }
+.hm-place h3 { font-size: var(--mm-fs-20); letter-spacing: -.4px; line-height: 1.25; margin: 0 0 10px; }
+.hm-place .meta span { display: block; }
+.hm-place-hours { font-size: var(--mm-fs-15); font-weight: 700; line-height: 1.6; margin: 0 0 20px; }
 .hm-visit h2 { margin: 0 0 14px; }
 .hm-visit .lead { color: #57605a; font-size: var(--mm-fs-17); line-height: 1.6; margin: 0 0 12px; }
 .hm-visit .meta { color: #5f6862; font-size: var(--mm-fs-15); line-height: 1.8; margin: 0 0 12px; }
-.hm-visit .meta a { color: #077a4b; font-weight: 700; }
-.hm-visit-btns { display: flex; flex-direction: column; align-items: stretch; gap: 12px; max-width: 320px; margin-top: 20px; }
-.hm-visit-btns a, .hm-visit-btns span.rating { display: flex; align-items: center; justify-content: center; gap: 9px; box-sizing: border-box; min-height: 48px; padding: 8px 26px; border-radius: 999px; font-weight: 700; font-size: var(--mm-fs-15); line-height: 1.25; }
+.hm-visit-btns { display: flex; flex-wrap: wrap; gap: 12px; width: 100%; margin-top: auto; }
+.hm-visit-btns a, .hm-visit-btns span.rating { display: flex; align-items: center; justify-content: center; gap: 9px; box-sizing: border-box; min-height: 48px; padding: 8px 26px; border-radius: var(--mm-r-pill); font-weight: 700; font-size: var(--mm-fs-15); line-height: 1.25; }
 .hm-visit-btns .rating { background: #fff; border: 1px solid rgba(0, 0, 0, .1); box-shadow: 0 10px 30px rgba(9, 48, 26, .08); }
 .hm-visit-btns .rating .stars { color: #f5b301; letter-spacing: 1px; }
 .hm-visit-btns .rating small { color: #5f6862; font-size: var(--mm-fs-13); font-weight: 500; }
+.hm-visit-btns .line { border: 1px solid var(--mm-line-2); }
 .hm-visit-btns .dark { background: var(--mm-green-ink); color: var(--mm-offwhite) !important; }
 .hm-visit-btns .dark:hover { background: var(--mm-green-press); }
 .hm-map { height: 430px; border-radius: 30px; overflow: hidden; background: #e8ebe4; }
 .hm-map iframe { display: block; width: 100%; height: 100%; border: 0; }
 
 @media (max-width: 900px) {
-  .hm-split, .hm-visit { grid-template-columns: 1fr; }
+  .hm-split { grid-template-columns: 1fr; }
   .hm-wall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hm-wall-col:nth-child(even) { margin-top: 0; }
   .hm-story ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 20px; }
@@ -213,7 +219,10 @@ html:is([lang="ar"], [lang="ur"]) :is(.hm-hero-meta .hm-coord, .hm-hero-eyebrow,
   .hm-quiz-opts button { padding: 10px 6px; font-size: var(--mm-fs-13); width: 100%; }
   .hm-quiz-result { grid-template-columns: 1fr; }
   .hm-quiz-result .pic { min-height: 150px; }
-  .hm-visit { padding-inline: 22px; gap: 20px; }
+  .hm-visit { grid-template-columns: minmax(0, 1fr); padding-inline: 22px; gap: 14px; }
+  .hm-visit > .hm-map { order: 0; }
+  .hm-place { padding: 22px 20px; }
+  .hm-visit-btns { flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) {
   /* nothing animates then: components/site/site.css, on every page */

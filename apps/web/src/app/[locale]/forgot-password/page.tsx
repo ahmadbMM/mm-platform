@@ -28,7 +28,7 @@ export default async function ForgotPasswordPage({ params, searchParams }: { par
   const { content, previewing, hidden } = await pageState();
   const site = resolvePage(siteSchema, content, asLocale(locale));
   return (
-    <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
+    <PageShell locale={locale} site={site} preview={previewing} hidden={hidden} plain>
       <div className="ac">
         <section className="ac-card">
           <img src="/site/logo-dark.png" alt="MicroMobility" className="ac-logo" />
