@@ -5,6 +5,7 @@ import { rpc } from "./api";
 import { announce, app, busy, button, dialog, errorNote, note, t } from "./app";
 import { localeTag } from "./dates";
 import { clear, h, uid } from "./dom";
+import { hasRound } from "./model";
 import { roleText } from "./venue";
 
 type Member = { id: number; name: string; login: string; role: string; active: boolean; last_login_at: string | null; me: boolean };
@@ -16,7 +17,7 @@ function stamp(iso: string | null): string {
   return new Intl.DateTimeFormat(localeTag(app.lang), { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Riyadh" }).format(d);
 }
 
-const canSwitch = (m: Member) => m.active && !m.me;
+const canSwitch = (m: Member) => m.active && !m.me && hasRound(app.me);
 
 function switchButton(main: HTMLElement, m: Member): HTMLButtonElement {
   const who = m.name || m.login;

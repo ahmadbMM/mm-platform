@@ -10,10 +10,11 @@ import { openFeedback, starRow } from "./feedback";
 import { addDays, hijriLabel, longDate, num, type Iso } from "./dates";
 import { countBlock } from "./counts";
 import { clear, h, uid } from "./dom";
+import { openMove } from "./move";
 import { isNews, markSeen } from "./news";
 import { sharePlan } from "./share";
 import { icon } from "./icons";
-import { arrivalWindow, awaitingFeedback, awaitsFeedback, barClasses, BOOKING_KEY, cameCount, canCancelSeries, cancellable, canRequest, clockText, commentGroups, feedbackOf, feedbackOpen, KIND_KEY, lateCancel, overSeats, ratingText, reasonText, ridersKey, rideTimes, scoreText, sharedByBooking, sharedLows, sharedScores, staffNoteText, within48h, type CalDay, type Mine, type SharedRatings } from "./model";
+import { arrivalWindow, awaitingFeedback, awaitsFeedback, barClasses, BOOKING_KEY, cameCount, canCancelSeries, cancellable, canRequest, clockText, commentGroups, feedbackOf, feedbackOpen, KIND_KEY, lateCancel, movable, overSeats, ratingText, reasonText, ridersKey, rideTimes, scoreText, sharedByBooking, sharedLows, sharedScores, staffNoteText, within48h, type CalDay, type Mine, type SharedRatings } from "./model";
 
 type Row = { day: Iso; mine: Mine; riders: number | null; ride_time?: string | null; decide_by?: Iso | null; others_pending?: number | null; riders_final?: boolean | null; came: number | null } & Pick<CalDay, "booked" | "started" | "expect">;
 
@@ -72,6 +73,8 @@ function card(main: HTMLElement, r: Row): HTMLElement {
   const m = r.mine;
   const role = app.me!.user.role;
   const staff = m.staff_note ? staffNoteText(app.lang, m.staff_note) : "";
+  // The date it moved to: MicroMobility agreed to both in one tap, so this one is not a cancellation.
+  const moved = m.status === "cancelled" && m.cancel_reason === "moved";
   const cancelNote = m.status === "cancelled"
     ? [m.cancelled_by === "mm" ? t("cancelledByMm") : "", m.late_cancel ? t("lateMark") : ""].filter(Boolean).join(" · ")
     : "";
@@ -81,15 +84,16 @@ function card(main: HTMLElement, r: Row): HTMLElement {
     h("div", { class: "b-head" },
       h("div", {}, h("h3", {}, longDate(r.day, app.lang)), h("p", { class: "hijri" }, hijriLabel(r.day, app.lang))),
       h("div", { class: "b-chips" }, isNews(m.more?.answered_at) ? h("span", { class: "chip chip-new" }, t("isNew")) : null,
-        h("span", { class: `chip bs-${m.status}` }, icon(BOOKING_ICON[m.status]), h("span", {}, t(BOOKING_KEY[m.status]))))),
+        h("span", { class: `chip bs-${m.status}` }, icon(moved ? "move" : BOOKING_ICON[m.status]), h("span", {}, t(moved ? "bsMoved" : BOOKING_KEY[m.status]))))),
     h("p", { class: "b-meta" }, icon(m.kind === "recurring" ? "repeat" : "calendar"), h("span", {}, t(KIND_KEY[m.kind]))),
     (m.status === "confirmed" || m.status === "pending") && r.riders != null && !(m.status === "confirmed" && r.day >= today)
       ? h("p", { class: "b-meta" }, icon("users"), h("span", {}, r.day < today && r.started != null && r.booked != null ? startedLine(r) : tn(ridersKey(r, today), r.riders)))
       : null,
+    moveLine(m),
     m.status === "pending" && r.day >= today ? pendingInfo(r) : null,
     m.status === "confirmed" && r.day >= today ? brief(r) : null,
     cancelNote ? h("p", { class: `b-meta${m.late_cancel ? " b-late" : ""}` }, icon("alert"), h("span", {}, cancelNote)) : null,
-    m.status === "cancelled" && m.cancel_reason
+    m.status === "cancelled" && m.cancel_reason && !moved
       ? h("p", { class: "b-note" }, h("strong", {}, `${t("reasonShown")}: `), m.cancel_reason === "closed" ? t("stClosed") : reasonText(app.lang, m.cancel_reason))
       : null,
     staff ? h("p", { class: "b-note" }, h("strong", {}, `${t("mmNote")}: `), staff) : null,
@@ -98,9 +102,20 @@ function card(main: HTMLElement, r: Row): HTMLElement {
     canRequest(role) ? feedbackBlock(main, r) : feedbackGiven(r),
     ridersSaid(r),
     cancellable(r.day, m, today) && canRequest(role)
-      ? h("div", { class: "actions" }, keyed(button(t("cancel"), { kind: "danger", small: true, onclick: () => cancelDialog(main, r) }), `cancel:${r.day}`))
+      ? h("div", { class: "actions" },
+        movable(r.day, m, today) ? keyed(button(t("move"), { small: true, icon: "move", onclick: () => openMove(r, () => { invalidateCalendar(); void renderBookings(main); }) }), `move:${r.day}`) : null,
+        keyed(button(t("cancel"), { kind: "danger", small: true, onclick: () => cancelDialog(main, r) }), `cancel:${r.day}`))
       : null,
   );
+}
+
+/** A date asked for in place of another, on both cards. */
+function moveLine(m: Mine): HTMLElement | null {
+  const to = m.more?.move_to_day;
+  const from = m.more?.moves_from_day;
+  const text = to ? t(m.status === "confirmed" ? "moveAsked" : "movedTo", { date: longDate(to, app.lang) })
+    : from && (m.status === "pending" || m.status === "confirmed") ? t("moveInPlace", { date: longDate(from, app.lang) }) : "";
+  return text ? h("p", { class: "b-meta" }, icon("move"), h("span", {}, text)) : null;
 }
 
 /** A request still waiting: when MicroMobility answers, and how many other venues want the date. */

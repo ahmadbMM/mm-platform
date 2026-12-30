@@ -52,6 +52,10 @@ export type Me = {
   answered_at?: string | null;
 };
 
+/** The database has the functions of 20261231171900 (moving a date, switching a login off, how riders arrive): the same
+ *  migration names answered_at in vendor_me, empty or not. */
+export const hasRound = (me: Me | null): boolean => me?.answered_at !== undefined;
+
 export type BookingStatus = "pending" | "confirmed" | "declined" | "cancelled";
 
 /** The venue's feedback on one breakfast (vendor_feedback_save's answer, and mine.feedback). */
@@ -279,6 +283,15 @@ export function cancellable(day: Iso, m: Mine, today: Iso): boolean {
   return (m.status === "pending" || m.status === "confirmed") && day >= today;
 }
 
+/** A confirmed date still ahead that can be asked to move: none asked for yet, and a database that takes it. */
+export const movable = (day: Iso, m: Mine, today: Iso): boolean => m.status === "confirmed" && day > today && !!m.more && !m.more.move_to_day;
+
+/** The dates it can move to: free ones, with the date given back left out of its month's limit. */
+export function moveDates(days: CalDay[], from: Iso, me: Pick<Me, "venue" | "tier" | "today">): CalDay[] {
+  const limits = limitsOf(me, days.filter((d) => d.day !== from));
+  return days.filter((d) => d.day !== from && pickable(d, me.today, me.tier, limits));
+}
+
 /** Cancelling this confirmed date now counts as late (inside the plan's cutoff). */
 export function lateCancel(day: Iso, m: Mine, today: Iso, tier: Tier): boolean {
   return m.status === "confirmed" && day < addDays(today, tier.cancel_cutoff_days);
@@ -484,6 +497,10 @@ export function errorKey(code: string): Key {
     case "BAD_EMAIL": return "errEmail";
     case "TOO_LONG": return "errTooLong";
     case "BAD_CR": return "errCr";
+    case "MOVE_REASON": return "errMoveWhy";
+    case "MOVE_ASKED": return "errMoveAsked";
+    case "NOT_FREE": return "errNotFree";
+    case "CANT_MOVE": return "errCantMove";
     case "COUNT_CHANGED": return "errCountChanged";
     case "COUNT_REASON": return "errCountReason";
     case "COUNT_CLOSED": return "errCountClosed";

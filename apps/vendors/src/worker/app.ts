@@ -64,6 +64,7 @@ export const RPCS = new Set([
   // 20261231171900
   "vendor_count_say",
   "vendor_team_off",
+  "vendor_move",
 ]);
 
 /** Error codes the database raises on purpose, with the status each one is answered with. */
@@ -100,7 +101,11 @@ const KNOWN: Record<string, number> = {
   BAD_INPUT: 400,
   // vendor_profile_save, once the database keeps it: a commercial registration number that is not 10 digits.
   BAD_CR: 400,
-  // 20261231171900: the riders counted.
+  // 20261231171900: moving a date, the riders counted.
+  MOVE_REASON: 400,
+  MOVE_ASKED: 409,
+  NOT_FREE: 409,
+  CANT_MOVE: 409,
   COUNT_CHANGED: 409,
   COUNT_REASON: 400,
   COUNT_CLOSED: 409,

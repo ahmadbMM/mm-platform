@@ -146,6 +146,13 @@ createServer((req, res) => {
     }
     // MicroMobility calls off the ride of the last booking's day: the rows stay, vendor_calendar answers otherwise.
     if (req.url === "/__calloff") { const b = bookings.at(-1); dates.get(b.day).off = true; return ok(res, b); }
+    // Staff agree to a move: the new date confirmed, the old one given back.
+    if (req.url === "/__agree_move") {
+      const b = bookings.find((x) => x.moves_from && x.status === "pending");
+      Object.assign(b, { status: "confirmed", answered_at: new Date().toISOString() });
+      Object.assign(bookings.find((x) => x.id === b.moves_from), { status: "cancelled", cancelled_by: "venue", cancel_reason: "moved", late_cancel: false });
+      return ok(res, b);
+    }
     // A date's numbers: {day, booked, started, expect}. __old: the database before them.
     if (req.url === "/__day") { Object.assign(dates.get(a.day), a); return ok(res, { ok: true }); }
     if (req.url === "/__booking") { Object.assign(bookings.find((x) => x.id === a.id), a); return ok(res, { ok: true }); }
@@ -284,6 +291,18 @@ createServer((req, res) => {
         };
         feedback.set(b.id, row);
         return ok(res, row);
+      }
+      case "vendor_move": {
+        if (old) return err(res, "no such function", 404);
+        if (!role("owner", "manager")) return err(res, "FORBIDDEN", 403);
+        const b = bookings.find((x) => x.id === a.p_booking);
+        if (!b) return err(res, "NOT_FOUND", 404);
+        if (b.status !== "confirmed" || b.day <= today) return err(res, "CANT_MOVE");
+        if (bookings.some((x) => x.moves_from === b.id && x.status === "pending")) return err(res, "MOVE_ASKED");
+        if (!String(a.p_reason || "").trim()) return err(res, "MOVE_REASON");
+        if (verdict(a.p_day) !== "ok") return err(res, "NOT_FREE");
+        bookings.push({ id: nextId++, day: a.p_day, status: "pending", kind: "single", series_id: null, note: a.p_reason, staff_note: "", moves_from: b.id });
+        return ok(res, nextId - 1);
       }
       case "vendor_team_off": {
         if (!role("owner") || a.p_user === user.id) return err(res, "FORBIDDEN", 403);
