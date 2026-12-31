@@ -98,7 +98,7 @@ export default function Medal({ icon, color, className = "" }: { icon: string; c
     );
   }
   // Rode the ALVAS TT Bike (the booking app's _bdgTt, 2026-12-30): the time-trial bike, its disc wheel behind, the tri-spoke in
-  // front and the aero bars, on a medal in the bike's colour-shift finish with ALVAS TT under it. No <g>, as the van.
+  // front and the aero bars, on a medal in the bike's colour-shift finish. No <g>, as the van. No words on the medal (2027-01-01), the bike in the middle of it.
   if (icon === "alvas_tt") {
     const line = (w: string, d: string) => <path fill="none" stroke="#fff" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" d={d} />;
     return (
@@ -106,14 +106,13 @@ export default function Medal({ icon, color, className = "" }: { icon: string; c
         <defs><linearGradient id={`bdg${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#c58bff" /><stop offset=".45" stopColor="#3f5bdc" /><stop offset="1" stopColor="#0aa58f" /></linearGradient></defs>
         <path fill={`url(#bdg${id})`} stroke="#1d2a78" strokeWidth="1.6" strokeLinejoin="round" d="M20 2.2 35.4 11.1v17.8L20 37.8 4.6 28.9V11.1z" />
         <path fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth=".7" strokeLinejoin="round" d="M20 4.4 33.5 12.2v15.6L20 35.6 6.5 27.8V12.2z" />
-        <circle cx="13" cy="20.4" r="4.7" fill="#11131f" stroke="#fff" strokeWidth=".8" />
-        <circle cx="13" cy="20.4" r="2.9" fill="none" stroke="#fff" strokeOpacity=".35" strokeWidth=".4" />
-        <circle cx="27.4" cy="20.4" r="4.7" fill="none" stroke="#fff" strokeWidth="1.3" />
-        {line("1.3", "M27.4 20.4V16.2M27.4 20.4l3.6 2.1M27.4 20.4l-3.6 2.1")}
-        {line("1.7", "M13 20.4l5.9.7 5.4-7.3-7.5.6zM16.2 11.8l2.7 9.3M24.2 12.9l3.2 7.5")}
-        {line("1.1", "M14.2 11.5h4M24.2 12.9l1-1.9h4.2l.8-.8M24.6 13.4h3")}
-        <circle cx="18.9" cy="21.1" r="1.3" fill="#11131f" stroke="#fff" strokeWidth=".7" />
-        <text x="20" y="30.7" fill="#fff" textAnchor="middle" style={{ fontFamily: "'Barlow Condensed','Arial Narrow',sans-serif", fontWeight: 800 }} fontSize="3.9" textLength="13.4" lengthAdjust="spacingAndGlyphs">ALVAS TT</text>
+        <circle cx="13" cy="22.6" r="4.7" fill="#11131f" stroke="#fff" strokeWidth=".8" />
+        <circle cx="13" cy="22.6" r="2.9" fill="none" stroke="#fff" strokeOpacity=".35" strokeWidth=".4" />
+        <circle cx="27.4" cy="22.6" r="4.7" fill="none" stroke="#fff" strokeWidth="1.3" />
+        {line("1.3", "M27.4 22.6V18.4M27.4 22.6l3.6 2.1M27.4 22.6l-3.6 2.1")}
+        {line("1.7", "M13 22.6l5.9.7 5.4-7.3-7.5.6zM16.2 14l2.7 9.3M24.2 15.1l3.2 7.5")}
+        {line("1.1", "M14.2 13.7h4M24.2 15.1l1-1.9h4.2l.8-.8M24.6 15.6h3")}
+        <circle cx="18.9" cy="23.3" r="1.3" fill="#11131f" stroke="#fff" strokeWidth=".7" />
       </svg>
     );
   }
