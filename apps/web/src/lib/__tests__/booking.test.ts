@@ -601,6 +601,19 @@ describe("api/booking, a locker with a ride paid online", () => {
     expect(again.find((c) => c.fn === "pay_booking_start")!.body.p_ids).toEqual(["q1"]);
     expect(again.map((c) => c.fn)).not.toContain("booking_wl_also");
   });
+  it("pays only the account's own places: a friend's is paid from their account, and stands when the payment cannot start", async () => {
+    const friendId = "0f8fad5b-d9cb-469f-a165-708677289501";
+    const made = { customer_create_booking: () => json([{ id: "q1", queue_num: 7, status: "waiting", waitlist_num: null, price: 75 }, { id: "q2", queue_num: 8, status: "waiting", waitlist_num: null, price: 75 }]) };
+    const two = { ...body, locker: undefined, riders: [{ name: "", height: "180", type: "Road" }, { name: "Omar Ali", height: "175", type: "Road", friendId }] };
+    let calls = db({ ...starts, ...made }, SESSION, ON);
+    let b = await (await post(book, "/api/booking", two)).json();
+    expect(b).toMatchObject({ ok: true, pay: { id: PAY } });
+    expect(calls.find((c) => c.fn === "pay_booking_start")!.body.p_ids).toEqual(["q1"]);
+    calls = db({ ...made, pay_booking_start: () => says("boom") }, SESSION, [...ON, { key: "pay.bookings", value: "required" }]);
+    b = await (await post(book, "/api/booking", two)).json();
+    expect(b).toMatchObject({ ok: true, payDue: true });
+    expect(steps(calls)).toEqual(["customer_create_booking", "pay_booking_start"]);
+  });
   it("reserves nothing when none was picked, or where the ride is not paid online: the page does it on the tickets then", async () => {
     let calls = db(starts, SESSION, ON);
     let b = await (await post(book, "/api/booking", { ...body, locker: undefined })).json();

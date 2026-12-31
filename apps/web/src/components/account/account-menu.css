@@ -202,6 +202,11 @@
 .acm-rd-x:hover { background: var(--acm-card-2); }
 .acm-rd-x[aria-disabled="true"] { color: var(--acm-ink-3); cursor: default; }
 .acm-text.acm-rd-none { margin: 0; }
+/* Friends: the code's own "New code", the answer to a write, and the rides booked for friends */
+.acm-fr-new { min-height: 44px; margin-top: 4px; padding: 0; border: 0; background: none; color: var(--acm-go); font: inherit; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-label); cursor: pointer; }
+.acm-fr-say { margin: 0 0 12px; color: var(--acm-go); font-size: var(--mm-fs-14); font-weight: var(--mm-fw-label); }
+.acm-fr-say:empty { margin: 0; }
+.acm-fr-h { margin: 20px 0 10px; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-title); }
 .acm-code { margin: 4px 0 12px; font-size: var(--mm-fs-26); font-weight: var(--mm-fw-title); letter-spacing: .04em; }
 .acm-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin: 16px 0 0; }
 .acm-nums > div { display: flex; flex-direction: column-reverse; gap: 2px; padding: 12px 14px; border-radius: var(--acm-r-ctl); background: var(--acm-card-2); }

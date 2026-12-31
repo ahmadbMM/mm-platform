@@ -84,6 +84,8 @@ export function watchBack(): () => void {
 /** A company challenge's join code kept from a link (/account/company?company=CODE, CompanyLink.tsx) until the rider is
  *  signed in: a sign-out drops it, as the booking app's Log out does (8e7d29c7). */
 export const COMPANY_CODE = "mm_co_code";
+/** A friend's code kept from a link the same way (/account/friends?friend=CODE, FriendLink.tsx, 2026-12-31). */
+export const FRIEND_CODE = "mm_fr_code";
 /** A ride suggestion being written when the sign-in turned out to have ended (SuggestRide.tsx): kept in the tab across
  *  the reload to the sign-in; a sign-out drops it. */
 export const RSG_KEPT = "mm_rsg_kept";
@@ -200,7 +202,7 @@ export function forgetAccount(): void {
   forgetQuiet("out");
   forgetStore();
   forgetSignup();
-  try { localStorage.removeItem(COMPANY_CODE); } catch { /* storage off: nothing kept */ }
+  try { localStorage.removeItem(COMPANY_CODE); localStorage.removeItem(FRIEND_CODE); } catch { /* storage off: nothing kept */ }
   try { sessionStorage.removeItem(RSG_KEPT); sessionStorage.removeItem(MERCH_KEPT); } catch { /* storage off: nothing kept */ }
   // a booking half filled in (lib/booking-draft.ts) is never handed to the next rider on a shared phone
   try { forgetDrafts(sessionStorage); } catch { /* storage off: nothing kept */ }

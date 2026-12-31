@@ -87,8 +87,9 @@ export async function POST(req: Request) {
   let rows = r.rows;
   const note = noteOf(more.note);
   let noteSaved: boolean | undefined;
-  const first = r.booked[0].id;
-  if (note) {
+  const first = r.booked.find((b) => !b.friend)?.id; // the account's own first place: a friend's takes no note from here
+  if (note && !first) noteSaved = false;
+  if (note && first) {
     const n = await rpcCall<{ ok?: boolean }>("booking_note_set", { p_id: acct.id, p_token: acct.token, p_booking: first, p_note: note });
     noteSaved = !n.error && n.data?.ok === true;
   }
@@ -100,7 +101,9 @@ export async function POST(req: Request) {
   // pays nothing now. If the payment cannot even start where paying is required, the booking is undone
   // rather than left as a place nobody pays for.
   const ps = paySettings(await loadSiteContent());
-  const seated = r.booked.filter((b) => b.status !== "waitlist").map((b) => b.id);
+  // a friend's place is on the friend's own account (lib/friends.ts), paid from there: only this account's own are paid here
+  const own = r.booked.filter((b) => !b.friend);
+  const seated = own.filter((b) => b.status !== "waitlist").map((b) => b.id);
   let payDue = false;
   let walletPaid = false;
   let lockerRes: Awaited<ReturnType<typeof lockerFor>> = null;
@@ -110,7 +113,7 @@ export async function POST(req: Request) {
     // reserved after it (as the page did) made the booking owe more than the card then paid, and the whole payment was
     // refunded with the ride left unpaid (review of 2026-12-25). A locker that could not be had changes nothing else: the
     // ride is still booked and paid, and the page says it (lockerRes, in the pay answer and the tickets' alike).
-    lockerRes = await lockerFor(acct, more.locker, r.booked);
+    lockerRes = await lockerFor(acct, more.locker, own);
     const p = await payRpc<{ id: string | null }>("pay_booking_start", {
       p_id: acct.id, p_token: acct.token, p_ids: seated, p_hold: true, p_wallet: input.wallet, p_lang: langOf((body as Record<string, unknown> | null)?.lang),
     });
@@ -139,10 +142,12 @@ export async function POST(req: Request) {
       // The undo is read (bug hunt 2026-11-11): asked twice, and a second answer that the rows are no longer open
       // means the first one went through unheard. An undo that still fails leaves the places booked and unpaid, so
       // the rider is given the tickets with Pay now rather than told nothing was booked.
-      const undo = () => payRpc("pay_booking_cancel", { p_id: acct.id, p_token: acct.token, p_ids: r.booked.map((b) => b.id), p_dest: "wallet" });
-      let u = await undo();
-      if (u.status !== 200) u = await undo();
-      if (u.status === 200 || refusal(u) === "PAY_NOT_OPEN") return json({ ok: false, error: "pay_start" }, 502);
+      // With a friend booked too nothing is undone: their place stands, so "nothing was booked" would not be true.
+      const undo = () => payRpc("pay_booking_cancel", { p_id: acct.id, p_token: acct.token, p_ids: own.map((b) => b.id), p_dest: "wallet" });
+      const alone = own.length === r.booked.length;
+      let u = alone ? await undo() : null;
+      if (u && u.status !== 200) u = await undo();
+      if (u && (u.status === 200 || refusal(u) === "PAY_NOT_OPEN")) return json({ ok: false, error: "pay_start" }, 502);
       payDue = true;
     }
     // the wallet paid it all, or (paying being the rider's choice) it could not start: the tickets, paid at the desk
@@ -211,8 +216,10 @@ async function several(acct: Parameters<typeof makeSeveral>[0], input: Parameter
   if (note) {
     const saved = new Set<string>();
     for (const m of made) {
-      const n = await rpcCall<{ ok?: boolean }>("booking_note_set", { ...args, p_booking: m.booked[0].id, p_note: note });
-      if (!n.error && n.data?.ok === true) saved.add(m.booked[0].id);
+      const own = m.booked.find((b) => !b.friend)?.id;
+      if (!own) continue;
+      const n = await rpcCall<{ ok?: boolean }>("booking_note_set", { ...args, p_booking: own, p_note: note });
+      if (!n.error && n.data?.ok === true) saved.add(own);
     }
     noteSaved = saved.size === made.length;
     tickets = tickets.map((x) => (saved.has(x.id) ? { ...x, riderNote: note } : x));
