@@ -250,7 +250,7 @@ html:is([lang="ar"], [lang="ur"]) .xpb-strip-h { line-height: 1.45; }
 .xpb-solo { min-height: 52px; margin-bottom: 8px; }
 /* the names to tap over an empty name box */
 .xpb-names { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 10px; }
-.xpb-names button { min-height: 44px; max-width: 100%; padding: 6px 14px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-pill); background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-label); line-height: 1.3; cursor: pointer; overflow-wrap: anywhere; }
+.xpb-names button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; max-width: 100%; padding: 6px 14px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-pill); background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-label); line-height: 1.3; cursor: pointer; overflow-wrap: anywhere; }
 @media (hover: hover) { .xpb-names button:hover { background: var(--mm-sand); } }
 /* 24: the other bikes a waiting rider would take */
 

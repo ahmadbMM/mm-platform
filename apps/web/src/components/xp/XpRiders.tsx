@@ -19,6 +19,9 @@ export type XpRidersProps = {
   /** The riders of this booking, in the list's order (lib/booking-xp.ts orderRiders): the ticked ones. */
   riders: readonly XpPartyRider[];
   saved: readonly SavedRider[];
+  /** The connected friends (lib/friends.ts), listed before the saved riders and marked with `friend`; My Account removes them. */
+  friends?: readonly SavedRider[];
+  friend?: string;
   /** How many riders the account may still book on this date. */
   cap: number;
   /** The account holder's saved height, said on their row while they are not ticked. */
@@ -41,10 +44,10 @@ export type XpRidersProps = {
   onRemove: (r: SavedRider) => void;
 };
 
-export default function XpRiders({ riders, saved, cap, height, open, onOpen, words, typeName, price, fields, onYou, onSaved, onAdd, onDrop, onRemove }: XpRidersProps) {
+export default function XpRiders({ riders, saved, friends = [], friend, cap, height, open, onOpen, words, typeName, price, fields, onYou, onSaved, onAdd, onDrop, onRemove }: XpRidersProps) {
   const atCap = riders.length >= cap;
-  const meta = (h: string | number | null, type: string | null) => {
-    const parts = [h ? <bdi key="h">{h} {words.cm}</bdi> : null, type ? <span key="t">{typeName(type)}</span> : null].filter(Boolean);
+  const meta = (h: string | number | null, type: string | null, pal?: string) => {
+    const parts = [pal ? <span key="f">{pal}</span> : null, h ? <bdi key="h">{h} {words.cm}</bdi> : null, type ? <span key="t">{typeName(type)}</span> : null].filter(Boolean);
     return parts.length ? <span className="xpb-rd-m">{parts.map((p, n) => <span key={n}>{n > 0 && " · "}{p}</span>)}</span> : null;
   };
   const row = (key: string, name: string, m: ReactNode, i: number, tick: (on: boolean) => void, remove: (() => void) | null) => {
@@ -79,10 +82,10 @@ export default function XpRiders({ riders, saved, cap, height, open, onOpen, wor
     <div className="xpb-riders">
       <ul className="xpb-rd-list">
         {row("you", words.you, you ? meta(you.height, you.type) : meta(height, null), youAt, onYou, null)}
-        {saved.map((s) => {
+        {[...friends, ...saved].map((s, n) => {
           const i = riders.findIndex((r) => r.sid === s.id);
-          const r = i >= 0 ? riders[i] : null;
-          return row(s.id, s.name, r ? meta(r.height, r.type) : meta(s.heightCm, s.bikeType), i, (on) => onSaved(s, on), () => onRemove(s));
+          const r = i >= 0 ? riders[i] : null, pal = n < friends.length;
+          return row(s.id, s.name, r ? meta(r.height, r.type, pal ? friend : undefined) : meta(s.heightCm, s.bikeType, pal ? friend : undefined), i, (on) => onSaved(s, on), pal ? null : () => onRemove(s));
         })}
         {riders.map((r, i) => (r.fresh ? row(`new-${i}`, r.name.trim() || `${words.rider} ${i + 1}`, meta(r.height, r.type), i, (on) => { if (!on) onDrop(i); }, () => onDrop(i)) : null))}
       </ul>

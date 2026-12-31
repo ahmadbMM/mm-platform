@@ -333,6 +333,8 @@ const ASKS = {
   customer_session_news: () => (!st.plus ? GONE("customer_session_news") : { status: 200, body: { ok: true, rows: st.news } }),
   session_places: () => (!st.plus ? GONE("session_places") : { status: 200, body: { ok: true, rows: [{ id: "p1", name: "Corniche Lawn", name_ar: "مرج الكورنيش", lat: 21.6085, lng: 39.1043, url: "https://maps.app.goo.gl/abc123", park_lat: 21.609, park_lng: 39.105, park_url: null,
     photo: "", note: "By the blue gate, next to the water fountain.", note_ar: "عند البوابة الزرقاء بجانب نافورة المياه.", ticks: ["toilets", "prayer", "water", "parking"] }] } }),
+  // the friends connected to the account (rentals 20261231180000), as the scene has them: {friends: [...]}
+  customer_friends: () => (st.friends ? { status: 200, body: { ok: true, code: "ABCD2345", friends: st.friends, rides: [] } } : GONE("customer_friends")),
   customer_riders_list: () => (st.ridersOff ? GONE("customer_riders_list") : { status: 200, body: st.riders }),
   // a relay team's code read before the booking (rentals 20261201170000 tri_team_peek): one row, or none
   tri_team_peek: (a) => {

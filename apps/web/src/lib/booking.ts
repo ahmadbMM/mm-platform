@@ -6,6 +6,7 @@
 // row (_enforce_booking_price, _fare_now), gate the members' rides, cap the parties and the solo
 // rides and coerce a booking past capacity onto the waitlist; nothing here can make a booking
 // cheaper or let one through that the database would refuse.
+import type { Friend } from "./friends";
 import type { NewRouteView } from "./new-route";
 import { isNonBike, typeOffered } from "./bike-kinds";
 import type { RideKind } from "./rides";
@@ -135,6 +136,8 @@ export type BookAccount = {
   /** The people of the account's own past bookings but its holder, and the riders of its last circuit booking
    *  (lib/xp/party.ts): names to tap and a form filled in. Absent, or empty, and the steps ask everything. */
   past?: PastRider[];
+  /** The friends connected to the account (lib/friends.ts), each a name to tap; absent for none. */
+  pals?: Friend[];
   usual?: UsualRider[];
   /** The account's gender (customers.gender, from customer_profile), null when none is on file: a session for one
    *  gender is booked by that gender alone (the owner, 2026-10-27). */
@@ -306,7 +309,8 @@ export const houseSelf = (acctName: string, rider0Name: string | undefined) => {
 
 /** `type`: "Any" is the Saturday ride's "No" to "Do you own a bike?" (ownQ) and nothing a rider picks anywhere else. */
 /** `wait`: the rider chose a full type and waits for it (waitPlan), so no place is asked for them. */
-export type Rider = { name: string; height: string; type: BikeType | "Any" | ""; wait?: true };
+/** `friendId`: a connected friend (lib/friends.ts), whose place is booked on their own account. */
+export type Rider = { name: string; height: string; type: BikeType | "Any" | ""; wait?: true; friendId?: string };
 /** Which rider is the account holder, whose height the account keeps (the booking app's 2026-11-11 rule): the one rider
  *  of a booking for one, unless it is named for somebody else (a parent who books one bike for a child, 2026-12-25); else
  *  rider 1 with no name, or the rider named as the account; -1 for none. */
@@ -518,7 +522,7 @@ export const REFUSALS = ["signin", "closed", "members", "rejected", "already", "
   "waitlist_full", "not_open", "waiver", "invalid", "generic", "offline", "origin", "slow", "men_only", "women_only",
   "ref_code_carbon", "ref_code_session", "blood_code_carbon", "blood_code_session", "work_code_bike", "place_gone", "saturday_link", "waiver_outdated",
   "type_closed", "type_full", "members_first", "member_bikes_full", "run_age", "run_km", "run_details", "share", "blood_age", "blood_details",
-  "vl_age", "vl_one_each", "vl_no_team", "vl_team_full", "vl_team_self", "vl_gender", "vl_race", "vl_div", "vl_shirt", "vl_team_locked", "vl_details", "bus_full", "van_full", "fri_tag", "shirt_size", "book_stopped"] as const;
+  "vl_age", "vl_one_each", "vl_no_team", "vl_team_full", "vl_team_self", "vl_gender", "vl_race", "vl_div", "vl_shirt", "vl_team_locked", "vl_details", "bus_full", "van_full", "fri_tag", "shirt_size", "book_stopped", "friend_gone", "friend_ride"] as const;
 export type Refusal = (typeof REFUSALS)[number];
 /** Several dates in one go: the refusals that are the account's or the database's own, not one date's. The dates after one
  *  would meet the same, so none is tried (lib/booking-server.ts makeSeveral), and it is said once, as a single booking says
@@ -550,6 +554,9 @@ export function refusalOf(err: { code?: string; message?: string; details?: stri
   // a ride that asks each rider's T-shirt size, booked without one (customer_create_booking's SHIRT_SIZE, 2026-12-18)
   if (/SHIRT_SIZE/.test(m)) return "shirt_size";
   if (/FIX_FIRST/.test(m)) return "fix_first";
+  // a friend on the booking who is not connected any more, or who has a place on it already (rentals 20261231180000)
+  if (/FRIEND_GONE/.test(m)) return "friend_gone";
+  if (/FRIEND_ON_RIDE/.test(m)) return "friend_ride";
   // staff switched micromobility.sa/saturday on after this page was drawn (the queue guard's SATURDAY_LINK)
   if (d === "SATURDAY_LINK" || /SATURDAY_LINK|micromobility\.sa\/saturday/.test(m)) return "saturday_link";
   if (/WAITLIST_FULL/.test(md)) return "waitlist_full";

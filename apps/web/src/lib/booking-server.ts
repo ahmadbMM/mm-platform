@@ -22,6 +22,7 @@ import {
 import { sessionGender } from "./session-gender";
 import { isOneRide } from "./more";
 import { loadRecordSessions } from "./ride-record-data";
+import { friendIdOk, friendsOf } from "./friends";
 import { pastRiders, usualAsks, usualParty } from "./xp/party";
 import { riyadhClock } from "./workshop-days";
 import { publicKeyHeaders } from "./public-key";
@@ -106,12 +107,14 @@ export async function bookingAccount(acct: Session & { name: string; profile?: R
   // the member read once more when it failed: a failed one read as "not a member" and the steps showed a member the
   // members' gate
   const memberRead = async () => { const m = await rpcCall<boolean>("community_member", args, fetchImpl); return m.error ? rpcCall<boolean>("community_member", args, fetchImpl) : m; };
-  const [rows, member, fix, fri] = await Promise.all([
+  const [rows, member, fix, fri, fr] = await Promise.all([
     rpcCall<Row[]>("my_bookings", args, fetchImpl),
     memberRead(),
     rpcCall<string[]>("customer_fix_fields", args, fetchImpl),
     rpcCall<boolean>("fri_holder", args, fetchImpl),
+    rpcCall<unknown>("customer_friends", args, fetchImpl),
   ]);
+  const pals = friendsOf(fr.data)?.friends ?? []; // none where the read fails: the steps name nobody
   const mine = Array.isArray(rows.data) ? rows.data : [];
   // The riders of its last circuit booking and the people of its past ones (lib/xp/party.ts), each date's kind read as the
   // account may see it; a read that fails leaves them out, and the steps ask everything as they always did.
@@ -122,7 +125,7 @@ export async function bookingAccount(acct: Session & { name: string; profile?: R
   const usual = kinds ? usualParty(mine, acct.name, (id) => kinds.get(id)?.kind === "jcc") : [];
   return {
     ...accountFrom(acct.name, acct.profile ?? {}, mine, member.data === true, fix.data), fri: fri.data === true, ...(applied ? { applied } : {}),
-    ...(past.length ? { past } : {}), ...(usual.length ? { usual } : {}),
+    ...(past.length ? { past } : {}), ...(usual.length ? { usual } : {}), ...(pals.length ? { pals } : {}),
   };
 }
 
@@ -166,7 +169,7 @@ export function readInput(b: unknown): BookInput | null {
     const type = S(r.type);
     // "Any" is the Saturday ride's "No" to "Do you own a bike?" (checkBooking refuses it on every other ride)
     if (type && type !== "Any" && !isRiderType(type)) return null;
-    riders.push({ name: cleanName(S(r.name)).slice(0, 60), height: String(r.height ?? "").trim().slice(0, 3), type: (type || "") as Rider["type"], ...(r.wait === true ? { wait: true as const } : {}) });
+    riders.push({ name: cleanName(S(r.name)).slice(0, 60), height: String(r.height ?? "").trim().slice(0, 3), type: (type || "") as Rider["type"], ...(r.wait === true ? { wait: true as const } : {}), ...(friendIdOk(r.friendId) ? { friendId: r.friendId } : {}) });
   }
   const group = rgOk(o.group) ? o.group : null;
   const addons: BookInput["addons"] = [];
@@ -284,6 +287,7 @@ export function bookingEntries(input: BookInput, riders: Rider[], s: LiveSession
       walk_in: false,
       promo_code: tagged[i] && input.promo ? input.promo.code : null,
     };
+    if (r.friendId) row.friend_id = r.friendId; // customer_create_booking books it on the friend's account, or refuses it
     if (s.approval) row.approval = "pending";
     // a place asked for (seatOnly): a database with 20261111030000 refuses PLACE_GONE instead of seating it on the waitlist;
     // an older one ignores the key
@@ -345,7 +349,7 @@ export function waitlistRefused(s: Pick<LiveSession, "full" | "approval" | "capa
   return join > 0 && waitlisted != null && s.wlCap - waitlisted < join;
 }
 
-export type Booked = { id: string; queue_num: number | null; status: string; waitlist_num: number | null; price: number | null };
+export type Booked = { id: string; queue_num: number | null; status: string; waitlist_num: number | null; price: number | null; /** A friend's place, on their own account: not this account's to change. */ friend?: true };
 /** A relay team started or joined with a KAUST Triathlon booking: its code, or why it could not be. */
 export type TriAfterResult = { op: "new" | "join"; team: string } | { op: "new" | "join"; error: TriTeamErr };
 export type BookResult =
@@ -504,25 +508,28 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
     if (made.error && made.status === 0) booked = await landed([s.id]);
     else if (made.error && refusalOf(made.error) === "book_stopped") return { ok: false, error: "book_stopped", detail: bookStopDetail(made.error) };
     else if (made.error) return { ok: false, error: refusalOf(made.error), ...(made.error.details ? { detail: String(made.error.details).slice(0, 80) } : {}) };
-    else booked = Array.isArray(made.data) ? made.data : [];
+    else booked = (Array.isArray(made.data) ? made.data : []).map((b, i) => (riders[i]?.friendId ? { ...b, friend: true as const } : b));
   }
   if (!booked.length) return { ok: false, error: "generic" };
 
+  // the first place that is this account's own: none when every rider is a friend
+  const own = booked.find((b) => !b.friend);
   // The add-ons ride on the account holder's row; a booking that landed on the waitlist reserves
   // no stock (the app's own rule). A free ride sells none.
   let addonsSaved = true;
   const picks = s.free ? [] : input.addons.filter((x) => s.addons.includes(x.id)).map((x) => ({ id: x.id, qty: Math.min(x.qty, addonCap({ qty: 20 })) }));
-  if (picks.length) {
-    const w = await rpcCall<boolean>("customer_booking_update", { ...args, p_entry_id: booked[0].id, p_patch: { addons: JSON.stringify(picks) } }, fetchImpl);
+  if (picks.length && !own) addonsSaved = false;
+  if (picks.length && own) {
+    const w = await rpcCall<boolean>("customer_booking_update", { ...args, p_entry_id: own.id, p_patch: { addons: JSON.stringify(picks) } }, fetchImpl);
     addonsSaved = !w.error && w.data === true;
-    if (addonsSaved && booked[0].status !== "waitlist") {
+    if (addonsSaved && own.status !== "waitlist") {
       await rpcCall<boolean>("customer_addon_stock", { ...args, p_items: picks.map((x) => ({ id: x.id, delta: -x.qty })) }, fetchImpl);
     }
   }
   // The first height a rider gives is kept on the account, so the next booking starts from it.
   const self = holderIndex(a.name, riders);
   const h0 = self >= 0 ? parseInt(riders[self]?.height ?? "", 10) : NaN;
-  if (needsBike(s) && !a.height && !read.height && heightOk(h0)) {
+  if (needsBike(s) && !a.height && !read.height && heightOk(h0) && !riders[self]?.friendId) {
     await rpcCall<boolean>("customer_set_height", { ...args, p_height: h0 }, fetchImpl);
     read.height = true;
   }
@@ -561,7 +568,7 @@ export type SeveralFail = { id: string; error: Refusal; detail?: string; typeFul
 export async function makeSeveral(acct: Session & { name: string; profile?: Row }, input: BookInput, ids: readonly string[], today: string, fetchImpl: typeof fetch = fetch): Promise<{ made: Extract<BookResult, { ok: true }>[]; failed: SeveralFail[]; ask?: PgField[] }> {
   const made: Extract<BookResult, { ok: true }>[] = [];
   const failed: SeveralFail[] = [];
-  const riders = input.riders.map((r): Rider => ({ name: r.name, height: r.height, type: r.type })); // nobody waits for a full type
+  const riders = input.riders.map((r): Rider => ({ name: r.name, height: r.height, type: r.type, ...(r.friendId ? { friendId: r.friendId } : {}) })); // nobody waits for a full type
   const all = (error: Refusal): SeveralFail[] => ids.map((id) => ({ id, error }));
   const read = await bookRead(acct, ids, fetchImpl);
   if ("error" in read) return { made, failed: all(read.error) };
@@ -571,7 +578,7 @@ export async function makeSeveral(acct: Session & { name: string; profile?: Row 
     const r = await makeBooking(acct, { ...input, sessionId, riders, addons: [], promo: null, seatOnly: true, several: true }, today, fetchImpl, {}, read);
     if (r.ok) {
       made.push(r);
-      read.rows.push(...r.booked.map((b): Row => ({ id: b.id, session_id: r.session.id, session_date: r.session.date, status: b.status })));
+      read.rows.push(...r.booked.filter((b) => !b.friend).map((b): Row => ({ id: b.id, session_id: r.session.id, session_date: r.session.date, status: b.status })));
       continue;
     }
     failed.push({ id: sessionId, error: r.error, ...(r.detail ? { detail: r.detail } : {}), ...(r.typeLeft ? { typeFull: true as const } : {}) });
