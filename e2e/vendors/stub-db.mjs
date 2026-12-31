@@ -157,7 +157,8 @@ createServer((req, res) => {
     }
     if (req.url === "/__arrival") { Object.assign(arrival, a); return ok(res, arrival); }
     // A date's numbers: {day, booked, started, expect}. __old: the database before them.
-    if (req.url === "/__day") { Object.assign(dates.get(a.day), a); return ok(res, { ok: true }); }
+    // "today" is this file's own: a run that crosses midnight UTC would otherwise name a day it does not have
+    if (req.url === "/__day") { Object.assign(dates.get(a.day === "today" ? today : a.day), { ...a, day: undefined }); return ok(res, { ok: true }); }
     if (req.url === "/__booking") { Object.assign(bookings.find((x) => x.id === a.id), a); return ok(res, { ok: true }); }
     if (req.url === "/__old") { old = true; return ok(res, { ok: true }); }
     if (req.url === "/__sessions") return ok(res, { n: sessions.size });

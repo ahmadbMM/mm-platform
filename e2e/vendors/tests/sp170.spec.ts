@@ -5,7 +5,6 @@ import { signIn } from "./sign-in";
 
 const STUB = `http://127.0.0.1:${process.env.STUB_PORT || 8799}`;
 const stub = async (r: APIRequestContext, path: string, data: unknown = {}) => (await r.post(`${STUB}${path}`, { data })).json();
-const today = () => new Date().toISOString().slice(0, 10);
 
 test.beforeEach(async ({ request, page }) => {
   await stub(request, "/__reset");
@@ -23,11 +22,11 @@ async function open(page: Page, hash = "#bookings"): Promise<void> {
 test("123, 124: on the day the card counts who started, by itself, and the feedback starts from that number", async ({ page, request }) => {
   await page.clock.install();
   await stub(request, "/__book", { day: "today" });
-  await stub(request, "/__day", { day: today(), booked: 120, expect: { low: 80, high: 90, fixed: true } });
+  await stub(request, "/__day", { day: "today", booked: 120, expect: { low: 80, high: 90, fixed: true } });
   await open(page);
   await expect(page.locator(".brief")).toContainText("Expect about 80 to 90");
   await expect(page.locator(".started")).toBeHidden();
-  await stub(request, "/__day", { day: today(), started: 84 });
+  await stub(request, "/__day", { day: "today", started: 84 });
   await page.clock.runFor(61_000);
   await expect(page.locator(".started")).toContainText("84 of 120 booked");
   await page.getByRole("button", { name: "How did it go?" }).click();
