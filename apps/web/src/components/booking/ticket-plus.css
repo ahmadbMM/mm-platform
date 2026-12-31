@@ -21,6 +21,12 @@
 .tk-know { display: grid; gap: 10px; margin: 12px 0; }
 .tk-know dt { margin: 0 0 4px; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); opacity: .8; }
 .tk-know dd { display: grid; gap: 6px; margin: 0; font-size: var(--mm-fs-14); line-height: 1.45; overflow-wrap: anywhere; }
+/* the circuit's Lost and Found and Ambulance (2026-12-31): label and number on one line, a 44px tap on the number */
+.tk-jcc { margin: 12px 0; }
+.tk-jcc > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+.tk-jcc dt { font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); opacity: .8; }
+.tk-jcc dd { margin: 0; }
+.tk-jcc a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-strong); text-decoration: underline; text-underline-offset: 2px; }
 .tk-know .imp dd { font-weight: var(--mm-fw-strong); }
 .tk-swap { gap: 8px; }
 .tk-brp.tk-swap > .tk-swap-b { justify-content: flex-start; gap: 10px; padding: 8px 12px; text-align: start; }
