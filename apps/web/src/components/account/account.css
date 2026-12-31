@@ -321,3 +321,25 @@ dialog.bdr-dlg::backdrop { background: rgba(26, 25, 25, .5); }
 .ac-calf-sw input:checked + .ac-calf-sw-box::after { inset-inline-start: 21px; }
 .ac-calf-sw input:disabled + .ac-calf-sw-box { opacity: .6; }
 .ac-calf-sw-txt { font-size: var(--mm-fs-14); font-weight: var(--mm-fw-strong); color: var(--mm-black); }
+/* The Volunteering page's cards under the first (VolunteerMore.tsx, 2027-01-01), as the booking app's. */
+.av { color: var(--mm-n600); font-size: var(--mm-fs-14); line-height: 1.5; }
+.av h3 { margin: 0 0 12px; font-size: var(--mm-fs-20); font-weight: var(--mm-fw-title); color: var(--mm-black); }
+.av strong { font-size: var(--mm-fs-15); color: var(--mm-black); }
+.av p { margin: 12px 0 0; }
+.av h3 + :is(p, .acm-nums) { margin-top: 0; }
+.av :is(.av-l, .av-b) { list-style: none; margin: 0; padding: 0; }
+.av-l > li { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 0; border-top: 1px solid rgba(0, 0, 0, .08); overflow-wrap: anywhere; }
+.av-l > li:first-child { padding-top: 0; border-top: 0; }
+.av-l > li:last-child { padding-bottom: 0; }
+.av-ab { white-space: pre-line; }
+.av-st { color: var(--mm-black); font-weight: var(--mm-fw-label); }
+.av-ok { color: var(--mm-green-ink); font-weight: var(--mm-fw-label); }
+.av .av-a { display: inline-flex; align-items: center; min-height: 44px; color: var(--mm-green-ink); font-weight: var(--mm-fw-label); }
+.av p.av-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 0 0 6px; font-variant-numeric: tabular-nums; }
+.av-b { display: flex; flex-wrap: wrap; gap: 8px; }
+.av-b li { padding: 4px 12px; border-radius: var(--mm-r-pill); background: var(--mm-track); color: var(--mm-black); font-weight: var(--mm-fw-label); }
+.av-g { display: grid; gap: 10px; margin: 0; padding-inline-start: 22px; color: var(--mm-black); font-size: var(--mm-fs-15); }
+.av-g li::marker { color: var(--mm-green-ink); font-weight: var(--mm-fw-title); }
+.av-q { border-bottom: 1px solid rgba(0, 0, 0, .08); }
+.av-q summary { box-sizing: border-box; min-height: 44px; padding: 11px 0; color: var(--mm-black); font-size: var(--mm-fs-15); font-weight: var(--mm-fw-label); cursor: pointer; }
+.av-q p { margin: 0 0 12px; }

@@ -6,6 +6,8 @@ import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import { GET } from "@/app/api/account/volunteer-portal/route";
 import VolunteerCard, { volunteerCardShows } from "@/components/account/VolunteerCard";
 import { VOLUNTEER_WORDS, hoursText } from "@/components/account/Volunteer.words";
+import VolunteerMore from "@/components/account/VolunteerMore";
+import { VOLUNTEER_PAGE_WORDS } from "@/components/account/VolunteerPage.words";
 import { WORK_WORDS, levelsText } from "@/components/account/WorkPoints.words";
 import { GET as readPoints, POST as redeem } from "@/app/api/account/work-points/route";
 import { ACCOUNT_COOKIE, encodeSession } from "@/lib/account-core";
@@ -69,6 +71,35 @@ describe("the volunteering card", () => {
     const rows = [...html.matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""));
     expect(rows).toEqual(["MicroMobility Blood Donation · 5 Nov 20266 hours", "31 Oct 20261 hour"]); // the hours stand at the row's end
     expect(html).toContain("<strong>6 hours</strong>");
+  });
+});
+
+describe("the rest of the Volunteering page", () => {
+  const shift = { id: "n1", title: "Harbour Clean-up", date: "2099-03-05", time: "17:00 - 19:00", status: "accepted", meet_point: "Gate 3", meet_map: "javascript:alert(1)" };
+  const past = { id: "p1", title: "Blood Drive", date: "2026-11-05", status: "done", reward: { code: "VL-AAAA1111", expires_at: "2026-12-05" }, cert: { serial: "MMV-2026-00012" } };
+  const opening = { id: "o 1", title: "Beach Day", date: "2099-05-01", roles: ["Marshal"], min_age: 18, gender: "female", needed: 7171, accepted: 6161 };
+  const page = (me: object, open: object[] | null = [opening, { ...opening, id: "n1" }]) => renderUntyped(createElement(VolunteerMore, { locale: "en", today: "2027-01-01", title: "Volunteering", open: open as never,
+    me: { hours: 12.5, status: "active", open_count: 1, sessions: 1, first_on: "2026-11-05", mine: [shift, past], ...me } })) as string;
+  const ids = (html: string) => [...html.matchAll(/id="av-(\w+)"/g)].map((m) => m[1]);
+  it("draws the booking app's cards, with no head count and no unsafe map link", () => {
+    const html = page({});
+    expect(ids(html)).toEqual(["yours", "up", "opps", "badges", "gave", "get", "how", "qs"]);
+    expect(html).toContain("Free ride VL-AAAA1111 · Expired");
+    expect(html).toContain('href="/api/account/volunteer-portal#o/o%201"');
+    expect(html.match(/I want to help/g)).toHaveLength(1);
+    expect(html).toContain('max="25" value="12.5"');
+    expect(html).not.toMatch(/javascript:|7171|6161/);
+  });
+  it("a paused volunteer keeps the record alone; a part-timer who never volunteered sees none of it", () => {
+    expect(ids(page({ status: "paused" }))).toEqual(["yours", "up", "badges", "gave"]);
+    expect(page({ hours: 0, status: null, mine: [], open_count: 0 })).toBe("");
+    expect(ids(page({}, null))).not.toContain("opps"); // the list did not come
+  });
+  it("has every word in every language, with its place kept", () => {
+    for (const l of LOCALES) for (const [k, v] of Object.entries(VOLUNTEER_PAGE_WORDS[l.code])) {
+      expect(v, `${l.code} ${k}`).toBeTruthy();
+      expect(v.includes("{0}"), `${l.code} ${k}`).toBe(VOLUNTEER_PAGE_WORDS.en[k as "yours"].includes("{0}"));
+    }
   });
 });
 

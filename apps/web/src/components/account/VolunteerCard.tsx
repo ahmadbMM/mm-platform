@@ -1,12 +1,18 @@
 import { intlOf } from "@/i18n/locales";
 import { hoursText, volunteerWords } from "./Volunteer.words";
 import WorkPoints from "./WorkPoints";
+import type { VolunteerShift } from "./VolunteerMore";
 
 export type VolunteerMe = {
   hours?: number;
   status?: string | null;
   promote?: boolean;
   open_count?: number;
+  /** The rest of the page (VolunteerMore.tsx): the profile sent, the shifts, the events worked and the first day. */
+  profile?: boolean;
+  mine?: VolunteerShift[];
+  sessions?: number;
+  first_on?: string | null;
   /** The work points (rentals 20261230233000): null for an account that neither volunteers nor works part time. */
   points?: { points: number; levels: { points: number; pct: number }[] } | null;
   record?: { id: number; hours: number; on: string; title?: string | null }[];
