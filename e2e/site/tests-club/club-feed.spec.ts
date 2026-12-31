@@ -149,7 +149,8 @@ test("Your year: See your year opens the slides, moved by the member, Share my y
   await expect(yr.locator("h3")).toHaveText("Your year so far");
   await expect(yr.locator(".club-yr-num")).toHaveText("14");
   await yr.getByRole("button", { name: "See your year" }).click();
-  await expect(area(page).locator(".club-yr-slide")).toContainText(`Your ${new Date().getFullYear()} with MicroMobility`);
+  // the page's year is Jeddah's: three hours ahead of the runner's clock on New Year's Eve
+  await expect(area(page).locator(".club-yr-slide")).toContainText(`Your ${new Date(Date.now() + 3 * 3600e3).getUTCFullYear()} with MicroMobility`);
   await expect(area(page).locator(".club-yr-slide")).toContainText("February to December");
   const next = area(page).getByRole("button", { name: "Next", exact: true });
   await next.click();
