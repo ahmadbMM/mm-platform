@@ -65,6 +65,20 @@ var MMAccount = (function () {
 
   function errText(e) { return String((e && (e.code || "")) + " " + (e && e.message || "") + " " + (e && e.details || "") + " " + (e && e.hint || "")); }
 
+  // This browser's own random number, the website's cookie (apps/web/src/lib/device.ts): 32 hex, and "p" for an iPad, which
+  // says it is a Mac. The database keeps a fingerprint of it per account, to tell a known browser from a new one.
+  function seen(rpc, row) {
+    try {
+      var m = /(?:^|;[ \t]*)mm_dev=([0-9a-f]{32})(p?)(?=;|$)/.exec(document.cookie), id = m && m[1];
+      var pad = m ? !!m[2] : /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1;
+      if (!id) {
+        id = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+        document.cookie = "mm_dev=" + id + (pad ? "p" : "") + "; Path=/; Max-Age=34560000; Secure; SameSite=Lax";
+      }
+      Promise.resolve(rpc("customer_device_seen", { p_id: row.id, p_token: row.session_token, p_device: id, p_fresh: true, p_ipad: pad })).catch(function () {});
+    } catch (e) { /* no cookies here: nothing is said */ }
+  }
+
   async function signIn(rpc, raw, pwd) {
     var id = ident(raw);
     if (!id) return { error: "id" };
@@ -91,6 +105,8 @@ var MMAccount = (function () {
     if (ps.error) return { error: /RATE_LIMITED/.test(errText(ps.error)) ? "busy" : "network" };
     if (ps.data === true) return { error: "temp" };
     if (ps.error || ps.data !== false) return { error: "network" };
+    // told, not waited for: a sign-in on a phone or computer new to the account is said in its Updates
+    seen(rpc, row);
     return { row: row };
   }
 
@@ -376,7 +392,17 @@ var MMAccount = (function () {
     return { step: function () { return step; }, onceUp: function (fn) { setTimeout(function () { if (down) waiting.push(fn); else fn(); }, 0); } };
   }
 
-  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext, scrollBehavior: scrollBehavior, eyes: eyes, errorSummary: errorSummary, press: press };
+  /* The word the link they came by carried (?from=, or what the website kept of it in this tab), told to the database
+     once a new account exists. It keeps only a word staff made as a link's name; nothing waits for it, and a failure
+     changes nothing. */
+  function cameBy(rpc, id, token) {
+    var w = "", ok = function (v) { v = String(v || "").toLowerCase(); return /^[a-z0-9]{1,16}$/.test(v) && v.replace(/\D/g, "").length < 6 ? v : ""; };
+    try { w = ok(new URLSearchParams(location.search).get("from")); } catch (e) {}
+    if (!w) try { w = ok((JSON.parse(sessionStorage.getItem("mm_fnl") || "{}") || {}).f); } catch (e) {}
+    if (w) rpc("customer_came_from", { p_id: id, p_token: token, p_link: w });
+  }
+
+  return { ident: ident, cameBy: cameBy, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext, scrollBehavior: scrollBehavior, eyes: eyes, errorSummary: errorSummary, press: press };
 })();
 
 export default MMAccount;

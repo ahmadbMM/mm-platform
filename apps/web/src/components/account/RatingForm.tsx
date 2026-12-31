@@ -9,6 +9,7 @@ import { ratingWords, type RatingWords } from "./RatingForm.words";
 import { CARE_CAUSES, CARE_LOW, anyLow, isLowRating, type CareCause } from "@/lib/care";
 import { careWords } from "@/components/care/Care.words";
 import { glide } from "@/lib/motion";
+import { netSay } from "@/lib/net-words";
 
 // The post-ride rating's questions, as the booking app asks them (lib/rating.ts): each question a
 // 1-10 scale, a sub-question indented under its main one, each main question and its subs in one
@@ -150,8 +151,8 @@ export default function RatingForm({ entryId, form, noBike, part, restaurant, rg
       if (b.ok) { onRated(run ? { ...t, thanks: t.run.thanks } : session ? { ...t, thanks: t.session.thanks } : t, { score: sent.overall ?? sent.service ?? 0, note: note.trim(), low: isLowRating(form, sent, careLow), tell: tellOf(sent), safety: b.safety ?? null }); return; }
       if (b.error === "refused" && onStale) { onStale(); return; }
       setFail(b.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : t.errors[(b.error || "") as keyof RatingWords["errors"]] || t.errors.generic);
-    } catch {
-      setFail(t.errors.generic);
+    } catch (e) {
+      setFail(netSay(t.errors.generic, e));
     }
     setBusy(false);
   }

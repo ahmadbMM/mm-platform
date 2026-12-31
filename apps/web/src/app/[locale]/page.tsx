@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { searchTitle } from "@/lib/search-title";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
@@ -29,6 +30,8 @@ import { merchHome } from "@/lib/merch-server";
 import { buildUpHome } from "@/lib/rm10k-server";
 import { surveyHome } from "@/lib/survey-server";
 import { t100Home } from "@/lib/t100";
+import { draftWords } from "@/lib/page-state";
+import { withDraft } from "@/lib/site-draft";
 import { t100MineAt } from "@/lib/t100-server";
 import { xpComingUp } from "@/lib/xp/coming-up";
 import { loadXpAnyone } from "@/lib/xp/load";
@@ -37,11 +40,12 @@ import { loadXpAnyone } from "@/lib/xp/load";
 // released yet) visitors get the Coming Soon screen and staff previewing get the real Home.
 // Once staff open the site, everyone gets Home.
 async function state(locale: string) {
-  const [t, content] = await Promise.all([getTranslations({ locale, namespace: "comingSoon" }), loadSiteContent()]);
+  const [t, live, draft] = await Promise.all([getTranslations({ locale, namespace: "comingSoon" }), loadSiteContent(), draftWords()]);
+  const content = withDraft(live, draft); // the words staff have not published, on their own preview (lib/site-draft.ts)
   const closed = siteCanOpen() ? isComingSoon(content) : true;
   // staff previewing: the preview bar on a closed site; every page in the menus, open or closed (bug hunt 2026-11-18)
   const staff = closed || hiddenPages(content).length ? await isStaffToken((await cookies()).get(PREVIEW_COOKIE)?.value) : false;
-  const previewing = closed && staff;
+  const previewing = (closed && staff) || !!draft;
   // A Coming Soon text staff wrote: in this language, or - in a translated one - their English
   // translated (src/i18n/tx); else the default message.
   const tx = serverL(locale);
@@ -51,7 +55,7 @@ async function state(locale: string) {
     const en = siteText(content, key, "en", "");
     return en ? tx(en) : fallback;
   };
-  return { t, content, closed, previewing, staff, showHome: !closed || previewing, soon };
+  return { t, content, closed, previewing, staff, showHome: !closed || staff, soon };
 }
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
@@ -73,7 +77,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
     ? pageMeta({
         path: "/", locale, closed: s.closed,
         image: String(resolvePage(homeSchema, s.content, asLocale(locale)).entry.image || "") || undefined, // Home's own photo on a shared link
-        title: tx("MicroMobility - Premium Bikes, Experiences & Cycling Community in Jeddah", "مايكروموبيليتي - دراجات فاخرة وتجارب ومجتمع دراجات في جدة"),
+        ...searchTitle(s.content, locale, "home", tx("MicroMobility - Premium Bikes, Experiences & Cycling Community in Jeddah", "مايكروموبيليتي - دراجات فاخرة وتجارب ومجتمع دراجات في جدة")),
         description: tx("Exclusive KSA distributor of Battle, Alvas, Camp & Strauss. Bike store, experiences, workshop and cycling community in Jeddah.",
           "الموزع الحصري في السعودية لـ Battle وAlvas وCamp وStrauss. متجر دراجات وتجارب وورشة ومجتمع دراجات في جدة."),
       })

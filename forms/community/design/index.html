@@ -97,7 +97,7 @@
           <div id="login-box" class="login-box" hidden>
             <p id="draft-made" class="note" data-t="Your account is made. Sign in to finish your application." hidden>Your account is made. Sign in to finish your application.</p>
             <div id="f-lid" class="field">
-              <label for="lid" data-site="authIdentifier">Email or phone</label>
+              <label for="lid" data-site="authIdentifier">Email or mobile number</label>
               <input id="lid" enterkeyhint="next" name="username" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="254">
               <p class="err" aria-live="polite"></p>
             </div>
@@ -329,13 +329,25 @@
 
         <div class="screen" data-screen="work" hidden>
           <h2 class="screen-title" tabindex="-1" data-t="Work and socials">Work and socials</h2>
-          <div id="f-prof" class="field">
+          <!-- Working opens the two boxes below; any other answer is kept for both (apps/web/src/lib/work-status.ts). -->
+          <div id="f-job" class="field">
+            <span class="label" id="job-label" data-t="What do you do?">What do you do?</span>
+            <div id="jobs" class="types two" role="radiogroup" aria-labelledby="job-label">
+              <button type="button" class="tile" data-v="working" role="radio" aria-checked="false" data-t="Working">Working</button>
+              <button type="button" class="tile" data-v="student" role="radio" aria-checked="false" data-t="Student">Student</button>
+              <button type="button" class="tile" data-v="home" role="radio" aria-checked="false" data-t="At home">At home</button>
+              <button type="button" class="tile" data-v="retired" role="radio" aria-checked="false" data-t="Retired">Retired</button>
+              <button type="button" class="tile" data-v="looking" role="radio" aria-checked="false" data-t="Looking for work">Looking for work</button>
+            </div>
+            <p class="err" aria-live="polite"></p>
+          </div>
+          <div id="f-prof" class="field" hidden>
             <label for="prof" data-t="Profession">Profession</label>
             <input dir="auto" enterkeyhint="next" id="prof" name="profession" type="text" autocomplete="organization-title" autocapitalize="words" list="prof-sugg" maxlength="80" placeholder="Engineer" data-t-placeholder="e.g. Engineer">
             <datalist id="prof-sugg"></datalist>
             <p class="err" aria-live="polite"></p>
           </div>
-          <div id="f-work" class="field">
+          <div id="f-work" class="field" hidden>
             <label for="work" data-t="Company">Company</label>
             <input dir="auto" enterkeyhint="next" id="work" name="workplace" type="text" autocomplete="organization" autocapitalize="words" list="work-sugg" maxlength="120" data-t-placeholder="Where you work">
             <datalist id="work-sugg"></datalist>

@@ -50,6 +50,7 @@ import { t100TicketWords } from "@/content/t100-ticket";
 import { isT100Id, isT100Relay, t100BikesOut, t100On } from "@/lib/t100";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
+import LessonLinks from "@/components/learn/LessonLinks";
 import { readAccount, readBookings, rpcServer } from "@/lib/account";
 import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { bloodRewards, isBloodId, rewardGood } from "@/lib/blood";
@@ -109,6 +110,7 @@ import { safetyEntry, safetyHref } from "@/lib/safety-feedback";
 import RidePhotos from "@/components/booking/RidePhotos";
 import { safetyWords } from "@/components/booking/SafetyFeedback.words";
 import type { VolunteerMe } from "@/components/account/VolunteerCard";
+import { OURS } from "@/lib/net-words";
 
 // micromobility.sa/bookings - every booking the rider has, in one place (the user, 2026-11-19: "make sure to have a page
 // or dedicated space for purchases and workshop appointments and unified place to have all upcoming appointments for
@@ -173,7 +175,7 @@ async function drawBookings({ params, searchParams }: Props) {
   const book = bookingLink(app, locale);
   const again = localHref("/bookings", locale);
   // (the header and the footer round every view are the layout's: layout.tsx)
-  if (read === "unread") return unreadView(tx, again);
+  if (read === "unread") return unreadView(tx, again, locale);
   if (!acct) return signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin, passkeys: passkeysShown(content),
     opens: tx("Sign in to see your bookings and tickets.", "يُرجى تسجيل الدخول لعرض الحجوزات والتذاكر.") });
 
@@ -493,13 +495,17 @@ async function drawBookings({ params, searchParams }: Props) {
   }
   // the learn-to-ride lessons ahead (learn_ladder's learners: each one's latest lesson)
   const learners = learnR.data && learnR.data.ok === true && Array.isArray(learnR.data.learners) ? learnR.data.learners : [];
+  const lessonFacts = resolvePage(experiencesSchema, content, L).learn;
   for (const [i, x] of learners.entries()) {
     const o = (x ?? {}) as Record<string, unknown>;
     const at = S(o.lesson_at) ? riyadhParts(S(o.lesson_at)) : null;
     if (!at || at.date < today) continue;
     items.push({ key: `ll-${i}-${at.date}`, date: at.date, time: at.time, node: (
       <Appointment key={`ll-${i}-${at.date}`} kind={tx("Learn to ride", "تعلّم ركوب الدراجة")} icon="bike" title={S(o.name) || acct.name}
-        when={[fmtDayDate(at.date, locale), fmtClock(at.time, locale)].join(" · ")} />
+        when={[fmtDayDate(at.date, locale), fmtClock(at.time, locale), S(o.lesson_place)].filter(Boolean).join(" · ")}>
+        <LessonLinks of={{ at: S(o.lesson_at) }} place={S(o.lesson_place)} locale={locale} btn="acm-btn acm-btn-line acm-btn-sm"
+          facts={{ bring: S(lessonFacts.bring), dayPhone: S(lessonFacts.dayPhone), circuit: S(site.contact.jccHref) }} />
+      </Appointment>
     ) });
   }
   items.sort(byWhen);
@@ -512,7 +518,7 @@ async function drawBookings({ params, searchParams }: Props) {
   const heads = items.length >= 2 ? dayHeads(items, today) : [];
   const shown = new Set<string>(); // a session with two tickets tonight (Victory Lap's Singles and Doubles) recaps once
   const failed = (
-    <EmptyState role="alert" next={{ href: again, label: tryAgain }}>{tx("Something went wrong at our end. Check your connection and try again.", "حدث خلل لدينا. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.")}</EmptyState>
+    <EmptyState role="alert" next={{ href: again, label: tryAgain }}>{OURS[locale] ?? OURS.en}</EmptyState>
   );
 
   return (

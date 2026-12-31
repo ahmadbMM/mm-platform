@@ -14,6 +14,7 @@ import { apexTarget, movedStatus } from "../src/lib/canonical-host";
 import { browserCookies, siteCookies } from "../src/lib/cookie-names";
 import { langPrefixAnswer } from "../src/lib/lang-prefix";
 import { strictPage } from "../src/lib/csp-nonce";
+import { encrypted } from "../src/lib/hsts";
 import { prefixTitles } from "../src/lib/staging";
 
 // Staging (MM_ENV=staging): the same site on staging.micromobility.sa, behind Cloudflare Access. Nothing on it is for
@@ -79,7 +80,7 @@ export function front(site) {
         const [kept, files] = await Promise.all([servePage(siteCookies(request), env, ctx, site(env)), arabic ? faceFiles(env) : []]);
         return browserCookies(request, dressed(request, env, isHtml(kept) ? early(kept, env, ctx, arabic, files) : kept));
       };
-      if (!isStaging(env)) return answer();
+      if (!isStaging(env)) return encrypted(request.url, await answer(), env?.HSTS_ALL);
       if (new URL(request.url).pathname === "/robots.txt") {
         return new Response("User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain; charset=utf-8" } });
       }

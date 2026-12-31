@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
+import { searchTitle } from "@/lib/search-title";
+import { helpAnswerIds } from "@/lib/help-links";
 import PageShell from "@/components/site/PageShell";
 import JsonLd from "@/components/site/JsonLd";
 import { faqData } from "@/lib/structured-data";
@@ -24,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("help");
   const h = resolvePage(helpSchema, content, asLocale(locale));
-  return pageMeta({ path: "/help", locale, title: `${S(h.intro.eyebrow)} · ${SITE_NAME}`, description: S(h.intro.text), closed });
+  return pageMeta({ path: "/help", locale, ...searchTitle(content, locale, "help", `${S(h.intro.eyebrow)} · ${SITE_NAME}`), description: S(h.intro.text), closed });
 }
 
 export default async function HelpPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -37,11 +39,14 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
   const qas = (v: unknown) => list(v).map((x) => ({ q: S(x.q), a: S(x.a) }));
   const english = resolvePage(helpSchema, content, "en").topics as Sec;
   // the weather's questions, one text here and on every outdoor ride, once staff have answered them (the owner, 2026-12-30)
-  const wx = weatherAnswers(content, L, riyadhClock(new Date()).slice(0, 10));
-  const tabs: HelpTab[] = HELP_TOPICS.map((id) => ({
+  const wx = weatherAnswers(content, L, riyadhClock(new Date()).slice(0, 10)).map((x, i) => ({ ...x, id: `weather-${i + 1}` }));
+  const tabs: HelpTab[] = HELP_TOPICS.map((id) => {
+    const en = qas(english[id]), ids = helpAnswerIds(en);
+    return {
     id, label: S(h.topics[`${id}Tab`]),
-    items: withMore<HelpTab["items"][number]>(qas(h.topics[id]).map((x, i) => ({ ...x, anchor: helpAnchor(qas(english[id])[i]?.q ?? "") })).filter((x) => x.q && x.a), id === "rides" ? wx : []),
-  })).filter((x) => x.items.length > 0);
+    items: withMore<HelpTab["items"][number]>(qas(h.topics[id]).map((x, i) => ({ ...x, id: ids[i], anchor: helpAnchor(en[i]?.q ?? "") })).filter((x) => x.q && x.a), id === "rides" ? wx : []),
+    };
+  }).filter((x) => x.items.length > 0);
   const phone = S(site.contact.phone).replace(/[^\d+]/g, "");
   const wa = S(site.social.whatsapp) || (phone ? `https://wa.me/${phone.replace(/\D/g, "")}` : "");
   // the answers for search engines (FAQPage), while the page is open to them

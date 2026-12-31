@@ -101,8 +101,8 @@ describe("a piece that could not be fetched", () => {
     vi.stubGlobal("navigator", { onLine: true }); // a tab left open across a deploy: its files are no longer there
     expect(whyMissing()).toBe("gone");
     // no signal: nothing to press, or the ticket on the screen would be lost with the page
-    expect(drawn({ why: "offline", offline: "Connection error. Check your network.", className: "x" })).toBe('<p class="x" role="alert">Connection error. Check your network.</p>');
-    expect(drawn({ why: "gone", offline: "Connection error. Check your network.", className: "x" })).toBe('<p class="x" role="alert">Something went wrong · <a href="/bookings">Try again</a></p>');
+    expect(drawn({ why: "offline", className: "x" })).toBe('<p class="x" role="alert">No connection. Check your internet and try again.</p>');
+    expect(drawn({ why: "gone", className: "x" })).toBe('<p class="x" role="alert">Something went wrong on our side. Try again in a minute. <a href="/bookings">Try again</a></p>');
   });
   it("opens the page anew where React would only repeat the failure, and no other failure does", () => {
     const named = Object.assign(new Error("x"), { name: "ChunkLoadError" });

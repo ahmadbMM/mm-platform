@@ -9,7 +9,7 @@ const NONCE = "c3RyaWN0IHBvbGljeSBzcGVj";
 const OWN = "script-src 'self' 'unsafe-inline'";
 const STRICT = `script-src-attr 'none'; script-src 'nonce-${NONCE}' 'strict-dynamic' 'self'`;
 
-for (const path of ["/", "/club", "/experiences", "/signup", "/account", "/live", "/saturday", "/petromin", "/community/registration"]) {
+for (const path of ["/", "/club", "/experiences", "/signup", "/account", "/live", "/bookings", "/leaderboard", "/results", "/bikes", "/about", "/experiences/learn", "/ambassadors", "/business", "/help", "/saturday", "/lockers", "/farmhouse", "/petromin", "/community/registration"]) {
   test(`${path} works under the strict policy for scripts`, async ({ page }) => {
     test.skip(test.info().project.name !== "desktop", "the policy is the same on a phone");
     const refused: string[] = [];

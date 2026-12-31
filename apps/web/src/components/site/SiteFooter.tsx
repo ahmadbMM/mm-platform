@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import FootCol from "@/components/site/FootCol";
+import HolidayHours from "./HolidayHours";
+import type { Holiday } from "@/lib/store-hours";
 import ToTop from "@/components/site/ToTop";
 import FootShopOnly from "@/components/site/FootShopOnly";
 import { SOCIAL_ICONS } from "@/components/site/social-icons";
@@ -41,7 +43,7 @@ import { riyadhClock } from "@/lib/workshop-days";
 // w4FooterWithRules). Staff place or reword it by keeping a link to that address in any column.
 export type FooterLink = { label: string; href: string };
 export type FooterContent = {
-  contact: { address: string; mapsHref: string; jccName: string; jccAddress: string; jccHref: string; jccHoursText: string; email: string; phone: string; supportPhone: string; communityPhone: string; hoursText: string };
+  contact: { address: string; mapsHref: string; jccName: string; jccAddress: string; jccHref: string; jccHoursText: string; email: string; phone: string; supportPhone: string; communityPhone: string; hoursText: string; holidays?: Holiday[] };
   social: Record<string, string>;
   legal: { company: string; vat: string; cr: string; legalName: string; unified: string; address: string };
   trust: string[];
@@ -106,7 +108,7 @@ export default async function SiteFooter({ locale, c, hidden = [], booking = BOO
           <div className="mm-foot-brand">
             <span className="mm-foot-mark" role="img" aria-label="micromobility" />
             {c.contact.address && <p><span>{tx("Store", "المتجر")}:</span> {c.contact.address}</p>}
-            {c.contact.hoursText && <p><span>{tx("Store Hours", "ساعات العمل")}:</span> {hours ?? c.contact.hoursText}</p>}
+            {c.contact.hoursText && <p><span>{tx("Store Hours", "ساعات العمل")}:</span> {hours ?? c.contact.hoursText}<HolidayHours locale={locale} holidays={c.contact.holidays ?? []} /></p>}
             {c.contact.jccAddress && <p><span>{c.contact.jccName || tx("MicroMobility JCC Pop-up", "متجر JCC المؤقت")}:</span> {[c.contact.jccAddress, c.contact.jccHoursText].filter(Boolean).join(" · ")}</p>}
             {/* whom to ask: each number behind the mark of what it opens; on a phone two and two (site.css) */}
             <div className="mm-foot-ask">

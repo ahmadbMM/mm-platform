@@ -11,6 +11,7 @@ import {
   readDraft, setQty, soldOutLines, tierKind, asMerch, newRef, type CartLine, type Color, type Merch as MerchData, type MerchItem, type MerchOrder, type Pickup, type Size,
 } from "@/lib/merch";
 import { merchWords } from "./Merch.words";
+import { netCode, netSay } from "@/lib/net-words";
 
 // micromobility.sa/merch, the MMC x KAUST collection (lib/merch.ts; the booking app's collection page): each item's
 // pictures (front and back, per colour), its colour and size (a sold-out size cannot be picked), the rider's own price
@@ -35,6 +36,8 @@ const Ic = ({ d, size = 18 }: { d: string; size?: number }) => (
 const PLUS = "M12 6.5v11M6.5 12h11", MINUS = "M6.5 12h11", COPY = "M9 9h9.5v11H9zM15 9V4.5H5.5V15H9", TICK = "M5 12.5l4.2 4.2L19 7",
   BIN = "M5 7h14M10 7V4.6h4V7M7 7l.8 12.4h8.4L17 7", DOC = "M14 3.4H7.2a1.8 1.8 0 0 0-1.8 1.8v13.6a1.8 1.8 0 0 0 1.8 1.8h9.6a1.8 1.8 0 0 0 1.8-1.8V8zM14 3.4V8h4.6",
   CHAT = "M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 8.6 18.6z";
+
+const stamp = () => Date.now(); // when an order was put aside: read in a tap, never while drawing
 
 /** `who`: the signed-in account's key in this browser (lib/badge-cheer.ts storeKey), for the order kept across a sign-in.
  *  `legal`: the seller's legal name and its VAT and CR numbers from the site's settings (site.legal), as the footer shows them;
@@ -131,7 +134,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, who = "", le
   if (!m) {
     return (
       <div className="mc-err" role="alert">
-        <span>{w.loadErr}</span>
+        <span>{netSay(w.loadErr)}</span>
         <button type="button" className="mc-btn mc-ghost" disabled={reloading} aria-busy={reloading || undefined} onClick={() => void retry()}>{w.retry}</button>
       </div>
     );
@@ -193,7 +196,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, who = "", le
       // the prices changed since the page was read (2026-12-25, rentals 20261225200200): the new amount is on the page
       // before the words that name it, and nothing is sent meanwhile
       if (res.error === "price") now = await reload();
-    } catch { /* no connection: said below */ }
+    } catch (e) { res = { error: netCode(e) }; } // said below
     setBusy(false);
     if (res.ok && res.ref) {
       setSent({ ref: res.ref, total: Number(res.total) || total });
@@ -215,13 +218,13 @@ export default function Merch({ locale, merch, signedIn: signedIn0, who = "", le
     if (e2 === "ref") { setRef(newRef()); setErr(w.eRef); return; }
     // the sign-in ran out: the order waits in this tab for the way back from signing in (the receipt too when it fits)
     if (e2 === "signin") {
-      const draft = { who, at: Date.now(), lines: cart, pickup: place, ref };
+      const draft = { who, at: stamp(), lines: cart, pickup: place, ref };
       try { sessionStorage.setItem(MERCH_KEPT, JSON.stringify({ ...draft, proof })); }
       catch { try { sessionStorage.setItem(MERCH_KEPT, JSON.stringify(draft)); } catch { /* no storage: the order is put together again */ } }
     }
     // a place refused that is not the KAUST Triathlon's: staff stopped offering it (look.pickups), so pick another
     setErr(e2 === "proof" ? w.eProof : e2 === "stock" ? w.eStock : e2 === "reused" ? w.eReused : e2 === "limit" ? w.eLimit : e2 === "pickup" ? (place === "ktri" ? w.ePickup : w.ePlace)
-      : e2 === "closed" ? w.closed : e2 === "signin" ? w.eSignin : w.eNet);
+      : e2 === "closed" ? w.closed : e2 === "signin" ? w.eSignin : netSay(w.eNet, e2));
   }
 
   async function cancel(o: MerchOrder) {
@@ -232,10 +235,10 @@ export default function Merch({ locale, merch, signedIn: signedIn0, who = "", le
     try {
       const r = await fetch("/api/account/merch", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "cancel", ref: o.ref }) });
       res = await r.json().catch(() => ({}));
-    } catch { /* said below */ }
+    } catch (e) { res = { error: netCode(e) }; }
     cancelGo.current = false; setCancelling(false);
     setAsking(null);
-    if (!res.ok) setOErr(res.error === "gone" ? w.eGone : res.error === "signin" ? w.eSignin : w.eNet);
+    if (!res.ok) setOErr(res.error === "gone" ? w.eGone : res.error === "signin" ? w.eSignin : netSay(w.eNet, res.error));
     void reload();
   }
 

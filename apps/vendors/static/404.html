@@ -5,36 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#FBF9F4">
 <meta name="color-scheme" content="light">
 <title>Page not found · MicroMobility Vendors</title>
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="stylesheet" href="/app.css">
 </head>
 <body>
-<!-- An address the portal does not have (the Worker's assets answer it with 404 and this page:
-     wrangler.jsonc, not_found_handling). It says so in the portal's three languages, as the noscript
-     line does, and leads to the portal. No script: nothing here needs one. -->
+<!-- An address the portal does not have (the Worker's assets answer it with 404 and this page). The same page in both portals. No script: nothing here needs one. -->
 <div id="app" data-screen="signin">
+<header class="bar top">
+  <a class="brand" href="/"><img src="/site/logo-mark-dark.png" alt="" width="40" height="26"><span class="brand-name">Vendor portal</span></a>
+</header>
 <main id="main" class="narrow">
-  <section class="card notfound" aria-labelledby="nf-en">
-    <img class="signin-logo" src="/site/logo-dark.png" alt="MicroMobility" width="32" height="34">
-    <p class="eyebrow">Vendor portal</p>
-    <h1 id="nf-en">Page not found</h1>
-    <p class="lede">This address is not part of the vendor portal.</p>
-    <div class="actions"><a class="btn btn-primary" href="/"><span>Go to the vendor portal</span></a></div>
-    <div class="notfound-ar" lang="ar" dir="rtl">
-      <p class="eyebrow">بوابة الموردين</p>
-      <h2>الصفحة غير موجودة</h2>
-      <p class="lede">هذا العنوان ليس جزءًا من بوابة الموردين.</p>
-      <div class="actions"><a class="btn btn-primary" href="/"><span>الذهاب إلى بوابة الموردين</span></a></div>
-    </div>
-    <div class="notfound-ms" lang="ms">
-      <p class="eyebrow">Portal vendor</p>
-      <h2>Halaman tidak ditemui</h2>
-      <p class="lede">Alamat ini bukan sebahagian daripada portal vendor.</p>
-      <div class="actions"><a class="btn btn-primary" href="/"><span>Pergi ke portal vendor</span></a></div>
-    </div>
+  <section class="card boot-err">
+    <h1>Page not found</h1>
+    <p>This address is not part of the vendor portal.</p>
+    <a class="btn btn-primary" href="/">Go to the vendor portal</a>
+  </section>
+  <section class="card boot-err" lang="ar" dir="rtl">
+    <h1>الصفحة غير موجودة</h1>
+    <p>هذا العنوان ليس جزءًا من بوابة الموردين.</p>
+    <a class="btn btn-primary" href="/">الذهاب إلى بوابة الموردين</a>
+  </section>
+  <section class="card boot-err" lang="ms">
+    <h1>Halaman tidak ditemui</h1>
+    <p>Alamat ini bukan sebahagian daripada portal vendor.</p>
+    <a class="btn btn-primary" href="/">Pergi ke portal vendor</a>
   </section>
 </main>
 </div>

@@ -5,6 +5,8 @@
   var RTL = { ar: true, ur: true };
   var T = {
     ar: {
+      "Same as last time": "نفس بيانات المرة السابقة",
+      "Not me": "هذا شخص آخر",
       "Your registration for {d} is confirmed.": "تم تأكيد تسجيلك لجلسة {d}.",
       "Booking": "الحجز",
       "Enter a valid mobile number": "أدخل رقم جوال صحيح",
@@ -25,7 +27,8 @@
       "Enter your full name": "أدخل اسمك الكامل",
       "Enter your height in cm (100 to 250)": "أدخل طولك بالسنتيمتر (100 إلى 250)",
       "Choose a bike type": "اختر نوع الدراجة",
-      "Could not reach the server": "تعذر الوصول إلى الخادم",
+      "No connection. Check your internet and try again.": "لا يوجد اتصال. يُرجى التحقق من الإنترنت والمحاولة مرة أخرى.",
+      "Something went wrong on our side. Try again in a minute.": "حدث خلل لدينا. يُرجى المحاولة مرة أخرى بعد دقيقة.",
       "Too many submissions from this network": "عدد كبير من الطلبات من هذه الشبكة",
       "Dismiss": "إغلاق",
       "You are registered": "تم تسجيلك",
@@ -111,7 +114,6 @@
       "Cancel booking": "إلغاء الحجز",
       "Keep it": "الإبقاء عليه",
       "Your booking was cancelled.": "تم إلغاء حجزك.",
-      "We could not save this. Please try again.": "لم نتمكن من حفظ ذلك. يرجى المحاولة مرة أخرى.",
       "The desk has this booking. Ask the desk to cancel it.": "هذا الحجز لدى المكتب. اطلب من المكتب إلغاءه.",
       "The desk has this booking. Ask the desk to change it.": "هذا الحجز لدى المكتب. اطلب من المكتب تغييره.",
       "Too many tries from this network. Try again in a few minutes.": "محاولات كثيرة من هذه الشبكة. حاول مرة أخرى بعد بضع دقائق.",
@@ -218,6 +220,8 @@
       "Enter your company": "أدخل اسم شركتك"
     },
     hi: {
+      "Same as last time": "पिछली बार जैसा ही",
+      "Not me": "यह मैं नहीं हूँ",
       "Your registration for {d} is confirmed.": "{d} के लिए आपका पंजीकरण पक्का हो गया है।",
       "Booking": "बुकिंग",
       "Enter a valid mobile number": "मान्य मोबाइल नंबर दर्ज करें",
@@ -238,7 +242,8 @@
       "Enter your full name": "अपना पूरा नाम दर्ज करें",
       "Enter your height in cm (100 to 250)": "अपनी ऊँचाई सेमी में दर्ज करें (100 से 250)",
       "Choose a bike type": "साइकिल का प्रकार चुनें",
-      "Could not reach the server": "सर्वर से संपर्क नहीं हो सका",
+      "No connection. Check your internet and try again.": "कनेक्शन नहीं है। अपना इंटरनेट जाँचें और फिर से कोशिश करें।",
+      "Something went wrong on our side. Try again in a minute.": "हमारी ओर से कुछ गड़बड़ हुई। एक मिनट बाद फिर से कोशिश करें।",
       "Too many submissions from this network": "इस नेटवर्क से बहुत अधिक सबमिशन हुए हैं",
       "Dismiss": "बंद करें",
       "You are registered": "आपका पंजीकरण हो गया",
@@ -324,7 +329,6 @@
       "Cancel booking": "बुकिंग रद्द करें",
       "Keep it": "रहने दें",
       "Your booking was cancelled.": "आपकी बुकिंग रद्द कर दी गई।",
-      "We could not save this. Please try again.": "हम इसे सहेज नहीं सके। कृपया फिर से कोशिश करें।",
       "The desk has this booking. Ask the desk to cancel it.": "यह बुकिंग डेस्क के पास है। इसे रद्द करने के लिए डेस्क से कहें।",
       "The desk has this booking. Ask the desk to change it.": "यह बुकिंग डेस्क के पास है। इसे बदलने के लिए डेस्क से कहें।",
       "Too many tries from this network. Try again in a few minutes.": "इस नेटवर्क से बहुत अधिक प्रयास हुए हैं। कुछ मिनट बाद फिर से कोशिश करें।",
@@ -431,6 +435,8 @@
       "Enter your company": "अपनी कंपनी का नाम लिखें"
     },
     tl: {
+      "Same as last time": "Gaya ng nakaraan",
+      "Not me": "Hindi ako ito",
       "Your registration for {d} is confirmed.": "Kumpirmado ang iyong rehistro para sa {d}.",
       "Booking": "Booking",
       "Enter a valid mobile number": "Maglagay ng wastong numero ng mobile",
@@ -451,7 +457,8 @@
       "Enter your full name": "Ilagay ang iyong buong pangalan",
       "Enter your height in cm (100 to 250)": "Ilagay ang iyong taas sa cm (100 hanggang 250)",
       "Choose a bike type": "Pumili ng uri ng bisikleta",
-      "Could not reach the server": "Hindi ma-access ang server",
+      "No connection. Check your internet and try again.": "Walang koneksyon. Suriin ang iyong internet at subukang muli.",
+      "Something went wrong on our side. Try again in a minute.": "May nangyaring mali sa aming panig. Subukang muli pagkalipas ng isang minuto.",
       "Too many submissions from this network": "Masyadong maraming submission mula sa network na ito",
       "Dismiss": "Isara",
       "You are registered": "Nakarehistro ka na",
@@ -537,7 +544,6 @@
       "Cancel booking": "Kanselahin ang booking",
       "Keep it": "Huwag na",
       "Your booking was cancelled.": "Nakansela na ang iyong booking.",
-      "We could not save this. Please try again.": "Hindi namin ito na-save. Pakisubukang muli.",
       "The desk has this booking. Ask the desk to cancel it.": "Nasa desk na ang booking na ito. Hilingin sa desk na kanselahin ito.",
       "The desk has this booking. Ask the desk to change it.": "Nasa desk na ang booking na ito. Hilingin sa desk na baguhin ito.",
       "Too many tries from this network. Try again in a few minutes.": "Masyadong maraming pagsubok mula sa network na ito. Subukang muli pagkalipas ng ilang minuto.",
@@ -644,6 +650,8 @@
       "Enter your company": "Ilagay ang iyong kumpanya"
     },
     es: {
+      "Same as last time": "Igual que la última vez",
+      "Not me": "No soy yo",
       "Your registration for {d} is confirmed.": "Tu registro para el {d} está confirmado.",
       "Booking": "Reserva",
       "Enter a valid mobile number": "Introduce un número de móvil válido",
@@ -664,7 +672,8 @@
       "Enter your full name": "Introduce tu nombre completo",
       "Enter your height in cm (100 to 250)": "Introduce tu altura en cm (de 100 a 250)",
       "Choose a bike type": "Elige un tipo de bicicleta",
-      "Could not reach the server": "No se pudo conectar con el servidor",
+      "No connection. Check your internet and try again.": "Sin conexión. Revisa tu internet e inténtalo de nuevo.",
+      "Something went wrong on our side. Try again in a minute.": "Algo salió mal de nuestro lado. Inténtalo de nuevo en un minuto.",
       "Too many submissions from this network": "Demasiados envíos desde esta red",
       "Dismiss": "Cerrar",
       "You are registered": "Ya estás registrado",
@@ -750,7 +759,6 @@
       "Cancel booking": "Cancelar la reserva",
       "Keep it": "Mantenerla",
       "Your booking was cancelled.": "Tu reserva se ha cancelado.",
-      "We could not save this. Please try again.": "No hemos podido guardarlo. Inténtalo de nuevo.",
       "The desk has this booking. Ask the desk to cancel it.": "El mostrador tiene esta reserva. Pide en el mostrador que la cancelen.",
       "The desk has this booking. Ask the desk to change it.": "El mostrador tiene esta reserva. Pide en el mostrador que la cambien.",
       "Too many tries from this network. Try again in a few minutes.": "Demasiados intentos desde esta red. Inténtalo de nuevo en unos minutos.",
@@ -857,6 +865,8 @@
       "Enter your company": "Escribe tu empresa"
     },
     ne: {
+      "Same as last time": "अघिल्लो पटक जस्तै",
+      "Not me": "म होइन",
       "Your registration for {d} is confirmed.": "{d} का लागि तपाईंको दर्ता पक्का भयो।",
       "Booking": "बुकिङ",
       "Enter a valid mobile number": "मान्य मोबाइल नम्बर लेख्नुहोस्",
@@ -877,7 +887,8 @@
       "Enter your full name": "आफ्नो पूरा नाम लेख्नुहोस्",
       "Enter your height in cm (100 to 250)": "आफ्नो उचाइ से.मी.मा लेख्नुहोस् (100 देखि 250)",
       "Choose a bike type": "साइकलको प्रकार छान्नुहोस्",
-      "Could not reach the server": "सर्भरमा पुग्न सकिएन",
+      "No connection. Check your internet and try again.": "जडान छैन। आफ्नो इन्टरनेट जाँचेर फेरि प्रयास गर्नुहोस्।",
+      "Something went wrong on our side. Try again in a minute.": "हाम्रो तर्फबाट केही गडबड भयो। एक मिनेटपछि फेरि प्रयास गर्नुहोस्।",
       "Too many submissions from this network": "यो नेटवर्कबाट धेरै पटक पेश गरियो",
       "Dismiss": "बन्द गर्नुहोस्",
       "You are registered": "तपाईं दर्ता भइसक्नुभयो",
@@ -963,7 +974,6 @@
       "Cancel booking": "बुकिङ रद्द गर्नुहोस्",
       "Keep it": "राख्नुहोस्",
       "Your booking was cancelled.": "तपाईंको बुकिङ रद्द गरियो।",
-      "We could not save this. Please try again.": "हामीले यो सुरक्षित गर्न सकेनौं। कृपया फेरि प्रयास गर्नुहोस्।",
       "The desk has this booking. Ask the desk to cancel it.": "यो बुकिङ डेस्कमा छ। रद्द गर्न डेस्कलाई भन्नुहोस्।",
       "The desk has this booking. Ask the desk to change it.": "यो बुकिङ डेस्कमा छ। परिवर्तन गर्न डेस्कलाई भन्नुहोस्।",
       "Too many tries from this network. Try again in a few minutes.": "यो नेटवर्कबाट धेरै पटक प्रयास गरियो। केही मिनेटपछि फेरि प्रयास गर्नुहोस्।",
@@ -1070,6 +1080,8 @@
       "Enter your company": "आफ्नो कम्पनीको नाम लेख्नुहोस्"
     },
     fr: {
+      "Same as last time": "Comme la dernière fois",
+      "Not me": "Ce n’est pas moi",
       "Your registration for {d} is confirmed.": "Votre inscription pour le {d} est confirmée.",
       "Booking": "Réservation",
       "Enter a valid mobile number": "Saisissez un numéro de mobile valide",
@@ -1090,7 +1102,8 @@
       "Enter your full name": "Saisissez votre nom complet",
       "Enter your height in cm (100 to 250)": "Saisissez votre taille en cm (de 100 à 250)",
       "Choose a bike type": "Choisissez un type de vélo",
-      "Could not reach the server": "Impossible de joindre le serveur",
+      "No connection. Check your internet and try again.": "Pas de connexion. Vérifiez votre connexion Internet et réessayez.",
+      "Something went wrong on our side. Try again in a minute.": "Un problème est survenu de notre côté. Réessayez dans une minute.",
       "Too many submissions from this network": "Trop d'envois depuis ce réseau",
       "Dismiss": "Fermer",
       "You are registered": "Vous êtes inscrit",
@@ -1176,7 +1189,6 @@
       "Cancel booking": "Annuler la réservation",
       "Keep it": "La garder",
       "Your booking was cancelled.": "Votre réservation a été annulée.",
-      "We could not save this. Please try again.": "Nous n’avons pas pu enregistrer. Veuillez réessayer.",
       "The desk has this booking. Ask the desk to cancel it.": "Cette réservation est entre les mains du comptoir. Demandez au comptoir de l’annuler.",
       "The desk has this booking. Ask the desk to change it.": "Cette réservation est entre les mains du comptoir. Demandez au comptoir de la modifier.",
       "Too many tries from this network. Try again in a few minutes.": "Trop de tentatives depuis ce réseau. Réessayez dans quelques minutes.",
@@ -1283,6 +1295,8 @@
       "Enter your company": "Indiquez votre entreprise"
     },
     pt: {
+      "Same as last time": "Igual à última vez",
+      "Not me": "Não sou eu",
       "Your registration for {d} is confirmed.": "O seu registo para {d} está confirmado.",
       "Booking": "Reserva",
       "Enter a valid mobile number": "Introduza um número de telemóvel válido",
@@ -1303,7 +1317,8 @@
       "Enter your full name": "Introduza o seu nome completo",
       "Enter your height in cm (100 to 250)": "Introduza a sua altura em cm (100 a 250)",
       "Choose a bike type": "Escolha um tipo de bicicleta",
-      "Could not reach the server": "Não foi possível contactar o servidor",
+      "No connection. Check your internet and try again.": "Sem conexão. Verifique sua internet e tente novamente.",
+      "Something went wrong on our side. Try again in a minute.": "Algo deu errado do nosso lado. Tente novamente em um minuto.",
       "Too many submissions from this network": "Demasiados envios a partir desta rede",
       "Dismiss": "Fechar",
       "You are registered": "Está registado",
@@ -1389,7 +1404,6 @@
       "Cancel booking": "Cancelar a reserva",
       "Keep it": "Manter",
       "Your booking was cancelled.": "A sua reserva foi cancelada.",
-      "We could not save this. Please try again.": "Não foi possível guardar. Tente novamente.",
       "The desk has this booking. Ask the desk to cancel it.": "Esta reserva está com o balcão. Peça ao balcão para a cancelar.",
       "The desk has this booking. Ask the desk to change it.": "Esta reserva está com o balcão. Peça ao balcão para a alterar.",
       "Too many tries from this network. Try again in a few minutes.": "Demasiadas tentativas a partir desta rede. Tente novamente daqui a alguns minutos.",
@@ -1496,6 +1510,8 @@
       "Enter your company": "Indique a sua empresa"
     },
     bn: {
+      "Same as last time": "গতবারের মতোই",
+      "Not me": "আমি নই",
       "Your registration for {d} is confirmed.": "{d} সেশনের জন্য আপনার রেজিস্ট্রেশন নিশ্চিত হয়েছে।",
       "Booking": "বুকিং",
       "Enter a valid mobile number": "একটি সঠিক মোবাইল নম্বর লিখুন",
@@ -1516,7 +1532,8 @@
       "Enter your full name": "আপনার পুরো নাম লিখুন",
       "Enter your height in cm (100 to 250)": "সেন্টিমিটারে আপনার উচ্চতা লিখুন (100 থেকে 250)",
       "Choose a bike type": "সাইকেলের একটি ধরন বেছে নিন",
-      "Could not reach the server": "সার্ভারে পৌঁছানো গেল না",
+      "No connection. Check your internet and try again.": "সংযোগ নেই। ইন্টারনেট দেখে আবার চেষ্টা করুন।",
+      "Something went wrong on our side. Try again in a minute.": "আমাদের দিকে কিছু সমস্যা হয়েছে। এক মিনিট পরে আবার চেষ্টা করুন।",
       "Too many submissions from this network": "এই নেটওয়ার্ক থেকে অনেক বেশিবার জমা দেওয়া হয়েছে",
       "Dismiss": "বন্ধ করুন",
       "You are registered": "আপনার রেজিস্ট্রেশন হয়ে গেছে",
@@ -1602,7 +1619,6 @@
       "Cancel booking": "বুকিং বাতিল করুন",
       "Keep it": "রেখে দিন",
       "Your booking was cancelled.": "আপনার বুকিং বাতিল হয়েছে।",
-      "We could not save this. Please try again.": "আমরা এটি সংরক্ষণ করতে পারিনি। অনুগ্রহ করে আবার চেষ্টা করুন।",
       "The desk has this booking. Ask the desk to cancel it.": "এই বুকিংটি ডেস্কের কাছে আছে। বাতিল করতে ডেস্কে বলুন।",
       "The desk has this booking. Ask the desk to change it.": "এই বুকিংটি ডেস্কের কাছে আছে। পরিবর্তন করতে ডেস্কে বলুন।",
       "Too many tries from this network. Try again in a few minutes.": "এই নেটওয়ার্ক থেকে অনেক বেশিবার চেষ্টা করা হয়েছে। কয়েক মিনিট পরে আবার চেষ্টা করুন।",
@@ -1709,6 +1725,8 @@
       "Enter your company": "আপনার কোম্পানির নাম লিখুন"
     },
     ur: {
+      "Same as last time": "پچھلی بار جیسا",
+      "Not me": "یہ میں نہیں ہوں",
       "Your registration for {d} is confirmed.": "{d} کے لیے آپ کی رجسٹریشن کی تصدیق ہو گئی ہے۔",
       "Booking": "بکنگ",
       "Enter a valid mobile number": "درست موبائل نمبر درج کریں",
@@ -1729,7 +1747,8 @@
       "Enter your full name": "اپنا پورا نام درج کریں",
       "Enter your height in cm (100 to 250)": "اپنا قد سینٹی میٹر میں درج کریں (100 سے 250 تک)",
       "Choose a bike type": "سائیکل کی قسم منتخب کریں",
-      "Could not reach the server": "سرور تک رسائی نہیں ہو سکی",
+      "No connection. Check your internet and try again.": "کنکشن نہیں ہے۔ اپنا انٹرنیٹ چیک کریں اور دوبارہ کوشش کریں۔",
+      "Something went wrong on our side. Try again in a minute.": "ہماری طرف سے کوئی خرابی ہوئی۔ ایک منٹ بعد دوبارہ کوشش کریں۔",
       "Too many submissions from this network": "اس نیٹ ورک سے بہت زیادہ درخواستیں بھیجی گئی ہیں",
       "Dismiss": "بند کریں",
       "You are registered": "آپ کی رجسٹریشن ہو گئی ہے",
@@ -1815,7 +1834,6 @@
       "Cancel booking": "بکنگ منسوخ کریں",
       "Keep it": "رہنے دیں",
       "Your booking was cancelled.": "آپ کی بکنگ منسوخ کر دی گئی۔",
-      "We could not save this. Please try again.": "ہم اسے محفوظ نہیں کر سکے۔ براہِ کرم دوبارہ کوشش کریں۔",
       "The desk has this booking. Ask the desk to cancel it.": "یہ بکنگ ڈیسک کے پاس ہے۔ اسے منسوخ کرنے کے لیے ڈیسک سے کہیں۔",
       "The desk has this booking. Ask the desk to change it.": "یہ بکنگ ڈیسک کے پاس ہے۔ اسے تبدیل کرنے کے لیے ڈیسک سے کہیں۔",
       "Too many tries from this network. Try again in a few minutes.": "اس نیٹ ورک سے بہت زیادہ کوششیں کی گئی ہیں۔ چند منٹ بعد دوبارہ کوشش کریں۔",
@@ -1922,6 +1940,8 @@
       "Enter your company": "اپنی کمپنی کا نام لکھیں"
     },
     id: {
+      "Same as last time": "Sama seperti terakhir kali",
+      "Not me": "Bukan saya",
       "Your registration for {d} is confirmed.": "Pendaftaran Anda untuk {d} sudah dikonfirmasi.",
       "Booking": "Pemesanan",
       "Enter a valid mobile number": "Masukkan nomor ponsel yang valid",
@@ -1942,7 +1962,8 @@
       "Enter your full name": "Masukkan nama lengkap Anda",
       "Enter your height in cm (100 to 250)": "Masukkan tinggi badan Anda dalam cm (100 hingga 250)",
       "Choose a bike type": "Pilih jenis sepeda",
-      "Could not reach the server": "Tidak dapat terhubung ke server",
+      "No connection. Check your internet and try again.": "Tidak ada koneksi. Periksa internet Anda lalu coba lagi.",
+      "Something went wrong on our side. Try again in a minute.": "Ada masalah di pihak kami. Coba lagi dalam satu menit.",
       "Too many submissions from this network": "Terlalu banyak pengiriman dari jaringan ini",
       "Dismiss": "Tutup",
       "You are registered": "Anda sudah terdaftar",
@@ -2028,7 +2049,6 @@
       "Cancel booking": "Batalkan pemesanan",
       "Keep it": "Tetap simpan",
       "Your booking was cancelled.": "Pemesanan Anda sudah dibatalkan.",
-      "We could not save this. Please try again.": "Kami tidak dapat menyimpannya. Silakan coba lagi.",
       "The desk has this booking. Ask the desk to cancel it.": "Pemesanan ini sudah ditangani meja layanan. Minta meja layanan untuk membatalkannya.",
       "The desk has this booking. Ask the desk to change it.": "Pemesanan ini sudah ditangani meja layanan. Minta meja layanan untuk mengubahnya.",
       "Too many tries from this network. Try again in a few minutes.": "Terlalu banyak percobaan dari jaringan ini. Coba lagi dalam beberapa menit.",
@@ -2135,6 +2155,8 @@
       "Enter your company": "Masukkan nama perusahaan Anda"
     },
     ms: {
+      "Same as last time": "Sama seperti kali terakhir",
+      "Not me": "Bukan saya",
       "Your registration for {d} is confirmed.": "Pendaftaran anda untuk {d} telah disahkan.",
       "Booking": "Tempahan",
       "Enter a valid mobile number": "Masukkan nombor telefon yang sah",
@@ -2155,7 +2177,8 @@
       "Enter your full name": "Masukkan nama penuh anda",
       "Enter your height in cm (100 to 250)": "Masukkan ketinggian anda dalam cm (100 hingga 250)",
       "Choose a bike type": "Pilih jenis basikal",
-      "Could not reach the server": "Tidak dapat menghubungi pelayan",
+      "No connection. Check your internet and try again.": "Tiada sambungan. Semak internet anda dan cuba lagi.",
+      "Something went wrong on our side. Try again in a minute.": "Berlaku ralat di pihak kami. Cuba lagi dalam seminit.",
       "Too many submissions from this network": "Terlalu banyak penghantaran daripada rangkaian ini",
       "Dismiss": "Tutup",
       "You are registered": "Anda telah berdaftar",
@@ -2241,7 +2264,6 @@
       "Cancel booking": "Batalkan tempahan",
       "Keep it": "Kekalkan",
       "Your booking was cancelled.": "Tempahan anda telah dibatalkan.",
-      "We could not save this. Please try again.": "Kami tidak dapat menyimpannya. Sila cuba lagi.",
       "The desk has this booking. Ask the desk to cancel it.": "Tempahan ini dipegang oleh kaunter. Minta kaunter membatalkannya.",
       "The desk has this booking. Ask the desk to change it.": "Tempahan ini dipegang oleh kaunter. Minta kaunter mengubahnya.",
       "Too many tries from this network. Try again in a few minutes.": "Terlalu banyak cubaan daripada rangkaian ini. Cuba lagi dalam beberapa minit.",
@@ -2348,6 +2370,8 @@
       "Enter your company": "Masukkan nama syarikat anda"
     },
     de: {
+      "Same as last time": "Wie beim letzten Mal",
+      "Not me": "Das bin ich nicht",
       "Your registration for {d} is confirmed.": "Deine Anmeldung für {d} ist bestätigt.",
       "Booking": "Buchung",
       "Enter a valid mobile number": "Gib eine gültige Handynummer ein",
@@ -2368,7 +2392,8 @@
       "Enter your full name": "Gib deinen vollständigen Namen ein",
       "Enter your height in cm (100 to 250)": "Gib deine Körpergröße in cm ein (100 bis 250)",
       "Choose a bike type": "Wähle einen Radtyp",
-      "Could not reach the server": "Der Server ist nicht erreichbar",
+      "No connection. Check your internet and try again.": "Keine Verbindung. Prüfe deine Internetverbindung und versuche es erneut.",
+      "Something went wrong on our side. Try again in a minute.": "Bei uns ist etwas schiefgelaufen. Versuche es in einer Minute erneut.",
       "Too many submissions from this network": "Zu viele Anmeldungen aus diesem Netzwerk",
       "Dismiss": "Schließen",
       "You are registered": "Du bist angemeldet",
@@ -2454,7 +2479,6 @@
       "Cancel booking": "Buchung stornieren",
       "Keep it": "Behalten",
       "Your booking was cancelled.": "Deine Buchung wurde storniert.",
-      "We could not save this. Please try again.": "Das konnten wir nicht speichern. Bitte versuche es noch einmal.",
       "The desk has this booking. Ask the desk to cancel it.": "Diese Buchung liegt beim Empfang. Bitte den Empfang, sie zu stornieren.",
       "The desk has this booking. Ask the desk to change it.": "Diese Buchung liegt beim Empfang. Bitte den Empfang, sie zu ändern.",
       "Too many tries from this network. Try again in a few minutes.": "Zu viele Versuche aus diesem Netzwerk. Versuche es in ein paar Minuten noch einmal.",
@@ -2561,6 +2585,8 @@
       "Enter your company": "Gib dein Unternehmen an"
     },
     ru: {
+      "Same as last time": "Как в прошлый раз",
+      "Not me": "Это не я",
       "Your registration for {d} is confirmed.": "Ваша регистрация подтверждена: {d}.",
       "Booking": "Бронирование",
       "Enter a valid mobile number": "Введите корректный номер мобильного",
@@ -2581,7 +2607,8 @@
       "Enter your full name": "Введите имя и фамилию",
       "Enter your height in cm (100 to 250)": "Укажите свой рост в см (от 100 до 250)",
       "Choose a bike type": "Выберите тип велосипеда",
-      "Could not reach the server": "Не удалось связаться с сервером",
+      "No connection. Check your internet and try again.": "Нет подключения. Проверьте интернет и попробуйте ещё раз.",
+      "Something went wrong on our side. Try again in a minute.": "На нашей стороне произошёл сбой. Попробуйте ещё раз через минуту.",
       "Too many submissions from this network": "Слишком много заявок из этой сети",
       "Dismiss": "Закрыть",
       "You are registered": "Вы зарегистрированы",
@@ -2667,7 +2694,6 @@
       "Cancel booking": "Отменить бронирование",
       "Keep it": "Оставить",
       "Your booking was cancelled.": "Бронирование отменено.",
-      "We could not save this. Please try again.": "Не удалось сохранить. Попробуйте ещё раз.",
       "The desk has this booking. Ask the desk to cancel it.": "Этим бронированием занимается стойка регистрации. Попросите её отменить его.",
       "The desk has this booking. Ask the desk to change it.": "Этим бронированием занимается стойка регистрации. Попросите её изменить его.",
       "Too many tries from this network. Try again in a few minutes.": "Слишком много попыток из этой сети. Попробуйте снова через несколько минут.",
@@ -2774,6 +2800,8 @@
       "Enter your company": "Укажите вашу компанию"
     },
     zh: {
+      "Same as last time": "与上次相同",
+      "Not me": "不是我",
       "Your registration for {d} is confirmed.": "您在 {d} 的登记已确认。",
       "Booking": "预订",
       "Enter a valid mobile number": "请输入有效的手机号",
@@ -2794,7 +2822,8 @@
       "Enter your full name": "请输入您的完整姓名",
       "Enter your height in cm (100 to 250)": "请输入您的身高（厘米，100 到 250）",
       "Choose a bike type": "请选择车型",
-      "Could not reach the server": "无法连接服务器",
+      "No connection. Check your internet and try again.": "没有网络连接。请检查网络后重试。",
+      "Something went wrong on our side. Try again in a minute.": "我们这边出了点问题。请一分钟后重试。",
       "Too many submissions from this network": "来自此网络的提交次数过多",
       "Dismiss": "关闭",
       "You are registered": "登记成功",
@@ -2880,7 +2909,6 @@
       "Cancel booking": "取消预订",
       "Keep it": "保留",
       "Your booking was cancelled.": "您的预订已取消。",
-      "We could not save this. Please try again.": "无法保存。请重试。",
       "The desk has this booking. Ask the desk to cancel it.": "此预订已由服务台处理。请让服务台为您取消。",
       "The desk has this booking. Ask the desk to change it.": "此预订已由服务台处理。请让服务台为您更改。",
       "Too many tries from this network. Try again in a few minutes.": "来自此网络的尝试次数过多。请几分钟后再试。",
@@ -2987,6 +3015,8 @@
       "Enter your company": "请输入您的公司名称"
     },
     ja: {
+      "Same as last time": "前回と同じ",
+      "Not me": "別の人です",
       "Your registration for {d} is confirmed.": "{d}の登録が確定しました。",
       "Booking": "予約",
       "Enter a valid mobile number": "有効な携帯電話番号を入力してください",
@@ -3007,7 +3037,8 @@
       "Enter your full name": "フルネームを入力してください",
       "Enter your height in cm (100 to 250)": "身長をcmで入力してください（100〜250）",
       "Choose a bike type": "車種を選択してください",
-      "Could not reach the server": "サーバーに接続できませんでした",
+      "No connection. Check your internet and try again.": "接続がありません。インターネット接続を確認して、もう一度お試しください。",
+      "Something went wrong on our side. Try again in a minute.": "こちら側で問題が発生しました。1分ほどしてから、もう一度お試しください。",
       "Too many submissions from this network": "このネットワークからの送信が多すぎます",
       "Dismiss": "閉じる",
       "You are registered": "登録が完了しました",
@@ -3093,7 +3124,6 @@
       "Cancel booking": "予約をキャンセル",
       "Keep it": "そのままにする",
       "Your booking was cancelled.": "予約をキャンセルしました。",
-      "We could not save this. Please try again.": "保存できませんでした。もう一度お試しください。",
       "The desk has this booking. Ask the desk to cancel it.": "この予約は受付で管理されています。キャンセルは受付にお申し出ください。",
       "The desk has this booking. Ask the desk to change it.": "この予約は受付で管理されています。変更は受付にお申し出ください。",
       "Too many tries from this network. Try again in a few minutes.": "このネットワークからの試行回数が多すぎます。数分後にもう一度お試しください。",
@@ -3766,7 +3796,7 @@
   if (!state && !params.get("step") && restore()) state = "restored";
   switch (state) {
     case "errors": validateStep(step); break;
-    case "server": fill(); goStep(STEPS); showBanner("Could not reach the server"); break;
+    case "server": fill(); goStep(STEPS); showBanner("Something went wrong on our side. Try again in a minute."); break;
     case "loading": fill(); goStep(STEPS); setLoading(true); break;
     case "success": fill(); var d = collect(); d.bookingNo = bookingNumber(); showSuccess(d); try { localStorage.removeItem(STORE); } catch (e) {} break;
     default: if (Number(params.get("step")) > 1) { setCompany(params.get("co") || "Petromin"); goStep(Number(params.get("step"))); pickSession(); }

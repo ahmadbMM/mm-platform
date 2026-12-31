@@ -1,6 +1,8 @@
 // The testimonials' own words (micromobility.sa/testimonials, /testimonials/write, the ask after a high rating and Home's
 // strip), in English and Arabic; every other language translates the English (src/i18n/tx), a sentence with values in it
 // as its template. What riders write is never translated: it is shown as written, in its own direction (dir="auto").
+import { OURS } from "@/lib/net-words";
+
 export const T = {
   en: {
     eyebrow: "Testimonials", title: "What riders say", writeTitle: "Write a testimonial",
@@ -23,8 +25,8 @@ export const T = {
     consent: "MicroMobility may publish this testimonial on its website",
     send: "Send", sent: "Thank you. It goes up once our team has reviewed it.",
     mineTitle: "Your testimonials", waiting: "Waiting for review", published: "Published", notPublished: "Not published",
-    remove: "Delete", removeSure: "Tap again to delete", removeFail: "It could not be deleted. Check the connection and try again.",
-    loadFail: "It could not be loaded. Check the connection and try again.", retry: "Try again",
+    remove: "Delete", removeSure: "Tap again to delete", removeFail: OURS.en,
+    loadFail: OURS.en, retry: "Try again",
     // the ask after a rating of 9 or 10
     askTitle: "Share this as a testimonial?", notNow: "Not now",
     errors: {
@@ -44,7 +46,7 @@ export const T = {
       gone: "That testimonial is no longer there.",
       busy: "Too many tries. Wait a minute and try again.",
       absent: "This is not available yet.",
-      generic: "It could not be sent. Check the connection and try again.",
+      generic: OURS.en,
     } as Record<string, string>,
   },
   ar: {
@@ -67,8 +69,8 @@ export const T = {
     consent: "يحق لـ MicroMobility نشر هذه الشهادة على موقعها الإلكتروني",
     send: "إرسال", sent: "شكرًا لك. تُنشر بعد أن يراجعها فريقنا.",
     mineTitle: "شهاداتك", waiting: "بانتظار المراجعة", published: "منشورة", notPublished: "غير منشورة",
-    remove: "حذف", removeSure: "الضغط مرة أخرى للحذف", removeFail: "تعذّر الحذف. تحقّق من الاتصال وحاول مرة أخرى.",
-    loadFail: "تعذّر التحميل. تحقّق من الاتصال وحاول مرة أخرى.", retry: "إعادة المحاولة",
+    remove: "حذف", removeSure: "الضغط مرة أخرى للحذف", removeFail: OURS.ar,
+    loadFail: OURS.ar, retry: "إعادة المحاولة",
     askTitle: "هل تودّ مشاركة هذا كشهادة؟", notNow: "ليس الآن",
     errors: {
       signin: "انتهت جلستك. سجّل الدخول مرة أخرى.",
@@ -87,7 +89,7 @@ export const T = {
       gone: "هذه الشهادة لم تعد موجودة.",
       busy: "محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.",
       absent: "هذه الخدمة غير متاحة بعد.",
-      generic: "تعذّر الإرسال. تحقّق من الاتصال وحاول مرة أخرى.",
+      generic: OURS.ar,
     } as Record<string, string>,
   },
 };

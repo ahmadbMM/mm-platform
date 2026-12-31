@@ -168,12 +168,12 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-ev-wrap.has-about > .xs-event.ev-arena .xs-ah-main { padding-bottom: 58px; }
 .xs-ah-mark { align-self: flex-start; max-width: 100%; display: inline-flex; flex-direction: column; align-items: flex-start; gap: 5px; padding-bottom: 8px; border-bottom: 4px solid var(--ah-red); direction: ltr; }
 .xs-ah-mark b { font-size: 30px; font-weight: 900; font-style: italic; line-height: 1; letter-spacing: .5px; text-transform: uppercase; overflow-wrap: anywhere; color: var(--mm-white); }
-.xs-ah-mark i { font-size: var(--mm-fs-12); font-weight: 700; font-style: normal; line-height: 1; letter-spacing: 3px; text-transform: uppercase; color: #ff5a61; }
+.xs-ah-mark i { font-size: var(--mm-fs-12); font-weight: var(--mm-fw-title); font-style: normal; line-height: 1; letter-spacing: 3px; text-transform: uppercase; color: #ff5a61; }
 .xs-ah-logo { height: 84px; }
 .xs-ah-logo img { object-position: 0 50%; }
 [dir="rtl"] .xs-ah-logo img { object-position: 100% 50%; }
 .xs-ah-name { display: block; font-family: var(--cs-font-ah), var(--cs-font-en), sans-serif; font-size: 27px; font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: .3px; line-height: 1; color: var(--mm-white); overflow-wrap: anywhere; text-shadow: 0 2px 12px rgba(0, 0, 0, .6); }
-:is(:lang(ar), :lang(ur), :lang(hi), :lang(ne), :lang(bn), :lang(zh), :lang(ja), :lang(ru)) .xs-ah-name { font-family: inherit; font-size: var(--mm-fs-20); font-weight: 700; font-style: normal; text-transform: none; letter-spacing: 0; line-height: 1.3; }
+:is(:lang(ar), :lang(ur), :lang(hi), :lang(ne), :lang(bn), :lang(zh), :lang(ja), :lang(ru)) .xs-ah-name { font-family: inherit; font-size: var(--mm-fs-20); font-weight: var(--mm-fw-title); font-style: normal; text-transform: none; letter-spacing: 0; line-height: 1.3; }
 /* the date, the hours and the venue: a rule between two, none starting a line when the row wraps (the row reaches
    10px past its box at the start, where .xs-ah-meta clips the rule each line's first item carries) */
 .xs-ah-meta { display: block; margin-top: 8px; overflow: hidden; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: rgba(255, 255, 255, .88); max-width: 100%; }
@@ -247,7 +247,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-star svg { display: block; }
 /* auto-fill: a single card keeps one column's width */
 .xs-feat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
-.xs-feat-card { --ev: #077a4b; position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 14px; width: 100%; min-width: 0; margin: 0; padding: 14px 16px;
+.xs-feat-card { --ev: var(--mm-green-ink); position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 14px; width: 100%; min-width: 0; margin: 0; padding: 14px 16px;
   text-align: start; font: inherit; color: var(--mm-black); background: var(--mm-white); border: 1px solid rgba(26, 25, 25, .14); border-radius: var(--mm-r-tile); cursor: pointer; transition: border-color var(--mm-t-base) var(--mm-ease-std), box-shadow var(--mm-t-base) var(--mm-ease-std); }
 .xs-feat-card:hover { border-color: rgba(26, 25, 25, .25); box-shadow: 0 1px 3px rgba(26, 25, 25, .06); }
 /* the day as a calendar leaf: the weekday in white on a band of the kind's colour (4.5:1 or more on every kind's), the
@@ -390,7 +390,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 /* Yoga (2026-11-12, the booking app's flow head .yg-flow-*): its summary wears the mark, its name in Marcellus clay and who
    leads it in sage; its button and its Details' link and button in clay */
 .xs-logo.xs-yoga-logo img { height: 36px; width: auto; }
-.xs-summary .xs-yg-name { font-family: var(--cs-font-yg), var(--cs-font-en), "Noto Sans Devanagari", "Noto Sans Bengali", Georgia, serif; font-weight: 400; letter-spacing: .3px; color: var(--yg-clay); }
+.xs-summary .xs-yg-name { font-family: var(--cs-font-yg), var(--cs-font-en), "Noto Sans Devanagari", "Noto Sans Bengali", Georgia, serif; font-weight: var(--mm-fw-body); letter-spacing: .3px; color: var(--yg-clay); }
 html:is([lang="ar"], [lang="ur"]) .xs-summary .xs-yg-name { font-family: var(--cs-font-ar), var(--cs-font-en), sans-serif; font-weight: var(--mm-fw-title); letter-spacing: 0; }
 .xs-yg-with { margin: 0; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); color: var(--yg-sage-ink); }
 .xs .xs-go.ev-yoga { background: var(--yg-clay); color: var(--mm-white); }
@@ -455,7 +455,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-summary .xs-yg-name { font-family: var(--c
 /* The one dialog both open (a native <dialog>, shown modal): centred on every screen, a phone's too,
    and scrolling inside when it is taller than the screen. Its top edge and kicker take the kind's
    colour (booking.css). */
-.xs-info { --ev: #077a4b; width: min(440px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px);
+.xs-info { --ev: var(--mm-green-ink); width: min(440px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px);
   margin: auto; padding: 0; border: 1px solid var(--mm-line); border-top: 3px solid var(--ev); border-radius: var(--mm-r-panel); background: var(--mm-white); color: var(--mm-black);
   box-shadow: var(--mm-sh-pop); overflow: auto; overscroll-behavior: contain; }
 .xs-info::backdrop { background: rgba(10, 13, 9, .55); }
@@ -523,30 +523,30 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-saturday { --k-tint: var(--k-sat-tint); --k-ink: var(--k-sat-ink); --k-art: var(--art-dawn); --k-motif: var(--motif-sat); }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-swim { --k-tint: var(--k-pool-tint); --k-ink: var(--k-pool-ink); --k-art: var(--art-pool); --k-motif: var(--motif-pool); }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-petromin { --k-tint: var(--k-pm-tint); --k-ink: var(--k-pm-ink); --k-art: var(--art-pm); --k-motif: var(--motif-pm); }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-fri { --k-tint:var(--k-fri-tint); --k-ink:var(--k-fri-ink); --k-art:var(--art2-fri); --k-motif:var(--motif2-fri); --kb:#9A3412; --ko:#FFFFFF; }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-saturday { --k-tint:var(--k-sat-tint); --k-ink:var(--k-sat-ink); --k-art:var(--art2-sat); --k-motif:var(--motif2-sat); --kb:#0B3D2C; --ko:#FFFFFF; }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-wed { --k-tint:var(--k-wed-tint); --k-ink:var(--k-wed-ink); --k-art:var(--art2-wed); --k-motif:var(--motif2-wed); --kb:#2F4D68; --ko:#FFFFFF; }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-swim { --k-tint:var(--k-pool-tint); --k-ink:var(--k-pool-ink); --k-art:var(--art2-pool); --k-motif:var(--motif2-pool); --kb:#0D7D8F; --ko:#FFFFFF; --k-tr:uppercase; }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-workshop { --k-tint:var(--k-prep-tint); --k-ink:var(--k-prep-ink); --k-art:var(--art2-prep); --k-motif:var(--motif2-prep); --kb:#0F3F3C; --ko:#FFFFFF; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-fri { --k-tint:var(--k-fri-tint); --k-ink:var(--k-fri-ink); --k-art:var(--art2-fri); --k-motif:var(--motif2-fri); --kb:#9A3412; --ko:var(--mm-white); }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-saturday { --k-tint:var(--k-sat-tint); --k-ink:var(--k-sat-ink); --k-art:var(--art2-sat); --k-motif:var(--motif2-sat); --kb:#0B3D2C; --ko:var(--mm-white); }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-wed { --k-tint:var(--k-wed-tint); --k-ink:var(--k-wed-ink); --k-art:var(--art2-wed); --k-motif:var(--motif2-wed); --kb:#2F4D68; --ko:var(--mm-white); }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-swim { --k-tint:var(--k-pool-tint); --k-ink:var(--k-pool-ink); --k-art:var(--art2-pool); --k-motif:var(--motif2-pool); --kb:#0D7D8F; --ko:var(--mm-white); --k-tr:uppercase; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-workshop { --k-tint:var(--k-prep-tint); --k-ink:var(--k-prep-ink); --k-art:var(--art2-prep); --k-motif:var(--motif2-prep); --kb:#0F3F3C; --ko:var(--mm-white); }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-yoga { --k-tint:var(--k-yoga-tint); --k-ink:var(--k-yoga-ink); --k-art:var(--art2-yoga); --k-motif:var(--motif2-yoga); --kb:#F3E9F6; --ko:#40204F; }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-farm { --k-tint:var(--k-farm-tint); --k-ink:var(--k-farm-ink); --k-art:var(--art2-farm); --k-motif:var(--motif2-farm); --kb:#1C1410; --ko:#FFFFFF; }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-paint { --k-tint:var(--k-paint-tint); --k-ink:var(--k-paint-ink); --k-art:var(--art2-paint); --k-motif:var(--motif2-paint); --kb:#FFFFFF; --ko:#1F1F1F; --k-tr:uppercase; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-farm { --k-tint:var(--k-farm-tint); --k-ink:var(--k-farm-ink); --k-art:var(--art2-farm); --k-motif:var(--motif2-farm); --kb:#1C1410; --ko:var(--mm-white); }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-paint { --k-tint:var(--k-paint-tint); --k-ink:var(--k-paint-ink); --k-art:var(--art2-paint); --k-motif:var(--motif2-paint); --kb:var(--mm-white); --ko:#1F1F1F; --k-tr:uppercase; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-alula { --k-tint:var(--k-alu-tint); --k-ink:var(--k-alu-ink); --k-art:var(--art2-alu); --k-motif:var(--motif2-alu); --kb:#E9C79C; --ko:#3A2416; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-blood { --k-tint:var(--k-blood-tint); --k-ink:var(--k-blood-ink); --k-art:var(--art2-blood); --k-motif:var(--motif2-blood); --kb:#FFF5F6; --ko:#4C0519; }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-ktbus { --k-tint:var(--k-bus-tint); --k-ink:var(--k-bus-ink); --k-art:var(--art2-bus); --k-motif:var(--motif2-bus); --kb:#0F4C8A; --ko:#FFFFFF; }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-petromin { --k-tint:var(--k-pm-tint); --k-ink:var(--k-pm-ink); --k-art:var(--art2-pm); --k-motif:var(--motif2-pm); --kb:#111111; --ko:#FFFFFF; --k-tr:uppercase; }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-snd96 { --k-tint:var(--k-snd-tint); --k-ink:var(--k-snd-ink); --k-art:var(--art2-snd); --k-motif:var(--motif2-snd); --kb:#03301C; --ko:#FFFFFF; --k-tr:uppercase; }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-runher { --k-tint:var(--k-run-tint); --k-ink:var(--k-run-ink); --k-art:var(--art2-run); --k-motif:var(--motif2-run); --kb:#C2416E; --ko:#FFFFFF; --k-tr:uppercase; }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-vlap { --k-tint:var(--k-vl-tint); --k-ink:var(--k-vl-ink); --k-art:var(--art2-vl); --k-motif:var(--motif2-vl); --kb:#0D0D0D; --ko:#FFFFFF; --k-tr:uppercase; --k-fst:italic; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-ktbus { --k-tint:var(--k-bus-tint); --k-ink:var(--k-bus-ink); --k-art:var(--art2-bus); --k-motif:var(--motif2-bus); --kb:#0F4C8A; --ko:var(--mm-white); }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-petromin { --k-tint:var(--k-pm-tint); --k-ink:var(--k-pm-ink); --k-art:var(--art2-pm); --k-motif:var(--motif2-pm); --kb:#111111; --ko:var(--mm-white); --k-tr:uppercase; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-snd96 { --k-tint:var(--k-snd-tint); --k-ink:var(--k-snd-ink); --k-art:var(--art2-snd); --k-motif:var(--motif2-snd); --kb:#03301C; --ko:var(--mm-white); --k-tr:uppercase; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-runher { --k-tint:var(--k-run-tint); --k-ink:var(--k-run-ink); --k-art:var(--art2-run); --k-motif:var(--motif2-run); --kb:#C2416E; --ko:var(--mm-white); --k-tr:uppercase; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-vlap { --k-tint:var(--k-vl-tint); --k-ink:var(--k-vl-ink); --k-art:var(--art2-vl); --k-motif:var(--motif2-vl); --kb:#0D0D0D; --ko:var(--mm-white); --k-tr:uppercase; --k-fst:italic; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-defe5k { --k-tint:var(--k-defe-tint); --k-ink:var(--k-defe-ink); --k-art:var(--art2-defe); --k-motif:var(--motif2-defe); --kb:#FDF0F6; --ko:#4A1230; }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-rm10k { --k-tint:var(--k-rmb-tint); --k-ink:var(--k-rmb-ink); --k-art:var(--art2-rmb); --k-motif:var(--motif2-rmb); --kb:#B3200F; --ko:#FFFFFF; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-rm10k { --k-tint:var(--k-rmb-tint); --k-ink:var(--k-rmb-ink); --k-art:var(--art2-rmb); --k-motif:var(--motif2-rmb); --kb:#B3200F; --ko:var(--mm-white); }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-ktri { --k-tint:var(--k-ktri-tint); --k-ink:var(--k-ktri-ink); --k-art:var(--art2-ktri); --k-motif:var(--motif2-ktri); --kb:#E8F4FF; --ko:#0B2F57; }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-jcc { --k-tint:var(--k-jcc-tint); --k-ink:var(--k-jcc-ink); --k-art:var(--art2-jcc); --k-motif:var(--motif2-jcc); --kb:#0B1B3F; --ko:#FFFFFF; --k-tr:uppercase; }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-t100r { --k-tint:var(--k-race-tint); --k-ink:var(--k-race-ink); --k-art:var(--art2-race); --k-motif:var(--motif2-race); --kb:#02162D; --ko:#FFFFFF; --k-tr:uppercase; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-jcc { --k-tint:var(--k-jcc-tint); --k-ink:var(--k-jcc-ink); --k-art:var(--art2-jcc); --k-motif:var(--motif2-jcc); --kb:#0B1B3F; --ko:var(--mm-white); --k-tr:uppercase; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-t100r { --k-tint:var(--k-race-tint); --k-ink:var(--k-race-ink); --k-art:var(--art2-race); --k-motif:var(--motif2-race); --kb:#02162D; --ko:var(--mm-white); --k-tr:uppercase; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-event { --k-tint:var(--k-evt-tint); --k-ink:var(--k-evt-ink); --k-art:var(--art2-evt); --k-motif:var(--motif2-evt); --kb:#F8F3FF; --ko:#2E1065; }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-testride { --k-tint:var(--k-trd-tint); --k-ink:var(--k-trd-ink); --k-art:var(--art2-trd); --k-motif:var(--motif2-trd); --kb:#3F3F46; --ko:#FFFFFF; }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-tyouth { --k-tint:var(--k-tyouth-tint); --k-ink:var(--k-tyouth-ink); --k-art:var(--art2-tyouth); --k-motif:var(--motif2-tyouth); --kb:#005A2C; --ko:#FFFFFF; }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-arena { --k-tint:var(--k-are-tint); --k-ink:var(--k-are-ink); --k-art:var(--art2-are); --k-motif:var(--motif2-are); --kb:#24090B; --ko:#FFFFFF; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-testride { --k-tint:var(--k-trd-tint); --k-ink:var(--k-trd-ink); --k-art:var(--art2-trd); --k-motif:var(--motif2-trd); --kb:#3F3F46; --ko:var(--mm-white); }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-tyouth { --k-tint:var(--k-tyouth-tint); --k-ink:var(--k-tyouth-ink); --k-art:var(--art2-tyouth); --k-motif:var(--motif2-tyouth); --kb:#005A2C; --ko:var(--mm-white); }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-arena { --k-tint:var(--k-are-tint); --k-ink:var(--k-are-ink); --k-art:var(--art2-are); --k-motif:var(--motif2-are); --kb:#24090B; --ko:var(--mm-white); }
 [dir="rtl"] .k-art { transform: scaleX(-1); }
 /* The card (Q1 c, Q2 c): the brand pattern fading in from its far top corner, no lockup, and what it holds as marks on
    their tints, 34px each. */

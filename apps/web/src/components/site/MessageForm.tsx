@@ -3,9 +3,12 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { cleanName, nameOk, namePartsOk, normalizePhone, rpc, toAsciiDigits } from "@/lib/rpc-client";
 import { useLocalize } from "@/i18n/TxProvider";
-import { GROUP_LINES_ROOM, groupEmpty, groupLines, groupOf, type GroupBikes, type GroupCity } from "@/lib/group-enquiry";
+import { GROUP_LINES_ROOM, groupEmpty, groupLines, groupOf, type Group, type GroupBikes, type GroupCity } from "@/lib/group-enquiry";
+import { intlOf } from "@/i18n/locales";
+import { waWith } from "@/lib/wa";
 import { riyadhClock } from "@/lib/workshop-days";
 import { T } from "./MessageForm.text";
+import { netSay } from "@/lib/net-words";
 
 // A message to the team (site_message_send): the business enquiry, the help centre's form and a
 // job application (About). All land in the staff page's Messages. A name, the message and one
@@ -24,6 +27,8 @@ type Props = {
   withCompany?: boolean;
   /** A company's or group's enquiry: the wanted date, how many people, the city and whose bikes, all optional (lib/group-enquiry.ts). */
   withGroup?: boolean;
+  /** The site's WhatsApp link: a company's sent request then shows whole, with Share and WhatsApp carrying its reference. */
+  whatsapp?: string;
   sendLabel: string;
   doneTitle: string;
   doneText: string;
@@ -50,6 +55,8 @@ export default function MessageForm(p: Props) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState("");
+  const [sent, setSent] = useState<[string, string][]>([]);
+  const [copied, setCopied] = useState(false);
   // The box a message is about is marked invalid, described by the message and takes the keyboard (LearnForm's way).
   const errId = useId();
   const fields = useRef<HTMLDivElement>(null);
@@ -77,6 +84,22 @@ export default function MessageForm(p: Props) {
     else if (again.current) { again.current = false; nameBox.current?.focus(); }
   }, [done]);
 
+  // what was asked, as the page's own labels say it, for the sent view and for whoever it is passed on to
+  const recap = (nm: string, em: string, ph: string, g: Group | null): [string, string][] => ([
+    [t.company, p.withCompany ? company.trim() : ""], [t.name, nm], [t.email, em], [t.phone, ph],
+    [t.gdate, g?.date ? new Intl.DateTimeFormat(p.locale === "en" ? "en-GB" : intlOf(p.locale), { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${g.date}T12:00:00Z`)) : ""],
+    [t.gpeople, g?.people != null ? String(g.people) : ""], [t.gcity, g?.city ? t[g.city] : ""], [t.gbikes, g?.bikes ? (g.bikes === "own" ? t.bikesOwn : t.bikesOurs) : ""],
+    [t.message, message.trim()],
+  ] as [string, string][]).filter(([, v]) => v);
+
+  async function share() {
+    const text = [`MicroMobility · ${t.ref}: ${done}`, ...sent.map(([k, v]) => `${k}: ${v}`)].join("\n");
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else { await navigator.clipboard.writeText(text); setCopied(true); }
+    } catch { /* closed without sharing, or refused: the request stays on the screen */ }
+  }
+
   async function send() {
     fail("");
     const nm = cleanName(name), em = email.trim().toLowerCase(), ph = phone.trim() ? normalizePhone(phone) : "";
@@ -100,10 +123,10 @@ export default function MessageForm(p: Props) {
         p: { kind: p.kind, topic: p.topics ? topic : p.topic, name: nm, company: p.withCompany ? company.trim() : "", email: em, phone: ph, message: message.trim() + (group ? groupLines(group) : ""), ...(group ? { group } : {}), lang: (p.locale === "ar" ? "ar" : "en") },
       });
       if (r.ok && r.ref && r.repeat && shown.current.has(r.ref)) fail(t.repeat(r.ref));
-      else if (r.ok && r.ref) { shown.current.add(r.ref); setDone(r.ref); }
+      else if (r.ok && r.ref) { shown.current.add(r.ref); setSent(recap(nm, em, ph, group)); setCopied(false); setDone(r.ref); }
       else fail(t.errors[r.error || ""] || t.errors.generic, r.error === "name_short" ? "name" : r.error || "");
-    } catch {
-      fail(t.errors.generic);
+    } catch (e) {
+      fail(netSay(t.errors.generic, e));
     }
     setBusy(false);
   }
@@ -114,6 +137,15 @@ export default function MessageForm(p: Props) {
         <strong>{p.doneTitle}</strong>
         {p.doneText && <span>{p.doneText}</span>}
         <small>{t.ref}: <b className="mm-lat">{done}</b></small>
+        {p.withGroup && (
+          <>
+            <dl className="mf-recap">{sent.map(([k, v]) => <div key={k}><dt>{k}</dt><dd dir="auto">{v}</dd></div>)}</dl>
+            <div className="mf-pass">
+              <button type="button" className="mf-again" onClick={share}>{copied ? t.copied : t.share}</button>
+              {p.whatsapp && <a className="mf-again" href={waWith(p.whatsapp, [`MicroMobility · ${t.ref}: ${done}`, ...sent.filter(([k]) => k === t.company || k === t.name).map(([, v]) => v)].join("\n"))} target="_blank" rel="noopener noreferrer">{t.whatsapp}</a>}
+            </div>
+          </>
+        )}
         <button type="button" className="mf-again" onClick={() => { again.current = true; setDone(""); setMessage(""); setGDate(""); setGPeople(""); setGCity(""); setGBikes(""); }}>{t.another}</button>
       </div>
     );

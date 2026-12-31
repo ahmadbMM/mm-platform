@@ -109,6 +109,10 @@ html:is([lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .mmf-farmhouse .titl
 .mmf-farmhouse .notice { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--wash); font-size: var(--mm-fs-14, 14px); }
 .mmf-farmhouse .notice b { font-size: var(--mm-fs-15, 15px); font-weight: var(--mm-fw-strong, 600); }
 .mmf-farmhouse .notice .d-btn { margin-top: 4px; }
+.mmf-farmhouse .nx { display: grid; gap: 6px; }
+.mmf-farmhouse .nx[hidden] { display: none; }
+.mmf-farmhouse .nx-l { overflow-wrap: anywhere; }
+.mmf-farmhouse .nx .d-btn, .mmf-farmhouse .notice .nx .d-btn { margin-top: 4px; text-decoration: none; }
 .mmf-farmhouse .who { margin: 0; padding: 9px 12px; background: var(--wash); border: 1px solid var(--line); border-radius: var(--r-ctl); color: var(--mute); font-size: var(--mm-fs-14, 14px); font-weight: var(--mm-fw-label, 500); overflow-wrap: anywhere; }
 .mmf-farmhouse #draft-clear { margin-block: -10px; }
 .mmf-farmhouse .small { margin: 0; color: var(--mute); font-size: var(--mm-fs-14, 14px); text-align: center; }

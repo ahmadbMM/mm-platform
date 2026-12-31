@@ -24,7 +24,7 @@ import { keepAsked } from "@/lib/funnel";
 import { xpShareCard } from "@/lib/xp/share-card";
 import { xpChips, xpHeroOf, xpListHref, xpListQuery, xpNextBooking, xpOfChip, xpPaneOf, xpWhatsApp, type XpHome } from "@/lib/xp-list";
 import type { XpPage } from "@/lib/xp/load";
-import { xpDayLabel, xpOldAddress } from "@/lib/xp/session";
+import { xpDayLabel, xpOldAddress, xpWithOff } from "@/lib/xp/session";
 import RiderScore from "@/components/care/RiderScore";
 import type { RiderScore as RiderScoreValue } from "@/lib/care";
 import XpAppHome, { type XpAppExtras } from "./XpAppHome";
@@ -39,6 +39,7 @@ import "./xp.css";
 import "./XpList.css";
 import { xpListWords, xpPrivateMessage } from "./XpList.words";
 import { xpWords } from "./xp.words";
+import { searchTitle } from "@/lib/search-title";
 
 // /experiences while the rebuilt Experiences are on (app/[locale]/experiences/page.tsx hands over to this before it
 // draws anything of the old page), and /events, which is the same page in its calendar view (XB05-B). The owner's picks
@@ -72,7 +73,7 @@ export function xpListMeta(xp: XpPage, query: Query, home: XpHome = "/experience
   const name = tx("Experiences", "التجارب");
   return pageMeta({
     path: calendar ? "/experiences?view=calendar" : "/experiences", locale: xp.locale, closed: xp.closed,
-    title: calendar ? `${kindThemeWords(xp.locale).cal.cal} · ${name} · ${SITE_NAME}` : `${name} · ${SITE_NAME}`,
+    ...(calendar ? { title: `${kindThemeWords(xp.locale).cal.cal} · ${name} · ${SITE_NAME}` } : searchTitle(xp.content, xp.locale, "experiences", `${name} · ${SITE_NAME}`)),
     description: S(resolvePage(experiencesSchema, xp.content, xp.locale).hero.text),
     // ?about=<kind>: the link of a kind with no date just now, sent on here by its own page
     shareImage: xpShareCard(ID(query.about), xp.locale),
@@ -94,7 +95,8 @@ export default function XpListPage({ xp, query, home = "/experiences", score = n
   const words = xpWords(locale), own = xpListWords(locale), kw = kindThemeWords(locale);
   const c = resolvePage(experiencesSchema, xp.content, locale);
   const q = xpListQuery(query, xp.sessions, home);
-  const shown = xpOfChip(xp.sessions, q.kind);
+  const shown = xpOfChip(xp.sessions, q.kind), off = xp.off ?? [];
+  const listed = xpWithOff(shown, xpOfChip(off, q.kind)); // the dates called off in their place, in the list and the calendar alone
   const chips = xpChips(xp.sessions);
   const hero = xpHeroOf(shown, xp.viewer);
   const picked = xpPaneOf(xp.sessions, q.s);
@@ -103,7 +105,7 @@ export default function XpListPage({ xp, query, home = "/experiences", score = n
   const mine = xpNextBooking(xp.sessions);
   const bib = isBu(mine) && buBibOn(xp.nowMs) ? serverLocalize(TICKET, locale) : null; // the race's bib and kit collection, as XpAppHome says it (2026-12-25)
   const rows = { all: xp.sessions, locale, today: xp.today, words, own, q, current: pane?.id ?? null, picked: !!picked, viewer: xp.viewer };
-  const manyDays = new Set(xp.sessions.map((s) => s.date)).size > 1;
+  const manyDays = new Set([...xp.sessions, ...off].map((s) => s.date)).size > 1;
 
   const good = list(c.good.items).filter((g) => S(g.title));
   const learn = learnTeaser(c.learn);
@@ -140,7 +142,7 @@ export default function XpListPage({ xp, query, home = "/experiences", score = n
             </header>
             <RiderScore score={score} locale={locale} className="xpl-score" />
 
-            {xp.sessions.length === 0 ? (
+            {xp.sessions.length === 0 && off.length === 0 ? (
               <p className="xp-line quiet xpl-empty">{S(c.steps.noDates)}</p>
             ) : (
               <div className="xpl-split">
@@ -166,8 +168,8 @@ export default function XpListPage({ xp, query, home = "/experiences", score = n
                     </div>
                   )}
                   {q.view === "calendar"
-                    ? <XpCalendar {...rows} sessions={shown} empty={S(c.steps.noDates)} labels={{ prev: kw.cal.prev, next: kw.cal.next, booked: words.held.booked, today: words.day.today }} />
-                    : <XpList {...rows} sessions={shown} empty={S(c.steps.noDates)} titles={{ featured: tx("Featured", "مميّزة"), upcoming: tx("Upcoming", "المواعيد القادمة") }} />}
+                    ? <XpCalendar {...rows} sessions={listed} empty={S(c.steps.noDates)} labels={{ prev: kw.cal.prev, next: kw.cal.next, booked: words.held.booked, today: words.day.today }} />
+                    : <XpList {...rows} sessions={listed} empty={S(c.steps.noDates)} titles={{ featured: tx("Featured", "مميّزة"), upcoming: tx("Upcoming", "المواعيد القادمة") }} />}
                 </div>
                 <XpPane xp={xp} session={pane} />
               </div>

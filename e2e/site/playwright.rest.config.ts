@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { strictly } from "./strict";
 import { XP_V2 } from "./xp-state";
 
 // The rest of the Experiences enhancements of 2026-12-25 (tests-rest/), in a real browser: as playwright.account.config.ts, a
@@ -8,7 +9,7 @@ import { XP_V2 } from "./xp-state";
 const CONTENT = { "t100.on": true, "t100.countdown": true, "t100.bikes": true, "t100.prices": { Road: 210, Hybrid: 180 }, "t100.train": ["jcc", "saturday"] };
 const PORT = Number(process.env.PW_PORT || 3938);
 const STUB = Number(process.env.STUB_PORT || 8798);
-export default defineConfig({
+export default strictly(defineConfig({
   testDir: "./tests-rest",
   reporter: process.env.CI ? "github" : "list",
   workers: 1, // one stub database, with state
@@ -30,4 +31,4 @@ export default defineConfig({
       timeout: 180000,
     },
   ],
-});
+}), PORT);

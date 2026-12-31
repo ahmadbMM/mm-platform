@@ -47,7 +47,7 @@
 
     <div id="banner" class="banner" role="alert" tabindex="-1" hidden>
       <svg class="banner-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5v.01"></path></svg>
-      <span class="banner-text" data-t="Could not reach the server">Could not reach the server</span>
+      <span class="banner-text" data-t="Something went wrong on our side. Try again in a minute.">Something went wrong on our side. Try again in a minute.</span>
       <a id="banner-help" class="banner-help" href="https://wa.me/966566668818" target="_blank" rel="noopener" data-t="Need help? WhatsApp us" hidden>Need help? WhatsApp us</a>
       <button class="banner-close" type="button" data-t="Dismiss">Dismiss</button>
     </div>
@@ -69,6 +69,11 @@
       <!-- The first step for everyone: the company. What follows depends on it (data-pane; the script numbers the steps). -->
       <fieldset class="step" data-pane="company" data-step="1">
         <legend class="step-title" id="company-label" data-t="Which company are you an employee for?">Which company are you an employee for?</legend>
+        <!-- Somebody who registered on this phone before (the last 30 days): the night, then Check and agree -->
+        <div id="last" class="last" hidden>
+          <button type="button" id="last-go" class="last-go"><b data-t="Same as last time">Same as last time</b><span id="last-who" dir="auto"></span></button>
+          <button type="button" id="last-clear" class="quiet" data-t="Not me">Not me</button>
+        </div>
         <div id="f-company" class="field">
           <div id="companies" class="companies" role="radiogroup" aria-labelledby="company-label">
             <button type="button" class="company" data-v="Petromin" role="radio" aria-checked="false" aria-label="Petromin"><img src="petromin-logo.png" alt="Petromin" width="150" height="48"></button>

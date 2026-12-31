@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { clockSkew, clockText, type ClaimState, type ClaimView } from "@/lib/claim";
 import { Sk } from "@/components/site/Sk";
 import type { ClaimWords } from "./ClaimCard.words";
+import { netSay } from "@/lib/net-words";
 
 // The waitlist claim card (micromobility.sa/?claim=<token>; the booking app's #wl-claim): one card,
 // centred, that reads the offer (/api/claim), counts down the time to claim it on the device's clock
@@ -14,12 +15,13 @@ import type { ClaimWords } from "./ClaimCard.words";
 // `words`: the card's words in the page's language, picked by the server (ClaimPage.tsx), so the table of every language stays there.
 type Props = { token: string; locale: string; mine: string; words: ClaimWords };
 
-/** /api/claim's view of the offer, or null when it did not come back. */
-async function readClaim(token: string, locale: string): Promise<ClaimView | null> {
+/** /api/claim's view of the offer, or null when it did not come back; `lost` is told what fetch() threw. */
+async function readClaim(token: string, locale: string, lost: (e: unknown) => void): Promise<ClaimView | null> {
   try {
     const r = await fetch(`/api/claim?t=${token}&locale=${encodeURIComponent(locale)}`, { cache: "no-store" });
     return r.ok ? ((await r.json()) as ClaimView) : null;
-  } catch {
+  } catch (e) {
+    lost(e);
     return null;
   }
 }
@@ -27,6 +29,7 @@ async function readClaim(token: string, locale: string): Promise<ClaimView | nul
 export default function ClaimCard({ token, locale, mine, words: w }: Props) {
   const [view, setView] = useState<ClaimView | null>(null);
   const [state, setState] = useState<ClaimState>("load");
+  const [why, setWhy] = useState<unknown>(null); // what the last request threw, so the card says whose trouble it was
   const [busy, setBusy] = useState<"" | "claim" | "decline">(""); // which of the two answers is on its way
   const [retry, setRetry] = useState(false);
   const [left, setLeft] = useState("");
@@ -45,10 +48,10 @@ export default function ClaimCard({ token, locale, mine, words: w }: Props) {
   }, []);
   useEffect(() => {
     let live = true;
-    readClaim(token, locale).then((v) => { if (live) apply(v); });
+    readClaim(token, locale, (e) => { if (live) setWhy(e); }).then((v) => { if (live) apply(v); });
     return () => { live = false; };
   }, [token, locale, apply]);
-  const again = () => { setState("load"); setRetry(false); readClaim(token, locale).then(apply); };
+  const again = () => { setState("load"); setRetry(false); setWhy(null); readClaim(token, locale, setWhy).then(apply); };
 
   // the countdown, once a second while the question is open
   useEffect(() => {
@@ -74,13 +77,15 @@ export default function ClaimCard({ token, locale, mine, words: w }: Props) {
     if (busy) return;
     setBusy(decline ? "decline" : "claim");
     setRetry(false);
+    setWhy(null);
     lastDecline.current = decline;
     try {
       const r = await fetch("/api/claim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ t: token, decline }) });
       const b = r.ok ? ((await r.json()) as { state?: ClaimState; retry?: boolean }) : null;
       if (b?.state) setState(b.state);
       else setRetry(true);
-    } catch {
+    } catch (e) {
+      setWhy(e);
       setRetry(true);
     }
     setBusy("");
@@ -89,7 +94,7 @@ export default function ClaimCard({ token, locale, mine, words: w }: Props) {
   const title = state === "done" ? w.doneTitle : state === "no" ? w.noTitle : state === "ask" || state === "net" ? w.title : w.lateTitle;
   // a session without a bike says person and there, never rider and ride (2026-10-18)
   const nb = view?.bikes === false;
-  const sub = state === "done" ? (nb ? w.doneSubNb : w.doneSub) : state === "late" ? (nb ? w.lateSubNb : w.lateSub) : state === "full" ? w.fullSub : state === "no" ? (nb ? w.noSubNb : w.noSub) : state === "net" ? w.net : w.goneSub;
+  const sub = state === "done" ? (nb ? w.doneSubNb : w.doneSub) : state === "late" ? (nb ? w.lateSubNb : w.lateSub) : state === "full" ? w.fullSub : state === "no" ? (nb ? w.noSubNb : w.noSub) : state === "net" ? netSay(w.net, why) : w.goneSub;
   return (
     <div className="wlc-wrap">
       <div className="wlc-card" ref={box} tabIndex={-1} role="region" aria-labelledby="wlc-title" aria-busy={state === "load" || undefined}>
@@ -108,7 +113,7 @@ export default function ClaimCard({ token, locale, mine, words: w }: Props) {
             {state === "ask" ? (
               <>
                 <p className="wlc-ends">{w.ends} <b dir="ltr" role="timer" aria-live="off">{left}</b></p>
-                {retry && <p className="wlc-err" role="alert">{w.net}</p>}
+                {retry && <p className="wlc-err" role="alert">{netSay(w.net, why)}</p>}
                 <button type="button" className="wlc-btn" onClick={() => answer(retry ? lastDecline.current : false)} disabled={!!busy} aria-busy={busy === "claim" || undefined}>{retry ? w.retry : w.claim}</button>
                 <button type="button" className="wlc-link" onClick={() => answer(true)} disabled={!!busy} aria-busy={busy === "decline" || undefined}>{w.decline}</button>
               </>

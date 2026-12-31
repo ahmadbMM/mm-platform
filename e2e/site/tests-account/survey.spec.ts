@@ -83,6 +83,8 @@ test.describe("Home", () => {
     await expect(pop(page)).toBeVisible();
     await page.locator(".rg-gate").click({ position: { x: 5, y: 5 } });
     await expect(pop(page)).toHaveCount(0);
+    // its marks have landed before the scene is set anew: one that came late would count as the new survey's own
+    await expect.poll(async () => (await scene(page)).marks).toContain("skip");
     await start(page, { survey: { def: { pop: { title: { en: "Two minutes?", ar: "" }, text: { en: "Help us pick next season's rides.", ar: "" } }, card: { kick: { en: "Your say", ar: "" }, title: { en: "Shape the season", ar: "" }, meta: { en: "Six quick taps", ar: "" } } } } });
     await page.evaluate(() => localStorage.clear());
     await page.goto("/");

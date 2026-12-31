@@ -14,6 +14,7 @@ import AskQuestionCard, { type QuestionActions } from "./AskQuestion";
 import AskSignIn from "./AskSignIn";
 import { IconClose } from "./icons";
 import { useAskLive, type LiveMeta } from "./useAskLive";
+import { lostSignal } from "@/lib/net-words";
 
 // micromobility.sa/ask/<slug>: one page of questions, drawn from what ask_page answered on the server and kept up to
 // date in the browser. The results come straight from the database (useAskLive); the page itself is read again
@@ -207,7 +208,7 @@ export default function AskPage({ locale, slug, initial, pageKey, create }: Prop
           poke();
         } else if (a.error === "signin" || a.error === "audience" || a.error === "closed") reread(); // the page is not what it was
         return a;
-      } catch { return { ok: false, error: "generic" }; }
+      } catch (e) { return { ok: false, error: lostSignal(e) ? "offline" : "generic" }; }
     },
     unsend: async (question, answer) => {
       try {

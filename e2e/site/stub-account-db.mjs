@@ -595,6 +595,7 @@ const RR_WRITES = {
   result_claim_cancel: (a) => { st.rrLinks = st.rrLinks.filter((l) => !(l.link === Number(a.p_link) && l.status === "claimed")); return { ok: true }; },
   result_link_seen: () => ({ ok: true }),
 };
+const WORK_LEVELS = [{ points: 5, pct: 50 }, { points: 10, pct: 100 }]; // what the work points buy
 const READS = {
   results_list: () => ({ ok: true, items: [RR_CARD] }),
   result_get: (a) => (Number(a.p_rid) === 7
@@ -628,7 +629,10 @@ const READS = {
   customer_referral: () => ({ ok: true, on: true, code: "K7MQ2X", joined: 2, rode: 1, earned: 0, rewards: [], referred: false, can_enter: false, pct: 50, days: 30 }),
   ambassador_mine: () => ({ ok: true, ambassador: false }),
   volunteer_me: () => ({ id: "c-test", hours: 6, status: "active", promote: false, open_count: 0, record: [{ id: 1, hours: 6, on: day(-30), title: "Saturday ride" }],
-    mine: [{ id: "v1", title: "Blood Donation", date: day(8), time: "16:00", status: "accepted", cancelled: false }] }),
+    mine: [{ id: "v1", title: "Blood Donation", date: day(8), time: "16:00", status: "accepted", cancelled: false }],
+    points: { points: 7, levels: WORK_LEVELS } }),
+  customer_work_points: () => ({ points: 7, levels: WORK_LEVELS, until: day(60), codes: [] }),
+  customer_work_redeem: (a) => ({ ok: true, code: "WP-7K2M9QXD", pct: a.p_points >= 10 ? 100 : 50, expires_at: `${day(60)}T20:59:59Z` }),
   customer_purchases: () => [
     { id: "p1", at: `${day(-12)}T18:10:00Z`, name: "Water", category: "drinks", qty: 2, price: 3, pay: "paid", receipt_id: "r1", session_date: day(-12), session_title: null, voided: false, refunded: false },
     { id: "p2", at: `${day(-12)}T18:12:00Z`, name: "Energy bar", category: "food", qty: 1, price: 8, pay: "paid", receipt_id: "r1", session_date: day(-12), session_title: null, voided: false, refunded: false },
@@ -808,7 +812,12 @@ createServer((req, res) => {
       let a = {};
       try { a = raw ? JSON.parse(raw) : {}; } catch { a = {}; }
       const fn = m[1];
-      if (st.fn && fn in st.fn) { st.writes.push({ fn, a }); const bad = st.fn[fn]?.__status; return bad ? send(res, bad, { message: "failed" }) : send(res, 200, st.fn[fn]); }
+      if (st.fn && fn in st.fn) { st.writes.push({ fn, a }); const bad = st.fn[fn]?.__status; if (bad) return send(res, bad, { message: "failed" });
+        const v = st.fn[fn];
+        // sessions a spec gives, by the status the site asks for: the listed ones, or the rest (one called off is closed)
+        if (fn === "list_sessions" && Array.isArray(v)) return send(res, 200, v.filter((s) => !/status=(?:not\.)?in\./.test(url.search) || /status=not\.in\./.test(url.search) === !["open", "full"].includes(s.status)));
+        return send(res, 200, v);
+      }
       if (fn in WRITES) { st.writes.push({ fn, a }); return send(res, 200, WRITES[fn](a)); }
       if (fn in RR_WRITES) { st.writes.push({ fn, a }); return send(res, 200, RR_WRITES[fn](a)); }
       if (fn in MERCH) { if (fn.includes("_order") || fn.includes("_cancel")) st.writes.push({ fn, a: { ...a, p_proof: a.p_proof ? "<proof>" : a.p_proof } }); return send(res, 200, MERCH[fn](a)); }

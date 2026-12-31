@@ -4,6 +4,7 @@ import SignOut from "@/components/account/SignOut";
 import { decodeSession } from "@/lib/account-core";
 import { HANDOFF_COOKIE, accountLabel, accountName, sessionProfile } from "@/lib/handoff";
 import { fill } from "@/lib/fill";
+import { oursTwo } from "@/lib/net-words";
 import type { L } from "@/i18n/tx";
 
 // What My Account (/account/...) and Bookings (/bookings) show before the account is known: the session that could not be
@@ -13,13 +14,14 @@ const S = (v: unknown) => (typeof v === "string" ? v : "");
 
 /** The session could not be checked just now (the database slow or out of reach): said so, with the page once more and
  *  Sign out, rather than the sign-in form, which told a rider who is signed in that they were not. */
-export function unreadView(tx: L, again: string) {
+export function unreadView(tx: L, again: string, locale: string) {
+  const [head, line] = oursTwo(locale);
   return (
     <div className="ac">
       <section className="ac-card">
         <img src="/site/logo-dark.webp" alt="MicroMobility" className="ac-logo" />
-        <h1>{tx("Something went wrong", "حدث خطأ ما")}</h1>
-        <p className="ac-text" role="alert">{tx("Please try again in a moment.", "يُرجى المحاولة مرة أخرى بعد قليل.")}</p>
+        <h1>{head}</h1>
+        <p className="ac-text" role="alert">{line}</p>
         <a className="ac-go ac-vol-go" href={again}>{tx("Try again", "إعادة المحاولة")}</a>
         <ul className="ac-notes"><li><SignOut label={tx("Sign out", "تسجيل الخروج")} /></li></ul>
       </section>

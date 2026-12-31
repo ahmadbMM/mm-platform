@@ -44,6 +44,18 @@ export const siteSchema = {
         { id: "openHour", type: "number", min: 0, max: 23, step: 1, label: bi("Opens at (hour, 0–23)", "يفتح الساعة (٠–٢٣)"), hint: bi("Used for the live open / closed sign.", "يُستخدم لإشارة مفتوح / مغلق الحية."), def: 14 },
         { id: "closeHour", type: "number", min: 1, max: 24, step: 1, label: bi("Closes at (hour, 1–24)", "يغلق الساعة (١–٢٤)"), def: 22 },
         { id: "fridayClosed", type: "toggle", label: bi("Closed on Fridays", "مغلق يوم الجمعة"), def: true },
+        {
+          id: "holidays", type: "list", maxItems: 20, over: ["until", "from"], label: bi("Holiday hours", "ساعات العمل في الإجازات"),
+          item: [
+            { id: "name", type: "text", max: 60, optional: true, label: bi("Name", "الاسم"), def: bi("", "") },
+            { id: "from", type: "date", label: bi("First day", "أول يوم"), def: "" },
+            { id: "until", type: "date", optional: true, label: bi("Last day", "آخر يوم"), def: "" },
+            { id: "closed", type: "toggle", label: bi("Closed", "مغلق"), def: true },
+            { id: "openHour", type: "number", min: 0, max: 23, step: 1, label: bi("When open, opens at (hour, 0–23)", "عند العمل، يفتح الساعة (0–23)"), def: 14 },
+            { id: "closeHour", type: "number", min: 1, max: 24, step: 1, label: bi("When open, closes at (hour, 1–24)", "عند العمل، يغلق الساعة (1–24)"), def: 22 },
+          ],
+          def: [],
+        },
       ],
     },
     {
@@ -52,11 +64,13 @@ export const siteSchema = {
       hint: bi("The messages rotate in the bar under the header.", "تتناوب الرسائل في الشريط تحت الترويسة."),
       fields: [
         {
-          id: "messages", type: "list", maxItems: 6, label: bi("Messages", "الرسائل"),
+          id: "messages", type: "list", maxItems: 6, over: ["until"], label: bi("Messages", "الرسائل"),
           item: [
             { id: "text", type: "text", max: 120, label: bi("Message", "الرسالة"), def: bi("", "") },
             { id: "cta", type: "text", max: 40, label: bi("Link text", "نص الرابط"), def: bi("", "") },
             { id: "href", type: "link", label: bi("Link", "الرابط"), def: "" },
+            { id: "from", type: "date", optional: true, label: bi("Show from", "العرض من"), def: "" },
+            { id: "until", type: "date", optional: true, label: bi("Show until", "العرض حتى"), def: "" },
           ],
           def: [
             { text: bi("Exclusive KSA distributor of Battle · Alvas · Camp · Strauss - Garmin authorised seller", "الموزع الحصري في السعودية لـ Battle · Alvas · Camp · Strauss - بائع معتمد لـ Garmin"), cta: bi("Visit the store", "إلى المتجر"), href: { href: "/store" } },

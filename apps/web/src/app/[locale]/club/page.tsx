@@ -1,3 +1,4 @@
+import { searchTitle } from "@/lib/search-title";
 import StoreHours from "@/components/site/StoreHours";
 import type { Metadata } from "next";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
@@ -40,6 +41,7 @@ import { riyadhClock } from "@/lib/workshop-days";
 import { DATE_STYLES, datePattern } from "@/lib/date-pattern";
 import { serverL } from "@/i18n/dicts";
 import { ArrowIcon } from "@/components/site/Icons";
+import { OURS } from "@/lib/net-words";
 
 // micromobility.sa/club - the Community membership as the Club: how to join, a member's card, what members get, the
 // booking app's five titles by rides completed (the owner's pick 101, 2026-12-30: no credits, no perk nobody can claim),
@@ -69,7 +71,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("club");
   const c = resolvePage(clubSchema, content, asLocale(locale));
-  return pageMeta({ path: "/club", locale, title: `${S(c.hero.eyebrow)} · ${SITE_NAME}`, description: S(c.hero.text), closed });
+  return pageMeta({ path: "/club", locale, ...searchTitle(content, locale, "club", `${S(c.hero.eyebrow)} · ${SITE_NAME}`), description: S(c.hero.text), closed });
 }
 
 export default async function ClubPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -184,7 +186,7 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
     ) : raw === "unread" || (acct && area && !area.ok && area.error === "unavailable") ? (
       <div className="club-lookup">
         <h2>{S(c.card.title)}</h2>
-        <p role="status">{tx("It could not be opened. Check the connection and try again.", "تعذّر الفتح. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.")}</p>
+        <p role="status">{OURS[locale] ?? OURS.en}</p>
       </div>
     ) : (
       <div className="club-lookup">

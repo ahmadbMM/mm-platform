@@ -21,6 +21,7 @@ import { radioKey } from "@/lib/radio-keys";
 import DobBoxes from "@/components/DobBoxes";
 import { KindFacts, KindPop, type XpKindApi } from "./XpKindParts";
 import { glide } from "@/lib/motion";
+import { netSay } from "@/lib/net-words";
 
 // A run's own step of the booking (the owner's pick XB02-A, 2026-12-01), as the booking app asks it (_runPanelHtml,
 // _runNext): the DEFE 5KM Run shows the runner's name, email and birth date filled in from the account, to keep or
@@ -163,7 +164,7 @@ export function useRunner({ on, sel, locale, today, sess, onName, race, words: {
             else if (e === "email") say("email", su.errEmail);
             else if (e === "name_chars" || e === "name_short" || e === "name_missing") say("first", nameMsg(e));
             else if (e.startsWith("birth")) say("dob", dobMsg(e));
-            else say("all", e === "rate" || e === "busy" ? su.errTooMany : su.errConnection);
+            else say("all", e === "rate" || e === "busy" ? su.errTooMany : netSay(su.errConnection));
             return;
           }
           if (changes.name) onName(changes.name);
@@ -174,7 +175,7 @@ export function useRunner({ on, sel, locale, today, sess, onName, race, words: {
           if (!b?.ok) {
             if (b?.error === "signin") { window.location.reload(); return; }
             if (b?.error === "refused" && b.problem) { setEmErr({ error: b.problem.error, which: 1 }); say("em", ""); }
-            else say("all", b?.error === "busy" ? su.errTooMany : su.errConnection);
+            else say("all", b?.error === "busy" ? su.errTooMany : netSay(su.errConnection));
             return;
           }
         }
@@ -187,7 +188,7 @@ export function useRunner({ on, sel, locale, today, sess, onName, race, words: {
         } });
         if (r2 && "contact" in r2) setForm((f) => ({ ...f, em: null }));
         after();
-      } catch { say("all", su.errConnection); } finally { setBusy(false); }
+      } catch (e) { say("all", netSay(su.errConnection, e)); } finally { setBusy(false); }
     })();
   };
 
@@ -200,7 +201,7 @@ export function useRunner({ on, sel, locale, today, sess, onName, race, words: {
   if (load.state === "loading") panel = <p className="bk-wait" role="status"><span className="mm-ring" aria-hidden="true" /></p>;
   else if (!acct || !show) {
     panel = (
-      <div className="bk-wait"><p className="bk-err" role="alert">{t.err.offline}</p>
+      <div className="bk-wait"><p className="bk-err" role="alert">{netSay(t.err.generic)}</p>
         <button type="button" className="bk-btn" onClick={() => { setLoad({ state: "loading" }); setTries((n) => n + 1); }}>{tx("Try again", "إعادة المحاولة")}</button></div>
     );
   } else {

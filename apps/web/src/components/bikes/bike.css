@@ -55,7 +55,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
 .bk-root .bk-page a { text-decoration: none; }
 /* the buttons (.bk-cta, .bk-cta2) keep their own colours: this rule outranked them, green-ink text on the neon button */
 .bk-root .bk-page a:not(.bk-cta):not(.bk-cta2) { color: var(--mm-green-ink); }
-.bk-root .bk-page a:not(.bk-cta):not(.bk-cta2):hover { color: #06603b; }
+.bk-root .bk-page a:not(.bk-cta):not(.bk-cta2):hover { color: var(--mm-green-press); }
 
 /* Codes, refs, times and numerals stay left-to-right inside Arabic text. */
 .bk-root .lat { direction: ltr; unicode-bidi: embed; font-variant-numeric: tabular-nums; }
@@ -74,7 +74,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
    gradient is the spec's, so the top bar keeps its contrast over either image. */
 .bk-root .bk-hero[data-photo="none"] {
   background-image:
-    linear-gradient(to top, #1A1919 0%, rgba(26,25,25,.2) 45%, rgba(26,25,25,.35) 100%),
+    linear-gradient(to top, var(--mm-black) 0%, rgba(26,25,25,.2) 45%, rgba(26,25,25,.35) 100%),
     url("/b/assets/bike-detail.jpg");
 }
 /* The watermark field (docs/loading-screen-handoff.md). It bleeds past every edge so no mark
@@ -137,7 +137,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
   position: absolute; top: calc(100% + 4px); inset-inline-start: 0; z-index: 20;
   min-width: 190px; max-height: min(62vh, 480px); overflow-y: auto; padding: 6px;
   display: flex; flex-direction: column;
-  background: #fff; color: #1a1919; border-radius: 14px;
+  background: var(--mm-white); color: var(--mm-black); border-radius: var(--mm-r-ctl);
   box-shadow: 0 18px 40px rgba(10, 13, 9, .28);
 }
 .bk-root .bk-lang-menu button {
@@ -146,7 +146,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
 }
 .bk-root .bk-lang-menu button:hover { background: rgba(0, 0, 0, .05); }
-.bk-root .bk-lang-menu button[aria-checked="true"] { color: #077a4b; font-weight: var(--mm-fw-strong); }
+.bk-root .bk-lang-menu button[aria-checked="true"] { color: var(--mm-green-ink); font-weight: var(--mm-fw-strong); }
 /* a drawn tick (the icon set's, as the site's language menu), never a text glyph */
 .bk-root .bk-lang-menu button[aria-checked="true"]::after { content: ""; flex: none; width: 15px; height: 15px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; }
 
@@ -165,7 +165,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
 .bk-root .bk-title { padding: 6px 20px 0; display: flex; flex-direction: column; gap: 10px; margin: 0; color: inherit; font-size: inherit; font-weight: inherit; letter-spacing: inherit; line-height: inherit; }
 .bk-root .bk-title h1 {
   margin: 0;
-  font-size: clamp(26px, 7.2vw, 32px);
+  font-size: clamp(var(--mm-fs-26), 7.2vw, 32px);
   line-height: 1.02; letter-spacing: -1px; font-weight: var(--mm-fw-title);
   overflow-wrap: anywhere;
 }
@@ -174,7 +174,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
 .bk-root .bk-pill {
   align-self: flex-start;
   display: inline-flex; align-items: center; gap: 8px;
-  height: 34px; padding: 0 14px; border-radius: 999px;
+  height: 34px; padding: 0 14px; border-radius: var(--mm-r-pill);
   font-size: var(--mm-fs-14); font-weight: var(--mm-fw-strong);
   color: var(--mm-offwhite);
   background: rgba(251, 249, 244, .12);
@@ -242,14 +242,14 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
 }
 .bk-root .bk-cta {
   display: flex; align-items: center; justify-content: center;
-  min-height: 54px; border-radius: 999px;
+  min-height: 54px; border-radius: var(--mm-r-pill);
   background: var(--mm-green-neon); color: var(--mm-black);
-  font-size: 17px; font-weight: var(--mm-fw-title);
+  font-size: var(--mm-fs-17); font-weight: var(--mm-fw-title);
 }
 .bk-root .bk-cta:hover { color: var(--mm-black); }
 .bk-root .bk-cta2 {
   display: flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 50px; border-radius: 999px;
+  min-height: 50px; border-radius: var(--mm-r-pill);
   background: transparent; color: var(--mm-offwhite);
   border: 1px solid rgba(251, 249, 244, .32);
   font-size: 16px; font-weight: var(--mm-fw-strong);
@@ -257,7 +257,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
 .bk-root .bk-cta2:hover { color: var(--mm-offwhite); }
 
 .bk-root .bk-notice {
-  padding: 14px 16px; border-radius: 12px;
+  padding: 14px 16px; border-radius: var(--mm-r-tile);
   background: rgba(251, 249, 244, .08);
   border: 1px solid rgba(251, 249, 244, .16);
   font-size: var(--mm-fs-15); line-height: 1.45;
@@ -275,7 +275,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
 }
 .bk-root .bk-unknown > :not(.bk-field) { position: relative; z-index: 1; }
 .bk-root .bk-unknown h1 {
-  margin: 8px 0 0; font-size: 26px; line-height: 1.1; letter-spacing: -.8px; text-wrap: balance;
+  margin: 8px 0 0; font-size: var(--mm-fs-26); line-height: 1.1; letter-spacing: -.8px; text-wrap: balance;
 }
 .bk-root .bk-unknown p { margin: 0; font-size: 16px; color: rgba(251, 249, 244, .75); }
 .bk-root .bk-unknown .bk-cta { margin-top: 12px; padding: 0 24px; min-height: 52px; }

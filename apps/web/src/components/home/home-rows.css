@@ -2,7 +2,7 @@
    arrow at the other, over a hero that then ends with the first screen, so the headline and Book a ride are on it (the
    owner's pick 1, 2026-12-30). `--hm-rows`: how many of the two there are (HomePage.tsx). */
 .mm-site a.hm-row { --hm-row-pad: clamp(22px, 6vw, 96px); position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 6px var(--hm-row-pad); color: var(--mm-white); text-decoration: none; }
-.hm-row-arw { flex: none; margin-inline-start: auto; transition: transform .3s ease; }
+.hm-row-arw { flex: none; margin-inline-start: auto; transition: transform .3s var(--mm-ease-std); }
 .hm-row:hover .hm-row-arw { transform: translateX(4px); }
 [dir="rtl"] .hm-row-arw { transform: scaleX(-1); }
 [dir="rtl"] .hm-row:hover .hm-row-arw { transform: scaleX(-1) translateX(4px); }

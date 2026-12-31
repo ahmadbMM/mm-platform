@@ -12,6 +12,7 @@ import {
 } from "@/lib/mentorship";
 import { HubHead, PEOPLE } from "./HubCards";
 import type { CommunityWords } from "./Community.words";
+import { netCode, netSay } from "@/lib/net-words";
 
 // The Mentorship programme in a member's area on /club (lib/mentorship.ts; the booking app's member-hub.js Mentorship
 // block, da0602c2, 2026-11-13, and the anonymous mentees of a87dee98, 2026-11-18). Its card sits after the Saturday report,
@@ -35,7 +36,7 @@ const RULES = ["mtR1", "mtR2", "mtR3", "mtR4", "mtR5"] as const;
 const doing = (act: unknown, id?: unknown, answer?: unknown) => [act, id, answer].map((x) => String(x ?? "")).join(":");
 
 /** A refusal in its own words, too many tries (429) in the site's. */
-const refusal = (e: string, w: Words, tx: L) => (e === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : w[mtErrKey(e)]);
+const refusal = (e: string, w: Words, tx: L) => (e === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : netSay(w[mtErrKey(e)], e));
 
 async function call(body: Record<string, unknown> | null): Promise<{ ok: true; feed: MtFeed } | { ok: false; error: string }> {
   try {
@@ -52,7 +53,7 @@ async function call(body: Record<string, unknown> | null): Promise<{ ok: true; f
       return { ok: false, error: "saved" };
     }
     return { ok: false, error: a?.error || "generic" };
-  } catch { return { ok: false, error: "generic" }; }
+  } catch (e) { return { ok: false, error: netCode(e) }; }
 }
 
 function Chips({ list, k, w }: { list: string[]; k: Record<string, keyof CommunityWords>; w: Words }) {

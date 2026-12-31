@@ -20,13 +20,13 @@
 :root {
   --fh-rust: #8A3F27; --fh-rust-dk: #6E2C1C; --fh-rust-lt: #9A5236; --fh-ember: #C9502A; --fh-maroon: #7E2034;
   --fh-peach: #F3C7A9; --fh-peach-lt: #F6D9C5; --fh-cream: #FBF3EA; --fh-milk: #FBEFE4; --fh-glow: 237, 176, 145;
-  --bg: #FBF3EA; --wash: #F6E3D4; --surface: #FFFFFF; --ink: #3A1E14; --mute: #6E4A3A; --line: #EAD3C3;
-  --edge: #949494; /* a text box's own edge: 3:1 on white (--line, 1.3:1, stays for dividers) */
-  --brand: #8A3F27; --brand-2: #C9502A; --on-brand: #FFFFFF; --accent: #8A3F27; --ok: #2F6B3E; --warn: #8A5A00; --err: #B3261E;
-  --amber-bg: #FFF1DD;
-  --r-ctl: 12px; --r-card: 18px; --r-pill: 999px;
+  --bg: #FBF3EA; --wash: #F6E3D4; --surface: var(--mm-white); --ink: #3A1E14; --mute: #6E4A3A; --line: #EAD3C3;
+  --edge: var(--mm-edge); /* a text box's own edge: 3:1 on white (--line, 1.3:1, stays for dividers) */
+  --brand: #8A3F27; --brand-2: #C9502A; --on-brand: var(--mm-white); --accent: #8A3F27; --ok: #2F6B3E; --warn: var(--mm-form-warn); --err: var(--mm-error);
+  --amber-bg: var(--mm-form-warn-wash);
+  --r-ctl: var(--mm-r-tile); --r-card: 18px; --r-pill: var(--mm-r-pill);
   --f-display: "Rubik", "IBM Plex Sans Arabic", system-ui, sans-serif;
-  --f-body: "Space Grotesk", system-ui, sans-serif;
+  --f-body: var(--mm-font-en);
   --f-ar: "IBM Plex Sans Arabic", "Space Grotesk", system-ui, sans-serif;
   color-scheme: light;
 }
@@ -73,7 +73,7 @@ svg { flex: none; }
    button was (the user, 2026-11-09). The page of the website leaves this to the site's own menu. */
 .lang-pick { position: relative; flex: none; display: inline-flex; align-items: center; }
 /* 16 px, or an iPhone zooms in on a tap */
-select.lang { appearance: none; -webkit-appearance: none; font-family: inherit; min-height: 42px; font-size: 16px; padding-inline: 12px 28px; cursor: pointer; }
+select.lang { appearance: none; -webkit-appearance: none; font-family: inherit; min-height: 42px; font-size: var(--mm-fs-field); padding-inline: 12px 28px; cursor: pointer; }
 .lang:hover { border-color: var(--accent); }
 .lang-chev { position: absolute; inset-inline-end: 10px; width: 12px; height: 12px; fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 @media (max-width: 359px) {
@@ -135,6 +135,11 @@ html:is([lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .title { font-family
 .notice { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--wash); font-size: var(--mm-fs-14, 14px); }
 .notice b { font-size: var(--mm-fs-15, 15px); font-weight: var(--mm-fw-strong, 600); }
 .notice .d-btn { margin-top: 4px; }
+/* What else can be booked now, under a full or closed line (NEXT in app.js) */
+.nx { display: grid; gap: 6px; }
+.nx[hidden] { display: none; }
+.nx-l { overflow-wrap: anywhere; }
+.nx .d-btn, .notice .nx .d-btn { margin-top: 4px; text-decoration: none; }
 .who { margin: 0; padding: 9px 12px; background: var(--wash); border: 1px solid var(--line); border-radius: var(--r-ctl); color: var(--mute); font-size: var(--mm-fs-14, 14px); font-weight: var(--mm-fw-label, 500); overflow-wrap: anywhere; }
 #draft-clear { margin-block: -10px; } /* 40 px to tap, the line no taller */
 .small { margin: 0; color: var(--mute); font-size: var(--mm-fs-14, 14px); text-align: center; }
@@ -282,7 +287,7 @@ html[dir="rtl"] .opt { padding: 11px 12px 11px 40px; }
 .modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 18, 21, .55); }
 .modal-box { width: 100%; max-width: 640px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: auto; background: var(--surface); color: var(--ink); padding: 18px 18px 22px; border: 1px solid var(--line); border-radius: var(--r-card); }
 .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-.modal-title { margin: 0; font-size: 20px; }
+.modal-title { margin: 0; font-size: var(--mm-fs-20); }
 .modal-sub { color: var(--mute); font-size: var(--mm-fs-13, 13px); font-weight: var(--mm-fw-label, 500); }
 .modal-x { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: transparent; }
 .modal-x svg { width: 16px; height: 16px; }

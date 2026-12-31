@@ -7,6 +7,7 @@
 // English and Arabic in app.src.html, the others in its i18n/<code>.json). Indonesian, Malay, German, Russian, Chinese and
 // Japanese, which it does not speak, follow src/i18n/TRANSLATING.md. Change a text here in every language at once.
 import type { Locale } from "@/i18n/locales";
+import { OURS } from "@/lib/net-words";
 
 export type SatRideWords = {
   checkIn: string; byLoc: string; byCam: string; scanT: string; noCam: string; badQr: string; loc: string; noLoc: string; done: string;
@@ -24,7 +25,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     win: "Self check-in is open from {0} to {1}. Please see the staff at the table.",
     far: "You’re not at the meeting point yet. Please see the staff at the table.",
     no: "We couldn’t check you in here. Please see the staff at the table.",
-    conn: "Connection error. Check your network.", doneBtn: "Done", close: "Close",
+    conn: OURS.en, doneBtn: "Done", close: "Close",
     cancelled: "Ride cancelled", moved: "Ride moved to {0}", routeMap: "Route map",
   },
   ar: {
@@ -36,7 +37,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     win: "تسجيل الحضور الذاتي متاح من {0} إلى {1}. يُرجى مراجعة فريق العمل عند الطاولة.",
     far: "ما زال موقعك بعيدًا عن نقطة التجمع. يُرجى مراجعة فريق العمل عند الطاولة.",
     no: "تعذّر تسجيل حضورك هنا. يُرجى مراجعة فريق العمل عند الطاولة.",
-    conn: "خطأ في الاتصال. يُرجى التحقق من الشبكة.", doneBtn: "تم", close: "إغلاق",
+    conn: OURS.ar, doneBtn: "تم", close: "إغلاق",
     cancelled: "أُلغيت الجولة", moved: "نُقلت الجولة إلى {0}", routeMap: "خريطة المسار",
   },
   id: {
@@ -48,7 +49,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     win: "Check-in mandiri dibuka dari {0} hingga {1}. Silakan temui staf di meja.",
     far: "Anda belum berada di titik kumpul. Silakan temui staf di meja.",
     no: "Kami tidak dapat melakukan check-in Anda di sini. Silakan temui staf di meja.",
-    conn: "Kesalahan koneksi. Periksa jaringan Anda.", doneBtn: "Selesai", close: "Tutup",
+    conn: OURS.id, doneBtn: "Selesai", close: "Tutup",
     cancelled: "Sesi bersepeda dibatalkan", moved: "Sesi bersepeda dipindahkan ke {0}", routeMap: "Peta rute",
   },
   ms: {
@@ -60,7 +61,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     win: "Daftar masuk sendiri dibuka dari {0} hingga {1}. Sila jumpa kakitangan di meja.",
     far: "Anda belum berada di tempat berkumpul. Sila jumpa kakitangan di meja.",
     no: "Kami tidak dapat mendaftar masuk anda di sini. Sila jumpa kakitangan di meja.",
-    conn: "Ralat sambungan. Semak rangkaian anda.", doneBtn: "Selesai", close: "Tutup",
+    conn: OURS.ms, doneBtn: "Selesai", close: "Tutup",
     cancelled: "Kayuhan dibatalkan", moved: "Kayuhan dipindahkan ke {0}", routeMap: "Peta laluan",
   },
   de: {
@@ -72,7 +73,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     win: "Der Self-Check-in ist von {0} bis {1} geöffnet. Bitte wende dich an das Team am Tisch.",
     far: "Du bist noch nicht am Treffpunkt. Bitte wende dich an das Team am Tisch.",
     no: "Wir konnten dich hier nicht einchecken. Bitte wende dich an das Team am Tisch.",
-    conn: "Verbindungsfehler. Prüfe dein Netzwerk.", doneBtn: "Fertig", close: "Schließen",
+    conn: OURS.de, doneBtn: "Fertig", close: "Schließen",
     cancelled: "Fahrt abgesagt", moved: "Fahrt verschoben auf {0}", routeMap: "Streckenkarte",
   },
   es: {
@@ -84,7 +85,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     win: "El autorregistro está abierto de {0} a {1}. Acude al equipo en la mesa.",
     far: "Aún no estás en el punto de encuentro. Acude al equipo en la mesa.",
     no: "No pudimos registrarte aquí. Acude al equipo en la mesa.",
-    conn: "Error de conexión. Comprueba tu red.", doneBtn: "Hecho", close: "Cerrar",
+    conn: OURS.es, doneBtn: "Hecho", close: "Cerrar",
     cancelled: "Salida cancelada", moved: "Salida movida al {0}", routeMap: "Mapa de la ruta",
   },
   fr: {
@@ -96,7 +97,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     win: "L’enregistrement libre est ouvert de {0} à {1}. Adressez-vous à l’équipe à la table.",
     far: "Vous n’êtes pas encore au point de rendez-vous. Adressez-vous à l’équipe à la table.",
     no: "Nous n’avons pas pu vous enregistrer ici. Adressez-vous à l’équipe à la table.",
-    conn: "Erreur de connexion. Vérifiez votre réseau.", doneBtn: "Terminé", close: "Fermer",
+    conn: OURS.fr, doneBtn: "Terminé", close: "Fermer",
     cancelled: "Sortie annulée", moved: "Sortie déplacée au {0}", routeMap: "Carte du parcours",
   },
   pt: {
@@ -108,7 +109,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     win: "O check-in por conta própria está aberto das {0} às {1}. Procure a equipe na mesa.",
     far: "Você ainda não está no ponto de encontro. Procure a equipe na mesa.",
     no: "Não conseguimos fazer seu check-in aqui. Procure a equipe na mesa.",
-    conn: "Erro de conexão. Verifique sua rede.", doneBtn: "Concluído", close: "Fechar",
+    conn: OURS.pt, doneBtn: "Concluído", close: "Fechar",
     cancelled: "Passeio cancelado", moved: "Passeio movido para {0}", routeMap: "Mapa do percurso",
   },
   tl: {
@@ -120,7 +121,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     win: "Bukas ang sariling check-in mula {0} hanggang {1}. Lumapit sa staff sa mesa.",
     far: "Wala ka pa sa tagpuan. Lumapit sa staff sa mesa.",
     no: "Hindi ka namin ma-check in dito. Lumapit sa staff sa mesa.",
-    conn: "Error sa koneksyon. Suriin ang iyong network.", doneBtn: "Tapos", close: "Isara",
+    conn: OURS.tl, doneBtn: "Tapos", close: "Isara",
     cancelled: "Kinansela ang ride", moved: "Inilipat ang ride sa {0}", routeMap: "Mapa ng ruta",
   },
   ru: {
@@ -132,7 +133,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     win: "Самостоятельная отметка открыта с {0} до {1}. Пожалуйста, подойдите к сотрудникам у стола.",
     far: "Вы ещё не в месте сбора. Пожалуйста, подойдите к сотрудникам у стола.",
     no: "Не удалось отметить вас здесь. Пожалуйста, подойдите к сотрудникам у стола.",
-    conn: "Ошибка соединения. Проверьте сеть.", doneBtn: "Готово", close: "Закрыть",
+    conn: OURS.ru, doneBtn: "Готово", close: "Закрыть",
     cancelled: "Заезд отменён", moved: "Заезд перенесён на {0}", routeMap: "Карта маршрута",
   },
   ur: {
@@ -144,7 +145,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     win: "خود چیک اِن {0} سے {1} تک کھلا ہے۔ براہِ کرم میز پر عملے سے ملیں۔",
     far: "آپ ابھی ملاقات کے مقام پر نہیں ہیں۔ براہِ کرم میز پر عملے سے ملیں۔",
     no: "ہم یہاں آپ کا چیک اِن نہیں کر سکے۔ براہِ کرم میز پر عملے سے ملیں۔",
-    conn: "کنکشن کی خرابی۔ اپنا نیٹ ورک چیک کریں۔", doneBtn: "مکمل", close: "بند کریں",
+    conn: OURS.ur, doneBtn: "مکمل", close: "بند کریں",
     cancelled: "سواری منسوخ", moved: "سواری {0} پر منتقل", routeMap: "راستے کا نقشہ",
   },
   hi: {
@@ -156,7 +157,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     win: "खुद चेक इन {0} से {1} तक खुला है। कृपया टेबल पर स्टाफ़ से मिलें।",
     far: "आप अभी मिलने की जगह पर नहीं हैं। कृपया टेबल पर स्टाफ़ से मिलें।",
     no: "हम यहाँ आपका चेक इन नहीं कर सके। कृपया टेबल पर स्टाफ़ से मिलें।",
-    conn: "कनेक्शन त्रुटि। अपना नेटवर्क जाँचें।", doneBtn: "हो गया", close: "बंद करें",
+    conn: OURS.hi, doneBtn: "हो गया", close: "बंद करें",
     cancelled: "सवारी रद्द", moved: "सवारी {0} पर खिसकी", routeMap: "रास्ते का नक्शा",
   },
   ne: {
@@ -168,7 +169,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     win: "आफैं चेक इन {0} देखि {1} सम्म खुला छ। कृपया टेबलमा कर्मचारीलाई भेट्नुहोस्।",
     far: "तपाईं अझै भेट्ने ठाउँमा हुनुहुन्न। कृपया टेबलमा कर्मचारीलाई भेट्नुहोस्।",
     no: "हामी यहाँ तपाईंलाई चेक इन गर्न सकेनौं। कृपया टेबलमा कर्मचारीलाई भेट्नुहोस्।",
-    conn: "जडान त्रुटि। आफ्नो नेटवर्क जाँच्नुहोस्।", doneBtn: "सकियो", close: "बन्द गर्नुहोस्",
+    conn: OURS.ne, doneBtn: "सकियो", close: "बन्द गर्नुहोस्",
     cancelled: "सवारी रद्द", moved: "सवारी {0} मा सारियो", routeMap: "बाटोको नक्सा",
   },
   bn: {
@@ -180,7 +181,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     win: "নিজে চেক ইন {0} থেকে {1} পর্যন্ত খোলা। অনুগ্রহ করে টেবিলে কর্মীদের সাথে দেখা করুন।",
     far: "আপনি এখনো মিলনস্থলে পৌঁছাননি। অনুগ্রহ করে টেবিলে কর্মীদের সাথে দেখা করুন।",
     no: "আমরা এখানে আপনাকে চেক ইন করতে পারিনি। অনুগ্রহ করে টেবিলে কর্মীদের সাথে দেখা করুন।",
-    conn: "সংযোগে সমস্যা। আপনার নেটওয়ার্ক দেখে নিন।", doneBtn: "সম্পন্ন", close: "বন্ধ করুন",
+    conn: OURS.bn, doneBtn: "সম্পন্ন", close: "বন্ধ করুন",
     cancelled: "রাইড বাতিল", moved: "রাইড {0} তারিখে সরানো হয়েছে", routeMap: "রুটের মানচিত্র",
   },
   zh: {
@@ -192,7 +193,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     win: "自助签到开放时间为 {0} 至 {1}。请到签到桌找工作人员。",
     far: "您还未到达集合点。请到签到桌找工作人员。",
     no: "我们无法在此为您签到。请到签到桌找工作人员。",
-    conn: "连接出错。请检查您的网络。", doneBtn: "完成", close: "关闭",
+    conn: OURS.zh, doneBtn: "完成", close: "关闭",
     cancelled: "骑行已取消", moved: "骑行已改至 {0}", routeMap: "路线地图",
   },
   ja: {
@@ -204,7 +205,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     win: "セルフチェックインは{0}から{1}までです。テーブルのスタッフにお声がけください。",
     far: "まだ集合場所に着いていません。テーブルのスタッフにお声がけください。",
     no: "ここではチェックインできませんでした。テーブルのスタッフにお声がけください。",
-    conn: "接続エラーです。ネットワークを確認してください。", doneBtn: "完了", close: "閉じる",
+    conn: OURS.ja, doneBtn: "完了", close: "閉じる",
     cancelled: "ライドは中止になりました", moved: "ライドは{0}に変更されました", routeMap: "ルートマップ",
   },
 };

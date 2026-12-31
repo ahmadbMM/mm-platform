@@ -12,8 +12,8 @@ export const checkUrl = (code: string) => `${CHECK_ORIGIN}/#check/${encodeURICom
 const LIGHT = "#FBF9F4", DARK = "#1A1919";
 const edge = (n: number, k: number, px: number) => Math.round(((n + 20 * k) * px) / (22 * n));
 
-/** The code for this text as a PNG data URL, px pixels square; "" when it cannot be drawn. */
-export async function qrPng(text: string, px = 330): Promise<string> {
+/** The code for this text on a canvas, px pixels square; null when it cannot be drawn. */
+export async function qrCanvas(text: string, px = 330): Promise<HTMLCanvasElement | null> {
   try {
     const qrcode = (await import("qrcode-generator")).default;
     const qr = qrcode(0, "M");
@@ -24,7 +24,7 @@ export async function qrPng(text: string, px = 330): Promise<string> {
     canvas.width = px;
     canvas.height = px;
     const pen = canvas.getContext("2d");
-    if (!pen) return "";
+    if (!pen) return null;
     pen.fillStyle = LIGHT;
     pen.fillRect(0, 0, px, px);
     pen.fillStyle = DARK;
@@ -39,8 +39,12 @@ export async function qrPng(text: string, px = 330): Promise<string> {
         c = end;
       }
     }
-    return canvas.toDataURL("image/png");
+    return canvas;
   } catch {
-    return "";
+    return null;
   }
+}
+/** The same as a PNG data URL; "" when it cannot be drawn. */
+export async function qrPng(text: string, px = 330): Promise<string> {
+  try { return (await qrCanvas(text, px))?.toDataURL("image/png") ?? ""; } catch { return ""; }
 }

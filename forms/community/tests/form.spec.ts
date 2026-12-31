@@ -115,7 +115,7 @@ type O = {
   first?: string; last?: string; gender?: string; height?: string; phone?: string; email?: string; wa?: string; waNum?: string;
   em?: Em | false; pwd?: string; ack?: boolean; news?: boolean;
   birth?: [string, string, string] | null; nat?: string | null; type?: string; sport?: string; feds?: string[]; other?: string;
-  prof?: string; work?: string; ig?: string; li?: string; heard?: string; xem?: Em;
+  job?: string; prof?: string; work?: string; ig?: string; li?: string; heard?: string; xem?: Em;
 };
 async function emContact(page: Page, pre: string, o: Em = {}) {
   await page.fill(`#${pre}-name`, o.name ?? 'Layla Mansour');
@@ -173,6 +173,7 @@ async function fillScreen(page: Page, s: string, o: O) {
     for (const c of o.feds ?? []) await page.selectOption('#sp-add', c);
     if (o.other !== undefined) await page.fill('#sp-other', o.other);
   } else if (s === 'work') {
+    if ((await on('#f-job')) && (o.job || !(await page.locator('#jobs .tile[aria-checked="true"]').count()))) await page.click(`#jobs .tile[data-v="${o.job ?? 'working'}"]`);
     if (await on('#f-prof')) await page.fill('#prof', o.prof ?? 'Architect');
     if (await on('#f-work')) await page.fill('#work', o.work ?? '  Saudi   Aramco ');
     if (await on('#f-ig')) await page.fill('#ig', o.ig ?? 'https://www.instagram.com/karim.rides/?hl=en');
@@ -950,6 +951,7 @@ test('Instagram is asked of everyone after a fixed @; LinkedIn waits behind Add 
   await expect(page.locator('#ig')).toHaveAttribute('aria-required', 'true');
   await expect(page.locator('#f-li')).toBeHidden();
   await expect(page.locator('#li-add')).toHaveText('Add LinkedIn');
+  await page.click('#jobs .tile[data-v="working"]');
   await page.fill('#prof', 'Architect'); await page.fill('#work', 'Saudi Aramco'); await page.selectOption('#heard', 'instagram');
   await page.click('#next');
   await expect(page.locator('#f-ig .err')).toHaveText('Enter your Instagram username');
@@ -974,6 +976,33 @@ test('Instagram is asked of everyone after a fixed @; LinkedIn waits behind Add 
   await expect(page.locator('#success')).toBeVisible();
   const p = of('customer_community_apply')[0].p as Body;
   expect([p.instagram, p.linkedin]).toEqual(['karim.rides', '']);
+});
+
+test('somebody without a job picks what they do, is asked no profession or company, and the answer is kept for both', async ({ page }) => {
+  const { errs, of } = await open(page);
+  await accountStep(page);
+  await through(page, {}, 'work');
+  await expect(page.locator('#f-prof')).toBeHidden();
+  await page.fill('#ig', 'karim.rides'); await page.selectOption('#heard', 'instagram');
+  await page.click('#next');
+  await expect(page.locator('#f-job .err')).toHaveText('Choose one of the five.');
+  await page.click('#jobs .tile[data-v="working"]');
+  await expect(page.locator('#f-work')).toBeVisible();
+  await page.fill('#prof', 'Architect');
+  await page.click('#jobs .tile[data-v="retired"]');
+  await expect(page.locator('#f-prof')).toBeHidden();
+  await expect(page.locator('#f-work')).toBeHidden();
+  await setLang(page, 'ar');
+  await expect(page.locator('#jobs .tile[aria-checked="true"]')).toHaveText('التقاعد');
+  await setLang(page, 'en');
+  await next(page, 'work');
+  await expect(page.locator('#check-list .ck-row').filter({ hasText: 'What do you do?' }).locator('dd')).toHaveText('Retired');
+  await expect(page.locator('#check-list dt').filter({ hasText: 'Company' })).toHaveCount(0);
+  await page.click('#next');
+  await expect(page.locator('#success')).toBeVisible();
+  const p = of('customer_community_apply')[0].p as Body;
+  expect([p.profession, p.workplace]).toEqual(['Retired', 'Retired']);
+  expect(errs).toEqual([]);
 });
 
 test('Check your answers lists every answer, and Change goes to the question and comes back', async ({ page }) => {
@@ -1015,6 +1044,7 @@ test('company: required, beside the profession, and in the page language', async
   await accountStep(page);
   await through(page, {}, 'work');
   await expect(page.locator('#f-work label')).toHaveText(lbl('Company'));
+  await page.click('#jobs .tile[data-v="working"]');
   await page.fill('#prof', 'Architect'); await page.fill('#ig', 'karim.rides'); await page.selectOption('#heard', 'instagram');
   await page.click('#next');
   await expect(page.locator('#f-work .err')).toHaveText('Enter your company');
@@ -1041,6 +1071,7 @@ test('Work and socials: Enter goes box to box, the ones with suggestions too, an
   const { errs } = await open(page, '', { answer_suggestions: (b) => json(lists[String(b.p_field)] || []) });
   await accountStep(page);
   await through(page, {}, 'work');
+  await page.click('#jobs .tile[data-v="working"]');
   await expect(page.locator('#prof')).toHaveAttribute('enterkeyhint', 'next');
   await expect(page.locator('#work')).toHaveAttribute('enterkeyhint', 'next');
   await expect(page.locator('#ig')).toHaveAttribute('enterkeyhint', 'go'); // LinkedIn waits behind its button
@@ -1288,7 +1319,7 @@ test('a consent save that fails keeps step 2 shut, says so, and Continue saves i
   const { of, errs } = await open(page, '', { customer_consents: () => (++n <= 2 ? refuse({ message: 'upstream' }, 503) : json({ privacy_version: '2026-09-28', ride_news: false })) });
   await toPassword(page); await fillPassword(page);
   await page.click('#next');
-  await expect(page.locator('#banner')).toContainText('Could not reach the server');
+  await expect(page.locator('#banner')).toContainText('Something went wrong on our side. Try again in a minute.');
   await expect(step(page, 2)).toBeHidden();
   expect(of('customer_signup')).toHaveLength(1);
   expect(of('customer_consents')).toHaveLength(2);
@@ -1598,6 +1629,7 @@ test('the admins\' settings: a question turned off is not asked or sent, one mad
   await accountStep(page);
   await expect(page.locator('#f-nat label')).toHaveText(lbl('Which passport do you hold?'));
   await through(page, {}, 'work');
+  await page.click('#jobs .tile[data-v="working"]');
   await expect(page.locator('#f-prof')).toBeHidden();
   await expect(page.locator('#f-work .req-mark')).toHaveCount(0); // optional: no star, and nothing says so
   await expect(page.locator('#work')).not.toHaveAttribute('aria-required', 'true');
@@ -1652,7 +1684,7 @@ test('the shared sign-in: a temporary password goes to the booking site first; a
     customer_pwd_state: () => json(temp),
   }, null, true);
   await page.click('#haves .tile[data-v="yes"]');
-  await expect(page.locator('#f-lid label')).toHaveText('Email or phone');
+  await expect(page.locator('#f-lid label')).toHaveText('Email or mobile number');
   await page.fill('#lid', 'Karim.Mansour@Gmail.com');
   await page.click('#login');
   await expect(page.locator('#f-lpw .err')).toHaveText('Enter your password.');
@@ -1851,7 +1883,7 @@ test('the status page of a waiting application offers a circuit night when one i
   await expect(page.locator('#track-acts a')).toHaveText(['Make the changes', 'Book a circuit night', 'WhatsApp us']);
   answer = { ...waiting, status: 'rejected', decided_at: '2026-10-23T08:00:00Z' };
   await page.reload();
-  await expect(page.locator('#track-acts a')).toHaveText(['WhatsApp us']);
+  await expect(page.locator('#track-acts > a')).toHaveText(['WhatsApp us']);
   answer = waiting;
   await page.reload();
   expect(await wentTo(page, () => page.click('#track-book'))).toBe('https://experiences.micromobility.sa/?ev=jcc&lang=en');
@@ -1885,14 +1917,14 @@ test('the status page: invited to a ride, not approved, a link that leads nowher
   answer = { ok: true, first: 'Karim', lang: 'en', status: 'rejected', sent_at: '2026-10-20T08:00:00Z', updated_at: null, decided_at: '2026-10-23T08:00:00Z', fix: null, fix_done_at: null, ride: null };
   await page.reload();
   await expect(page.locator('#track-steps .tk-end b')).toHaveText('Not approved this time');
-  await expect(page.locator('#track-acts a')).toHaveText(['WhatsApp us']);
+  await expect(page.locator('#track-acts > a')).toHaveText(['WhatsApp us']);
   // changes asked and never made, then decided: the request is no step any more, and no link leads to a page that
   // can only say the application is gone (2026-11-10 bug hunt)
   answer = { ok: true, first: 'Karim', lang: 'en', status: 'rejected', sent_at: '2026-10-20T08:00:00Z', updated_at: null, decided_at: '2026-10-23T08:00:00Z',
     fix: { asked_at: '2026-10-21T08:00:00Z', fields: ['instagram'], note: null, token: 'ef'.repeat(18) }, fix_done_at: null, ride: null };
   await page.reload();
   await expect(page.locator('#track-steps .tk-step b')).toHaveText(['Received', 'Not approved this time']);
-  await expect(page.locator('#track-acts a')).toHaveText(['WhatsApp us']);
+  await expect(page.locator('#track-acts > a')).toHaveText(['WhatsApp us']);
   answer = { ...(answer as Record<string, unknown>), status: 'approved' };
   await page.reload();
   await expect(page.locator('#track-steps .tk-step b')).toHaveText(['Received', 'Approved']);
@@ -2280,14 +2312,14 @@ const quick = (page: Page, on: boolean) => page.evaluate((x) => {
   const w = window as unknown as { __st?: typeof window.setTimeout }, st = (w.__st = w.__st || window.setTimeout);
   window.setTimeout = x ? ((g: TimerHandler, ms?: number, ...a: unknown[]) => st(g, ms === 20000 ? 300 : ms, ...a)) as typeof window.setTimeout : st;
 }, on);
-test('a call that is never answered is given up: the lost connection is said and Create account works again', async ({ page }) => {
+test('a call that is never answered is given up: our own trouble is said and Create account works again', async ({ page }) => {
   await open(page);
   let stalled = true;
   await page.route('**/rest/v1/rpc/customer_signup', async (r) => { if (!stalled) await r.fallback(); });
   await toPassword(page); await fillPassword(page);
   await quick(page, true);
   await page.click('#next');
-  await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server. Please try again.');
+  await expect(page.locator('#banner .banner-text')).toHaveText('Something went wrong on our side. Try again in a minute.');
   await expect(page.locator('#next')).toBeEnabled();
   await expect(scr(page, 'password')).toBeVisible();
   stalled = false; await quick(page, false);
@@ -2317,7 +2349,7 @@ test('lookups that are never answered cost one wait each time: Continue goes on 
     await page.click('#next');
     await expect(page.locator('#next')).toBeEnabled();
     await expect(page.locator('#banner')).toBeVisible();
-    await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server. Please try again.');
+    await expect(page.locator('#banner .banner-text')).toHaveText('Something went wrong on our side. Try again in a minute.');
     await expect(scr(page, 'password')).toBeVisible();
     expect(asked).toHaveLength(n);
     expect(of('customer_signup')).toEqual([]);

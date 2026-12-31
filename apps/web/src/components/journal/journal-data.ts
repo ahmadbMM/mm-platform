@@ -1,15 +1,16 @@
 import { journalSchema } from "@/content/pages/journal";
 import { asLocale, resolvePage } from "@/lib/content";
 import { isoDay, toPosts, type Post } from "@/lib/journal";
-import { pageState } from "@/lib/page-state";
+import { draftWords, pageState } from "@/lib/page-state";
 import { loadJournalContent } from "@/lib/site";
+import { withDraft } from "@/lib/site-draft";
 import { intlOf } from "@/i18n/locales";
 
 // What both Journal pages need: the page state, and the Journal's own content (read apart from
 // the rest of the site's content, see loadJournalContent), resolved for the page's language.
 export async function journalState(locale: string) {
-  const [state, journal] = await Promise.all([pageState("journal"), loadJournalContent()]);
-  const content = { ...(state.content ?? {}), ...(journal ?? {}) };
+  const [state, journal, draft] = await Promise.all([pageState("journal"), loadJournalContent(), draftWords()]);
+  const content = withDraft({ ...(state.content ?? {}), ...(journal ?? {}) }, draft) ?? {};
   const L = asLocale(locale);
   const j = resolvePage(journalSchema, content, L);
   const en = resolvePage(journalSchema, content, "en");

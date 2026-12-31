@@ -520,7 +520,7 @@ test('a call that is never answered is given up and said; less motion asked for,
   await page.fill('#spwd', 'Ride2Work');
   await quick(page, true);
   await page.click('#signin');
-  await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server. Please try again.');
+  await expect(page.locator('#banner .banner-text')).toHaveText('Something went wrong on our side. Try again in a minute.');
   await expect(page.locator('#signin')).toBeEnabled();
   stalled = false; await quick(page, false);
   await page.click('#signin');
@@ -528,7 +528,7 @@ test('a call that is never answered is given up and said; less motion asked for,
 });
 
 // Create account's calls go one after another, so the wait was 20 s for each: the first one given up is the last one made.
-test('Create account on a connection that never answers: one lookup is waited for, then the lost connection is said', async ({ page }) => {
+test('Create account on a connection that never answers: one lookup is waited for, then our own trouble is said', async ({ page }) => {
   const { of } = await open(page);
   const asked: Body[] = [];
   let stalled = (b: Body) => b.p_email !== '';
@@ -544,7 +544,7 @@ test('Create account on a connection that never answers: one lookup is waited fo
   const lost = async (n: number) => {
     await expect(page.locator('#create')).toBeEnabled();
     await expect(page.locator('#banner')).toBeVisible();
-    await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server. Please try again.');
+    await expect(page.locator('#banner .banner-text')).toHaveText('Something went wrong on our side. Try again in a minute.');
     expect(asked).toHaveLength(n);
     expect(of('customer_signup')).toEqual([]);
   };
@@ -578,7 +578,7 @@ test('a booking whose answer never came is looked up before it is sent again: no
   // lost and not made: the night holds nobody, so it is sent again
   made = false;
   await send(page);
-  await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server. Please try again.');
+  await expect(page.locator('#banner .banner-text')).toHaveText('No connection. Check your internet and try again.');
   made = true;
   await page.click('#book');
   await expect.poll(() => sent).toBe(2);
@@ -619,7 +619,7 @@ test('someone added after a lost answer is sent, and only they are; a night that
   await page.click('#ppl-inc');
   await page.fill('#pn-0', 'Lina Alharbi');
   await send(page);
-  await expect(said).toHaveText('Could not reach the server. Please try again.');
+  await expect(said).toHaveText('No connection. Check your internet and try again.');
   await page.click('#ppl-inc');
   await page.fill('#pn-1', 'Omar Alharbi');
   // the look-up refused: nothing is sent, and the next press looks again
@@ -648,7 +648,7 @@ test('back to the night after a lost answer that was booked: who has a place is 
   await page.click('#ppl-inc');
   await page.fill('#pn-0', 'Lina Alharbi');
   await send(page);
-  await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server. Please try again.');
+  await expect(page.locator('#banner .banner-text')).toHaveText('No connection. Check your internet and try again.');
   await page.click('#back-book');
   await page.click('#go');
   await expect(page.locator('#s-book')).toBeVisible();
@@ -1082,7 +1082,7 @@ test('a booking whose answer never came, and the page opened again: who has a pl
   await page.click('#ppl-inc');
   await page.fill('#pn-0', 'Lina Alharbi');
   await send(page);
-  await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server. Please try again.');
+  await expect(page.locator('#banner .banner-text')).toHaveText('No connection. Check your internet and try again.');
   await page.click('#ppl-inc');
   await page.fill('#pn-1', 'Omar Alharbi'); // added after it was sent
   night.lost = false;

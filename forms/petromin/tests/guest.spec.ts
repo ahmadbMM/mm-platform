@@ -317,7 +317,7 @@ test('a number whose country keeps its leading 0 (+225 07 ...) is taken with it;
 
 // Every call is given up after 20 s (forms-family-7), and Create account's go one after another: the first one given up is
 // the last one made. That one timer is 300 ms here while an answer stays away.
-test('Create account on a connection that never answers: one lookup is waited for, then the lost connection is said', async ({ page }) => {
+test('Create account on a connection that never answers: one lookup is waited for, then our own trouble is said', async ({ page }) => {
   await nights(page);
   const acct = await stubAccount(page);
   const asked: Record<string, unknown>[] = [];
@@ -339,7 +339,7 @@ test('Create account on a connection that never answers: one lookup is waited fo
     await page.click('#ac-create-btn');
     await expect(page.locator('#ac-create-btn')).toBeEnabled();
     await expect(page.locator('#banner')).toBeVisible();
-    await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server');
+    await expect(page.locator('#banner .banner-text')).toHaveText('Something went wrong on our side. Try again in a minute.');
     expect(asked).toHaveLength(n);
     expect(acct.of('customer_signup')).toEqual([]);
   };

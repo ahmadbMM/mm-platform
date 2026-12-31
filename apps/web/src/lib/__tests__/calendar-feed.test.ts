@@ -9,6 +9,7 @@ import { POST } from "../../app/api/account/calendar/route";
 import CalendarFeed from "@/components/account/CalendarFeed";
 import { CALENDAR_WORDS, calendarWords, type CalendarWords } from "@/components/account/Calendar.words";
 import { LOCALE_CODES } from "@/i18n/locales";
+import { OURS } from "../net-words";
 
 const renderToStaticMarkup = renderUntyped as (el: ReactElement) => string;
 
@@ -162,7 +163,7 @@ describe("its words", () => {
     expect(calendarWords("en")).toEqual({
       row: "Calendar", title: "Your bookings in your calendar", add: "Add to my calendar", copy: "Copy the address", replace: "Replace the address",
       askTitle: "Replace the address?", askBody: "The old address stops working. A calendar that uses it will no longer update.",
-      err: "We could not do that. Please try again.", close: "Close", retry: "Try again", loading: "Loading…", cancel: "Cancel", club: "Club sessions too",
+      err: OURS.en, close: "Close", retry: "Try again", loading: "Loading…", cancel: "Cancel", club: "Club sessions too",
     });
     expect(calendarWords("ar").row).toBe("تقويم");
     expect(calendarWords("fr").copy).toBe("Copier l’adresse");

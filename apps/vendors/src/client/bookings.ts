@@ -3,16 +3,20 @@
 // pending one says when MicroMobility answers and how many other venues asked for the date.
 
 import { rpc } from "./api";
-import { announce, app, busy, button, dialog, errorNote, note, t, tn } from "./app";
+import { announce, app, busy, button, dialog, errorNote, note, skeleton, t, tn } from "./app";
 import { aheadDays, calendarRange, invalidateCalendar, STATUS_ICON } from "./calendar";
 import { MM_PHONE, MM_PHONE_TEXT, waLink } from "./contact";
 import { openFeedback, starRow } from "./feedback";
 import { addDays, hijriLabel, longDate, num, type Iso } from "./dates";
+import { countBlock } from "./counts";
 import { clear, h, uid } from "./dom";
+import { openMove } from "./move";
+import { isNews, markSeen } from "./news";
+import { sharePlan } from "./share";
 import { icon } from "./icons";
-import { arrivalWindow, awaitingFeedback, awaitsFeedback, barClasses, BOOKING_KEY, canCancelSeries, cancellable, canRequest, clockText, commentGroups, feedbackOf, feedbackOpen, KIND_KEY, lateCancel, overSeats, ratingText, reasonText, ridersKey, rideTimes, scoreText, sharedByBooking, sharedLows, sharedScores, staffNoteText, within48h, type CalDay, type Mine, type SharedRatings } from "./model";
+import { arrivalWindow, awaitingFeedback, awaitsFeedback, barClasses, BOOKING_KEY, cameCount, canCancelSeries, cancellable, canRequest, clockText, commentGroups, feedbackOf, feedbackOpen, KIND_KEY, lateCancel, movable, overSeats, ratingText, reasonText, ridersKey, rideTimes, scoreText, sharedByBooking, sharedLows, sharedScores, staffNoteText, within48h, type CalDay, type Mine, type SharedRatings } from "./model";
 
-type Row = { day: Iso; mine: Mine; riders: number | null; ride_time?: string | null; decide_by?: Iso | null; others_pending?: number | null; riders_final?: boolean | null };
+type Row = { day: Iso; mine: Mine; riders: number | null; ride_time?: string | null; decide_by?: Iso | null; others_pending?: number | null; riders_final?: boolean | null; came: number | null } & Pick<CalDay, "booked" | "started" | "expect">;
 
 /** The riders' shared breakfast ratings by booking id, for the screen being drawn. */
 let shared = new Map<number, SharedRatings>();
@@ -22,7 +26,7 @@ const BOOKING_ICON = { pending: STATUS_ICON.requested, confirmed: STATUS_ICON.co
 export async function renderBookings(main: HTMLElement): Promise<void> {
   const today = app.me!.today;
   clear(main);
-  main.append(h("h1", {}, t("bookingsTitle")), h("p", { class: "loading", role: "status" }, t("loading")));
+  main.append(h("h1", {}, t("bookingsTitle")), skeleton(3));
   // The calendar call is the one place a venue's own requests come from: read up to the plan's
   // horizon, 400 days a call. The riders' shared ratings come alongside; if that call fails the
   // section is simply left out.
@@ -38,22 +42,24 @@ export async function renderBookings(main: HTMLElement): Promise<void> {
     main.append(errorNote(!up.ok ? up.code : (past as { code: string }).code), button(t("retry"), { onclick: () => void renderBookings(main) }));
     return;
   }
-  const rows = (days: CalDay[]): Row[] => days.filter((d) => d.mine).map((d) => ({ day: d.day, mine: d.mine!, riders: d.riders, ride_time: d.ride_time, decide_by: d.decide_by, others_pending: d.others_pending, riders_final: d.riders_final }));
+  const rows = (days: CalDay[]): Row[] => days.filter((d) => d.mine).map((d) => ({ ...d, mine: d.mine!, riders: d.day < today ? d.booked ?? d.riders : d.riders, came: cameCount(d) }));
   const upcoming = rows(up.data || []);
   const before = rows(past.data || []).reverse();
   // Today's breakfast sits under Upcoming, so both answers are counted.
+  markSeen(rows([...(up.data || []), ...(past.data || [])]).map((r) => r.mine.more?.answered_at));
   const waiting = canRequest(app.me!.user.role) ? awaitingFeedback([...(up.data || []), ...(past.data || [])], today).length : 0;
   if (waiting) main.append(note("info", tn("fbBanner", waiting)));
   if (!canRequest(app.me!.user.role)) main.append(note("info", t("readOnlyNote")));
-  main.append(section(main, t("upcoming"), upcoming, t("noUpcoming")), section(main, t("past"), before, t("noPast")));
+  main.append(section(main, t("upcoming"), upcoming, t("noUpcoming")), section(main, t("past"), before, t("noPast"),
+    before.some((r) => r.mine.more?.count) ? h("a", { class: "btn btn-secondary btn-small", href: "#counts" }, icon("list"), h("span", {}, t("monTitle"))) : null));
 }
 
-function section(main: HTMLElement, title: string, rows: Row[], empty: string): HTMLElement {
+function section(main: HTMLElement, title: string, rows: Row[], empty: string, tool: HTMLElement | null = null): HTMLElement {
   const id = uid("sec");
   const ul = h("ul", { class: "bookings" });
   if (!rows.length) ul.append(h("li", { class: "empty-row" }, empty));
   for (const r of rows) ul.append(card(main, r));
-  return h("section", { "aria-labelledby": id }, h("h2", { id }, title), ul);
+  return h("section", { "aria-labelledby": id }, tool ? h("div", { class: "sec-head" }, h("h2", { id }, title), tool) : h("h2", { id }, title), ul);
 }
 
 /** A card's button, told apart from the other cards' same-named ones by its date (the focus after its dialog, app.ts). */
@@ -67,6 +73,8 @@ function card(main: HTMLElement, r: Row): HTMLElement {
   const m = r.mine;
   const role = app.me!.user.role;
   const staff = m.staff_note ? staffNoteText(app.lang, m.staff_note) : "";
+  // The date it moved to: MicroMobility agreed to both in one tap, so this one is not a cancellation.
+  const moved = m.status === "cancelled" && m.cancel_reason === "moved";
   const cancelNote = m.status === "cancelled"
     ? [m.cancelled_by === "mm" ? t("cancelledByMm") : "", m.late_cancel ? t("lateMark") : ""].filter(Boolean).join(" · ")
     : "";
@@ -75,25 +83,39 @@ function card(main: HTMLElement, r: Row): HTMLElement {
     { class: `booking bs-${m.status}` },
     h("div", { class: "b-head" },
       h("div", {}, h("h3", {}, longDate(r.day, app.lang)), h("p", { class: "hijri" }, hijriLabel(r.day, app.lang))),
-      h("span", { class: `chip bs-${m.status}` }, icon(BOOKING_ICON[m.status]), h("span", {}, t(BOOKING_KEY[m.status])))),
+      h("div", { class: "b-chips" }, isNews(m.more?.answered_at) ? h("span", { class: "chip chip-new" }, t("isNew")) : null,
+        h("span", { class: `chip bs-${m.status}` }, icon(moved ? "move" : BOOKING_ICON[m.status]), h("span", {}, t(moved ? "bsMoved" : BOOKING_KEY[m.status]))))),
     h("p", { class: "b-meta" }, icon(m.kind === "recurring" ? "repeat" : "calendar"), h("span", {}, t(KIND_KEY[m.kind]))),
     (m.status === "confirmed" || m.status === "pending") && r.riders != null && !(m.status === "confirmed" && r.day >= today)
-      ? h("p", { class: "b-meta" }, icon("users"), h("span", {}, tn(ridersKey(r, today), r.riders)))
+      ? h("p", { class: "b-meta" }, icon("users"), h("span", {}, r.day < today && r.started != null && r.booked != null ? startedLine(r) : tn(ridersKey(r, today), r.riders)))
       : null,
+    moveLine(m),
     m.status === "pending" && r.day >= today ? pendingInfo(r) : null,
     m.status === "confirmed" && r.day >= today ? brief(r) : null,
     cancelNote ? h("p", { class: `b-meta${m.late_cancel ? " b-late" : ""}` }, icon("alert"), h("span", {}, cancelNote)) : null,
-    m.status === "cancelled" && m.cancel_reason
+    m.status === "cancelled" && m.cancel_reason && !moved
       ? h("p", { class: "b-note" }, h("strong", {}, `${t("reasonShown")}: `), m.cancel_reason === "closed" ? t("stClosed") : reasonText(app.lang, m.cancel_reason))
       : null,
     staff ? h("p", { class: "b-note" }, h("strong", {}, `${t("mmNote")}: `), staff) : null,
     m.note ? h("p", { class: "b-note" }, h("strong", {}, `${t("yourNote")}: `), m.note) : null,
+    countBlock(r, () => { invalidateCalendar(); void renderBookings(main); }),
     canRequest(role) ? feedbackBlock(main, r) : feedbackGiven(r),
     ridersSaid(r),
     cancellable(r.day, m, today) && canRequest(role)
-      ? h("div", { class: "actions" }, keyed(button(t("cancel"), { kind: "danger", small: true, onclick: () => cancelDialog(main, r) }), `cancel:${r.day}`))
+      ? h("div", { class: "actions" },
+        movable(r.day, m, today) ? keyed(button(t("move"), { small: true, icon: "move", onclick: () => openMove(r, () => { invalidateCalendar(); void renderBookings(main); }) }), `move:${r.day}`) : null,
+        keyed(button(t("cancel"), { kind: "danger", small: true, onclick: () => cancelDialog(main, r) }), `cancel:${r.day}`))
       : null,
   );
+}
+
+/** A date asked for in place of another, on both cards. */
+function moveLine(m: Mine): HTMLElement | null {
+  const to = m.more?.move_to_day;
+  const from = m.more?.moves_from_day;
+  const text = to ? t(m.status === "confirmed" ? "moveAsked" : "movedTo", { date: longDate(to, app.lang) })
+    : from && (m.status === "pending" || m.status === "confirmed") ? t("moveInPlace", { date: longDate(from, app.lang) }) : "";
+  return text ? h("p", { class: "b-meta" }, icon("move"), h("span", {}, text)) : null;
 }
 
 /** A request still waiting: when MicroMobility answers, and how many other venues want the date. */
@@ -116,12 +138,14 @@ function brief(r: Row): HTMLElement {
   const waText = `${longDate(r.day, L)} - ${L === "ar" && v.name_ar ? v.name_ar : v.name}`;
   return h("section", { class: "brief", "aria-labelledby": id },
     h("h4", { id }, t("briefTitle")),
+    r.day === app.me!.today ? startedPanel(r) : null,
     h("ul", { class: "brief-list" },
       h("li", {}, icon("clock"), times
         ? h("span", {}, t("briefTimes", { gather: clockText(L, times.gather), start: clockText(L, times.start) }),
           arrive ? h("span", { class: "brief-arrive" }, ` ${t("briefArrive", { from: clockText(L, arrive[0]), to: clockText(L, arrive[1]) })}`) : null)
         : h("span", {}, t("briefNoTime"))),
-      r.riders != null ? h("li", {}, icon("users"), h("span", {}, tn(ridersKey(r, app.me!.today), r.riders))) : null,
+      r.riders != null ? h("li", { class: "brief-riders" }, icon("users"), h("span", {}, tn(ridersKey(r, app.me!.today), r.riders))) : null,
+      r.expect && r.started == null ? h("li", { class: "brief-expect" }, icon("chart"), h("strong", {}, t(r.expect.fixed ? "expect" : "expectSoFar", { low: num(r.expect.low, L), high: num(r.expect.high, L) }))) : null,
       overSeats(r.riders, v.seats) ? h("li", { class: "b-late" }, icon("alert"), h("span", {}, t("overSeats", { seats: num(v.seats!, L) }))) : null,
       h("li", {}, icon("phone"), h("span", {}, `${t("briefContact")} `),
         h("a", { href: `tel:${MM_PHONE}`, dir: "ltr" }, MM_PHONE_TEXT), " · ",
@@ -131,10 +155,42 @@ function brief(r: Row): HTMLElement {
         : h("span", { class: "hint" }, t("briefNoOffer")))),
     // The calendar file (the Worker's /cal/<id>.ics), with reminders two days and one day before; a pattern's dates as one file.
     h("div", { class: "actions start" },
+      sharePlan(r),
       h("a", { class: "btn btn-secondary btn-small", href: `/cal/${r.mine.id}.ics?lang=${L}` }, icon("calendar"), h("span", {}, t("calAdd"))),
       r.mine.series_id != null
         ? h("a", { class: "btn btn-secondary btn-small", href: `/cal/${r.mine.id}.ics?series=1&lang=${L}` }, icon("repeat"), h("span", {}, t("calAddSeries")))
         : null));
+}
+
+const startedLine = (r: Row) => t("startedLine", { n: num(r.started!, app.lang), booked: num(r.booked!, app.lang) });
+
+/** On the day, from the ride's start: how many riders have started, of those booked. It reads the day again every minute
+ *  while the page is on the screen, and fills itself in; before the start it is empty. */
+const LIVE_MS = 60_000;
+let live = 0;
+function startedPanel(r: Row): HTMLElement {
+  const box = h("div", { class: "started" });
+  const paint = (n: number | null | undefined, booked: number | null | undefined) => {
+    box.hidden = n == null;
+    if (n == null) return;
+    clear(box);
+    box.append(h("p", { class: "started-label" }, t("startedLabel")),
+      h("p", { class: "started-n" }, h("strong", {}, num(n, app.lang)), booked != null ? h("span", {}, ` ${t("startedOf", { booked: num(booked, app.lang) })}`) : null));
+  };
+  paint(r.started, r.booked);
+  window.clearInterval(live);
+  // An older database has no such number: nothing to ask for.
+  if (r.started === undefined) return box;
+  live = window.setInterval(async () => {
+    if (!box.isConnected) { window.clearInterval(live); return; }
+    if (document.visibilityState !== "visible") return;
+    const a = await rpc<CalDay[]>("vendor_calendar", { p_from: r.day, p_to: r.day });
+    const d = a.ok && Array.isArray(a.data) ? a.data[0] : null;
+    if (!d || !box.isConnected) return;
+    Object.assign(r, { started: d.started, booked: d.booked, came: cameCount(d) });
+    paint(d.started, d.booked);
+  }, LIVE_MS);
+  return box;
 }
 
 /** MicroMobility's answer to the venue's feedback, once staff have written one. */

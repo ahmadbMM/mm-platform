@@ -5,6 +5,7 @@ import { HANDOFF_COOKIE } from "@/lib/handoff";
 import { keepSignIn } from "@/lib/keep";
 import { PRIVACY_VERSION } from "@/content/privacy-notice";
 import { newCustomerId, signupCheck, signupFieldsOf, signupRefusal } from "@/lib/signup";
+import { fromWord } from "@/lib/funnel";
 import { builtCall } from "@/lib/rpc-types";
 import { jsonBody } from "@/lib/capped-body";
 
@@ -67,6 +68,10 @@ export async function POST(req: Request) {
   if (typeof token !== "string" || !/^[A-Za-z0-9_-]{16,200}$/.test(token)) return json({ ok: false, error: "connection" }, 502);
 
   await rpcServer("customer_consents", { p_id: id, p_token: token, p_privacy: PRIVACY_VERSION, p_ride_news: v.news });
+  // The name of the link the visitor came by, when there was one: a word the database does not know is dropped there, and
+  // a failure changes nothing about the account.
+  const link = body && typeof body === "object" ? fromWord((body as { from?: unknown }).from) : "";
+  if (link) await rpcServer("customer_came_from", { p_id: id, p_token: token, p_link: link });
   const first = await rpcServer<boolean>("customer_set_emergency", { p_id: id, p_token: token, p_name: v.em1.name, p_phone: v.em1.phone, p_relation: v.em1.rel });
   if (first.data === true && v.em2) {
     await rpcServer("customer_set_emergency2", { p_id: id, p_token: token, p_name: v.em2.name, p_phone: v.em2.phone, p_relation: v.em2.rel });

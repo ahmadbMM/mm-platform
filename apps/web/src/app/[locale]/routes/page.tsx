@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { searchTitle } from "@/lib/search-title";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import "@/components/pages/pages.css";
@@ -11,6 +12,9 @@ import { elevationProfile, loadGpx, profilePaths, type GpxTrack } from "@/lib/gp
 import { localHref } from "@/lib/links";
 import { pageState } from "@/lib/page-state";
 import { serverL } from "@/i18n/dicts";
+import { DATE_STYLES, datePattern, fmtPattern } from "@/lib/date-pattern";
+import { nextOnRoute, openDates } from "@/lib/next-date";
+import { loadRides } from "@/lib/rides";
 import { ArrowIcon } from "@/components/site/Icons";
 
 // micromobility.sa/routes - places to ride in and around Jeddah, each with a map link and, when
@@ -24,7 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("routes");
   const c = resolvePage(routesSchema, content, asLocale(locale));
-  return pageMeta({ path: "/routes", locale, title: `${c.hero.eyebrow} · ${SITE_NAME}`, description: c.hero.text, closed });
+  return pageMeta({ path: "/routes", locale, ...searchTitle(content, locale, "routes", `${c.hero.eyebrow} · ${SITE_NAME}`), description: c.hero.text, closed });
 }
 
 export default async function RoutesPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -37,6 +41,9 @@ export default async function RoutesPage({ params }: { params: Promise<{ locale:
   const routes = c.routes.items.filter((r) => r.name);
   // The GPX files, read together; one that cannot be read leaves its route as it was.
   const tracks: (GpxTrack | null)[] = await Promise.all(routes.map((r) => (r.gpxHref ? loadGpx(r.gpxHref) : Promise.resolve(null))));
+  // when each route is ridden next, once the dates have pages of their own
+  const dates = hidden.includes("experiences") ? [] : openDates(await loadRides(), content);
+  const day = datePattern(locale, DATE_STYLES.rideDay);
   const n = (v: number) => fmtNum(v, locale);
   const time = (m: number) => spanText(Math.floor(m / 60), m % 60, {
     h: tx("{h} h", "ساعة واحدة|ساعتان|{h} ساعات|{h} ساعة"), hm: tx("{h} h {m} min", "{h} و{m}"), m: tx("{m} min", "دقيقة واحدة|دقيقتان|{m} دقائق|{m} دقيقة") });
@@ -68,6 +75,7 @@ export default async function RoutesPage({ params }: { params: Promise<{ locale:
               r.stravaHref && { href: r.stravaHref, label: "Strava" },
               r.komootHref && { href: r.komootHref, label: "Komoot" },
             ].filter((x): x is { href: string; label: string; download?: boolean } => !!x);
+            const next = nextOnRoute(dates, r.slug);
             return (
               <div key={i} className="pg-route">
                 <div className="pg-route-head">
@@ -85,6 +93,12 @@ export default async function RoutesPage({ params }: { params: Promise<{ locale:
                   </figure>
                 )}
                 {r.text && <p>{r.text}</p>}
+                {next && (
+                  <div className="pg-route-next">
+                    <span>{fill(tx("Next ride here: {day}", "الجولة القادمة هنا: {day}"), { day: fmtPattern(day, next.date) })}</span>
+                    <a className="pg-btn" href={localHref(next.href, locale)}>{tx("View the ride", "عرض الجولة")}</a>
+                  </div>
+                )}
                 {links.length > 0 && (
                   <div className="pg-route-links">
                     {links.map((l) => (

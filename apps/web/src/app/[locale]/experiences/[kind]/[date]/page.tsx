@@ -38,11 +38,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const words = xpWords(locale);
   const s = at.session;
   // a public date staff called off keeps its own title and address in search until its day has passed, so its Event data
-  // can say it is cancelled (XpDatePage below); the page itself, and a link to it, say it is no longer open
+  // can say it is cancelled (XpDatePage below); the page itself, and a link to it, say it is called off
   const off = s ? null : xp.calledOff?.find((x) => x.slug === at.kind.slug && x.dateSlug === date);
   if (off) {
     const m = xpDateMeta(off, at.kind, { locale, today: xp.today, words });
-    return pageMeta({ path: m.path, locale, title: m.title, description: words.gone, image: m.image, shareImage: xpShareCard(at.kind.slug, locale), closed: xp.closed || m.noindex });
+    return pageMeta({ path: m.path, locale, title: m.title, description: words.status.off, image: m.image, shareImage: xpShareCard(at.kind.slug, locale), closed: xp.closed || m.noindex });
   }
   if (!s) {
     // a dead date: the kind's own title and address, never indexed under the dead one
@@ -84,7 +84,7 @@ async function drawDate({ params, searchParams }: Params) {
       {ld && <JsonLd data={ld} />}
       <div className="xp-page">
         <div className="xpk-col">
-          <XpKind at={at} name={xp.names[at.kind.kind]} facts={facts} locale={locale} words={xpWords(locale)} pick={pick} />
+          <XpKind at={at} name={xp.names[at.kind.kind]} facts={facts} locale={locale} words={xpWords(locale)} pick={pick} off={s ? undefined : xp.off?.find((x) => x.slug === at.kind.slug && x.dateSlug === date)} />
         </div>
       </div>
     </>

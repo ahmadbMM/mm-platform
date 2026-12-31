@@ -302,6 +302,23 @@
     $("#partner").hidden = th !== "sa";
     $("#partner-imc").hidden = th !== "imc";
   }
+  // What else can be booked now (SITE_FORM.next, every word already in the page's language; the website's
+  // lib/next-step.ts): its lines, and one button. The page built on its own has none.
+  var NEXT = (SITE_FORM && SITE_FORM.next) || {};
+  function stepHtml(x, more) {
+    if (!x || !/^\/[^\/\\]/.test(x.href || "")) return "";
+    return [x.line, more].filter(Boolean).join("\n").split("\n").map(function (l) { return '<span class="nx-l">' + esc(l) + "</span>"; }).filter(function (l) { return l !== '<span class="nx-l"></span>'; }).join("") +
+      '<a class="d-btn ghost" href="' + esc(x.href) + '">' + esc(x.go) + "</a>";
+  }
+  // "No code?" under the box. `taken`: the ride the line above offers already, which is not said twice.
+  function paintNoCode(on, taken) {
+    var d = $("#no-code"), x = NEXT.noCode;
+    d.hidden = !on || !x;
+    if (d.hidden) return;
+    $("summary", d).textContent = x.title;
+    $(".no-code-in", d).innerHTML = (x.who ? '<p class="nx-l">' + esc(x.who) + "</p>" : "") + '<div class="nx">' + stepHtml(x.join) + "</div>" +
+      (x.ride && x.ride.href !== taken ? '<div class="nx">' + stepHtml(x.ride) + "</div>" : "");
+  }
   function paintLanding() {
     paintTheme();
     var r = landRide(), eb = $("#eyebrow");
@@ -334,13 +351,16 @@
     else if (state === "fbk") n = ["See you next Saturday", ""];
     else if (state === "none") n = ["No Saturday ride is open for booking right now.", "Check back soon for the next ride."];
     else if (state === "opens") n = ["Booking opens {when}.", ""];
-    else if (state === "error") n = ["Could not reach the server. Please try again.", ""];
+    else if (state === "error") n = [net(), ""];
     note.hidden = !n;
     if (n) { $(".notice-h", note).textContent = tr(n[0], { when: opensText(r) }); $(".notice-p", note).textContent = n[1] ? tr(n[1]) : ""; }
     var go = $("#go");
     if (!busy) go.disabled = state === "loading" || state === "none" || state === "opens" || state === "fbk";
     $("#go-label").textContent = state === "error" ? tr("Try again") : tr("Continue");
     $("#f-code").hidden = state === "none" || state === "opens" || state === "fbk";
+    var nx = $("#land-next"), nxHtml = n && state !== "error" ? stepHtml(NEXT.full) : "";
+    nx.hidden = !nxHtml; nx.innerHTML = nxHtml;
+    paintNoCode(!$("#f-code").hidden && !code && state !== "loading" && state !== "error", nxHtml ? NEXT.full.href : "");
     watchOpens();
   }
   $("#code").addEventListener("input", function () { clearMsg("f-code"); });
@@ -468,6 +488,7 @@
   /* ── Banner ─────────────────────────────────────────────────────────── */
   var bannerKey = null;
   function showBanner(k) {
+    if (k === NET) k = net();
     bannerKey = k;
     $("#banner .banner-text").textContent = k.indexOf("site:") === 0 ? site(k.slice(5)) : tr(k);
     // Under the Book button of a long step it would open above the screen, unseen: the page goes to it.
@@ -478,7 +499,11 @@
   function hideBanner() { bannerKey = null; $("#banner").hidden = true; }
   $("#banner .banner-close").addEventListener("click", hideBanner);
   var SITE_TOO_MANY = "site:errTooManyTries";
-  var NET = "Could not reach the server. Please try again.";
+  var NET = "Something went wrong on our side. Try again in a minute.";
+  // A lost connection and our own trouble are said apart, in the two sentences every site has (packages/net-words): LOST when
+  // the phone says it has no connection or the last call never left it, NET for everything else, a wait of 20 s included.
+  var LOST = "No connection. Check your internet and try again.", noSignal = false;
+  function net() { return noSignal || navigator.onLine === false ? LOST : NET; }
 
   /* ── The database ───────────────────────────────────────────────────── */
   // One RPC with the public key: {data} when it answered, {error} when it refused or never answered.
@@ -494,9 +519,10 @@
         body: JSON.stringify(body),
         signal: ctl ? ctl.signal : undefined
       });
+      noSignal = false;
       var data = null; try { data = await resp.json(); } catch (e) { if (ctl && ctl.signal.aborted) throw e; }
       return resp.ok ? { data: data } : { error: data || { message: "HTTP " + resp.status } };
-    } catch (err) { return { error: { message: "network", slow: !!(ctl && ctl.signal.aborted) } }; }
+    } catch (err) { noSignal = !(ctl && ctl.signal.aborted); return { error: { message: "network", slow: !noSignal } }; }
     finally { clearTimeout(tm); }
   }
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }
@@ -1333,6 +1359,7 @@
       var tok = r.data && r.data[0] && r.data[0].session_token;
       if (!tok) { showBanner(NET); return; }
       acct = { id: id, token: tok, name: name, email: email, phone: phone, made: true }; DRAFT.clear();
+      MMAccount.cameBy(rpc, id, tok);
       $("#pwd").value = ""; hidePwds();
       // The notice they confirmed and their ride-news answer, recorded the moment the account exists.
       var body = { p_id: id, p_token: tok, p_privacy: SH.PRIVACY_VERSION, p_ride_news: news };
@@ -1669,6 +1696,7 @@
     n.hidden = !st;
     if (st) { $(".notice-h", n).textContent = tr(map[st][0], { when: bookOpens }); $(".notice-p", n).textContent = map[st][1] ? tr(map[st][1]) : ""; }
     $("#b-open").hidden = st !== "already";
+    var nx = $("#b-next"); nx.innerHTML = st === "closed" ? stepHtml(NEXT.full) : ""; nx.hidden = !nx.innerHTML;
     $("#book").disabled = !!st;
     paintWho();
   }

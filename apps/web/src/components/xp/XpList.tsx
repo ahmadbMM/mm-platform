@@ -10,7 +10,7 @@ import type { XpWords } from "./xp.words";
 // Every session a visitor is listed, in one list under day headings, soonest first (the owner's pick XL02-B,
 // 2026-12-01), the featured dates in a section of their own before the rest (XL05-A), each in date order and every
 // date once. A row is the shared SessionRow (XL04-D, XL07-B), drawn as it is everywhere. A fully booked date and one
-// not open yet stay listed. Under a row, and only when there is something to say: who the date is for - a lock and
+// not open yet stay listed, and one called off until it was to start, in grey with staff's reason. Under a row, and only when there is something to say: who the date is for - a lock and
 // "Community members" on a members' date (XG19), Men only or Women only - and, under a fully booked one, a link to its
 // kind's next date with places (XF05). Never a count of places or of people.
 // Where a row goes: on a phone, straight to the booking of a kind with nothing to choose and to the date's own page
@@ -43,9 +43,9 @@ export function XpRows({ sessions, all, locale, today, words, own, q, current, p
       {sessions.map((s) => {
         const who = s.gender && s.gender !== "mixed" ? words.gender[s.gender] : "";
         const lock = s.members && s.kind !== "t100r" && s.kind !== "fri";
-        const next = xpNextWith(all, s);
+        const next = xpNextWith(all, s), off = s.status === "off";
         return (
-          <li key={s.id} data-xpl-pane={xpListHref({ ...q, s: xpPaneRef(s) })} data-xpl-open={s.id === current ? "" : undefined}>
+          <li key={s.id} className={off ? "xpl-off" : undefined} data-xpl-pane={off ? undefined : xpListHref({ ...q, s: xpPaneRef(s) })} data-xpl-open={s.id === current ? "" : undefined}>
             <SessionRow s={s} locale={locale} words={words} href={xpRowHref(s, viewer)} current={picked && s.id === current} />
             {(lock || who) && (
               <p className="xpl-under xpl-for">

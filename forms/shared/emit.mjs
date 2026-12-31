@@ -3,6 +3,7 @@
 // copy, so CI's rebuild-and-diff refuses a commit that changed one without the other.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { tokensOf } from '../../packages/design-tokens/build.mjs';
 
 const here = import.meta.dirname;
 export const ACCOUNT_JS = readFileSync(resolve(here, 'account.js'), 'utf8');
@@ -28,6 +29,17 @@ export function writeCountrySearchForWeb() {
 // What a button at work looks like, the website's own (packages/design-tokens/busy.css, 2026-12-25): the static pages inline
 // it before their own styles; on the website's pages of the forms the site has it already, so emitSite is not given it.
 export const BUSY_CSS = readFileSync(resolve(here, '../../packages/design-tokens/busy.css'), 'utf8').replace(/\/\*[\s\S]*?\*\/\s*/g, '');
+
+// The sites' one list of colours, sizes, corners and heights (packages/design-tokens): a form's design/styles.css names them,
+// var(--mm-...), and the build writes each one's value in its place, so a form carries only what it uses and loads no more.
+const TOKENS = new Map(tokensOf(JSON.parse(readFileSync(resolve(here, '../../packages/design-tokens/mm.tokens.json'), 'utf8')))
+  .filter((t) => t.selector === ':root').map((t) => [t.name, t.value]));
+export function withTokens(css) {
+  return css.replace(/var\((--mm-[\w-]+)\)/g, (as, name) => {
+    if (!TOKENS.has(name)) { console.error(`design/styles.css names ${name}, which packages/design-tokens does not have`); process.exit(1); }
+    return TOKENS.get(name);
+  });
+}
 
 export function writeAccountForWeb() {
   writeFileSync(resolve(here, '../../apps/web/src/lib/account-shared.ts'),

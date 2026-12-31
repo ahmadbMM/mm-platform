@@ -23,7 +23,9 @@ Grotesk, self-hosted from `static/fonts` (copied from the booking site's `fonts/
 for Arabic and Urdu (the website's faces, since 2026-12-25; Rubik before). No inline style or script anywhere: the page's policy (`src/worker/headers.ts`) refuses them.
 
 Online only, with a kept shell: nothing of the volunteer's is kept on the phone but the language, the
-page to come back to after a sign-in, the plan prompts skipped and the one-time Home Screen how-to.
+page to come back to after a sign-in, the plan prompts skipped, the one-time Home Screen how-to and, since
+2026-12-30, two things for the day of a shift (`src/client/kept.ts`): the next shift as it was last read, and
+one "I have arrived" that did not get through, with its time. Both go at every sign-out, and the shift once it is over.
 A mark on the work page that does not get through says "Not sent" and is sent again by itself, from
 the page's memory, when the connection is back. `static/sw.js` keeps the app's shell (the owner's
 decision 11, 2026-11-11): a page load goes to the network first and, without one, the kept shell

@@ -1,6 +1,8 @@
 // Builds dist/, the files the Worker serves (wrangler.jsonc "assets"):
 //   index.html, 404.html, robots.txt,     copied from static/ (404.html: every address the portal
-//   favicon.png                           does not have, wrangler.jsonc not_found_handling)
+//   favicon.png, icon-192/512.png,        does not have, wrangler.jsonc not_found_handling; offline.html: any address
+//   offline.html, manifest.webmanifest    but the portal's own without a connection, sw.js; the icons: apps/web
+//                                         scripts/make-icons.mjs)
 //   .well-known/security.txt              where to report a security problem (its date is checked by the website's
 //                                         security-txt.test.ts)
 //   site/                                 the website's logos (copied from apps/web/public/site
@@ -27,7 +29,7 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(join(dist, "fonts"), { recursive: true });
 mkdirSync(join(dist, "site"), { recursive: true });
 
-for (const f of ["index.html", "404.html", "robots.txt", "favicon.png", "favicon.ico"]) copyFileSync(join(root, "static", f), join(dist, f));
+for (const f of ["index.html", "404.html", "robots.txt", "favicon.png", "favicon.ico", "offline.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"]) copyFileSync(join(root, "static", f), join(dist, f));
 for (const f of ["logo-mark-dark.png", "logo-dark.png", "brand-wordmark.png"]) copyFileSync(join(root, "static", "site", f), join(dist, "site", f));
 mkdirSync(join(dist, ".well-known"), { recursive: true });
 copyFileSync(join(root, "static", ".well-known", "security.txt"), join(dist, ".well-known", "security.txt"));
@@ -62,11 +64,11 @@ await build({
 });
 
 // The service worker's cache is named by what it keeps, so each release starts its own and the last one is dropped.
-const shell = ["/", "/app.js", "/app.css", "/favicon.png", "/site/logo-mark-dark.png", "/site/logo-dark.png", ...fonts.map(([, , out]) => `/fonts/${out}`)];
+const shell = ["/", "/app.js", "/app.css", "/offline.html", "/manifest.webmanifest", "/favicon.png", "/icon-192.png", "/site/logo-mark-dark.png", "/site/logo-dark.png", ...fonts.map(([, , out]) => `/fonts/${out}`)];
 const sw = readFileSync(join(root, "static", "sw.js"), "utf8");
 if (!sw.includes('const CACHE = "mmx-dev";') || !sw.includes('const SHELL = ["/"];')) throw new Error("vendors: sw.js no longer has its CACHE and SHELL lines");
 const kept = createHash("sha256");
-for (const f of ["index.html", "app.js", "app.css"]) kept.update(readFileSync(join(dist, f)));
+for (const f of ["index.html", "offline.html", "app.js", "app.css", "icon-192.png"]) kept.update(readFileSync(join(dist, f)));
 kept.update(sw);
 writeFileSync(join(dist, "sw.js"), sw
   .replace('const CACHE = "mmx-dev";', `const CACHE = "mmx-${kept.digest("hex").slice(0, 12)}";`)

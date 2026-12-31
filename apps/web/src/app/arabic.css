@@ -26,12 +26,12 @@ html:is(:lang(ar), :lang(ur)) :is(
   .pg-grid figcaption span, .pg-level, .pg-stats span, .pg-elev figcaption, .pg-event-meta em, .rs-best, .mm-foot-hub small, .sv-pt-l, .tm-about,
   .ws-stages li, .ws-stages li span, .ws-lane span, .ws-incl span, .xpl-cal-dow) { font-size: var(--mm-fs-12); }
 /* a map's own words: as large as its drawing has room for */
-html:is(:lang(ar), :lang(ur)) :is(.tk-rtp-map text, .lv .maplibregl-ctrl-attrib) { font-size: 12px; }
+html:is(:lang(ar), :lang(ur)) :is(.tk-rtp-map text, .lv .maplibregl-ctrl-attrib) { font-size: var(--mm-fs-12); }
 /* the staging site's own */
 html:is(:lang(ar), :lang(ur)) :is(.ac-pill, .ac-fix-head span, .mk-w3-when, .mk-w3-badge) { font-size: var(--mm-fs-12); }
 /* the ones that grow with their box keep growing */
-html:is(:lang(ar), :lang(ur)) .t1h-c span { font-size: max(12px, min(14px, 4.4cqi)); }
-html:is(:lang(ar), :lang(ur)) .ask-page .ask-pin-cell { font-size: max(12px, min(3.1cqw, 13px)); }
+html:is(:lang(ar), :lang(ur)) .t1h-c span { font-size: max(var(--mm-fs-12), min(var(--mm-fs-14), 4.4cqi)); }
+html:is(:lang(ar), :lang(ur)) .ask-page .ask-pin-cell { font-size: max(var(--mm-fs-12), min(3.1cqw, var(--mm-fs-13))); }
 html:is(:lang(ar), :lang(ur)) .ask-page :is(.ask-dist-mark, .ask-heat[data-wide] tbody td, .ask-tile-val, .ask-bub-val) { font-size: max(var(--mm-fs-12), .75em); }
 
 /* ── A label or a name: 1.3 ── */

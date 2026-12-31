@@ -162,6 +162,16 @@ describe("a mark waiting as Not sent that the database then refuses", () => {
     expect(listed()).toEqual(["Beach clean-up · Omar Saleh · Check out: This person is no longer on the team."]);
   });
 
+  it("tells the lead who runs late, until they are in", async () => {
+    const mate = { shift: 7, name: "Omar Saleh", role: null, status: "accepted", me: false, lead: false, clock_in: null, clock_out: null, clock_in_by: null, clock_out_by: null, briefed: false, late_min: 20 };
+    says.volunteer_team = { body: [mate] };
+    await open({ hash: "#team/s1" });
+    expect(p.one("#t-list")?.textContent).toContain("20 min late");
+    says.volunteer_team = { body: [{ ...mate, clock_in: "2026-12-25T14:00:00Z" }] };
+    await open({ hash: "#team/s1" });
+    expect(p.one("#t-list")?.textContent).not.toContain("late");
+  });
+
   it("stops I have finished until it was read", async () => {
     says.volunteer_enter = { body: { ...entered, hours_mode: "clock" } };
     await twoWaiting();
@@ -352,7 +362,7 @@ describe("a hand-over from the booking app", () => {
     says["/api/logout"] = "offline";
     p.button("Not me").click();
     await p.settle();
-    expect(p.asked()?.textContent).toContain("Connection problem. Please try again.");
+    expect(p.asked()?.textContent).toContain("No connection. Check your internet and try again.");
     expect(p.one("nav.tabs")).not.toBeNull();
     says["/api/logout"] = { body: { ok: true } };
     p.button("Not me").click();
@@ -411,7 +421,7 @@ describe("a hand-over from the booking app", () => {
     expect(p.text()).toContain("Badr");
   });
 
-  it.each([["no connection", "offline", "Connection problem. Please try again."], ["a fault on our side", refuse("SERVER", 502), "Something went wrong on our side. Please try again."], ["a used code", refuse("BAD_CODE", 400), NO_HANDOFF]] satisfies [string, Answer, string][])(
+  it.each([["no connection", "offline", "No connection. Check your internet and try again."], ["a fault on our side", refuse("SERVER", 502), "Something went wrong on our side. Try again in a minute."], ["a used code", refuse("BAD_CODE", 400), NO_HANDOFF]] satisfies [string, Answer, string][])(
     "that this tab went for itself and that failed (%s) asks about the open account too, and signs nobody out", async (_why, answer, words) => {
       const tab = await wentForOne();
       says["/api/handoff"] = answer;
@@ -460,7 +470,7 @@ describe("a ticket held in front of the camera", () => {
     says.volunteer_find = "offline";
     await hold(1000);
     expect(p.asks("volunteer_find")).toHaveLength(1);
-    expect(p.one("#w-msg")?.textContent).toBe("Connection problem. Please try again.");
+    expect(p.one("#w-msg")?.textContent).toBe("No connection. Check your internet and try again.");
     says.volunteer_find = { body: [booking("b1", "Dana Donor", 2)] };
     await hold(3000);
     expect(p.asks("volunteer_find")).toHaveLength(2);
@@ -521,7 +531,7 @@ describe("Find, with the session's list on the phone", () => {
     expect(found()).toContain("Rana Rider");
   });
 
-  it.each([["no connection", "offline", "Connection problem. Please try again."], ["too many searches", refuse("VOL_SLOW", 429), "Too many searches. Wait a few minutes, or scan the ticket."]] satisfies [string, Answer, string][])(
+  it.each([["no connection", "offline", "No connection. Check your internet and try again."], ["too many searches", refuse("VOL_SLOW", 429), "Too many searches. Wait a few minutes, or scan the ticket."]] satisfies [string, Answer, string][])(
     "shows the list's row for them under the reason when the database did not answer: %s", async (_why, answer, words) => {
       says.volunteer_list = { body: [huda, omar] };
       says.volunteer_find = answer;
@@ -714,18 +724,214 @@ describe("the work points on Home", () => {
   const home = async (points: unknown) => { says.volunteer_me = { body: { ...account("v1", "Aisha Volunteer"), points } }; await open({ hash: "#me" }); return p.one("#points"); };
   it("are a bar to the next discount, with Redeem only once one is reached", async () => {
     const low = await home({ points: 3, levels });
-    expect(low?.textContent).toContain("Points: 3/5");
+    expect(low?.textContent).toContain("You have 3 points.");
+    expect(low?.textContent).toContain("5 take 50% off a bike, 10 make it free.");
     expect(low?.textContent).toContain("50% off a bike");
     expect(low?.querySelectorAll("i")[0].className).toBe("w60");
-    expect(p.one("#points-redeem")).toBeNull();
+    expect(p.one("#points-code")).toBeNull();
     p.close();
     const mid = await home({ points: 7, levels });
-    expect(mid?.textContent).toContain("Points: 7/10");
-    expect(p.one("#points-redeem")).not.toBeNull();
+    expect(mid?.querySelector("[role=\"progressbar\"]")?.getAttribute("aria-valuetext")).toBe("Points: 7/10 · 100% off a bike");
+    expect(p.one("#points-code")).not.toBeNull();
+    // the code itself: what it uses first, then the code in the same pop-up
+    says.customer_work_points = { body: { points: 7, levels, until: "2027-01-24", codes: [] } };
+    says.customer_work_redeem = { body: { ok: true, code: "WP-AAAA1111", pct: 50, expires_at: "2027-01-24" } };
+    p.one("#points-code")?.click();
+    await p.settle();
+    expect(p.asked()?.textContent).toContain("Points used: 5. You get a code for 50% off your own bike");
+    p.one("#points-get")?.click();
+    await p.settle();
+    expect(p.asks("customer_work_redeem").map((c) => c.args)).toEqual([{ p_points: 5 }]);
+    expect(p.asked()?.textContent).toContain("WP-AAAA1111");
+    expect(p.one("#points-get")).toBeNull();
   });
   it("are not there on a database without them, or while the rule is off", async () => {
     expect(await home(undefined)).toBeNull();
     p.close();
     expect(await home(null)).toBeNull();
+  });
+});
+
+describe("what a scanned ticket was, over the camera", () => {
+  let see: (txt: string) => void = () => undefined;
+  const scan = async (txt: string) => { vi.setSystemTime(Date.now() + 5000); see(txt); await p.settle(); };
+  const card = () => p.one("#w-hit .hit");
+  beforeEach(() => {
+    vi.doMock("../src/client/scan", async (real) => ({ ...await real<object>(), startScanner: async (_v: unknown, onText: (txt: string) => void) => { see = onText; return { stop: () => undefined }; } }));
+  });
+  async function scanning(): Promise<void> { await open({ hash: "#work/s1" }); p.button("Scan tickets").click(); await p.settle(); }
+
+  it("is green with the name and Check in, and says Checked in once it is done", async () => {
+    says.volunteer_find = { body: [booking("b1", "Dana Donor", 2, { bike: "Hybrid", size: "M" })] };
+    says.volunteer_checkin = { body: { ok: true } };
+    await scanning();
+    await scan("MMC-2-qqqq1111");
+    expect(card()?.classList.contains("hit-go")).toBe(true);
+    expect(card()?.textContent).toBe("Dana DonorHybrid MCheck in");
+    p.one("#w-hit-act")?.click();
+    await p.settle();
+    expect(p.asks("volunteer_checkin").map((c) => c.args)).toEqual([{ p_session: "s1", p_entry_id: "b1", p_on: true }]);
+    expect(card()?.textContent).toBe("Dana DonorChecked in");
+  });
+
+  it("is amber with why for the desk, also when only the check-in finds out, and for somebody in already", async () => {
+    says.volunteer_find = { body: [booking("b2", "Omar Rider", 3, { desk: "waiver" })] };
+    await scanning();
+    await scan("MMC-3-qqqq2222");
+    expect(card()?.classList.contains("hit-desk")).toBe(true);
+    expect(card()?.textContent).toBe("To the deskOmar Rider: waiver missing");
+    says.volunteer_find = { body: [booking("b1", "Dana Donor", 2)] };
+    says.volunteer_checkin = refuse("VOL_ASK_DESK", 409, "bike");
+    await scan("MMC-2-qqqq1111");
+    p.one("#w-hit-act")?.click();
+    await p.settle();
+    expect(card()?.textContent).toBe("To the deskDana Donor: bike reserved");
+    says.volunteer_find = { body: [booking("b1", "Dana Donor", 2, { checked_in: true })] };
+    await scan("MMC-4-qqqq3333");
+    expect(card()?.textContent).toBe("Already checked inDana Donor");
+  });
+
+  it("is red for a ticket not on the list, with its day, and nothing of the person before stays", async () => {
+    says.volunteer_find = { body: [booking("b1", "Dana Donor", 2)] };
+    await scanning();
+    await scan("MMC-2-qqqq1111");
+    says.volunteer_find = { body: [] };
+    says.volunteer_ticket_day = { body: { ok: true, date: "2027-01-05" } };
+    await scan("MMC-9-zzzz9999");
+    expect(card()?.classList.contains("hit-no")).toBe(true);
+    expect(card()?.textContent).toBe("Not on tonight’s listTicket for Tue, Jan 5");
+    says.volunteer_ticket_day = refuse("NOT_BUILT", 501); // a database without it
+    await scan("MMC-8-yyyy9999");
+    expect(card()?.textContent).toBe("Not on tonight’s list");
+    says.volunteer_find = "offline";
+    await scan("MMC-2-qqqq1111");
+    expect(card()).toBeNull();
+    expect(p.one("#w-msg")?.textContent).toBe("No connection. Check your internet and try again.");
+  });
+});
+
+describe("the day of a shift", () => {
+  const place = { say: "Corniche Circuit, gate 2", say_ar: null, aid: "Beside the kiosk", aid_ar: null, asks: [{ q: "Where is water?", q_ar: null, a: "At the tent", a_ar: null }, { q: "Empty", q_ar: null, a: null, a_ar: null }] };
+  const mine = (more: object = {}) => ({ ...account("v1", "Aisha Volunteer"), mine: [{ ...shift("s1", "Beach clean-up"), clock_in: null, role: "Water", late_min: null, scans: true, meet_point: "Gate 2",
+    contact_name: "Huda", contact_phone: "+966500000002", briefing: "Bring a hat", role_says: { Water: { en: "Hand out water", ar: null } }, place, ...more }] });
+  const signed = () => { says.volunteer_enter = { body: { ...entered, clock_in: null } }; };
+  /** Every call fails for want of a connection, or works again. */
+  const kept = new Map<string, Answer | ((args: Record<string, unknown>) => Answer | Promise<Answer>)>();
+  const offline = () => { for (const [k, v] of Object.entries(says)) { kept.set(k, v); says[k] = "offline"; } for (const k of ["volunteer_arrive", "volunteer_arrive_kept"]) says[k] = "offline"; };
+  const online = async () => { for (const [k, v] of kept) says[k] = v; says.volunteer_arrive_kept = { body: { ok: true, clock_in: "2026-12-25T15:00:00Z" } }; p.window.fire("online"); await p.settle(); };
+  const stored = () => p.tab && localStorage.getItem("mm_vol_next");
+  beforeEach(() => { kept.clear(); signed(); });
+
+  it("the emergency card has the ambulance, the contact, where you are and first aid, and nothing staff did not write", async () => {
+    says.volunteer_me = { body: mine() };
+    await open({ hash: "#me" });
+    p.button("Emergency").click();
+    expect(p.asked()?.querySelectorAll("a").map((a) => a.getAttribute("href"))).toEqual(["tel:997", "tel:+966500000002"]);
+    expect(p.asked()?.textContent).toBe("EmergencyCall the ambulance, 997Call Huda, MicroMobilitySay where you areCorniche Circuit, gate 2First aidBeside the kiosk");
+    says.volunteer_me = { body: mine({ place: null, contact_name: null, contact_phone: null }) };
+    await open({ hash: "#me" });
+    p.button("Emergency").click();
+    expect(p.asked()?.textContent).toBe("EmergencyCall the ambulance, 997");
+    expect(p.text()).not.toContain("Riders ask");
+  });
+
+  it("says the role's sentence, what riders ask, and how late they run, which a second tap takes back", async () => {
+    says.volunteer_me = { body: mine() };
+    says.volunteer_late = (a) => ({ body: { ok: true, late_min: a.p_min } });
+    await open({ hash: "#me" });
+    expect(p.text()).toContain("Hand out water");
+    expect(p.all(".asks-one").map((x) => x.textContent)).toEqual(["Where is water?At the tent"]);
+    p.button("20 min").click();
+    await p.settle();
+    expect(p.button("20 min").getAttribute("aria-pressed")).toBe("true");
+    p.button("20 min").click();
+    await p.settle();
+    expect(p.asks("volunteer_late").map((c) => c.args)).toEqual([{ p_session: "s1", p_min: 20 }, { p_session: "s1", p_min: null }]);
+    says.volunteer_me = { body: mine({ starts_at: "2026-12-25T18:30:00Z" }) }; // three and a half hours to go
+    await open({ hash: "#me" });
+    expect(p.one("#late")).toBeNull();
+  });
+
+  it("I have arrived without a connection keeps its time and goes by itself, ahead of anything that clocks them in", async () => {
+    says.volunteer_me = { body: mine() };
+    await open({ hash: "#work/s1" });
+    offline();
+    p.one("#w-arrive")?.click();
+    await p.settle();
+    expect(p.text()).toContain("Arrived 6:00 PM, will be sent");
+    vi.setSystemTime(Date.now() + 30 * 60000);
+    await online();
+    expect(p.asks("volunteer_arrive_kept").at(-1)?.args).toEqual({ p_session: "s1", p_ago: 1800 });
+    expect(p.text()).toContain("You arrived 6:00 PM");
+    expect(localStorage.getItem("mm_vol_arrived")).toBeNull();
+  });
+
+  it("a tap older than two hours is not sent, and says so", async () => {
+    says.volunteer_me = { body: mine({ closes_at: "2026-12-25T21:00:00Z" }) };
+    await open({ hash: "#work/s1" });
+    offline();
+    p.one("#w-arrive")?.click();
+    await p.settle();
+    const tries = p.asks("volunteer_arrive_kept").length;
+    vi.setSystemTime(Date.now() + 121 * 60000);
+    await online();
+    expect(p.asks("volunteer_arrive_kept")).toHaveLength(tries);
+    expect(p.text()).toContain("Your arrival at 6:00 PM was not sent in time. Please tell the team.");
+  });
+
+  it("the next shift is kept on the phone, and gone at sign-out and once it is over", async () => {
+    says.volunteer_me = { body: mine() };
+    await open({ hash: "#me" });
+    const saved = stored() ?? "";
+    expect(saved).toContain("Gate 2");
+    expect(saved).not.toContain("Aisha"); // the shift, never the person
+    // opened again without a connection
+    const again = async (at: string) => {
+      vi.setSystemTime(new Date(at));
+      vi.resetModules();
+      p.close();
+      p = openPage(() => "offline", { hash: "#me" });
+      localStorage.setItem("mm_vol_next", saved);
+      await import("../src/client/main");
+      await p.settle();
+    };
+    await again("2026-12-25T16:20:00Z");
+    for (const s of ["Saved at 6:00 PM", "Beach clean-up", "Gate 2", "Huda", "Water", "Bring a hat", "No connection"]) expect(p.text(), s).toContain(s);
+    p.button("I have arrived").click();
+    expect(p.text()).toContain("Arrived 7:20 PM, will be sent");
+    await again("2026-12-25T19:30:00Z");
+    expect(p.one("#saved-shift")).toBeNull();
+    expect(localStorage.getItem("mm_vol_next")).toBeNull();
+    vi.setSystemTime(new Date(NOW));
+    await open({ hash: "#profile" });
+    expect(stored()).not.toBeNull();
+    p.one("#sign-out")?.click();
+    await p.settle();
+    expect(signInShown()).toBe(true);
+    expect(stored()).toBeNull();
+  });
+
+  it("the scanner can be tried the day before by a team that scans, and says how to allow the camera", async () => {
+    let why: string | null = null;
+    vi.doMock("../src/client/scan", async (real) => ({ ...await real<object>(), readsSample: async () => true, startScanner: async (_v: unknown, _t: unknown, onFail: (w: string) => void) => { if (why) onFail(why); return { stop: () => undefined }; } }));
+    const next = { date: "2026-12-26", starts_at: "2026-12-26T14:00:00Z", opens_at: "2026-12-26T13:00:00Z", closes_at: "2026-12-26T19:00:00Z", can_work: false, coming_at: "2026-12-24T10:00:00Z", plan_leave: "17:00" };
+    says.volunteer_me = { body: mine(next) };
+    await open({ hash: "#me" });
+    expect(p.text()).not.toContain("Emergency"); // not the day yet
+    p.one("#try-scan")?.click();
+    await p.settle();
+    expect(p.one("#try-ready")?.textContent).toBe("Ready");
+    p.asked()?.close();
+    why = "denied";
+    p.one("#try-scan")?.click();
+    await p.settle();
+    expect(p.asked()?.textContent).toContain("Tap the mark beside the address, then Permissions, then Camera");
+    why = null;
+    p.one("#try-again")?.click();
+    await p.settle();
+    expect(p.one("#try-ready")).not.toBeNull();
+    says.volunteer_me = { body: mine({ ...next, scans: false }) };
+    await open({ hash: "#me" });
+    expect(p.one("#try-scan")).toBeNull();
   });
 });

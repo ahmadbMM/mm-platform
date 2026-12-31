@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } fro
 import { rpcResult } from "@/lib/rpc-client";
 import { builtCall } from "@/lib/rpc-types";
 import {
-  ACCOUNT_HEIGHT, AGE, HEARD, HEIGHT, LEVELS, MAX_LEARNERS, WHO, accountArgs, accountNameOk, accountProblems, birthBox, birthFromParts, emailAsk, learnPayload, noticeDue, passwordOldRuleMiss, signinIdentifier, typedPhone,
+  AGE, HEARD, HEIGHT, LEVELS, MAX_LEARNERS, WHO, accountArgs, adultLearning, accountNameOk, accountProblems, birthBox, birthFromParts, emailAsk, learnPayload, noticeDue, passwordOldRuleMiss, signinIdentifier, typedPhone,
   type AccountError, type AccountFields, type Gender, type Heard, type LearnFields, type LearnerFields, type LearnPayload, type LearnProblem,
 } from "@/lib/learn";
 import { natOptions, type NatOption } from "@/lib/nationality";
@@ -23,18 +23,23 @@ import { accountPlan, sameAsHeld } from "@/lib/account-step";
 import { emergencyWords } from "@/components/account/Emergency.words";
 import { signupWords } from "@/components/account/Signup.words";
 import LearnClosed from "./LearnClosed";
-import LearnTrack from "./LearnTrack";
+import LearnTrack, { type TrackFacts } from "./LearnTrack";
 import { isTrackToken, openItem, riyadhParts, trackItems, trackPath, type TrackItem } from "@/lib/learn-track";
 import { fmtDayDate } from "@/lib/tickets";
 import { latinDigits } from "@/lib/ask";
+import { WORK, workBoxes, workOf, type Work } from "@/lib/work-status";
+import { cameBy } from "@/lib/funnel";
 import { AR_F, T } from "./LearnForm.text";
+import { learnPlusWords } from "./LearnPlus.words";
 import { ArrowIcon, TickIcon } from "@/components/site/Icons";
+import { netCode, netSay } from "@/lib/net-words";
+import { isPad } from "@/lib/is-pad";
 
 // The Learn to ride sign-up card (/experiences/learn, right column), in two steps (the owner,
 // 2026-09-30: "apply the 2 steps registration on learn to ride too and add a question asking if the
 // learner has an account or not, if he has skip the sign up procedure"):
 //   1. the account. "Do you already have a MicroMobility account?" - No: the booking app's own
-//      sign-up (first and last name, gender, email, mobile, password with show/hide, height, the Privacy
+//      sign-up (first and last name, email, mobile, password with show/hide, the Privacy
 //      Notice and ride news; customer_exists, customer_signup, customer_consents), after which the
 //      card says the account has been created. Yes: sign in with the email or mobile and password,
 //      through the site's own sign-in (api/account: its tries a minute and its Turnstile check,
@@ -47,7 +52,8 @@ import { ArrowIcon, TickIcon } from "@/components/site/Icons";
 //      family signs up together): the visitor, their child or another adult, each with their age,
 //      gender and height (the height picks the bike's size) and how much they have ridden - then
 //      what the community form asks that the sign-up does not (date of birth, nationality,
-//      Instagram, LinkedIn, profession, company, how they heard of us) and a note, prefilled from
+//      height, Instagram, LinkedIn, profession, company, how they heard of us; only when an adult is
+//      learning - a parent signing up children is asked none of it) and a note, prefilled from
 //      the account (customer_community_me). It goes to the staff page through
 //      customer_learn_apply(), from the account: its name, email, mobile, gender, height and ride
 //      news are the account's. It does not ask when suits them - the team picks the lessons' date
@@ -76,6 +82,8 @@ export type LearnFormProps = {
   /** The id of the page's Privacy Notice dialog (NoticeDialog): the box's link opens it there, so
    *  reading the notice never leaves the form, whatever the site's state. */
   notice: string;
+  /** What a sign-up's status page shows beside it (LearnTrack). */
+  facts: TrackFacts;
 };
 
 // A learner's card: what was typed, and a key that stays with the card when one above it goes.
@@ -100,10 +108,10 @@ const KNOWN_OF: Record<string, Known> = { whatsapp: "whatsapp", birth_date: "bir
 // marked invalid and described by the message, so a screen reader names the field with the problem (WCAG 3.3.1).
 const FIELD_OF: Record<string, string> = { learner_who: "who", learner_name: "name", learner_age: "age", learner_height: "height", learner_gender: "gender",
   level: "level", whatsapp: "whatsapp", birth_date: "birth", birth_real: "birth", birth_young: "birth", gender: "gender", nationality: "nationality", height: "height",
-  instagram: "instagram", linkedin: "linkedin", profession: "profession", workplace: "workplace", heard_from: "heard", notes: "notes" };
+  instagram: "instagram", linkedin: "linkedin", work: "work", profession: "profession", workplace: "workplace", heard_from: "heard", notes: "notes" };
 const EMPTY: LearnerFields = { who: "", name: "", age: "", gender: "", height: "", level: "" };
-const NO_ACCOUNT: AccountFields = { first: "", last: "", gender: "", email: "", cc: "+966", phone: "", password: "", height: "", privacy: false, news: false };
-const NO_FORM: Form = { learners: [{ key: 0, ...EMPTY }], birth: "", gender: "", nationality: "", height: "", instagram: "", linkedin: "", profession: "", workplace: "", heard: "", notes: "", waSame: "", whatsapp: "", waCc: "+966" };
+const NO_ACCOUNT: AccountFields = { first: "", last: "", email: "", cc: "+966", phone: "", password: "", privacy: false, news: false };
+const NO_FORM: Form = { learners: [{ key: 0, ...EMPTY }], birth: "", gender: "", nationality: "", height: "", instagram: "", linkedin: "", profession: "", workplace: "", work: "", heard: "", notes: "", waSame: "", whatsapp: "", waCc: "+966" };
 // The box each of the sign-up step's problems sits under.
 const ACCT_BOX = (e: AccountError) => (e === "password_common" ? "password" : e);
 // Where the Privacy Notice's name goes in the translated sentence (LearnForm.text.ts, privacy).
@@ -123,6 +131,7 @@ const PWD_LOOK: PwdLook = { h: "h3", form: "ln-pc", title: "ln-step-title", sub:
 
 export default function LearnForm(p: LearnFormProps) {
   const t0 = useLocalize(T);
+  const pw = learnPlusWords(p.locale);
   const id = useId();
   const next = useRef(1); // the next card's key
   const [stage, setStage] = useState<Stage>("ask");
@@ -133,7 +142,7 @@ export default function LearnForm(p: LearnFormProps) {
   // An account made here whose Privacy Notice and ride-news answers could not be saved yet: the
   // next press of Create account saves only those (the account exists - making it again would only
   // say the email is taken).
-  const made = useRef<{ id: string; token: string; name: string; email: string; phone: string; gender: Gender; height: number } | null>(null);
+  const made = useRef<{ id: string; token: string; name: string; email: string; phone: string } | null>(null);
   // While it waits, the account's own boxes are kept as they were sent: an edit there would change nothing on the
   // account that exists (the emergency contact, the notice and ride news are still to be saved, and stay open).
   const [kept, setKept] = useState(false);
@@ -168,7 +177,7 @@ export default function LearnForm(p: LearnFormProps) {
   const [bd, setBd] = useState({ d: "", m: "", y: "" });
   // The Arabic speaks to no one gender until the person's own is known (neutral wording), then to a woman in the
   // feminine (2026-11-10: nearly every learner is a woman; AR_F): her answer on the sign-up, or her account's.
-  const fem = p.locale === "ar" && (stage === "lesson" ? f.gender : a.gender) === "female";
+  const fem = p.locale === "ar" && stage === "lesson" && f.gender === "female";
   const t = useMemo(() => (fem ? { ...t0, ...AR_F, errors: { ...t0.errors, ...AR_F.errors } } : t0), [t0, fem]);
   // The names of the countries are the browser's (see lib/nationality.ts): drawn
   // once the page is up, so the server's first draw and the browser's agree.
@@ -298,7 +307,7 @@ export default function LearnForm(p: LearnFormProps) {
     if (birth) setBd({ y: birth.slice(0, 4), m: String(+birth.slice(5, 7)), d: String(+birth.slice(8, 10)) });
     else if (other) setBd({ d: "", m: "", y: "" });
     const keep = <T,>(typed: T, none: T) => (other ? none : typed);
-    setF((x) => ({ ...x, gender: g, height: h, birth: birth || keep(x.birth, ""), nationality: me?.nationality || keep(x.nationality, ""), instagram: me?.instagram || keep(x.instagram, ""),
+    setF((x) => ({ ...x, work: workOf(me?.profession || keep(x.profession, "")) || keep(x.work, ""), gender: g, height: h, birth: birth || keep(x.birth, ""), nationality: me?.nationality || keep(x.nationality, ""), instagram: me?.instagram || keep(x.instagram, ""),
       linkedin: me?.linkedin || keep(x.linkedin, ""), profession: me?.profession || keep(x.profession, ""), workplace: me?.workplace || keep(x.workplace, ""), heard: heard || keep(x.heard, ""),
       waSame: waSame || keep(x.waSame, ""), whatsapp: me?.whatsapp || keep(x.whatsapp, ""), waCc: keep(x.waCc, "+966"), notes: keep(x.notes, ""),
       learners: other ? [{ key: next.current++, ...EMPTY }] : x.learners }));
@@ -356,7 +365,7 @@ export default function LearnForm(p: LearnFormProps) {
         if (emAbsent(r.error)) { if (which === 1) return true; continue; }
         const bad = emRefusal(r.error);
         if (bad) return { problem: { error: bad, which } };
-        return { text: /RATE_LIMITED/.test(r.error.message || "") ? t.errors.rate_limited : t.errors.generic };
+        return { text: /RATE_LIMITED/.test(r.error.message || "") ? t.errors.rate_limited : netSay(t.errors.generic) };
       }
       if (r.data === false) return { text: t.errors.signed_out, signedOut: true };
     }
@@ -375,7 +384,7 @@ export default function LearnForm(p: LearnFormProps) {
       setStage("loading");
       const r = await rpcResult<{ id: string; name: string; session_token: string }[]>("customer_handoff_redeem", { p_code: code });
       const row = "data" in r && Array.isArray(r.data) ? r.data[0] : null;
-      if (!row?.id || !row.session_token) { setErr({ text: "error" in r && r.error.network ? t.errors.generic : t.errors.expired }); setStage("signin"); return; }
+      if (!row?.id || !row.session_token) { setErr({ text: "error" in r && r.error.network ? netSay(t.errors.generic) : t.errors.expired }); setStage("signin"); return; }
       await enter(row.id, row.session_token, row.name || "", "");
     })();
     // Once, on arrival; t is the page's language, which does not change the code's meaning.
@@ -385,10 +394,11 @@ export default function LearnForm(p: LearnFormProps) {
   const setAcc = <K extends keyof AccountFields>(k: K, v: AccountFields[K]) => {
     setA((x) => ({ ...x, [k]: v })); setErr(null);
     // an edit clears the problem under that box
-    const box = k === "height" ? "acct_height" : k === "cc" ? "phone" : k;
+    const box = k === "cc" ? "phone" : k;
     setProbs((x) => (x.some((y) => ACCT_BOX(y) === box) ? x.filter((y) => ACCT_BOX(y) !== box) : x));
   };
   const setContact = <K extends keyof Details>(k: K, v: Details[K]) => { setF((x) => ({ ...x, [k]: v })); setErr(null); };
+  const setWork = (w: Work) => { setF((x) => ({ ...x, work: w, ...workBoxes(w, x, skip.includes("workplace")) })); setErr(null); };
   const setBirth = (k: "d" | "m" | "y", v: string) => {
     const n = { ...bd, [k]: v };
     setBd(n);
@@ -416,6 +426,8 @@ export default function LearnForm(p: LearnFormProps) {
   const selfAt = f.learners.findIndex((c) => c.who === "self");
   // Why the height is asked, once: under the first card with its own height, else by the person's.
   const rowAt = f.learners.findIndex((c) => c.who !== "self");
+  // The person's own questions: only when an adult is learning (lib/learn.ts adultLearning).
+  const adult = adultLearning(f.learners);
   const anyChild = f.learners.some((c) => c.who === "child");
 
   // A problem as the visitor reads it. The database answers learner_age and learner_name for every
@@ -431,6 +443,7 @@ export default function LearnForm(p: LearnFormProps) {
       : r.error === "learner_age" && who === "other" ? e.learner_age_other
       : r.error === "learner_name" && who === "other" ? e.learner_name_other
       : r.error === "learners" && i !== undefined ? e.learner_twice
+      : r.error === "work" ? pw.workErr
       : e[r.error] || e.generic;
     const field = FIELD_OF[r.error];
     if (i === undefined) return setErr({ text, field });
@@ -496,11 +509,13 @@ export default function LearnForm(p: LearnFormProps) {
         const m = `${s.error.code || ""} ${s.error.message || ""}`;
         // WEAK_PASSWORD: the database still asks the old rule (an upper-case letter and a digit), or knows it as a common one
         if (/WEAK_PASSWORD/.test(m)) return setErr({ text: passwordOldRuleMiss(r.args.p_pwd) ? t.errors.password_old : t.errors.password_common, field: "password" });
-        return setErr({ text: /name_short|name_chars/.test(m) ? t.errors.first : /23505|DUPLICATE/i.test(m) ? t.errors.taken : /RATE_LIMITED/.test(m) ? t.errors.rate_limited : t.errors.generic });
+        return setErr({ text: /name_short|name_chars/.test(m) ? t.errors.first : /23505|DUPLICATE/i.test(m) ? t.errors.taken : /RATE_LIMITED/.test(m) ? t.errors.rate_limited : netSay(t.errors.generic) });
       }
       const tok = Array.isArray(s.data) ? s.data[0]?.session_token : "";
-      if (!tok) return setErr({ text: t.errors.generic });
-      await consent({ id: newId, token: tok, name: r.args.p_name, email: r.args.p_email, phone: r.args.p_phone, gender: r.args.p_gender, height: r.args.p_height });
+      if (!tok) return setErr({ text: netSay(t.errors.generic) });
+      const link = cameBy(); // the link they came by, when it carried a name; nothing waits for it
+      if (link) void rpcResult("customer_came_from", { p_id: newId, p_token: tok, p_link: link });
+      await consent({ id: newId, token: tok, name: r.args.p_name, email: r.args.p_email, phone: r.args.p_phone });
     } finally { setBusy(false); }
   }
 
@@ -521,7 +536,7 @@ export default function LearnForm(p: LearnFormProps) {
     // step 2 asks for it again, with what was typed and why, and saves it before the lesson is sent.
     const ec = emReadBoth(em1, em2, acc.phone);
     const saved = "error" in ec ? { problem: ec } : await saveEm(acc, ec.first, ec.second);
-    toLesson({ id: acc.id, token: acc.token, name: acc.name, email: acc.email, phone: acc.phone, made: true }, { gender: acc.gender, height: acc.height }, false, { need: saved !== true, two: true });
+    toLesson({ id: acc.id, token: acc.token, name: acc.name, email: acc.email, phone: acc.phone, made: true }, {}, false, { need: saved !== true, two: true });
     if (saved !== true) {
       if ("problem" in saved) emShow(saved.problem);
       else setErr({ text: saved.text });
@@ -544,9 +559,9 @@ export default function LearnForm(p: LearnFormProps) {
     try {
       let b: { ok?: boolean; error?: string; id?: unknown; token?: unknown; name?: unknown; email?: unknown } = {};
       try {
-        const r = await fetch("/api/account", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: ident, password: si.password, check, page: true }) });
+        const r = await fetch("/api/account", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: ident, password: si.password, check, page: true, pad: isPad() }) });
         b = (await r.json().catch(() => ({}))) as typeof b;
-      } catch { /* offline: the generic message below */ }
+      } catch (e) { b = { error: netCode(e) }; }
       if (b.error === "must_change") {
         setSi({ id: "", password: "" });
         ck.clear();
@@ -557,7 +572,7 @@ export default function LearnForm(p: LearnFormProps) {
         if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); } // a token is good for one try
         const m = t.errors;
         return setErr({ text: b.error === "wrong" ? m.signin_bad : b.error === "locked" ? m.signin_locked : b.error === "slow" ? m.slow
-          : b.error === "check" ? m.check : b.error === "missing" ? m.signin_empty : m.generic,
+          : b.error === "check" ? m.check : b.error === "missing" ? m.signin_empty : netSay(m.generic, b.error),
           field: b.error === "wrong" || b.error === "missing" ? "signin" : undefined });
       }
       setSi({ id: "", password: "" });
@@ -574,11 +589,11 @@ export default function LearnForm(p: LearnFormProps) {
     const ew = emergencyWords(p.locale), em = (x: EmContact | null | undefined) => (x ? { name: x.name, phone: x.phone, relation: x.rel } : null);
     const asked: [string, unknown, string][] = [
       ["whatsapp", { same: pl.whatsapp_same, phone: pl.whatsapp ?? "" }, t.waLabel], ["birth_date", pl.birth_date, t.birth],
-      ["nationality", pl.nationality, t.nationality], ["height", String(pl.height), t.height], ["instagram", pl.instagram, t.instagram],
+      ["nationality", pl.nationality, t.nationality], ["height", pl.height === undefined ? undefined : String(pl.height), t.height], ["instagram", pl.instagram, t.instagram],
       ["linkedin", pl.linkedin, t.linkedin], ["profession", pl.profession, t.profession], ["workplace", pl.workplace, t.workplace],
       ["heard_from", pl.heard_from, t.heard], ["emergency", em(ec?.first), ew.title], ["emergency2", em(ec?.second), ew.title2],
     ];
-    const hit = asked.find(([k, a]) => fixed.current.includes(k) && sameAsHeld(k, a, held.current));
+    const hit = asked.find(([k, a]) => a !== undefined && fixed.current.includes(k) && sameAsHeld(k, a, held.current));
     return hit ? [hit[2], hit[0]] : null;
   }
 
@@ -615,7 +630,7 @@ export default function LearnForm(p: LearnFormProps) {
       if (need.privacy) await rpcResult("customer_consents", { p_id: acct.id, p_token: acct.token, p_privacy: p.privacyVersion });
       const payload = { ...r.payload, ...(need.privacy ? { privacy_version: p.privacyVersion } : {}), ...(emSaved.current ? { emergency_saved: true } : {}) };
       const res = await rpcResult<{ ok: boolean; error?: string; index?: number }>("customer_learn_apply", { p_id: acct.id, p_token: acct.token, p: payload });
-      if (!("data" in res) || !res.data) return setErr({ text: t.errors.generic });
+      if (!("data" in res) || !res.data) return setErr({ text: netSay(t.errors.generic) });
       if (res.data.ok) {
         setDone(true);
         setSent(null);
@@ -637,7 +652,7 @@ export default function LearnForm(p: LearnFormProps) {
     } finally { setBusy(false); }
   }
 
-  if (track) return <LearnTrack token={track} locale={p.locale} session={acct} />;
+  if (track) return <LearnTrack key={track} token={track} locale={p.locale} facts={p.facts} session={acct} />;
   if (closed) return <LearnClosed title={p.closedTitle} text={p.closedText} />;
 
   if (done) {
@@ -657,6 +672,7 @@ export default function LearnForm(p: LearnFormProps) {
 
   // A question staff flagged on the account: said under it (the account's answer is in the box, to be checked).
   const flagNote = (k: string) => flagged.includes(k) && <small className="ln-hint ln-flag">{t.flagged}</small>;
+  const skipSeen = adult ? skip : skip.filter((k) => k === "whatsapp"); // a question that is not asked now is not named
   const knownLabel = (k: Known) => ({ whatsapp: t.waLabel, birth_date: t.birth, nationality: t.nationality, instagram: t.instagram, linkedin: t.linkedin,
     profession: t.profession, workplace: t.workplace, heard_from: t.heard })[k];
   // One choice of a group: a real radio button in its label, drawn as the card, pill or row (one tab stop per
@@ -763,11 +779,6 @@ export default function LearnForm(p: LearnFormProps) {
             {under("last")}
           </label>
         </div>
-        <span className="ln-label" id={`${id}ag`}>{t.gender}</span>
-        <div className="ln-pills" role="radiogroup" aria-labelledby={`${id}ag`} {...bad("gender")}>
-          {(["male", "female"] as Gender[]).map((g) => radio(`${id}ag`, a.gender === g, () => setAcc("gender", g), t[g], "ln-pill", kept && a.gender !== g))}
-        </div>
-        {under("gender")}
         <label className="ln-field">
           <span>{t.email}</span>
           <input className="ln-input" value={a.email} onChange={(e) => setAcc("email", e.target.value)} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} dir="ltr" maxLength={254} readOnly={kept} enterKeyHint="next" {...bad("email")} />
@@ -787,11 +798,6 @@ export default function LearnForm(p: LearnFormProps) {
           <PasswordBox className="ln-input" value={a.password} onChange={(e) => setAcc("password", e.target.value)} autoComplete="new-password" dir="ltr" maxLength={72} readOnly={kept} enterKeyHint="next" {...bad("password")} />
           <small className="ln-hint">{t.pwdHint}</small>
           {under("password")}
-        </label>
-        <label className="ln-field">
-          <span>{t.height}</span>
-          <input className="ln-input" value={a.height} onChange={(e) => setAcc("height", latinDigits(e.target.value).replace(/\D/g, ""))} inputMode="numeric" maxLength={3} placeholder={range(...ACCOUNT_HEIGHT)} readOnly={kept} enterKeyHint="next" {...bad("acct_height")} />
-          {under("acct_height")}
         </label>
         <div ref={emBox}>
           <EmergencyFields one={em1} two={em2} onChange={onEm} offerTwo problem={emErr} look={EM_LOOK} />
@@ -850,7 +856,7 @@ export default function LearnForm(p: LearnFormProps) {
                 {c.who === "child" && <small className="ln-hint">{t.childNameHint}</small>}
               </label>
             )}
-            {c.who === "self" ? <p className="ln-hint ln-hint-row">{t.selfNote}</p> : (
+            {c.who === "self" ? !need.height && <p className="ln-hint ln-hint-row">{t.selfNote}</p> : (
               <>
                 <div className="ln-row">
                   <label className="ln-field">
@@ -887,8 +893,8 @@ export default function LearnForm(p: LearnFormProps) {
         <span className="ln-label ln-label-h">{t.details}</span>
         {anyChild && <p className="ln-hint">{t.parentHint}</p>}
         {/* A signed-in account is not asked again what it holds (the owner, 2026-10-25): named here, a tap away. */}
-        {skip.length > 0 && (
-          <p className="ln-hint ln-skip">{t.skipped(skip.map(knownLabel).join(", "))} <button type="button" className="ln-link" onClick={() => setSkip([])}>{t.showThem}</button></p>
+        {skipSeen.length > 0 && (
+          <p className="ln-hint ln-skip">{t.skipped(skipSeen.map(knownLabel).join(", "))} <button type="button" className="ln-link" onClick={() => setSkip([])}>{t.showThem}</button></p>
         )}
         {/* WhatsApp (the owner, 2026-10-07): Yes - the mobile - or No and the number, typed as the mobile is. */}
         {!skip.includes("whatsapp") && mobile && (
@@ -910,6 +916,7 @@ export default function LearnForm(p: LearnFormProps) {
             </div>
           </div>
         )}
+        {adult && <>
         {!skip.includes("birth_date") && <div className="ln-field">
           <span className="ln-label" id={`${id}b`}>{t.birth}</span>
           <div className="ln-dob" role="group" aria-labelledby={`${id}b`}>
@@ -957,13 +964,23 @@ export default function LearnForm(p: LearnFormProps) {
           <small className="ln-hint">{t.linkedinHint}</small>
           {flagNote("linkedin")}
         </label>}
-        {!skip.includes("profession") && <label className="ln-field">
+        {/* Somebody who works gives a profession and a company; for the others the answer is both (lib/work-status.ts). */}
+        {(!skip.includes("profession") || !skip.includes("workplace")) && (
+          <>
+            <span className="ln-label" id={`${id}wk`}>{pw.work}</span>
+            <div className="ln-pills" role="radiogroup" aria-labelledby={`${id}wk`} {...bad("work")}>
+              {WORK.map((w) => radio(`${id}wk`, f.work === w, () => setWork(w), pw[w], "ln-pill"))}
+            </div>
+            {f.work !== "working" && <>{flagNote("profession") || flagNote("workplace")}</>}
+          </>
+        )}
+        {f.work === "working" && !skip.includes("profession") && <label className="ln-field">
           <span>{t.profession}</span>
           <input dir="auto" className="ln-input" value={f.profession} onChange={(e) => setContact("profession", e.target.value)} autoComplete="organization-title" autoCapitalize="words" list={`${id}-prof-sugg`} maxLength={80} placeholder={t.professionPh} {...bad("profession")} />
           <AnswerList id={`${id}-prof-sugg`} field="profession" />
           {flagNote("profession")}
         </label>}
-        {!skip.includes("workplace") && <label className="ln-field">
+        {f.work === "working" && !skip.includes("workplace") && <label className="ln-field">
           <span>{t.workplace}</span>
           <input dir="auto" placeholder=" " className="ln-input" value={f.workplace} onChange={(e) => setContact("workplace", e.target.value)} autoComplete="organization" autoCapitalize="words" list={`${id}-work-sugg`} maxLength={120} {...bad("workplace")} />
           <AnswerList id={`${id}-work-sugg`} field="workplace" />
@@ -977,6 +994,7 @@ export default function LearnForm(p: LearnFormProps) {
             {HEARD.map((h) => <option key={h} value={h}>{t.heardOpts[h]}</option>)}
           </select>
         </label>}
+        </>}
         <label className="ln-field">
           <span>{t.notes}</span>
           <textarea dir="auto" placeholder=" " className="ln-input" value={f.notes} onChange={(e) => setContact("notes", e.target.value)} rows={3} maxLength={600} {...bad("notes")} />

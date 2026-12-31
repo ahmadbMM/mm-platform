@@ -31,6 +31,16 @@ async function unfold(page: Page) {
     if (await shut.count()) await shut.first().locator("summary").click();
   }
 }
+/** The site keeps the sessions ahead for a minute: a list read under an earlier spec's sessions is waited out, so the
+ *  dates offered are this scene's whatever ran before. */
+async function nights(page: Page, n: number) {
+  test.setTimeout(180_000);
+  const origin = test.info().project.use.baseURL as string;
+  await expect.poll(async () => {
+    const r = await page.request.post("/api/booking/move", { headers: { origin }, data: { from: "s-jcc", list: true, locale: "en" } });
+    return ((await r.json()) as { targets?: unknown[] }).targets?.length;
+  }, { timeout: 75_000, intervals: [1_000, 5_000] }).toBe(n);
+}
 async function act(card: Locator, name: string) {
   await card.locator(".tk-acts-btn").click();
   await card.locator(".tk-acts-dlg").getByRole("button", { name, exact: true }).click();
@@ -91,12 +101,12 @@ test("dialogs that cannot be fetched are said so, with a way on; once they come,
   const later = /\/_next\/static\/chunks\/.*\.js/;
   await page.route(later, (r) => r.abort());
   await act(party(page), "Cancel");
-  await expect(said).toHaveText("Something went wrong · Try again");
+  await expect(said).toHaveText("Something went wrong on our side. Try again in a minute. Try again");
   await expect(said.getByRole("link", { name: "Try again" })).toHaveAttribute("href", "/bookings");
   // no signal: the network is blamed, and nothing offers to drop the page
   await context.setOffline(true);
   await act(party(page), "Cancel");
-  await expect(said).toHaveText("Connection error. Check your network.");
+  await expect(said).toHaveText("No connection. Check your internet and try again.");
   await context.setOffline(false);
   await page.unroute(later);
   await act(party(page), "Cancel");
@@ -233,6 +243,7 @@ test("The locker: Change its time and door on the cabinet, Remove it, then Add a
 
 test("Move to another date lists the other circuit nights, a full one as Waitlist, and moves the whole booking in one write", async ({ page }) => {
   await signIn(page);
+  await nights(page, 3);
   await open(page);
   await act(party(page), "Move to another date");
   const d = dialog(page);
@@ -263,6 +274,7 @@ test("Move to another date lists the other circuit nights, a full one as Waitlis
 // make them confirm it while telling them clearly what will happen especially the waitlist and that they would need to wait".
 test("A move onto a full night says what it means first; Keep booking changes nothing, Join waitlist moves", async ({ page }) => {
   await signIn(page);
+  await nights(page, 3);
   await open(page);
   await act(party(page), "Move to another date");
   const d = dialog(page);

@@ -1,7 +1,7 @@
 // What the page knows, and how it asks for it. The database decides everything (rentals migrations 20261105120000
 // onwards; the rework, 20261109120000; the enhancements, 20261111140000); this page only asks and says what it was told.
-// Nothing here is kept on the phone: the language, the page to come back to after a sign-in, the plan prompts skipped and
-// the one-time Home Screen how-to are the only things in storage.
+// In the phone's storage: the language, the page to come back to after a sign-in, the plan prompts skipped, the one-time
+// Home Screen how-to, and the next shift with an "I have arrived" not sent yet (kept.ts); nothing else.
 //
 // Every field the enhancements added is optional here: a database without them (old data) draws the page as before.
 
@@ -18,7 +18,7 @@ export type Opp = Logistics & { id: string; title: string | null; ride_kind: str
   /** The database keeps a reserve (portals-5): an offer of help on a full team joins it. */
   reserve?: boolean;
   /** Somebody is on the reserve, so a place that opens is staff's to give: yes or no, never how many. */
-  reserve_waiting?: boolean };
+  reserve_waiting?: boolean; role_says?: RoleSays };
 /** A role and how many it needs. With slot, from and to it is a time slot of its own (portals-6): the volunteer picks one or
  *  more when offering help. from and to are moments (ISO); a role without them lasts the whole event. */
 export type RoleNeed = { name: string; needed: number; filled: number; slot?: string; from?: string | null; to?: string | null };
@@ -36,7 +36,14 @@ export type Mine = Logistics & { id: string; title: string | null; ride_kind: st
   /** Children are at this session (staff's switch on the opportunity): the conduct lines lead its briefing. */
   children?: boolean | null;
   // the slots they took (portals-6)
-  slots?: MySlot[] | null };
+  slots?: MySlot[] | null;
+  // the round of 2026-12-30 (rentals 20261231171800): running late, whether this team scans tickets, the sentence staff
+  // wrote for each role, and what they wrote for the place
+  late_min?: number | null; late_at?: string | null; scans?: boolean | null; role_says?: RoleSays; place?: Place | null };
+/** One sentence per role, by the role's name: empty until staff write it. */
+export type RoleSays = Record<string, { en: string | null; ar: string | null }> | null;
+/** Written once per place by staff: the words that say where you are, the first-aid point, and what riders ask there. */
+export type Place = { say: string | null; say_ar: string | null; aid: string | null; aid_ar: string | null; asks: { q: string | null; q_ar: string | null; a: string | null; a_ar: string | null }[] | null };
 export type RecordRow = { id: number; hours: number; on: string; note: string | null; session_id: string | null; title: string | null; ride_kind: string | null };
 /** One event's hours, all of them (record holds only the newest 30 rows), once volunteer_me sends them. */
 export type EventHours = { session_id: string; hours: number; on: string; title: string | null; ride_kind: string | null };
@@ -138,7 +145,7 @@ export function say(e: Pick<Err, "code" | "detail"> & { status?: number }): stri
   }
   if (e.code === "VOL_GENDER") return t(S.prof?.gender ? "errGender" : "errGenderUnknown");
   if (Object.prototype.hasOwnProperty.call(map, e.code)) return t(map[e.code]);
-  return t(e.code === "NETWORK" || e.status === 0 ? "errConnection" : "errServer");
+  return t(e.code === "NETWORK" ? "errConnection" : "errServer");
 }
 /** The answers that mean the work page is no longer theirs. */
 export const lost = (code: string) => /^VOL_(CLOSED|NOT_VOLUNTEER|NOT_ACCEPTED|ACCOUNT|AGREE|TOKEN)$/.test(code);
@@ -146,6 +153,9 @@ export const lost = (code: string) => /^VOL_(CLOSED|NOT_VOLUNTEER|NOT_ACCEPTED|A
  *  does not have (501 NOT_BUILT): that one is never there on the next try either. */
 export const unsent = (e: Err) => e.code === "NETWORK" || e.code === "UNREACHABLE" || e.status === 0 || (e.status >= 500 && e.status !== 501 && e.code !== "NOT_BUILT");
 
+let onRead: () => void = () => undefined;
+/** What follows every "who am I" that was answered (main.ts: the next shift is kept, a kept arrival is sent). */
+export const onReadMe = (fn: () => void) => { onRead = fn; };
 const asProf = (d: unknown): Prof | null => (d && typeof d === "object" ? d as Prof : null);
 /** A "who am I" asked before the Updates page marked everything read is out of date on that one count. */
 const unreadSince = (asked: number) => { if (S.me && S.seenAt > asked) S.me.unread = 0; };
@@ -161,6 +171,7 @@ export async function reloadMe(): Promise<boolean> {
   if (overNow(m)) { endSession(); return false; }
   if (m.ok) { S.me = m.data && m.data.signedIn !== false ? m.data : null; unreadSince(asked); }
   if (!S.me) S.prof = null; else if (p.ok) S.prof = asProf(p.data);
+  if (m.ok) onRead();
   return m.ok;
 }
 /** Who they are, their profile and the opportunities, all three at once (the first paint waited on three round trips to
@@ -173,7 +184,8 @@ export async function load(): Promise<void> {
   if (w !== writes) return load(); // an answer was saved meanwhile: this read may be from before it
   if (overNow(m)) { endSession(); S.boot = ""; return; } // the sign-in, not "a fault on our side"
   if (m.ok) { S.me = m.data && m.data.signedIn !== false ? m.data : null; unreadSince(asked); }
-  S.boot = m.ok || S.me ? "" : m.code === "NETWORK" || m.status === 0 ? "offline" : "server";
+  S.boot = m.ok || S.me ? "" : m.code === "NETWORK" ? "offline" : "server";
+  if (m.ok) onRead();
   if (!S.me) { S.prof = null; S.opps = null; S.err = ""; return; }
   if (p.ok) S.prof = asProf(p.data);
   S.err = o.ok ? "" : say(o);

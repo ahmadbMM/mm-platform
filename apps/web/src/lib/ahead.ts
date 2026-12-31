@@ -21,7 +21,7 @@
 // lib/__tests__/ahead.test.ts holds both to the edge's own rules, so neither asks for a page the edge does not keep.
 
 /** The same for everyone: lib/page-cache.ts ACCOUNT_FREE_PAGES. */
-const FREE: readonly string[] = ["about", "help", "terms", "privacy", "journal", "gallery", "business", "routes", "bikes", "ambassadors"];
+const FREE: readonly string[] = ["about", "help", "terms", "privacy", "journal", "gallery", "business", "routes", "bikes", "ambassadors", "races"];
 /** The registration forms, the same for everyone as well: lib/page-cache.ts FORM_PAGES. */
 const FORMS: readonly string[] = ["/community/registration", "/petromin", "/saturday", "/lockers", "/farmhouse"];
 /** Drawn for each visitor, or no page at all, by the first part of the address (page-cache.ts SKIP, and proxy.ts's own). The

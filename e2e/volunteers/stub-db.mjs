@@ -68,7 +68,7 @@ const note = (kind, session_id = null, data = {}) => {
 // what volunteer_opportunities shows anyone: no briefing, no caps, no contact, no thanks; nothing of 20261111140000 on an old database
 const NEW_OPP = ["meet_point", "meet_map", "bring", "provided", "shirt_pickup", "demands", "partner", "partner_ar", "skills", "skills_ar", "gender"];
 const pub = (o) => {
-  const { briefing, caps, contact_name, contact_phone, thanks_note, children, arrival_code, ...rest } = o; void briefing; void caps; void contact_name; void contact_phone; void thanks_note; void children; void arrival_code;
+  const { briefing, caps, contact_name, contact_phone, thanks_note, children, arrival_code, place, ...rest } = o; void place; void briefing; void caps; void contact_name; void contact_phone; void thanks_note; void children; void arrival_code;
   if (db.old) for (const k of NEW_OPP) delete rest[k];
   return rest;
 };
@@ -77,7 +77,7 @@ const mine = () => [...db.shifts.entries()].map(([id, sh]) => {
   const open = Date.parse(o.closes_at) > Date.now() && (!o.opens_at || Date.parse(o.opens_at) <= Date.now());
   const cert = db.certs.get(id);
   return { id, title: o.title, ride_kind: o.ride_kind, date: o.date, time: o.time, location: o.location, status: sh.status, role: sh.role ?? null, lead: !!sh.lead,
-    clock_in: sh.clock_in ?? null, clock_out: sh.clock_out ?? null, opens_at: o.opens_at, closes_at: o.closes_at, starts_at: `${o.date}T17:00:00+03:00`,
+    clock_in: sh.clock_in ?? null, clock_out: sh.clock_out ?? null, opens_at: o.opens_at, closes_at: o.closes_at, starts_at: o.starts_at ?? `${o.date}T17:00:00+03:00`,
     briefing: sh.status === "accepted" || sh.status === "done" ? o.briefing : null, cancelled: false,
     can_work: (sh.status === "accepted" || sh.status === "done") && db.rider.status === "active" && open,
     reward: sh.reward ?? null, cert: cert ? { serial: cert.serial, hours: cert.hours } : null,
@@ -85,6 +85,7 @@ const mine = () => [...db.shifts.entries()].map(([id, sh]) => {
     // the time slots taken, or asked for (portals-6): only where a role has times
     ...(sh.slots ? { slots: sh.slots.map((k) => o.role_needs.find((n) => n.slot === k)).map(({ slot, name, from, to }) => ({ slot, name, from, to })) } : {}) };
 });
+const LEVELS = [{ points: 5, pct: 50 }, { points: 10, pct: 100 }]; // what the work points buy
 // every key of 20261111140000 on each shift, null where it does not apply (as volunteer_me sends them)
 const enhanced = (o, sh) => {
   const team = sh.status === "accepted" || sh.status === "done";
@@ -100,12 +101,14 @@ const enhanced = (o, sh) => {
     contact_name: team ? o.contact_name : null, contact_phone: team ? o.contact_phone : null, meet_point: team ? o.meet_point : null, meet_map: team ? o.meet_map : null,
     bring: team ? o.bring : null, provided: team ? o.provided : null, shirt_pickup: team ? o.shirt_pickup : null, demands: team ? o.demands : null,
     ends_at: team && o.time ? `${o.date}T23:00:00+03:00` : null, children: team ? !!o.children : null,
+    // the day of a shift (20261231171800)
+    late_min: sh.late_min ?? null, scans: team && !!o.caps.checkin, role_says: o.role_says ?? null, place: team ? o.place ?? null : null,
   };
 };
 const team = (id) => {
   const sh = db.shifts.get(id);
   const me = { shift: 10, name: db.rider.name, role: sh.role ?? null, status: sh.status, me: true, lead: !!sh.lead, clock_in: sh.clock_in ?? null, clock_out: sh.clock_out ?? null,
-    clock_in_by: sh.clock_in_by ?? null, clock_out_by: sh.clock_out_by ?? null, briefed: !!sh.briefed_at };
+    clock_in_by: sh.clock_in_by ?? null, clock_out_by: sh.clock_out_by ?? null, briefed: !!sh.briefed_at, late_min: sh.late_min ?? null };
   return [me, ...db.mates.map((m) => ({ ...m, me: false }))]
     .sort((a, b) => Number(!!b.clock_in && !b.clock_out) - Number(!!a.clock_in && !a.clock_out) || a.name.localeCompare(b.name));
 };
@@ -210,6 +213,7 @@ const server = createServer((req, res) => {
           me.extra_hours = db.rider.records.filter((r) => !r.session_id).map((r) => ({ id: r.id, on: r.on, hours: r.hours })).reverse();
           me.concern = true; // it takes a concern, and the agreement's version holds the conduct lines
           me.conduct = true;
+          me.points = db.rider.points == null ? null : { points: db.rider.points, levels: LEVELS };
         }
         return send(res, me);
       }
@@ -372,6 +376,32 @@ const server = createServer((req, res) => {
         if (o.arrival_code && body.p_code !== o.arrival_code) return send(res, { error: "VOL_ARRIVAL_CODE" });
         sh.clock_in = sh.clock_in ?? new Date().toISOString(); sh.clock_in_by ??= "self"; sh.clock_out = null; sh.clock_out_by = null;
         return send(res, { ok: true, clock_in: sh.clock_in, clock_out: null });
+      }
+      case "volunteer_late": {
+        const sh = db.shifts.get(o?.id);
+        if (!sh || sh.status !== "accepted") return raise(res, "VOL_NOT_ACCEPTED");
+        sh.late_min = body.p_min ?? null;
+        return send(res, { ok: true, late_min: sh.late_min });
+      }
+      case "volunteer_arrive_kept": { // tapped p_ago seconds ago, without a connection
+        const no = gate();
+        if (no) return raise(res, no);
+        if (body.p_ago > 7200) return raise(res, "VOL_KEPT_OLD");
+        const sh = db.shifts.get(o.id);
+        sh.clock_in ??= new Date(Date.now() - body.p_ago * 1000).toISOString(); sh.clock_in_by ??= "self"; sh.kept_at = new Date().toISOString();
+        return send(res, { ok: true, clock_in: sh.clock_in, clock_out: null });
+      }
+      case "volunteer_ticket_day": // a ticket that is not on this list: the day it is for
+        return send(res, { date: body.p_ref && "q9999999".startsWith(body.p_ref.slice(0, 8)) ? "2099-11-07" : null });
+      case "customer_work_points":
+        return send(res, { points: db.rider.points ?? 0, levels: LEVELS, until: "2099-12-31", codes: db.workCodes ?? [] });
+      case "customer_work_redeem": {
+        const l = LEVELS.find((x) => x.points === body.p_points);
+        if (!l || (db.rider.points ?? 0) < l.points) return send(res, { ok: false, reason: "short" });
+        db.rider.points -= l.points;
+        const c = { code: "WP-7K2M9QXD", pct: l.pct, expires_at: "2099-12-31T20:59:59Z", used: false };
+        (db.workCodes ??= []).unshift(c);
+        return send(res, { ok: true, ...c });
       }
       case "volunteer_clock_out": { const sh = db.shifts.get(body.p_session); sh.clock_out = new Date().toISOString(); sh.clock_out_by = "self"; return send(res, { ok: true }); }
       case "volunteer_team": {

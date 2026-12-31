@@ -12,7 +12,7 @@
 
 .xa, .xpb {
   --xa-paper: var(--mm-offwhite); --xa-ink: var(--mm-black); --xa-ink-2: var(--mm-ink-2); --xa-ink-3: var(--mm-ink-3); --xa-go: var(--mm-green-ink); --xa-go-2: var(--mm-green-press); --xa-go-wash: var(--mm-green-wash);
-  --xa-track: var(--mm-track); --xa-line: var(--mm-line); --xa-line-2: var(--mm-line-2); --xa-line-3: rgba(26, 25, 25, .48);
+  --xa-track: var(--mm-track); --xa-line: var(--mm-line); --xa-line-2: var(--mm-line-2); --xa-line-3: var(--mm-line-3);
   --xa-r-card: var(--mm-r-card); --xa-r-ctl: var(--mm-r-ctl); --xa-r-hero: 24px; --xa-r-bar: 32px;
   --xa-pl-1: var(--mm-sh-card);
   --xa-pl-2: var(--mm-sh-raised);
@@ -24,30 +24,30 @@ html:is([lang="ar"], [lang="ur"]) :is(.xa, .xpb) { --xa-fh: var(--cs-font-ar), v
 
 /* Each kind's colours and drawing (the app's .ev-<kind> block, 2026-12-10/14): the card's ground (--kb), its ink (--ko),
    the drawing (--k-art), the stripe along a card's foot (--k-motif), and the slant of a kind whose name leans. */
-.xa-k.ev-jcc { --kb: #0B1B3F; --ko: #FFFFFF; --k-art: var(--art2-jcc); --k-motif: var(--motif2-jcc); }
-.xa-k.ev-saturday { --kb: #0B3D2C; --ko: #FFFFFF; --k-art: var(--art2-sat); --k-motif: var(--motif2-sat); }
-.xa-k.ev-wed { --kb: #2F4D68; --ko: #FFFFFF; --k-art: var(--art2-wed); --k-motif: var(--motif2-wed); }
-.xa-k.ev-fri { --kb: #9A3412; --ko: #FFFFFF; --k-art: var(--art2-fri); --k-motif: var(--motif2-fri); }
-.xa-k.ev-swim { --kb: #0D7D8F; --ko: #FFFFFF; --k-art: var(--art2-pool); --k-motif: var(--motif2-pool); }
-.xa-k.ev-workshop { --kb: #0F3F3C; --ko: #FFFFFF; --k-art: var(--art2-prep); --k-motif: var(--motif2-prep); }
+.xa-k.ev-jcc { --kb: #0B1B3F; --ko: var(--mm-white); --k-art: var(--art2-jcc); --k-motif: var(--motif2-jcc); }
+.xa-k.ev-saturday { --kb: #0B3D2C; --ko: var(--mm-white); --k-art: var(--art2-sat); --k-motif: var(--motif2-sat); }
+.xa-k.ev-wed { --kb: #2F4D68; --ko: var(--mm-white); --k-art: var(--art2-wed); --k-motif: var(--motif2-wed); }
+.xa-k.ev-fri { --kb: #9A3412; --ko: var(--mm-white); --k-art: var(--art2-fri); --k-motif: var(--motif2-fri); }
+.xa-k.ev-swim { --kb: #0D7D8F; --ko: var(--mm-white); --k-art: var(--art2-pool); --k-motif: var(--motif2-pool); }
+.xa-k.ev-workshop { --kb: #0F3F3C; --ko: var(--mm-white); --k-art: var(--art2-prep); --k-motif: var(--motif2-prep); }
 .xa-k.ev-yoga { --kb: #F3E9F6; --ko: #40204F; --k-art: var(--art2-yoga); --k-motif: var(--motif2-yoga); }
-.xa-k.ev-farm { --kb: #1C1410; --ko: #FFFFFF; --k-art: var(--art2-farm); --k-motif: var(--motif2-farm); }
-.xa-k.ev-paint { --kb: #FFFFFF; --ko: #1F1F1F; --k-art: var(--art2-paint); --k-motif: var(--motif2-paint); }
+.xa-k.ev-farm { --kb: #1C1410; --ko: var(--mm-white); --k-art: var(--art2-farm); --k-motif: var(--motif2-farm); }
+.xa-k.ev-paint { --kb: var(--mm-white); --ko: #1F1F1F; --k-art: var(--art2-paint); --k-motif: var(--motif2-paint); }
 .xa-k.ev-alula { --kb: #E9C79C; --ko: #3A2416; --k-art: var(--art2-alu); --k-motif: var(--motif2-alu); }
 .xa-k.ev-blood { --kb: #FFF5F6; --ko: #4C0519; --k-art: var(--art2-blood); --k-motif: var(--motif2-blood); }
-.xa-k.ev-ktbus { --kb: #0F4C8A; --ko: #FFFFFF; --k-art: var(--art2-bus); --k-motif: var(--motif2-bus); }
-.xa-k.ev-petromin { --kb: #111111; --ko: #FFFFFF; --k-art: var(--art2-pm); --k-motif: var(--motif2-pm); }
-.xa-k.ev-snd96 { --kb: #03301C; --ko: #FFFFFF; --k-art: var(--art2-snd); --k-motif: var(--motif2-snd); }
-.xa-k.ev-runher { --kb: #C2416E; --ko: #FFFFFF; --k-art: var(--art2-run); --k-motif: var(--motif2-run); }
-.xa-k.ev-vlap { --kb: #0D0D0D; --ko: #FFFFFF; --k-art: var(--art2-vl); --k-motif: var(--motif2-vl); --k-lean: -9deg; }
-.xa-k.ev-rm10k { --kb: #B3200F; --ko: #FFFFFF; --k-art: var(--art2-rmb); --k-motif: var(--motif2-rmb); }
+.xa-k.ev-ktbus { --kb: #0F4C8A; --ko: var(--mm-white); --k-art: var(--art2-bus); --k-motif: var(--motif2-bus); }
+.xa-k.ev-petromin { --kb: #111111; --ko: var(--mm-white); --k-art: var(--art2-pm); --k-motif: var(--motif2-pm); }
+.xa-k.ev-snd96 { --kb: #03301C; --ko: var(--mm-white); --k-art: var(--art2-snd); --k-motif: var(--motif2-snd); }
+.xa-k.ev-runher { --kb: #C2416E; --ko: var(--mm-white); --k-art: var(--art2-run); --k-motif: var(--motif2-run); }
+.xa-k.ev-vlap { --kb: #0D0D0D; --ko: var(--mm-white); --k-art: var(--art2-vl); --k-motif: var(--motif2-vl); --k-lean: -9deg; }
+.xa-k.ev-rm10k { --kb: #B3200F; --ko: var(--mm-white); --k-art: var(--art2-rmb); --k-motif: var(--motif2-rmb); }
 .xa-k.ev-defe5k { --kb: #FDF0F6; --ko: #4A1230; --k-art: var(--art2-defe); --k-motif: var(--motif2-defe); }
 .xa-k.ev-ktri { --kb: #E8F4FF; --ko: #0B2F57; --k-art: var(--art2-ktri); --k-motif: var(--motif2-ktri); }
-.xa-k.ev-t100r { --kb: #02162D; --ko: #FFFFFF; --k-art: var(--art2-race); --k-motif: var(--motif2-race); }
+.xa-k.ev-t100r { --kb: #02162D; --ko: var(--mm-white); --k-art: var(--art2-race); --k-motif: var(--motif2-race); }
 .xa-k.ev-event { --kb: #F8F3FF; --ko: #2E1065; --k-art: var(--art2-evt); --k-motif: var(--motif2-evt); }
-.xa-k.ev-testride { --kb: #3F3F46; --ko: #FFFFFF; --k-art: var(--art2-trd); --k-motif: var(--motif2-trd); }
-.xa-k.ev-arena { --kb: #24090B; --ko: #FFFFFF; --k-art: var(--art2-are); --k-motif: var(--motif2-are); }
-.xa-k.ev-tyouth { --kb: #005A2C; --ko: #FFFFFF; --k-art: var(--art2-tyouth); --k-motif: var(--motif2-tyouth); }
+.xa-k.ev-testride { --kb: #3F3F46; --ko: var(--mm-white); --k-art: var(--art2-trd); --k-motif: var(--motif2-trd); }
+.xa-k.ev-arena { --kb: #24090B; --ko: var(--mm-white); --k-art: var(--art2-are); --k-motif: var(--motif2-are); }
+.xa-k.ev-tyouth { --kb: #005A2C; --ko: var(--mm-white); --k-art: var(--art2-tyouth); --k-motif: var(--motif2-tyouth); }
 [dir="rtl"] :is(.xa, .xpb) .k-art { transform: scaleX(-1); }
 /* the race's own page keeps its real course over the heat, never turned round */
 .xa-k.ev-rm10k .xa-hero-art { --k-art: var(--bu-heat); }
@@ -233,7 +233,7 @@ html:is([lang="ar"], [lang="ur"]) .xa-band-t { font-size: var(--mm-fs-17); trans
 /* a date's Details: a pop-up in the middle of the screen at every width */
 .xa-dlg { inset: 0; margin: auto; padding: 0; border: 0; border-radius: var(--xa-r-card); width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow-y: auto;
   background: var(--mm-white); color: var(--xa-ink); box-shadow: 0 20px 60px rgba(0, 0, 0, .3); }
-.xa-dlg::backdrop { background: rgba(26, 25, 25, .36); }
+.xa-dlg::backdrop { background: var(--mm-scrim); }
 .xa-dlg-in { position: relative; padding: 22px 20px 20px; }
 .xa-dlg-k { margin: 0 0 4px; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-label); color: var(--xa-ink-2); }
 .xa-dlg-t { margin: 0 0 12px; margin-inline-end: 40px; font-family: var(--xa-fh); font-size: 22px; font-weight: var(--mm-fw-title); line-height: 1.2; }
@@ -250,3 +250,11 @@ html:is([lang="ar"], [lang="ur"]) .xa-band-t { font-size: var(--mm-fs-17); trans
 .xa-btn2:hover { border-color: var(--xa-line-3); }
 
 @media (prefers-reduced-motion: reduce) { .xa-more > summary svg { transition: none; } }
+
+/* "Tell me when it is announced", under the line of a kind with no date */
+.xa-ann { margin: 14px 0 0; }
+.xa .xa-ann-go { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 22px; box-sizing: border-box; border: 0; border-radius: var(--mm-r-pill); background: var(--xa-go); color: var(--mm-white); font: inherit; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-title); line-height: 1.25; text-align: center; text-decoration: none; cursor: pointer; }
+.xa .xa-ann-go:disabled { opacity: .6; cursor: default; }
+.xa-ann-on { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 48px; margin: 0; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-title); color: var(--xa-go); }
+.xa-ann-on button { min-height: 44px; min-width: 44px; padding: 0; text-align: start; border: 0; border-radius: var(--mm-r-pill); background: none; color: var(--xa-ink-2); font: inherit; font-weight: var(--mm-fw-strong); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.xa-ann-said { margin: 6px 0 0; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-strong); color: var(--mm-amber); }

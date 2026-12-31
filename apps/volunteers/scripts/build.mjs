@@ -64,9 +64,12 @@ const cssName = `app-${hash(css)}.css`;
 writeFileSync(join(dist, cssName), css);
 // 404.html names the styles as index.html does: there is no /app.css in dist, and the Worker answered it with this same
 // page (text/html), which a browser refuses as a stylesheet, so the page came out bare.
-const notFound = readFileSync(join(root, "static", "404.html"), "utf8");
-if (!notFound.includes('href="/app.css"')) throw new Error("volunteers: 404.html no longer names /app.css");
-writeFileSync(join(dist, "404.html"), notFound.replace('href="/app.css"', `href="/${cssName}"`));
+// offline.html (sw.js) is the same page for a load without a connection.
+for (const f of ["404.html", "offline.html"]) {
+  const page = readFileSync(join(root, "static", f), "utf8");
+  if (!page.includes('href="/app.css"')) throw new Error(`volunteers: ${f} no longer names /app.css`);
+  writeFileSync(join(dist, f), page.replace('href="/app.css"', `href="/${cssName}"`));
+}
 
 // certificate-fonts.css: the certificate's two families and nothing else, for its own window. It may NOT be handed
 // app.css: that sheet has a .page of its own (the portal's own pages), which would fight the certificate's 1123x794 one.
@@ -128,11 +131,11 @@ if (!html.includes('href="/app.css"') || !html.includes('src="/app.js"')) throw 
 writeFileSync(join(dist, "index.html"), html.replace('href="/app.css"', `href="/${cssName}"`).replace('src="/app.js"', `src="/${jsName}"`));
 
 // The service worker's cache is named by what it keeps, so each release starts its own and the last one is dropped.
-const shell = ["/", ...outs.map((f) => `/${f}`), `/${cssName}`, "/site/logo-mark-dark.png", "/manifest.webmanifest", "/icon-192.png", "/fonts/SpaceGrotesk-var-latin.woff2"];
+const shell = ["/", ...outs.map((f) => `/${f}`), `/${cssName}`, "/offline.html", "/site/logo-mark-dark.png", "/manifest.webmanifest", "/icon-192.png", "/fonts/SpaceGrotesk-var-latin.woff2"];
 const sw = readFileSync(join(root, "static", "sw.js"), "utf8");
 if (!sw.includes('const CACHE = "mmv-dev";') || !sw.includes('const SHELL = ["/"];')) throw new Error("volunteers: sw.js no longer has its CACHE and SHELL lines");
 writeFileSync(join(dist, "sw.js"), sw
-  .replace('const CACHE = "mmv-dev";', `const CACHE = "mmv-${hash(jsName + cssName + sw + html)}";`)
+  .replace('const CACHE = "mmv-dev";', `const CACHE = "mmv-${hash(jsName + cssName + sw + html + readFileSync(join(root, "static", "offline.html"), "utf8") + readFileSync(join(root, "static", "icon-192.png"), "base64"))}";`)
   .replace('const SHELL = ["/"];', `const SHELL = ${JSON.stringify(shell)};`));
 
 console.log(`volunteers: dist/ built (${jsName}, ${cssName})`);

@@ -556,6 +556,6 @@ export const moreRow = (offered: boolean | null, reading: boolean): "on" | "wait
 export type ManageError =
   | "confirm"
   | "origin" | "signin" | "invalid" | "busy" | "generic" | "closed" | "over" | "gone" | "changed" | "waiver" | "waiver_outdated"
-  | "fix_first" | "waitlist_full" | "type_closed" | "type_full" | "paid_type" | "own_full" | "cap" | "members_first" | "not_open"
+  | "fix_first" | "waitlist_full" | "type_closed" | "type_full" | "paid_type" | "own_full" | "cap" | "members_first" | "not_open" | "book_stopped"
   | "members" | "fri_tag" | "paid_move" | "no_room" | "split" | "out" | "paid" | "max" | "handed" | "off" | "none"
   | "lk_full" | "lk_taken" | "lk_ended" | "lk_not_open";

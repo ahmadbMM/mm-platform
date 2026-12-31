@@ -1,0 +1,34 @@
+# The libraries to watch: one grouped proposal a week for each line below, each through the whole of CI. Nothing merges by
+# itself. A library with a known hole is told apart from these, as soon as it is known, once the warnings are switched on in
+# the repository's settings.
+version: 2
+updates:
+  # the website, the two portals and the design tokens: one lockfile (pnpm)
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: sunday, time: "07:00", timezone: Asia/Riyadh }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 1
+    groups:
+      site: { patterns: ["*"] }
+    ignore:
+      # Types follow the Node version the workflows run (22).
+      - { dependency-name: "@types/node", update-types: ["version-update:semver-major"] }
+      # eslint-config-next's React plugin does not load on ESLint 10; TypeScript moves with typescript-eslint.
+      - { dependency-name: "eslint", update-types: ["version-update:semver-major"] }
+      - { dependency-name: "typescript", update-types: ["version-update:semver-major"] }
+  # the forms and the browser tests: npm packages of their own, tools only (nothing of them reaches a visitor)
+  - package-ecosystem: npm
+    directories: ["/forms/*", "/e2e/*"]
+    schedule: { interval: weekly, day: sunday, time: "07:00", timezone: Asia/Riyadh }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 1
+    groups:
+      tests: { patterns: ["*"] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: sunday, time: "07:00", timezone: Asia/Riyadh }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 1
+    groups:
+      actions: { patterns: ["*"] }

@@ -13,7 +13,7 @@ import { oneTime, sessionName, upcoming, type RideKind, type RideOther, type Rid
 import { intlOf } from "@/i18n/locales";
 import { eventCity, type EventCity } from "@/lib/structured-data";
 import { SG_KINDS } from "@/lib/session-gender";
-import type { BringKey, Privacy } from "@/lib/ticket-plus-read";
+import type { BringKey, OffReason, Privacy } from "@/lib/ticket-plus-read";
 import { clockSpan } from "@/lib/clock";
 import { dayWord, fmtClock, fmtDayNoYear, meetHeld, type TicketRow, type VenueWords } from "@/lib/tickets";
 import { xpKindFor, xpKindOf, xpKindsOfCard, xpSeenBy, type XpKind, type XpSlug, type XpUnit } from "./kinds";
@@ -40,7 +40,7 @@ import { xpKindFor, xpKindOf, xpKindsOfCard, xpSeenBy, type XpKind, type XpSlug,
 //                 order of their first time (then their id). Numbered over every session read, whoever is looking, so
 //                 one session has one address for a member and for anyone else.
 
-export type XpStatus = "open" | "few" | "full" | "waitlist" | "notOpen" | "membersFirst";
+export type XpStatus = "open" | "few" | "full" | "waitlist" | "notOpen" | "membersFirst" | "off";
 export type XpHeld = "booked" | "waitlist" | "reserved";
 /** The forecast at the start time (XF16); filled by the weather's own reader, absent until then. */
 export type XpWeather = { tempC: number; symbol: string; /** What it feels like, when that is three degrees or more above the air. */ feelsC?: number };
@@ -83,6 +83,8 @@ export type XpSession = {
   unit: XpUnit | null;
   free: boolean;
   status: XpStatus;
+  /** On a date staff called off (status "off"): why, when they gave a reason riders are told. */
+  why?: OffReason;
   /** What the visitor already holds on it; said in place of the status. */
   held?: XpHeld;
   /** When booking opens (epoch ms), on a date not open yet. */
@@ -317,13 +319,35 @@ export const xpPublic = (s: Pick<XpSession, "kind" | "members">): boolean => xpK
  *  day at that first time, listed or closed to booking: staff made the night twice and called off the extra one, so the
  *  night of that name, start and place is on. */
 export function xpCalledOff(c: XpBuildInput): XpSession[] {
+  return offDates(c).filter((s) => xpPublic(s) && xpKindFor(s.kind).nameKey !== null);
+}
+
+/** The dates staff called off that a visitor would be listed, kept in their place in every list until they were to start (the
+ *  owner's pick 101, 2026-12-30): said Called off with staff's reason, never booked. By the same rules as the rest of the
+ *  list: a kind only some visitors see is seen called off by them alone. */
+export function xpOffListed(c: XpBuildInput): XpSession[] {
+  const [today, hm] = [c.now.slice(0, 10), c.now.slice(11, 16)];
+  return offDates(c).filter((s) => s.name && s.kind !== "t100r" && s.kind !== "ktbus" && (s.date > today || (s.date === today && (!s.start || s.start > hm))));
+}
+/** A list with the dates called off in their place, by day and time. */
+export const xpWithOff = (sessions: readonly XpSession[], off: readonly XpSession[]): XpSession[] => {
+  const at = (s: XpSession) => `${s.date} ${s.gather ?? s.start ?? ""}`;
+  return off.length ? [...sessions, ...off].sort((a, b) => at(a).localeCompare(at(b))) : [...sessions];
+};
+
+function offDates(c: XpBuildInput): XpSession[] {
   const shown = new Set(c.sessions.map((s) => s.id));
   const rest = (c.others ?? []).filter((o) => !shown.has(o.id)); // one closed as fully booked comes in both reads: counted once
   const start = (s: Pick<RideSession, "kind" | "date" | "times">) => `${s.kind} ${s.date} ${s.times?.[0] ?? ""}`;
   const on = new Set([...c.sessions, ...rest.filter((o) => !o.off)].map(start));
   const off = rest.flatMap((o) => (o.off && !on.has(start(o)) ? [o.off] : []));
   if (!off.length) return [];
-  return buildXpSessions({ ...c, sessions: off, others: [...c.sessions, ...rest] }).filter((s) => xpPublic(s) && xpKindFor(s.kind).nameKey !== null);
+  const why = new Map(rest.map((o) => [o.id, o.why]));
+  return buildXpSessions({ ...c, sessions: off, others: [...c.sessions, ...rest] }).map((s) => {
+    const w = why.get(s.id), x: XpSession = { ...s, status: "off", bookable: false, ...(w ? { why: w } : {}) };
+    for (const k of ["held", "early", "opensAt", "everyoneAt", "out"] as const) delete x[k];
+    return x;
+  });
 }
 
 /** A kind's dates among the sessions a visitor is listed, soonest first. */

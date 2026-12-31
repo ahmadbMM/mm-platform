@@ -42,7 +42,7 @@ test("an address the portal does not have answers 404 with a page in the portal'
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "الصفحة غير موجودة" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Halaman tidak ditemui" })).toBeVisible();
-  await expect(page.locator(".notfound-ms")).toHaveAttribute("lang", "ms");
+  await expect(page.locator(".card[lang=ms]")).toHaveCount(1);
   await page.getByRole("link", { name: "Go to the vendor portal" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   expect(errors.filter((e) => !/status of 404/.test(e))).toEqual([]);

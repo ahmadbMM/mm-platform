@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useL, useTxLocale } from "@/i18n/TxProvider";
 import { BLOOD_TYPES, btShow, btValid, type BloodType } from "@/lib/blood-type";
 import { bloodTypeWords } from "./BloodType.words";
+import { netWord } from "@/lib/net-words";
 
 // My Account's blood type card (the booking app's own, 2026-10-14): a list of the eight types and
 // "I don't know my blood type", and Save. The page reads the stored one server-side (customer_blood_type)
@@ -18,7 +19,6 @@ export default function BloodTypeCard({ initial }: { initial: BloodType | "" }) 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [ok, setOk] = useState(false);
-  const failed = () => tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.");
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -34,9 +34,9 @@ export default function BloodTypeCard({ initial }: { initial: BloodType | "" }) 
       if (b?.ok) return setOk(true);
       // the account's session has ended: the page drawn again is signed out
       if (b?.error === "signin") return window.location.reload();
-      setErr(b?.error === "refused" ? w.err : b?.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : failed());
-    } catch {
-      setErr(failed());
+      setErr(b?.error === "refused" ? w.err : b?.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : netWord());
+    } catch (e) {
+      setErr(netWord(e));
     } finally { setBusy(false); }
   }
 

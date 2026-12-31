@@ -1,7 +1,10 @@
 import LazyMap from "@/components/home/LazyMap";
 import OpenNow from "@/components/home/OpenNow";
+import HolidayHours from "@/components/site/HolidayHours";
 import Stars from "@/components/testimonials/Stars";
 import { serverL } from "@/i18n/dicts";
+import { DATE_STYLES, datePattern } from "@/lib/date-pattern";
+import { hoursOf } from "@/lib/store-hours";
 import { storeMap } from "@/lib/structured-data";
 
 // "Find us in Jeddah" on Home: both places, each with its hours (the owner, 2026-12-30) - the store, and where rides start (the
@@ -14,7 +17,7 @@ const N = (v: unknown) => (typeof v === "number" ? v : 0);
 /** `datesHref`: where "See the dates" goes, "" for none (HomePage's H: the Experiences, or the booking app while they are off). */
 export default function FindUs({ locale, v, contact, datesHref }: { locale: string; v: Sec; contact: Sec; datesHref: string }) {
   const tx = serverL(locale);
-  const rating = N(v.rating);
+  const rating = N(v.rating), hours = hoursOf(contact);
   const ratingIn = <><span className="stars" aria-hidden="true"><Stars value={rating} label="" size={15} /></span><span className="mm-lat">{rating.toFixed(1)}</span><small>{S(v.ratingLabel)}</small></>;
   const where = [S(contact.jccName), S(contact.jccAddress)].filter(Boolean);
   // the two buttons say the same words: a screen reader hears which place each leads to
@@ -29,8 +32,8 @@ export default function FindUs({ locale, v, contact, datesHref }: { locale: stri
       </div>
       <div className="hm-place">
         <h3 id="hm-place-store">{tx("The store", "المتجر")}</h3>
-        <p className="meta">{S(contact.address)}<br />{S(contact.hoursText)}</p>
-        <OpenNow openHour={N(contact.openHour)} closeHour={N(contact.closeHour)} fridayClosed={contact.fridayClosed === true} />
+        <p className="meta">{S(contact.address)}<br />{S(contact.hoursText)}<HolidayHours locale={locale} holidays={hours.holidays} /></p>
+        <OpenNow hours={hours} dayFmt={datePattern(locale, DATE_STYLES.workshopDay)} />
         <div className="hm-visit-btns">
           {/* the stars fill as the number says (4.2 is never five full stars), and without a reviews link it is no link */}
           {rating > 0 && (S(v.reviewsHref)

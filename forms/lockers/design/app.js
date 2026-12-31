@@ -256,6 +256,7 @@
   /* ── Banner ─────────────────────────────────────────────────────────── */
   var bannerKey = null;
   function showBanner(k, a) {
+    if (k === NET) k = net();
     bannerKey = { k: k, a: a };
     $("#banner .banner-text").textContent = k.indexOf("site:") === 0 ? site(k.slice(5)) : tr(k, a);
     // Under the Continue button it would open above the screen, unseen, and the press look dead: the page goes to it.
@@ -266,7 +267,11 @@
   function hideBanner() { bannerKey = null; $("#banner").hidden = true; }
   $("#banner .banner-close").addEventListener("click", hideBanner);
   var SITE_TOO_MANY = "site:errTooManyTries";
-  var NET = "Could not reach the server. Please try again.";
+  var NET = "Something went wrong on our side. Try again in a minute.";
+  // A lost connection and our own trouble are said apart, in the two sentences every site has (packages/net-words): LOST when
+  // the phone says it has no connection or the last call never left it, NET for everything else, a wait of 20 s included.
+  var LOST = "No connection. Check your internet and try again.", noSignal = false;
+  function net() { return noSignal || navigator.onLine === false ? LOST : NET; }
   // Said to a screen reader only (a locker taken back).
   function say(k, a) { var s = $("#said"); s.textContent = ""; setTimeout(function () { s.textContent = tr(k, a); }, 30); }
 
@@ -284,9 +289,10 @@
         body: JSON.stringify(body),
         signal: ctl ? ctl.signal : undefined
       });
+      noSignal = false;
       var data = null; try { data = await resp.json(); } catch (e) { if (ctl && ctl.signal.aborted) throw e; }
       return resp.ok ? { data: data } : { error: data || { message: "HTTP " + resp.status } };
-    } catch (err) { return { error: { message: "network", slow: !!(ctl && ctl.signal.aborted) } }; }
+    } catch (err) { noSignal = !(ctl && ctl.signal.aborted); return { error: { message: "network", slow: !noSignal } }; }
     finally { clearTimeout(tm); }
   }
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }
@@ -510,7 +516,7 @@
     var grid = $("#cab-grid"), had = document.activeElement && document.activeElement.closest && document.activeElement.closest(".door[data-code]");
     var keep = had ? had.getAttribute("data-code") : null;
     if (!board || board.day !== day || !period) {
-      grid.innerHTML = '<p class="cab-wait">' + (boardErr ? esc(tr(NET)) : '<span class="mm-ring" aria-hidden="true"></span>' + esc(tr("Loading..."))) + "</p>";
+      grid.innerHTML = '<p class="cab-wait">' + (boardErr ? esc(tr(net())) : '<span class="mm-ring" aria-hidden="true"></span>' + esc(tr("Loading..."))) + "</p>";
       grid.classList.add("waiting");
       return;
     }
@@ -531,12 +537,20 @@
     var now = v != null ? $$("[data-v]", el).filter(function (x) { return x.getAttribute("data-v") === v; })[0] : id ? document.getElementById(id) : null;
     if (now && !now.disabled) now.focus({ preventScroll: true });
   }
+  // What else can be booked now (SITE_FORM.next, every word already in the page's language; the website's
+  // lib/next-step.ts): its lines, and one button. The page built on its own has none.
+  var NEXT = (SITE_FORM && SITE_FORM.next) || {};
+  function stepHtml(x, more) {
+    if (!x || !/^\/[^\/\\]/.test(x.href || "")) return "";
+    return [x.line, more].filter(Boolean).join("\n").split("\n").map(function (l) { return '<span class="nx-l">' + esc(l) + "</span>"; }).filter(function (l) { return l !== '<span class="nx-l"></span>'; }).join("") +
+      '<a class="d-btn ghost" href="' + esc(x.href) + '">' + esc(x.go) + "</a>";
+  }
   function paintPick() {
     var notice = $("#pick-notice"), n = null, retry = false;
-    if (evenings === undefined) { if (evErr) { n = tr(NET); retry = true; } else n = tr("Loading..."); }
+    if (evenings === undefined) { if (evErr) { n = tr(net()); retry = true; } else n = tr("Loading..."); }
     else if (!evenings.length) n = tr("No evening has lockers right now.");
     else if (board && board.day === day && !board.kind) n = tr("No lockers this evening.");
-    else if (boardErr && !board) { n = tr(NET); retry = true; }
+    else if (boardErr && !board) { n = tr(net()); retry = true; }
     notice.hidden = !n;
     if (n) $(".notice-h", notice).textContent = n;
     $("#pick-retry").hidden = !retry;
@@ -560,6 +574,10 @@
         "<b>" + esc(spanOf(p)) + "</b><span>" + (full ? esc(tr("Full")) : pr != null ? amt(pr) : "") + "</span></button>";
     }).join(""));
     if (hasBoard && !list.length && !n) { notice.hidden = false; $(".notice-h", notice).textContent = tr("No lockers this evening."); }
+    // no locker to take: the next circuit night, and that a locker can be added to it on an evening that has them
+    var nx = $("#pick-next"), offer = !notice.hidden && !retry && !!evenings && !changing;
+    nx.innerHTML = offer ? stepHtml(NEXT.full, NEXT.full && NEXT.full.note && NEXT.full.day !== day && evenings.some(function (e) { return e.day === NEXT.full.day; }) ? NEXT.full.note : "") : "";
+    nx.hidden = !nx.innerHTML;
     $("#f-cab").hidden = !some || !day || (board && board.day === day && (!board.kind || !list.length));
     paintCab();
     var sum = $("#pick-sum"), t = total();
@@ -1106,6 +1124,7 @@
       var tok = r.data && r.data[0] && r.data[0].session_token;
       if (!tok) { showBanner(NET); return; }
       acct = { id: id, token: tok, name: name, email: email, phone: phone, made: true }; DRAFT.clear();
+      MMAccount.cameBy(rpc, id, tok);
       $("#pwd").value = ""; hidePwds();
       // The notice they confirmed and their ride-news answer, recorded the moment the account exists.
       var body = { p_id: id, p_token: tok, p_privacy: SH.PRIVACY_VERSION, p_ride_news: news };

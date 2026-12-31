@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
+import { searchTitle } from "@/lib/search-title";
+import HolidayHours from "@/components/site/HolidayHours";
+import { DATE_STYLES, datePattern } from "@/lib/date-pattern";
+import { holidaysOf, hoursOf } from "@/lib/store-hours";
 import PageShell from "@/components/site/PageShell";
 import MapEmbed from "@/components/about/MapEmbed";
 import MessageForm from "@/components/site/MessageForm";
@@ -28,7 +32,6 @@ const S = (v: unknown) => (typeof v === "string" ? v : "");
 const list = (v: unknown) => (Array.isArray(v) ? (v as Sec[]) : []);
 /** The story's paragraphs, one a line. */
 const story = (v: unknown) => S(v).split(/\n+/).map((x) => x.trim()).filter(Boolean);
-const N = (v: unknown) => (typeof v === "number" ? v : 0);
 
 const SOCIAL: Record<string, { en: string; ar: string }> = {
   instagram: phrase("Instagram", "إنستغرام"), x: phrase("X", "إكس"), tiktok: phrase("TikTok", "تيك توك"), snapchat: phrase("Snapchat", "سناب شات"), youtube: phrase("YouTube", "يوتيوب"),
@@ -41,7 +44,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("about");
   const c = resolvePage(aboutSchema, content, asLocale(locale));
-  return pageMeta({ path: "/about", locale, title: `${S(c.hero.eyebrow)} · ${SITE_NAME}`, description: story(c.hero.text)[0], closed, image: list(c.tour.items).map((x) => S(x.image)).find(Boolean) }) // the first place's photo on a shared link;
+  return pageMeta({ path: "/about", locale, ...searchTitle(content, locale, "about", `${S(c.hero.eyebrow)} · ${SITE_NAME}`), description: story(c.hero.text)[0], closed, image: list(c.tour.items).map((x) => S(x.image)).find(Boolean) }) // the first place's photo on a shared link;
 }
 
 export default async function AboutPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -158,14 +161,14 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
           <div className="ab-contact-card">
             <div className="ab-contact-head">
               <h2 id="ab-contact-h">{S(c.contact.title)}</h2>
-              <OpenNow openHour={N(contact.openHour)} closeHour={N(contact.closeHour)} fridayClosed={contact.fridayClosed === true} />
+              <OpenNow hours={hoursOf(contact)} dayFmt={datePattern(locale, DATE_STYLES.workshopDay)} />
             </div>
             <dl>
               {S(contact.address) && <div>{dt(tx("Store", "المتجر"))}<dd>{S(contact.mapsHref) ? <a href={S(contact.mapsHref)} target="_blank" rel="noopener noreferrer">{S(contact.address)}</a> : S(contact.address)}</dd></div>}
               {S(contact.jccName) && <div>{dt(tx("Second branch", "الفرع الثاني"))}<dd>{S(contact.jccHref) ? <a href={S(contact.jccHref)} target="_blank" rel="noopener noreferrer">{S(contact.jccName)}</a> : S(contact.jccName)}{S(contact.jccAddress) && <small>{S(contact.jccAddress)}</small>}</dd></div>}
               {S(contact.phone) && <div>{dt(tx("Phone", "الجوال"))}<dd><a href={`tel:${S(contact.phone).replace(/\s/g, "")}`} className="mm-lat">{showPhone(S(contact.phone))}</a></dd></div>}
               {S(contact.email) && <div>{dt(tx("Email", "البريد"))}<dd><a href={`mailto:${S(contact.email)}`} className="mm-lat">{S(contact.email)}</a></dd></div>}
-              {hours && <div>{dt(tx("Hours", "ساعات العمل"))}<dd>{hours}</dd></div>}
+              {hours && <div>{dt(tx("Hours", "ساعات العمل"))}<dd>{hours}<HolidayHours locale={locale} holidays={holidaysOf(contact)} /></dd></div>}
               {socials.length > 0 && <div>{dt(tx("Follow us", "تابعنا"))}<dd className="ab-social">{socials.map(([k, v]) => <a key={k} href={S(v)} target="_blank" rel="noopener noreferrer">{tx(SOCIAL[k].en, SOCIAL[k].ar)}</a>)}</dd></div>}
             </dl>
             <div className="ab-contact-btns">

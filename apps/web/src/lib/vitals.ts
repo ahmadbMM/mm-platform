@@ -13,7 +13,7 @@ export const PAGES = [
   "/bikes", "/bikes/[category]", "/bikes/[category]/[sub]", "/bikes/[category]/[sub]/[model]", "/bookings", "/business",
   "/club", "/community/registration", "/events", "/experiences", "/experiences/[kind]", "/experiences/[kind]/[date]",
   "/experiences/[kind]/[date]/book", "/experiences/learn", "/farmhouse", "/feedback", "/forgot-password", "/gallery", "/help",
-  "/journal", "/journal/[slug]", "/leaderboard", "/live", "/lockers", "/login", "/merch", "/petromin", "/preview", "/privacy",
+  "/journal", "/journal/[slug]", "/leaderboard", "/live", "/lockers", "/login", "/merch", "/petromin", "/preview", "/privacy", "/races/[race]",
   "/results", "/routes", "/saturday", "/signup", "/survey/[[...id]]", "/terms", "/testimonials", "/testimonials/write", "/workshop",
   // the staging site's own (payments, the store, the marketplace): named here too, so both branches keep one list
   "/complaints", "/custom-bike", "/experiences/s/[id]", "/marketplace", "/marketplace/[id]", "/marketplace/inbox",

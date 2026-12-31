@@ -39,7 +39,7 @@ test.describe("@bh14 vendors", () => {
     await expect(page.getByRole("heading", { name: "Breakfast calendar" })).toBeVisible();
     await page.route("**/api/logout", (route) => route.abort());
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
-    await expect(page.getByRole("alert")).toContainText("We could not reach the server");
+    await expect(page.getByRole("alert")).toContainText("No connection. Check your internet and try again.");
     await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
     await page.unroute("**/api/logout");
     await page.getByRole("button", { name: "Sign out", exact: true }).click();

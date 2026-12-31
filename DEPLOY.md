@@ -68,7 +68,8 @@ pnpm --filter web preview          # builds and serves the Worker locally on :87
 ## Deploys
 
 A push to `main` runs the checks (lint, types, unit tests, then the forms and the site's pages in a
-browser) and, only when the repository variable `MM_PRODUCTION` is `on` and the Cloudflare secrets
+browser, and beside them the signed-in pages in seven runners at once: `pages` in `.github/workflows/ci.yml`, the
+`playwright.<group>.config.ts` of `e2e/site`) and, once all of them passed, in a job of its own (`deploy`), only when the repository variable `MM_PRODUCTION` is `on` and the Cloudflare secrets
 exist, deploys the one Worker there is: `micromobility-web`, which answers the whole domain (the two
 routes in `apps/web/wrangler.jsonc`). There is no preview deploy. The automatic
 `micromobility-web-preview` Worker was removed on 2026-09-20 at the owner's request, so a push puts
@@ -204,6 +205,17 @@ switched on it only reports, and the site's own policy stays in force. To switch
 
 Off again at once: delete the variable (it only reports again), or `STRICT_CSP` = `off` (no nonce and no strict policy at
 all). `e2e/site/tests/strict-csp.spec.ts` opens the pages under it in CI, on or off.
+
+A stubbed group of browser tests runs with the strict policy in force, through a small front that adds it as the live one does
+(`e2e/site/strict-front.mjs`): `STRICT_CSP=enforce npx playwright test -c playwright.booking.config.ts` in `e2e/site`.
+
+## Encrypted connections
+
+Every page tells the browser to use only encrypted connections for micromobility.sa, for a year
+(`src/lib/security-headers.ts`). `HSTS_ALL`, a variable of the front Worker as `STRICT_CSP` is, says it for the addresses below too
+(`src/lib/hsts.ts`): `subdomains` for a year, `preload` for two with the word the browsers' own list asks for. Unset, which is
+how it stands, nothing is said for them. A browser that heard it keeps it for the whole time, so it is set only with the
+owner's word.
 
 ## Monitoring
 

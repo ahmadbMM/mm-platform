@@ -1,5 +1,6 @@
 "use client";
 
+import { bookStopRefused } from "@/components/experiences/BookStop.words";
 import { useEffect, useId, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { agreeTo, capNoted, changeFacts, checkEdit, cleanRiderName, KIDS_MAX_CM, nameLocked, type Agreed, type ChangeFacts, type EditError, type EditRider, type EditType } from "@/lib/booking-manage";
@@ -112,7 +113,7 @@ function EditBody({ onClose, onDone, onPartial, ctx, reload, w, typeNames, sarWo
     if (a.error === "confirm") { setAsk(changeFacts(a.facts)); return; }
     setAsk(null);
     if (a.error === "changed") { onNote(w.changed); setErr({ msg: w.changed }); onPartial(); await reload(); return; }
-    const msg = sayError(w, a, { members: mfWhen(a.detail, locale) });
+    const msg = sayError(w, a, { members: mfWhen(a.detail, locale), ...(a.error === "book_stopped" ? { stop: bookStopRefused(a.detail, locale) } : {}) });
     if (a.moved) {
       // some riders' changes were saved before the refusal: the form reads the booking as it is now, and the ticket behind
       // is drawn again. A rider already taken off fills the form again, which still says why it stopped

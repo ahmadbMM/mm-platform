@@ -98,10 +98,10 @@ export function xpSplit(sessions: readonly XpSession[]): { featured: XpSession[]
   return { featured: sessions.filter((s) => s.featured), rest: sessions.filter((s) => !s.featured) };
 }
 
-/** Under a fully booked date (XF05): its kind's next date with places, or null - also when the visitor holds a place on
+/** Under a fully booked date (XF05), or one called off: its kind's next date with places, or null - also when the visitor holds a place on
  *  the full one, who needs no other. */
 export function xpNextWith(sessions: readonly XpSession[], s: XpSession): XpSession | null {
-  return s.status === "full" && !s.held ? xpNext(sessions, s.slug, s) : null;
+  return (s.status === "full" || s.status === "off") && !s.held ? xpNext(sessions, s.slug, s) : null;
 }
 
 /** The visitor's next booking (XF06): the soonest listed date they are booked or reserved on (never one they only wait

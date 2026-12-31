@@ -11,7 +11,7 @@ import {
 } from "@/lib/signup";
 import type { Gender } from "@/lib/learn";
 import { cleanIdent } from "@/lib/account-profile";
-import { signupNo, visit, visitIn } from "@/lib/funnel";
+import { cameBy, signupNo, visit, visitIn } from "@/lib/funnel";
 import DialSelect from "./DialSelect";
 import EmergencyFields, { type EmLook, type EmProblem } from "./EmergencyFields";
 import { enterNext } from "./enter-next";
@@ -24,6 +24,7 @@ import { T as SIGNIN } from "./SignIn.text";
 import { SIGNUP_KEPT, forgetQuiet, forgetSignup, signMark } from "./quiet";
 import { signupWords, type SignupWords } from "./Signup.words";
 import { glide } from "@/lib/motion";
+import { netCode, netSay } from "@/lib/net-words";
 
 // Create account on micromobility.sa, as the booking app's (its signup mode and doSignup), on /signup and as the first step
 // of a booking for a visitor who is not signed in (components/xp/XpDetails.tsx). Three screens since 2026-12-30 (the
@@ -116,6 +117,7 @@ export default function SignupForm({ locale, next, notice, go, onDone, onSignIn,
   const [emErr, setEmErr] = useState<NonNullable<EmProblem>[]>([]);
   const [busy, setBusy] = useState(false);
   const [again, setAgain] = useState(0);
+  const [lost, setLost] = useState(""); // "offline": the last try never left the phone (lib/net-words.ts)
   // A new problem's box, brought into view with the keyboard on it.
   const target = useRef("");
   const [focusAt, setFocusAt] = useState(0);
@@ -333,8 +335,9 @@ export default function SignupForm({ locale, next, notice, go, onDone, onSignIn,
     const check = ck.token();
     if (TURNSTILE_SITE_KEY && !check) { setAgain((n) => n + 1); ck.hold(); return; } // a check that never loaded is fetched again; one still working is waited for
     setBusy(true);
+    setLost("");
     try {
-      const res = await signInFetch("/api/account/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, check }) });
+      const res = await signInFetch("/api/account/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, check, from: cameBy() }) });
       const b = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: SignupError | EmError; field?: SignupField; which?: 1 | 2 };
       if (b.ok) {
         visitIn("new");
@@ -349,7 +352,8 @@ export default function SignupForm({ locale, next, notice, go, onDone, onSignIn,
       if (b.which === 1 || b.which === 2) show([{ error: b.error as EmError, which: b.which }]);
       else show([{ error: (b.error as SignupError) || "connection", field: b.field }]);
       if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); } // a token is good for one try
-    } catch {
+    } catch (e) {
+      setLost(netCode(e));
       visit("v_no_net");
       show([{ error: "connection" }]);
       if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); } // the server may have spent the token before the answer was lost
@@ -357,8 +361,7 @@ export default function SignupForm({ locale, next, notice, go, onDone, onSignIn,
     setBusy(false);
   }
 
-  const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
-  const text = (e: SignupError) => (e === "phone_invalid" && notSaudi(cc, phone) ? w.npNotSaudi : e === "connection" && offline() ? w.errOffline : signupMessage(w, e, signin.errors.check));
+  const text = (e: SignupError) => (e === "phone_invalid" && notSaudi(cc, phone) ? w.npNotSaudi : e === "connection" ? netSay(w.errConnection, lost) : signupMessage(w, e, signin.errors.check));
   const fix = (e: SignupError) => <SignupFix error={e} w={w} email={email} cc={cc} phone={phone} onSignIn={toSignIn} onEmail={(v) => { setEmail(v); edited("email"); }} />;
   const toSignIn = onSignIn ?? ((c: Carry) => { putCarry(c); window.location.assign(withNext(SIGNIN_PATH, next || keptNext.current)); });
   const errId = (f: SignupField) => `${id}${f}-err`;

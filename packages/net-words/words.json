@@ -1,0 +1,18 @@
+{
+  "en": { "lost": ["No connection.", "Check your internet and try again."], "ours": ["Something went wrong on our side.", "Try again in a minute."] },
+  "ar": { "lost": ["لا يوجد اتصال.", "يُرجى التحقق من الإنترنت والمحاولة مرة أخرى."], "ours": ["حدث خلل لدينا.", "يُرجى المحاولة مرة أخرى بعد دقيقة."] },
+  "bn": { "lost": ["সংযোগ নেই।", "ইন্টারনেট দেখে আবার চেষ্টা করুন।"], "ours": ["আমাদের দিকে কিছু সমস্যা হয়েছে।", "এক মিনিট পরে আবার চেষ্টা করুন।"] },
+  "de": { "lost": ["Keine Verbindung.", "Prüfe deine Internetverbindung und versuche es erneut."], "ours": ["Bei uns ist etwas schiefgelaufen.", "Versuche es in einer Minute erneut."] },
+  "es": { "lost": ["Sin conexión.", "Revisa tu internet e inténtalo de nuevo."], "ours": ["Algo salió mal de nuestro lado.", "Inténtalo de nuevo en un minuto."] },
+  "fr": { "lost": ["Pas de connexion.", "Vérifiez votre connexion Internet et réessayez."], "ours": ["Un problème est survenu de notre côté.", "Réessayez dans une minute."] },
+  "hi": { "lost": ["कनेक्शन नहीं है।", "अपना इंटरनेट जाँचें और फिर से कोशिश करें।"], "ours": ["हमारी ओर से कुछ गड़बड़ हुई।", "एक मिनट बाद फिर से कोशिश करें।"] },
+  "id": { "lost": ["Tidak ada koneksi.", "Periksa internet Anda lalu coba lagi."], "ours": ["Ada masalah di pihak kami.", "Coba lagi dalam satu menit."] },
+  "ja": { "lost": ["接続がありません。", "インターネット接続を確認して、もう一度お試しください。"], "ours": ["こちら側で問題が発生しました。", "1分ほどしてから、もう一度お試しください。"] },
+  "ms": { "lost": ["Tiada sambungan.", "Semak internet anda dan cuba lagi."], "ours": ["Berlaku ralat di pihak kami.", "Cuba lagi dalam seminit."] },
+  "ne": { "lost": ["जडान छैन।", "आफ्नो इन्टरनेट जाँचेर फेरि प्रयास गर्नुहोस्।"], "ours": ["हाम्रो तर्फबाट केही गडबड भयो।", "एक मिनेटपछि फेरि प्रयास गर्नुहोस्।"] },
+  "pt": { "lost": ["Sem conexão.", "Verifique sua internet e tente novamente."], "ours": ["Algo deu errado do nosso lado.", "Tente novamente em um minuto."] },
+  "ru": { "lost": ["Нет подключения.", "Проверьте интернет и попробуйте ещё раз."], "ours": ["На нашей стороне произошёл сбой.", "Попробуйте ещё раз через минуту."] },
+  "tl": { "lost": ["Walang koneksyon.", "Suriin ang iyong internet at subukang muli."], "ours": ["May nangyaring mali sa aming panig.", "Subukang muli pagkalipas ng isang minuto."] },
+  "ur": { "lost": ["کنکشن نہیں ہے۔", "اپنا انٹرنیٹ چیک کریں اور دوبارہ کوشش کریں۔"], "ours": ["ہماری طرف سے کوئی خرابی ہوئی۔", "ایک منٹ بعد دوبارہ کوشش کریں۔"] },
+  "zh": { "lost": ["没有网络连接。", "请检查网络后重试。"], "ours": ["我们这边出了点问题。", "请一分钟后重试。"] }
+}

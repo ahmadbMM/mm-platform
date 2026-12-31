@@ -2,6 +2,7 @@ import { edgeStore, memo, peek, resetMemo } from "./memo";
 import { reviewUrl } from "./care";
 import type { SiteContent } from "./site";
 import { publicSeason, type Season } from "./season";
+import { bookStopOf, type BookStop } from "./book-stop";
 import { bringKeys, type BringKey } from "./ticket-plus-read";
 import { publicKeyHeaders } from "./public-key";
 
@@ -66,6 +67,8 @@ export type BizPublic = {
   /** This year's Ramadan where staff made its dates public (season: {starts_on, ends_on}), or null: a visitor who is not
    *  signed in reads the month's opening hours by it (components/site/StoreHours.tsx). */
   season: Season | null;
+  /** Staff have stopped new bookings until an hour (book_stop, lib/book-stop.ts), or null. */
+  bookStop: BookStop | null;
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -140,6 +143,7 @@ export function bizOf(content: SiteContent | null | undefined): BizPublic {
     bringUsual: byKind(b.bring_usual, bringKeys),
     savedRiders: b.saved_riders === true,
     season: publicSeason(b.season),
+    bookStop: bookStopOf(b.book_stop),
   };
 }
 

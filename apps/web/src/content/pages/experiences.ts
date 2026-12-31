@@ -267,6 +267,23 @@ export const experiencesSchema = {
         long("doneText", 240, "After sending: text", "بعد الإرسال: النص", "Thank you. We'll contact you with your lesson's date and time.", "شكرًا لك. سنتواصل معك بموعد درسك ووقته."),
         txt("closedTitle", 60, "Not taking sign-ups: title", "التسجيل مغلق: العنوان", "Sign-ups are closed for now", "التسجيل مغلق حالياً"),
         long("closedText", 240, "Not taking sign-ups: text", "التسجيل مغلق: النص", "We're currently not taking any new sign-ups for lessons. Please check back soon.", "لا نستقبل حالياً أي طلبات جديدة للتسجيل في الدروس. يُرجى العودة لاحقًا."),
+        // A booked lesson's card and what comes after a lesson (components/learn/LearnTrack.tsx). All empty until staff
+        // fill them, and an empty one says nothing: what to bring, who answers on the day and who is ready are the team's to say.
+        { ...long("bring", 300, "Booked lesson: what to bring", "الدرس المحجوز: ما يلزم إحضاره", "", ""), optional: true, hint: bi("Shows on the lesson's card once it is booked. Empty: the card says nothing about it.", "يظهر على بطاقة الدرس بعد حجزه. إذا تُرك فارغاً فلا تذكر البطاقة شيئاً.") },
+        { ...txt("dayPhone", 20, "Booked lesson: number to call on the day", "الدرس المحجوز: رقم الاتصال في يوم الدرس", "", ""), optional: true, mono: true, hint: bi("With its country code, e.g. +966 5X XXX XXXX. Empty: no number shows.", "مع رمز الدولة، مثل +966 5X XXX XXXX. إذا تُرك فارغاً فلا يظهر رقم.") },
+        { id: "circuitAge", type: "number", min: 0, max: 99, step: 1, label: bi("Ready for the circuit: from what age", "الجاهزية للحلبة: من أي عمر"), hint: bi("After a finished lesson, a learner of this age or older is offered the next circuit night. 0 offers it to nobody.", "بعد انتهاء الدرس، تُعرض ليلة الحلبة القادمة على من بلغ هذا العمر أو تجاوزه. صفر يعني عدم عرضها على أحد."), def: 0 },
+        { id: "circuitLessons", type: "number", min: 0, max: 20, step: 1, label: bi("Ready for the circuit: after how many lessons", "الجاهزية للحلبة: بعد كم درس"), hint: bi("How many finished lessons before the circuit night is offered. 0 offers it to nobody.", "عدد الدروس المنتهية قبل عرض ليلة الحلبة. صفر يعني عدم عرضها على أحد."), def: 0 },
+      ],
+    },
+    {
+      // Two things only the owner can say, on form pages: who is given a Saturday ride code (under "No code?" on /saturday)
+      // and when a declined Community applicant may apply again (on the application's status page). lib/next-step.ts.
+      id: "forms",
+      label: bi("Form pages", "صفحات النماذج"),
+      hint: bi("Both are empty until you write them, and an empty one shows nothing.", "كلاهما فارغ حتى تكتبه، والنص الفارغ لا يظهر."),
+      fields: [
+        { ...long("satCode", 200, "Saturday ride: who gets a code", "جولة السبت: من يحصل على رمز", "", ""), optional: true },
+        { ...long("applyAgain", 200, "Declined Community application: when they may apply again", "طلب المجتمع غير المقبول: متى يمكن التقديم مجدداً", "", ""), optional: true },
       ],
     },
     {

@@ -61,8 +61,12 @@ export function fieldValue(field: ItemField, raw: unknown, locale: Locale, trans
     }
     case "toggle":
       return typeof raw === "boolean" ? raw : field.def;
+    case "date":
+      return typeof raw === "string" && isDay(raw) ? raw : raw === "" ? "" : field.def;
   }
 }
+
+const isDay = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(`${s}T00:00:00Z`));
 
 /** Only site paths, https and the usual contact schemes reach an href or src. */
 export function safeUrl(u: string): boolean {

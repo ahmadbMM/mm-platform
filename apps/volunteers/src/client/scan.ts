@@ -4,6 +4,7 @@
 // which the portal does not check (the desk does) and drops.
 
 import { latin } from "./digits";
+import { qrCanvas } from "./qr";
 import { ownScript } from "./trusted";
 
 type Detector = { detect(src: CanvasImageSource): Promise<{ rawValue: string }[]> };
@@ -41,8 +42,34 @@ function loadJsQr(): Promise<JsQr> {
  *  whether the light did what was asked. */
 export type Scanner = { stop(): void; torch?: (on: boolean) => Promise<boolean> };
 
-/** Starts the camera in this video element. Calls onText for every code it reads, and onFail when it cannot start. */
-export async function startScanner(video: HTMLVideoElement, onText: (txt: string) => void, onFail: () => void): Promise<Scanner> {
+/** Why the camera did not start: not allowed on this phone, no camera or one in use, or the reader did not load. */
+export type CamFail = "denied" | "none" | "reader";
+/** The browser's own reader, only where it says it reads QR codes: an Android phone without Google's services has the
+ *  reader but nothing behind it, and read nothing at all without a word. */
+async function ownReader(): Promise<Detector | null> {
+  try {
+    const BD = window.BarcodeDetector;
+    const formats = BD && typeof BD.getSupportedFormats === "function" ? await BD.getSupportedFormats().catch(() => [] as string[]) : null;
+    return BD && (!formats || formats.includes("qr_code")) ? new BD({ formats: ["qr_code"] }) : null;
+  } catch { return null; }
+}
+/** Reads a code drawn here with the reader a scan uses ("Try the scanner"): the browser's own, else jsQR, which this
+ *  fetches ahead of the shift. */
+export async function readsSample(): Promise<boolean> {
+  const want = "MMC-1-sample", code = await qrCanvas(want, 330);
+  const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!code || !ctx) return false;
+  canvas.width = canvas.height = 450;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, 450, 450);
+  ctx.drawImage(code, 60, 60);
+  const own = await ownReader();
+  if (own) { try { if ((await own.detect(canvas))[0]?.rawValue === want) return true; } catch { /* jsQR reads it */ } }
+  try { return (await loadJsQr())(ctx.getImageData(0, 0, 450, 450).data, 450, 450)?.data === want; } catch { return false; }
+}
+
+/** Starts the camera in this video element. Calls onText for every code it reads, and onFail, with why, when it cannot. */
+export async function startScanner(video: HTMLVideoElement, onText: (txt: string) => void, onFail: (why: CamFail) => void): Promise<Scanner> {
   let stopped = false;
   let stream: MediaStream | null = null;
   const stop = () => {
@@ -55,28 +82,21 @@ export async function startScanner(video: HTMLVideoElement, onText: (txt: string
     if (stopped) { stop(); return { stop }; }
     video.srcObject = stream;
     await video.play();
-  } catch {
+  } catch (e) {
     stop();
-    onFail();
+    onFail(e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "SecurityError") ? "denied" : "none");
     return { stop };
   }
-  let detector: Detector | null = null;
+  let detector: Detector | null = await ownReader();
   let jsqr: JsQr | null = null;
-  // The browser's reader only where it says it reads QR codes: an Android phone without Google's services has the
-  // reader but nothing behind it, and read nothing at all without a word.
-  try {
-    const BD = window.BarcodeDetector;
-    const formats = BD && typeof BD.getSupportedFormats === "function" ? await BD.getSupportedFormats().catch(() => [] as string[]) : null;
-    if (BD && (!formats || formats.includes("qr_code"))) detector = new BD({ formats: ["qr_code"] });
-  } catch { detector = null; }
   if (!detector) {
-    try { jsqr = await loadJsQr(); } catch { stop(); onFail(); return { stop }; }
+    try { jsqr = await loadJsQr(); } catch { stop(); onFail("reader"); return { stop }; }
   }
   // A reader that fails frame after frame gives way to jsQR.
   let misses = 0;
   const toJsQr = async () => {
     detector = null;
-    try { jsqr = await loadJsQr(); } catch { if (!stopped) { stop(); onFail(); } }
+    try { jsqr = await loadJsQr(); } catch { if (!stopped) { stop(); onFail("reader"); } }
   };
   // the camera's light, if the track says it has one (MediaTrackCapabilities.torch)
   const track: MediaStreamTrack | undefined = stream.getVideoTracks()[0];

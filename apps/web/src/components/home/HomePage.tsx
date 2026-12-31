@@ -4,7 +4,9 @@ import SiteNav from "@/components/site/SiteNav";
 import SiteFooter, { type FooterContent } from "@/components/site/SiteFooter";
 import { footerFrom, navFrom, tradeHref } from "@/components/site/PageShell";
 import AnnouncementBar, { type Announcement } from "@/components/site/AnnouncementBar";
-import PreviewBar from "@/components/site/PreviewBar";
+import PreviewBarNow from "@/components/site/PreviewBarNow";
+import { shownOn } from "@/lib/announce";
+import { riyadhClock } from "@/lib/workshop-days";
 import RainBand from "@/components/site/RainBand";
 import BuildStory, { type Step } from "@/components/home/BuildStory";
 import PhotoWall from "@/components/home/PhotoWall";
@@ -75,7 +77,8 @@ export default function HomePage({ locale, home, site, preview, hidden = [], lea
   const arrow = <ArrowIcon size={17} className="hm-arw" />;
   const e = home.entry, h = home.hero, f = home.feature, st = home.story, c = home.community, r = home.reviews, q = home.quiz, sp = home.split, v = home.visit;
   const contact = site.contact;
-  const announcements: Announcement[] = list(site.announce.messages).map((m) => ({ text: S(m.text), cta: S(m.cta), href: S(m.href) }));
+  const today = riyadhClock(new Date()).slice(0, 10);
+  const announcements: Announcement[] = list(site.announce.messages).filter((m) => shownOn(today, m.from, m.until)).map((m) => ({ text: S(m.text), cta: S(m.cta), href: S(m.href) }));
   const steps: Step[] = list(st.steps).map((s) => ({ title: S(s.title), text: S(s.text), image: S(s.image) })).filter((s) => s.title);
   const photos = list(c.photos).map((p) => ({ src: S(p.image), caption: S(p.caption) })).filter((p) => p.src);
   const stats = list(c.stats).map((s) => ({ value: S(s.value), label: S(s.label) })).filter((s) => s.value && s.label);
@@ -238,7 +241,7 @@ export default function HomePage({ locale, home, site, preview, hidden = [], lea
         <FindUs locale={locale} v={v} contact={contact} datesHref={H("/experiences")} />
       </main>
       <SiteFooter locale={locale} c={footer} hidden={hidden} booking={book0} hours={<StoreHours site={site} />} />
-      {preview && <PreviewBar locale={locale} />}
+      {preview && <PreviewBarNow locale={locale} />}
     </div>
   );
 }

@@ -17,10 +17,13 @@ export function whenMustChange(fn: () => void): void {
   onMustChange = fn;
 }
 
-/** How long a call may take: above the Worker's own wait on the database, so a connection that stalls ends as "no
- *  connection" (the button comes back) rather than hanging for minutes. */
+/** How long a call may take: above the Worker's own wait on the database, so a connection that stalls
+ *  ends (the button comes back) rather than hanging for minutes. */
 export const CALL_TIMEOUT_MS = 20000;
 const timeLimit = (): AbortSignal | undefined => (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(CALL_TIMEOUT_MS) : undefined);
+/** No answer in time, rather than a request that never left the device ("NETWORK"): said as our own trouble, unless the
+ *  device says it has no connection. */
+const ranOut = (e: unknown): boolean => e instanceof DOMException && (e.name === "TimeoutError" || e.name === "AbortError") && navigator.onLine !== false;
 
 export async function post<T>(path: string, body: unknown = {}): Promise<Result<T>> {
   let res: Response;
@@ -33,13 +36,13 @@ export async function post<T>(path: string, body: unknown = {}): Promise<Result<
       body: JSON.stringify(body),
       signal: timeLimit(),
     });
-  } catch {
-    return { ok: false, code: "NETWORK", status: 0 };
+  } catch (e) {
+    return { ok: false, code: ranOut(e) ? "TIMEOUT" : "NETWORK", status: 0 };
   }
   let parsed = true;
   try { data = await res.json(); } catch (e) {
-    // the time ran out while the answer was still arriving: no answer, as a lost connection
-    if (e instanceof DOMException && (e.name === "TimeoutError" || e.name === "AbortError")) return { ok: false, code: "NETWORK", status: 0 };
+    // the time ran out while the answer was still arriving: no answer
+    if (ranOut(e)) return { ok: false, code: "TIMEOUT", status: 0 };
     data = null; parsed = false;
   }
   // A 200 whose body is not the Worker's JSON (something in between answered for it): trouble, never a success

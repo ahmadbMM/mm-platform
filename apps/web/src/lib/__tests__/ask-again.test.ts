@@ -79,8 +79,8 @@ describe("a page the site never answered", () => {
     for (const [path, env] of [["/club?lang=en", {}], ["/petromin?lang=en", {}], ["/account", {}], ["/", {}], ["/club?lang=en", { PAGE_CACHE: "off" }]] as const) {
       const a = await said(path, env);
       expect([path, a.status, a.type]).toEqual([path, 503, "text/html; charset=utf-8"]);
-      expect(a.text).toContain("Please try again in a moment");
-      expect(a.text).toContain("يرجى المحاولة مرة أخرى");
+      expect(a.text).toContain("Something went wrong on our side");
+      expect(a.text).toContain("حدث خلل لدينا");
     }
   });
   it("leaves the API and a move inside the site their plain refusal: their callers read the status", async () => {

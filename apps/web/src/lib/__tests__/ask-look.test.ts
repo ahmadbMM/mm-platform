@@ -11,7 +11,10 @@ import {
 // How an Ask page and its questions look (lib/ask-look.ts): `look` is free jsonb staff set, so everything that reads
 // it must take anything - and the colours it leads to must read: the numbers here are the WCAG ones.
 const NAMES = Object.keys(ASK_PALETTES) as AskPaletteName[];
-const CSS = readFileSync(new URL("../../components/ask/ask.css", import.meta.url), "utf8");
+const TOKENS = readFileSync(new URL("../../../../../packages/design-tokens/tokens.css", import.meta.url), "utf8");
+const tokenOf = Object.fromEntries([...TOKENS.matchAll(/(--mm-[a-z0-9-]+): (#[0-9A-Fa-f]{6});/g)].map((m) => [m[1], m[2].toLowerCase()]));
+// a colour of the brand is named there (packages/design-tokens): read as the colour it is
+const CSS = readFileSync(new URL("../../components/ask/ask.css", import.meta.url), "utf8").replace(/var\((--mm-[a-z0-9-]+)\)/g, (v, name: string) => tokenOf[name] ?? v);
 
 describe("the page's theme", () => {
   it("is read in one place: one of the four, the light page otherwise", () => {

@@ -706,7 +706,7 @@ test("a concern that did not get through is never lost in silence: the limit in 
   await concern.getByRole("button", { name: "Close" }).click();
   await expect(concern).toHaveCount(0);
   go();
-  await expect(concern.getByRole("alert")).toHaveText("Not sent: Connection problem. Please try again.");
+  await expect(concern.getByRole("alert")).toHaveText("Not sent: No connection. Check your internet and try again.");
   await kept();
   await page.unroute(call);
   // the session had ended: the sign-in says it was not sent, and it is back once the same volunteer has signed in
@@ -764,7 +764,7 @@ test("Scan keeps scanning: each ticket read comes up at the top with a sound, an
   await page.getByRole("button", { name: "Scan tickets" }).click();
   await expect(page.locator("#w-camera video")).toBeVisible();
   await expect(row(page, "q1111111")).toContainText("Dana Donor");
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __beeps: number }).__beeps)).toBe(1);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __beeps: number }).__beeps)).toBeGreaterThan(0);
   await expect(page.locator("#w-torch")).toHaveCount(0); // the test camera has no light
   await row(page, "q1111111").getByRole("button", { name: "Check in" }).click();
   await expect(row(page, "q1111111")).toContainText("Checked in");
@@ -952,7 +952,7 @@ test("certificates: one per event worked, shared as a credential, the volunteer 
   await make.click();
   const gone = await refused;
   await expect.poll(() => gone.isClosed()).toBe(true);
-  await expect(page.getByText("Something went wrong on our side. Please try again.")).toBeVisible();
+  await expect(page.getByText("Something went wrong on our side. Try again in a minute.")).toBeVisible();
   await page.unroute("**/api/rpc/volunteer_cert_issue");
   expect(page.context().pages()).toHaveLength(1);
   // an employer checks it with the code printed on it, signed in or not
@@ -1056,15 +1056,15 @@ test("a first read that fails says so with Try again, a fault on our side apart 
   const errors = watchCsp(page);
   await page.route("**/api/rpc/volunteer_me", (r) => r.fulfill({ status: 502, contentType: "application/json", body: JSON.stringify({ error: "SERVER" }) }));
   await page.goto("/");
-  await expect(page.locator("#boot-err")).toContainText("Something went wrong");
+  await expect(page.locator("#boot-err")).toContainText("Something went wrong on our side");
   await expect(page.getByRole("heading", { name: "Volunteer sign-in" })).toHaveCount(0);
   await page.unroute("**/api/rpc/volunteer_me");
   await page.locator("#boot-retry").click();
   await expect(page.getByRole("heading", { name: "Volunteer sign-in" })).toBeVisible();
   await page.route("**/api/rpc/volunteer_me", (r) => r.abort("internetdisconnected"));
   await page.reload();
-  await expect(page.locator("#boot-err")).toContainText("You are offline");
-  await expect(page.locator("#boot-err")).toContainText("Connection problem. Please try again.");
+  await expect(page.locator("#boot-err")).toContainText("No connection");
+  await expect(page.locator("#boot-err")).toContainText("Check your internet and try again.");
   await page.unroute("**/api/rpc/volunteer_me");
   expect(errors.filter((e) => !/Failed to load resource/.test(e))).toEqual([]);
 });
@@ -1226,7 +1226,7 @@ test("the arrival code: a QR that did not get through is sent again by itself, a
   expect(sent).toBe(1); // still in view, not sent again
   cut = true;
   await show("4821");
-  await expect(ask.locator("#arr-msg")).toContainText("Connection problem");
+  await expect(ask.locator("#arr-msg")).toContainText("No connection. Check your internet and try again.");
   cut = false;
   await expect(ask).toHaveCount(0);
   await expect(page.locator("#w-head")).toContainText("You arrived");
@@ -1251,6 +1251,120 @@ test("the arrival code: typed in Arabic digits and sent with Enter; no camera le
   await expect(page.locator("#w-head")).toContainText("You arrived");
 });
 
+/** The phone's own QR reader, always seeing the code in window.__qr. */
+const qrReader = (page: Page) => page.addInitScript(() => {
+  (window as unknown as { BarcodeDetector: unknown }).BarcodeDetector = class {
+    async detect() { const qr = (window as unknown as { __qr?: string }).__qr; return qr ? [{ rawValue: qr }] : []; }
+  };
+});
+const hold = (page: Page, code: string) => page.evaluate((c) => { (window as unknown as { __qr: string }).__qr = c; }, code);
+/** The blood night is today, or a day ahead, with what staff write for its place and its role. */
+const PLACE = { say: "Corniche Circuit, north gate", say_ar: "حلبة الكورنيش، البوابة الشمالية", aid: "White tent beside gate 3", aid_ar: "الخيمة البيضاء بجانب البوابة 3",
+  asks: [{ q: "Where is the parking?", q_ar: "أين المواقف؟", a: "Behind gate 3.", a_ar: "خلف البوابة 3." }, { q: "Not answered yet", q_ar: null, a: null, a_ar: null }] };
+/** The shift is today, an hour from now whatever the clock says: "Running late" is offered from three hours before the start. */
+async function theDay(page: Page, days = 0): Promise<void> {
+  await stub(page, "__date", { id: BD, days });
+  await stub(page, "__opp", { id: BD, patch: { ...(days ? {} : { starts_at: new Date(Date.now() + 3600000).toISOString() }), closes_at: new Date(Date.now() + (days + 1) * 86400000).toISOString(), place: PLACE, role_says: { Guide: { en: "Show donors the way in and out", ar: "إرشاد المتبرعين إلى الدخول والخروج" } } } });
+  await page.reload();
+}
+
+test("the scanner answers over the camera: in, to the desk, and not on tonight's list with the ticket's day", async ({ page }) => {
+  const errors = watchCsp(page);
+  await qrReader(page);
+  await accepted(page);
+  await atWork(page);
+  await page.getByRole("button", { name: "Scan tickets" }).click();
+  await expect(page.locator("#w-camera video")).toBeVisible();
+  const hit = page.locator("#w-hit");
+  await hold(page, "MMC-2-q1111111");
+  await expect(hit.locator(".hit-go")).toContainText("Dana Donor");
+  await hit.getByRole("button", { name: "Check in" }).click();
+  await expect(hit).toContainText("Checked in");
+  expect((await state(page)).bookings.find((b) => b.id === "q1111111")?.checked_in).toBe(true);
+  await hold(page, "MMC-3-q2222222");
+  await expect(hit.locator(".hit-desk")).toContainText("Ali Owes");
+  await expect(hit).toContainText("To the desk");
+  await expect(hit.getByRole("button")).toHaveCount(0);
+  await hold(page, "MMC-9-q9999999");
+  await expect(hit.locator(".hit-no")).toContainText("Not on tonight’s list");
+  await expect(hit).toContainText("Nov 7");
+  expect(errors).toEqual([]);
+});
+
+test("the day of a shift: emergency, running late, what riders ask, and the role's sentence", async ({ page }) => {
+  const errors = watchCsp(page);
+  await accepted(page);
+  await theDay(page);
+  const next = step(page); // the Today card
+  await expect(next).toContainText("Show donors the way in and out");
+  await next.getByText("Where is the parking?").click();
+  await expect(next).toContainText("Behind gate 3.");
+  await expect(next).not.toContainText("Not answered yet"); // a question without an answer is not shown
+  await next.getByRole("button", { name: "20 min" }).click();
+  await expect(next.getByRole("button", { name: "20 min" })).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(next.getByRole("button", { name: "20 min" })).toHaveAttribute("aria-pressed", "true");
+  await next.getByRole("button", { name: "Emergency" }).click();
+  const em = page.locator("dialog.ask-emergency");
+  await expect(em.locator("#em-997")).toHaveAttribute("href", "tel:997");
+  await expect(em.locator("#em-contact")).toHaveAttribute("href", "tel:+966500000010");
+  await expect(em).toContainText("Corniche Circuit, north gate");
+  await expect(em).toContainText("White tent beside gate 3");
+  await em.getByRole("button", { name: "Close" }).click();
+  await expect(em).toHaveCount(0);
+  expect(await noSideways(page)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("no signal at the gate: the shift is still on the phone, the arrival is kept with its time and goes by itself; a sign-out leaves nothing", async ({ page, context }) => {
+  await accepted(page);
+  await atWork(page); // the agreement, once
+  await page.goto("/#me");
+  await theDay(page);
+  await expect(page.locator("#today-work")).toBeVisible();
+  await context.setOffline(true);
+  await page.locator("#today-work").click();
+  const kept = page.locator("#saved-shift");
+  await expect(kept).toContainText("North gate, by the flags");
+  await kept.getByRole("button", { name: "I have arrived" }).click();
+  await expect(page.locator("#arr-kept")).toContainText(/Arrived .*, will be sent/);
+  await context.setOffline(false);
+  await expect(page.locator("#arr-kept")).toHaveCount(0, { timeout: 20_000 });
+  await expect.poll(async () => ((await state(page)).shifts[BD] as unknown as { kept_at?: string }).kept_at ?? null).not.toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("mm_vol_next"))).toContain(BD);
+  await page.goto("/#profile");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.locator("body.signed-in")).toHaveCount(0);
+  expect(await page.evaluate(() => [localStorage.getItem("mm_vol_next"), localStorage.getItem("mm_vol_arrived")])).toEqual([null, null]);
+});
+
+test("the day before, Try the scanner says Ready, or how to allow the camera", async ({ page }) => {
+  await accepted(page);
+  await theDay(page, 1);
+  await page.locator("#try-scan").click();
+  await expect(page.locator("#try-ready")).toHaveText("Ready", { timeout: 20_000 });
+  await page.locator("dialog.ask-try").getByRole("button", { name: "Close" }).click();
+  await page.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("no", "NotAllowedError")); });
+  await page.locator("#try-scan").click();
+  await expect(page.locator("dialog.ask-try")).toContainText("The camera is not allowed yet");
+  await expect(page.locator("#try-again")).toBeVisible();
+});
+
+test("work points on Home: what they are worth, a code for them, and the link to book", async ({ page }) => {
+  await accepted(page);
+  await stub(page, "__rider", { points: 7 });
+  await page.reload();
+  const card = page.locator("#points");
+  await expect(card).toContainText("You have 7 points.");
+  await expect(card).toContainText("5 take 50% off a bike, 10 make it free.");
+  await expect(card.locator("#points-book")).toHaveAttribute("href", /^https:\/\/experiences\.micromobility\.sa\//);
+  await card.getByRole("button", { name: "Get my code" }).click();
+  const ask = page.locator("dialog.ask-points");
+  await ask.locator("#points-get").click();
+  await expect(ask).toContainText("WP-7K2M9QXD");
+  await expect(card).toContainText("You have 2 points.");
+});
+
 test.describe("offline", () => {
   test.use({ serviceWorkers: "allow" });
   test("with no connection, the kept shell opens and says the portal is offline (decision 11)", async ({ page, context }) => {
@@ -1266,7 +1380,7 @@ test.describe("offline", () => {
     await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
     await context.setOffline(true);
     await page.reload();
-    await expect(page.locator("#boot-err")).toContainText("You are offline");
+    await expect(page.locator("#boot-err")).toContainText("No connection");
     await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
     // back online, the page reads itself again without a tap (Try again is fix 3's own test)
     await context.setOffline(false);

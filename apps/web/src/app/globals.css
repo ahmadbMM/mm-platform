@@ -26,7 +26,7 @@ dialog { overscroll-behavior: contain; }
 @media (prefers-reduced-motion: no-preference) {
   .mm-nav { view-transition-name: mm-nav; }
   ::view-transition { pointer-events: none; }
-  ::view-transition-group(*) { animation-duration: .15s; }
+  ::view-transition-group(*) { animation-duration: var(--mm-t-fast); }
   ::view-transition-old(mm-nav) { display: none; }
   ::view-transition-new(mm-nav) { animation: none; }
 }

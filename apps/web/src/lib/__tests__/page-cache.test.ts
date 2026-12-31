@@ -541,7 +541,7 @@ describe("servePage", () => {
     expect([res.status, res.headers.get("cache-control"), res.headers.get("retry-after")]).toEqual([503, "no-store", "30"]);
     const text = await res.text();
     expect(text).toContain("Something went wrong");
-    expect(text).toContain("حدث خطأ ما");
+    expect(text).toContain("حدث خلل لدينا");
     expect(cache.m.size).toBe(0);
     expect((await servePage(page("/account"), env, ctx(), thrower, cache, T0)).status).toBe(503); // a page of the visitor's own too
     const own = await servePage(page("/club?lang=en"), env, ctx(), { fetch: vi.fn(async () => new Response("<html>the site's error page</html>", { status: 500, headers: { "content-type": "text/html" } })) }, cache, T0);

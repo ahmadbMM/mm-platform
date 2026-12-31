@@ -6,6 +6,8 @@ import { passwordOldRuleMiss, passwordProblem } from "@/lib/learn";
 import { T } from "./ChangePassword.text";
 import PasswordBox from "./PasswordBox";
 import { signInFetch } from "./keep-turn";
+import { netSay } from "@/lib/net-words";
+import { isPad } from "@/lib/is-pad";
 
 // A password staff issued (a temporary one: an account made from an application, or one staff gave
 // a new password) is replaced before the account is used, as the booking app asks (_pwdMustShow):
@@ -43,14 +45,14 @@ export default function ChangePassword({ page = false, who = "", look = AC, onDo
     if (pp) return setErr(pp === "short" ? t.errors.weak : t.errors.common);
     setBusy(true);
     try {
-      const r = await (page ? fetch : signInFetch)("/api/account/password", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: a, page }) });
+      const r = await (page ? fetch : signInFetch)("/api/account/password", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: a, page, pad: isPad() }) });
       const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; id?: unknown; token?: unknown };
       const session = typeof j.id === "string" && typeof j.token === "string" ? { id: j.id, token: j.token } : null;
       if (j.ok && (!page || session)) return onDone(session);
       // weak: the database still asks the old rule (an upper-case letter and a digit), or knows it as a common one
       setErr(j.error === "weak" ? (passwordOldRuleMiss(a) ? t.errors.old : t.errors.common) : t.errors[j.error || ""] || t.errors.generic);
-    } catch {
-      setErr(t.errors.generic);
+    } catch (e) {
+      setErr(netSay(t.errors.generic, e));
     }
     setBusy(false);
   }

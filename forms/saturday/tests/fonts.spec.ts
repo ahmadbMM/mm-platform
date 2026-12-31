@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 
-// The fonts are the website's own files (apps/web/public/fonts/forms), never Google Fonts: Archivo
-// for the display lines, Space Grotesk for the English text, IBM Plex Sans Arabic for the Arabic.
-for (const [lang, family] of [['en', 'Archivo'], ['en', 'Space Grotesk'], ['ar', 'IBM Plex Sans Arabic']] as const) {
+// The fonts are the website's own files (apps/web/public/fonts/forms), never Google Fonts: Space Grotesk
+// for the English text and the headings, IBM Plex Sans Arabic for the Arabic.
+for (const [lang, family] of [['en', 'Space Grotesk'], ['ar', 'IBM Plex Sans Arabic']] as const) {
   test(`the page's fonts are the site's own (${lang}: ${family})`, async ({ page }) => {
     const asked: string[] = []; const failed: string[] = [];
     page.on('request', (r) => asked.push(r.url()));

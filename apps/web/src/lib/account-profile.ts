@@ -464,6 +464,8 @@ export const daysUntil = (date: string, today: string) => Math.max(0, Math.round
 
 export type Purchase = { id: string; at: string | null; name: string; category: string | null; qty: number; price: number; pay: string | null;
   receipt_id: string | null; session_date: string | null; session_title: string | null; voided: boolean; refunded: boolean;
+  /** Taken from a merch release and not paid yet (customer_purchases, booking app migration 20261231171100). */
+  due: boolean;
   /** What it cost the rider: nothing on the house (pay "house" keeps the item's list price; the booking app's _purchHtml, 2026-10-05). */
   amount: number };
 /** The rows as the list shows them (the card meta rows the desk keeps are not purchases, nor a receipt's spare
@@ -484,7 +486,7 @@ export function purchasesOf(data: unknown): { rows: Purchase[]; total: number } 
       qty, price, pay: typeof x.pay === "string" ? x.pay : null, amount: x.pay === "house" ? 0 : qty * price,
       receipt_id: x.receipt_id == null ? null : String(x.receipt_id), session_date: typeof x.session_date === "string" ? x.session_date : null,
       session_title: typeof x.session_title === "string" ? x.session_title : null,
-      voided: x.voided === true, refunded: x.refunded === true || x.pay === "refunded",
+      voided: x.voided === true, refunded: x.refunded === true || x.pay === "refunded", due: x.due === true,
     };
   });
   const total = Math.round(rows.filter((r) => !r.voided && !r.refunded).reduce((s, r) => s + r.amount, 0) * 100) / 100;

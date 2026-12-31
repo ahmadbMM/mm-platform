@@ -13,15 +13,17 @@
 import { post, type Err } from "./api";
 import { forgetCheck, resetCerts, viewCert, viewCheck } from "./certs";
 import { concernBack } from "./concern";
+import { savedCard } from "./day";
 import { append, clear, h, uid } from "./dom";
 import { viewHome } from "./home";
 import { currentLang, LANGS, setLang, startLang, t } from "./i18n";
 import { icon } from "./icons";
 import { watchInstall } from "./install";
+import { forgetKept, keepNext, onTap, savedNext, sendTap, tapWaiting } from "./kept";
 import { viewList, viewOpp } from "./opps";
 import { dropOwedAsk, owedAskStale, resetProfile, signOut, viewProfile } from "./profile";
 import { resetPlanSkips } from "./shift";
-import { AFTER_KEY, BOOKING, bumpSession, go, load, markRead, onRender, onSessionEnded, refresh, route, S, say, setNote, SUPPORT } from "./state";
+import { AFTER_KEY, BOOKING, bumpSession, go, load, markRead, onReadMe, onRender, onSessionEnded, refresh, route, S, say, setNote, SUPPORT } from "./state";
 import { ownScript } from "./trusted";
 import { announce, button, closeAsk, closeAsks, dialog, link, note, submitBusy } from "./ui";
 import { forgetUpdates, viewUpdates } from "./updates";
@@ -130,10 +132,18 @@ onRender(render);
 // page): whoever was told may draw first, and if nobody did, the signed-out person's page would have stayed up.
 onSessionEnded(() => {
   // marks still waiting go with the session, and so does the word on refused ones: said beside the reason
-  if (hasUnsent()) setNote(`${t("notSent")}: ${t("vdSessionEnded")}`);
+  if (hasUnsent() || tapWaiting()) setNote(`${t("notSent")}: ${t("vdSessionEnded")}`);
   closeAsks(); // and no rider is named on a signed-out phone, by what was open over the page either
-  resetWork(); resetProfile(); resetCerts(); resetPlanSkips();
+  resetWork(); resetProfile(); resetCerts(); resetPlanSkips(); forgetKept();
   window.setTimeout(() => { if (!S.me && document.body.classList.contains("signed-in")) render(); }, 0);
+});
+
+// Every read that worked: the next shift is kept for a day without a connection, and an arrival tapped without one goes.
+onReadMe(() => { keepNext(); if (tapWaiting()) void sendTap(); });
+onTap((x) => {
+  if (document.getElementById("w-msg") && route().id === x.session) return; // its work page says it in place
+  if (x.why) setNote(x.why);
+  redrawIfSafe();
 });
 
 /** Draws the page again after a read behind it, unless that would get in the way: the work page draws itself, and a
@@ -154,11 +164,11 @@ const readAgain = (force = false) => { void refresh(force).then((changed) => { i
 
 // The first read failed, and nobody is known yet: a lost connection is not a sign-in form (fix 3).
 function viewBootErr(main: HTMLElement): void {
-  const off = S.boot === "offline";
-  append(main, h("section", { class: "card boot-err", id: "boot-err" },
+  const off = S.boot === "offline", kept = savedNext();
+  append(main, kept ? savedCard(kept.x, kept.at, () => load().then(drawFirst)) : null, h("section", { class: "card boot-err", id: "boot-err" },
     h("span", { class: "boot-ic", "aria-hidden": "true" }, icon(off ? "offline" : "again", 28)),
     h("h1", {}, t(off ? "offTitle" : "srvTitle")),
-    h("p", {}, t(off ? "errConnection" : "errServer")),
+    h("p", {}, t(off ? "offBody" : "srvBody")),
     button(t("retry"), () => load().then(drawFirst), "primary", { id: "boot-retry" }, "again")));
 }
 
@@ -221,6 +231,7 @@ async function signedIn(): Promise<void> {
   try { sessionStorage.removeItem(HANDOFF_KEY); } catch { /* blocked storage: never noted */ } // the next code is asked about
   resetWork(); // whoever had this phone before: their work page is not this volunteer's
   resetProfile(); resetCerts(); // nor their profile form or certificates
+  forgetKept(); // nor their shift, or an arrival of theirs
   bumpSession(); resetPlanSkips(); // nor a read still on its way under their cookie, or their skipped questions
   // nor what the page knows of them, or was telling them: a read that fails keeps what is there, and a hand-over said yes
   // to over their open page showed them under this volunteer's session. Emptied, it is "could not connect" with Try again.
@@ -345,7 +356,7 @@ async function start(): Promise<void> {
   // back to the front: read again (with push off, opening the app is the only way news arrives)
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") readAgain(); });
   window.addEventListener("pageshow", (e) => { if ((e as PageTransitionEvent).persisted) readAgain(); });
-  window.addEventListener("online", () => { if (!S.me && S.boot) void load().then(drawFirst); });
+  window.addEventListener("online", () => { if (S.me) void sendTap(); else if (S.boot) void load().then(drawFirst); });
   if (handed) afterSignIn(); else drawFirst();
   if (askName !== null) askHandoff(askName);
   // The app shell, kept for a clear offline screen (static/sw.js; the owner's decision 11). Push stays off.

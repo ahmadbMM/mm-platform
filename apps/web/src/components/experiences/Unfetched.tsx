@@ -2,6 +2,7 @@
 
 import { useL, useLocalize } from "@/i18n/TxProvider";
 import { T } from "./Booking.text";
+import { netSay } from "@/lib/net-words";
 
 // While a piece of the booking steps is fetched, and when it could not be (BookingFlow.tsx, components/xp/XpRunner.tsx).
 
@@ -12,7 +13,7 @@ export const Waiting = () => <p className="bk-wait" role="status"><span classNam
 export function Unfetched() {
   const t = useLocalize(T), tx = useL();
   return (
-    <div className="bk-wait"><p className="bk-err" role="alert">{t.err.offline}</p>
+    <div className="bk-wait"><p className="bk-err" role="alert">{netSay(t.err.generic)}</p>
       <button type="button" className="bk-btn" onClick={() => window.location.reload()}>{tx("Try again", "إعادة المحاولة")}</button></div>
   );
 }

@@ -8,6 +8,7 @@
 //   link            -> {"href": "..."}
 //   number          -> 123.5
 //   toggle          -> true / false
+//   date            -> "2027-03-20"               ("" while none is set)
 //   list            -> [{ <field id>: <value as above>, ... }, ...]
 
 export type Bi = { en: string; ar: string };
@@ -36,8 +37,11 @@ export type ImageField = Base & { type: "image"; def: string };
 export type LinkField = Base & { type: "link"; def: string };
 export type NumberField = Base & { type: "number"; def: number; min?: number; max?: number; step?: number };
 export type ToggleField = Base & { type: "toggle"; def: boolean };
-export type ItemField = TextField | ImageField | LinkField | NumberField | ToggleField;
-export type ListField = Base & { type: "list"; item: readonly ItemField[]; def: readonly ItemValue[]; maxItems: number };
+/** A day in Jeddah, "YYYY-MM-DD", or "" for none. */
+export type DateField = Base & { type: "date"; def: string };
+export type ItemField = TextField | ImageField | LinkField | NumberField | ToggleField | DateField;
+/** `over`: the item's date fields that say its last day, the first one that is filled; the editor greys an item past it. */
+export type ListField = Base & { type: "list"; item: readonly ItemField[]; def: readonly ItemValue[]; maxItems: number; over?: readonly string[] };
 export type Field = ItemField | ListField;
 
 export type ItemValue = Record<string, unknown>;
@@ -48,13 +52,13 @@ export type PageSchema = { page: string; label: Bi; sections: readonly Section[]
 export const bi = (en: string, ar: string): Bi => ({ en, ar });
 
 // What a page reads once its schema is resolved (lib/content.ts resolvePage): each section's fields
-// by id, each with the type its field gives it - text, image and link a string, number a number,
+// by id, each with the type its field gives it - text, image, link and date a string, number a number,
 // toggle a boolean, a list an array of items typed the same way. A schema declared
 // `as const satisfies PageSchema` (content/pages/bikes.ts, routes.ts) keeps its ids, so `c.hero.title`
 // is a string the compiler knows about and a misspelt field is a build error; one declared as a
 // plain PageSchema reads as { [section]: { [field]: value } }, checked at run time as before.
 export type ResolvedValue<F extends Field> =
-  F extends { type: "text" | "longtext" | "image" | "link" } ? string
+  F extends { type: "text" | "longtext" | "image" | "link" | "date" } ? string
   : F extends { type: "number" } ? number
   : F extends { type: "toggle" } ? boolean
   : F extends { type: "list"; item: infer I extends readonly ItemField[] } ? ResolvedItem<I>[]

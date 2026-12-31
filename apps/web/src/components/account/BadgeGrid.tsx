@@ -13,6 +13,7 @@ import { TickIcon } from "@/components/site/Icons";
 import { onBackdrop } from "@/lib/backdrop";
 import { badgeSubject, type ShareSubject } from "@/lib/share-picture";
 import type { BadgeRace } from "@/lib/badge-times";
+import { netCode, netSay } from "@/lib/net-words";
 
 // Every badge on My Account, as the booking app's account page draws them (_mrBadgesRow,
 // _mrBadgeInfo): the earned ones in a grid of equal tiles, the ones still to earn folded under one
@@ -131,7 +132,7 @@ export default function BadgeGrid({ items, t, ask = null, share = null }: { item
         body: JSON.stringify({ slug: f.slug, comment: f.note.trim() || null, proof: f.proof?.url ?? null, proofName: f.proof?.name ?? null }),
       });
       res = await r.json().catch(() => ({}));
-    } catch { /* no connection: said below */ }
+    } catch (e2) { res = { error: netCode(e2) }; }
     if (res.ok) {
       setReqs((l) => [{ id: Number(res.id) || 0, slug: f.slug, status: "pending" as const, at: new Date().toISOString(), decidedAt: null, reply: null }, ...l.filter((r) => !(r.slug === f.slug && r.status === "pending"))]);
       setSaid(w.sent);
@@ -141,7 +142,7 @@ export default function BadgeGrid({ items, t, ask = null, share = null }: { item
     // "limit" is two rules of customer_badge_request: ten other badges asked for, or the waiting proofs too large together
     const ten = reqs.filter((r) => r.status === "pending" && r.slug !== f.slug).length >= 10;
     const err = res.error === "held" ? w.errHeld : res.error === "limit" ? (ten || !f.proof ? w.errLimit : w.errProofs) : res.error === "badge" || res.error === "absent" ? w.errBadge
-      : res.error === "proof" || res.error === "invalid" ? w.proofBad : res.error === "signin" ? w.errSignin : res.error === "busy" ? w.errBusy : w.errGeneric;
+      : res.error === "proof" || res.error === "invalid" ? w.proofBad : res.error === "signin" ? w.errSignin : res.error === "busy" ? w.errBusy : netSay(w.errGeneric, res.error);
     if (rq.current?.open) setForm((x) => x && { ...x, busy: false, err });
     else setSaid(err); // the pop-up was closed while it sent (a phone's back): the refusal is said under the badges
   }

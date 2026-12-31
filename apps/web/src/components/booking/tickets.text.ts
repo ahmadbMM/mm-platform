@@ -1,4 +1,5 @@
 import { arFew } from "@/lib/ar-count";
+import { OURS } from "@/lib/net-words";
 // The ticket's words, in English and Arabic, exactly as the booking app writes them (its LANG en/ar
 // keys named beside each); every other language translates the English (src/i18n/tx).
 // queueNumber queueNumLabel · waitlist waitlistLabel · qrHold ticketQrHold · next youreNext ·
@@ -253,7 +254,7 @@ export const T = {
     yes: "Yes",
     no: "No",
     change: "Change",
-    rrFailed: "It could not be sent. Check the connection and try again.",
+    rrFailed: OURS.en,
     // Victory Lap (2026-10-17)
     athleteNumber: "Athlete number",
     bookingNumber: "Booking number", // satNumLabel: a Saturday ride's number once its list is out (2026-10-25)
@@ -545,7 +546,7 @@ export const T = {
     yes: "نعم",
     no: "لا",
     change: "تغيير",
-    rrFailed: "تعذّر الإرسال. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.",
+    rrFailed: OURS.ar,
     athleteNumber: "رقم الرياضي",
     bookingNumber: "رقم الحجز",
     sgMale: "للرجال فقط",

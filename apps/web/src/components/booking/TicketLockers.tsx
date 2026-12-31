@@ -65,7 +65,7 @@ export default function TicketLockers({ sessionId, day, ids, locale, lines, w, s
           ));
         })}
       </div>
-      {ch && missing && !coming && <NotFetched why={missing} offline={w.failed} className="tk-brp-err" />}
+      {ch && missing && !coming && <NotFetched why={missing} className="tk-brp-err" />}
       {ch && LockerDialog && (
         <LockerDialog open={!!change} onClose={() => setChange(null)} onDone={done} mode={{ kind: "change", rental: ch.id, current: { period: ch.period, code: ch.code } }}
           sessionId={sessionId} day={day} locale={locale} words={w} sarWord={sarWord} />

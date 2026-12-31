@@ -7,6 +7,7 @@ import { intlOf } from "@/i18n/locales";
 import { riyadhToday } from "@/lib/learn";
 import { useTxLocale } from "@/i18n/TxProvider";
 import DialSelect from "./DialSelect";
+import { netCode } from "@/lib/net-words";
 
 // The account form's pickers, shared by the details form and the correction request: the birth
 // date as day, month and year (the booking app's dobFieldHtml: the years run from 5 to 100 years
@@ -226,8 +227,8 @@ export async function uploadPhoto(file: File): Promise<{ photo: string } | { err
     const r = await fetch("/api/account/photo", { method: "POST", headers: { "content-type": "image/jpeg" }, body: blob });
     const b = (await r.json().catch(() => ({}))) as { ok?: boolean; photo?: string; error?: string };
     return b.ok && b.photo ? { photo: b.photo } : { error: b.error || "generic" };
-  } catch {
-    return { error: "generic" };
+  } catch (e) {
+    return { error: netCode(e) };
   }
 }
 
@@ -236,7 +237,7 @@ export async function postJson<T extends Record<string, unknown>>(url: string, b
   try {
     const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     return (await r.json().catch(() => ({ ok: false, error: "generic" }))) as T & { ok?: boolean; error?: string };
-  } catch {
-    return { ok: false, error: "generic" } as T & { ok?: boolean; error?: string };
+  } catch (e) {
+    return { ok: false, error: netCode(e) } as T & { ok?: boolean; error?: string };
   }
 }

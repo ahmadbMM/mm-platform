@@ -32,6 +32,8 @@
   // so does the page of an application still waiting. The
   // page built on its own does not know, and keeps "Open the booking site".
   var NIGHT = !!(SITE_FORM && SITE_FORM.night === true);
+  // What the website offers an applicant who was not approved (its lib/next-step.ts); none on the page built on its own.
+  var DECLINED = SITE_FORM && SITE_FORM.next && SITE_FORM.next.declined && Array.isArray(SITE_FORM.next.declined.steps) ? SITE_FORM.next.declined : null;
 
   var SH = window.SHARED, SPD = window.SPORT_DATA || null;
   // On the website the page carries English only and its reader's language comes as a file (forms/shared/site-form.mjs):
@@ -136,6 +138,7 @@
       var own = CF[x] && CF[x].label && typeof CF[x].label[lang] === "string" ? CF[x].label[lang].trim() : "";
       if (own) lab.textContent = own;
     });
+    jobPaint();
   }
   async function loadQuestions() {
     try {
@@ -152,6 +155,7 @@
     var r = ["f-name", "f-gender", "f-height", "f-phone", "f-wa", "f-wanum", "f-email", "f-em-name", "f-em-phone", "f-em-rel", "f-pwd",
       "f-xgender", "f-xheight", "f-gname", "f-grel", "f-gphone", "f-sport", "f-spfeds", "f-spother", "f-xem-name", "f-xem-phone", "f-xem-rel"];
     Object.keys(CF_FIELD).forEach(function (x) { if (qReq(x) && r.indexOf(CF_FIELD[x]) < 0) r.push(CF_FIELD[x]); });
+    if (qReq("profession") || qReq("workplace")) r.push("f-job");
     return r;
   }
   function paintReq() {
@@ -610,7 +614,7 @@
         var d = EM_DETAIL[String(r.error.details || "")];
         if (d) return { field: "f-" + steps[i][2] + "-" + d[0], key: d[1] };
         if (/RATE_LIMITED/.test(String(r.error.message || ""))) return { banner: SITE_TOO_MANY };
-        return { banner: k("Could not reach the server. Please try again.") };
+        return { banner: NET };
       }
       if (r.data === false) return { banner: k("You were signed out. Sign in again to send your application."), signIn: true };
     }
@@ -795,6 +799,32 @@
   tiles("#genders", "f-gender", function (v) { gender = v; });
   tiles("#xgenders", "f-xgender", function (v) { xgender = v; });
   tiles("#types", "f-type", function (v) { bikeType = v; });
+  /* Working, student, at home, retired or looking for work, above Profession and Company: only somebody who works is
+     asked the two, and for the others the answer, in English, is kept for both (they stay required). The website's
+     Learn to ride form has the same list (apps/web/src/lib/work-status.ts). */
+  var job = "", JOB_KEPT = { student: "Student", home: "At home", retired: "Retired", looking: "Looking for work" };
+  function jobOf(v) { // the answer a kept profession stands for (the database tidies its capitals)
+    v = clean(v).toLowerCase(); if (!v) return "";
+    return Object.keys(JOB_KEPT).filter(function (j) { return JOB_KEPT[j].toLowerCase() === v; })[0] || "working";
+  }
+  function jobPaint() {
+    var f = $("#f-job");
+    if (!f.hasAttribute("data-skipped")) f.hidden = !(qOn("profession") || qOn("workplace"));
+    [["f-prof", "profession"], ["f-work", "workplace"]].forEach(function (x) {
+      var el = $("#" + x[0]); el.hidden = el.hasAttribute("data-skipped") || !qOn(x[1]) || job !== "working";
+    });
+  }
+  function jobSet(v) {
+    job = v;
+    ["#prof", "#work"].forEach(function (s) {
+      var el = $(s), typed = jobOf(el.value) === "working";
+      if (v === "working") { if (!typed) el.value = ""; }
+      else if (v && !(s === "#work" && typed && $("#f-work").hasAttribute("data-skipped"))) el.value = JOB_KEPT[v]; // a company on the account that is not asked stays
+    });
+    clearMsg("f-prof"); clearMsg("f-work");
+    jobPaint();
+  }
+  tiles("#jobs", "f-job", jobSet);
   tiles("#grels", "f-grel", function (v) { grel = v; });
   tiles("#was", "f-wa", function (v, byKey) {
     waSame = v === "yes";
@@ -990,6 +1020,7 @@
   /* ── Banner: the server's answers that belong to no question ──────────── */
   var bannerKey = null, bannerSignIn = false;
   function showBanner(key, signIn) {
+    if (key === NET) key = net();
     bannerKey = key; bannerSignIn = !!signIn;
     $("#banner .banner-text").textContent = key.indexOf("site:") === 0 ? site(key.slice(5)) : tr(key);
     $("#banner-signin").hidden = !signIn; $("#banner").hidden = false;
@@ -1112,6 +1143,7 @@
     [["f-gname", "f-grel", "f-gphone", "f-gack"], vGuardian],
     [["f-type"], function (H) { if (!bikeType && (qReq("bike_type") || qReq("own_bike"))) H["f-type"] = [k("Choose the bike you will ride")]; }],
     [["f-sport", "f-spfeds", "f-spother"], vSport],
+    [["f-job"], function (H) { if (!job && (qReq("profession") || qReq("workplace"))) H["f-job"] = [k("Choose one of the five.")]; }],
     [["f-prof"], function (H) { var p = clean($("#prof").value); if (!p ? qReq("profession") : qOn("profession") && (p.length < 2 || p.length > 80 || !/\p{L}/u.test(p) || /[<>"`{}]/.test(p))) H["f-prof"] = [k("Enter your profession")]; }],
     // Their company (the owner, 2026-09-29; sent as workplace), checked as profession is, up to 120.
     [["f-work"], function (H) { var w = clean($("#work").value); if (!w ? qReq("workplace") : qOn("workplace") && (Array.from(w).length < 2 || Array.from(w).length > 120 || !/\p{L}/u.test(w) || /[<>"`{}]/.test(w))) H["f-work"] = [k("Enter your company")]; }],
@@ -1154,7 +1186,7 @@
     if (acct.needEm) { var ec = emCheck("xem", acct.phone, {}); if (ec && ec.one) ans.emergency = em(ec.one); if (ec && ec.two) ans.emergency2 = em(ec.two); }
     Object.keys(ans).forEach(function (x) {
       if (fixed.indexOf(x) < 0) return;
-      var id = x === "whatsapp" ? (ans[x].same ? "f-wa" : "f-wanum") : SAME_FIELD[x];
+      var id = x === "whatsapp" ? (ans[x].same ? "f-wa" : "f-wanum") : job !== "working" && (x === "profession" || x === "workplace") ? "f-job" : SAME_FIELD[x];
       if (!H[id] && MMAccount.same(x, ans[x], held)) H[id] = [SAME_AGAIN];
     });
   }
@@ -1277,6 +1309,11 @@
   });
 
   /* ── The database ───────────────────────────────────────────────────────── */
+  var NET = k("Something went wrong on our side. Try again in a minute.");
+  // A lost connection and our own trouble are said apart, in the two sentences every site has (packages/net-words): LOST when
+  // the phone says it has no connection or the last call never left it, NET for everything else, a wait of 20 s included.
+  var LOST = k("No connection. Check your internet and try again."), noSignal = false;
+  function net() { return noSignal || navigator.onLine === false ? LOST : NET; }
   // One RPC with the public key: {data} when it answered, {error} when it refused or never answered.
   async function rpc(fn, body) {
     // A stalled connection is given up after 20 s (the browser's own limit is one to five minutes, the button dead
@@ -1290,9 +1327,10 @@
         body: JSON.stringify(body),
         signal: ctl ? ctl.signal : undefined
       });
+      noSignal = false;
       var data = null; try { data = await resp.json(); } catch (e) { if (ctl && ctl.signal.aborted) throw e; }
       return resp.ok ? { data: data } : { error: data || { message: "HTTP " + resp.status } };
-    } catch (err) { return { error: { message: "network", slow: !!(ctl && ctl.signal.aborted) } }; }
+    } catch (err) { noSignal = !(ctl && ctl.signal.aborted); return { error: { message: "network", slow: !noSignal } }; }
     finally { clearTimeout(tm); }
   }
   function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36); } // the booking site's own account ids
@@ -1341,10 +1379,10 @@
       // tried, and the lost connection is said.
       if (takenFree !== email + "|" + phone) {
         var ex = await rpc("customer_exists", { p_email: email, p_phone: "" });
-        if (ex.error && ex.error.slow) { showBanner(k("Could not reach the server. Please try again.")); return; }
+        if (ex.error && ex.error.slow) { showBanner(NET); return; }
         if (ex.data === true) { showFieldError("f-email", k("An account with this email already exists. Sign in to apply with it."), null, false, email); return; }
         ex = await rpc("customer_exists", { p_email: "", p_phone: phone });
-        if (ex.error && ex.error.slow) { showBanner(k("Could not reach the server. Please try again.")); return; }
+        if (ex.error && ex.error.slow) { showBanner(NET); return; }
         if (ex.data === true) { showFieldError("f-phone", k("An account with this mobile number already exists. Sign in to apply with it."), null, false, phone); return; }
       }
       var id = uid();
@@ -1354,10 +1392,11 @@
       });
       if (r.error) { signupRefused(r.error); return; }
       var tok = r.data && r.data[0] && r.data[0].session_token;
-      if (!tok) { showBanner(k("Could not reach the server. Please try again.")); return; }
+      if (!tok) { showBanner(NET); return; }
       acct = { id: id, token: tok, name: name, email: email, phone: phone, made: true, needGender: false, needHeight: false, consented: false, news: news };
       forgetTrack(); // an application link kept on this device is someone else's: a new account has none
       claimInvite(id);
+      MMAccount.cameBy(rpc, id, tok);
       $("#pwd").value = ""; hidePwds();
       ev("made");
       await saveConsents();
@@ -1370,7 +1409,7 @@
     var body = { p_id: acct.id, p_token: acct.token, p_privacy: SH.PRIVACY_VERSION, p_ride_news: acct.news };
     var c = await rpc("customer_consents", body);
     if (c.error) c = await rpc("customer_consents", body);
-    if (c.error) { showBanner(k("Could not reach the server. Please try again.")); return; }
+    if (c.error) { showBanner(NET); return; }
     acct.consented = true;
     // Then the emergency contact typed on this step. Should it not save, the account stays made:
     // step 2 asks for it again, with what was typed and why, and saves it before the application.
@@ -1403,7 +1442,7 @@
     else if (/BAD_INPUT/.test(m) && /phone/.test(m)) showFieldError("f-phone", k("Enter a valid mobile number"));
     else if (/BAD_INPUT/.test(m) && /height/.test(m)) showFieldError("f-height", k("Enter your height in cm (100 to 250)"));
     else if (/BAD_INPUT/.test(m) && /email/.test(m)) showFieldError("f-email", k("Enter a valid email address"));
-    else showBanner(k("Could not reach the server. Please try again."));
+    else showBanner(NET);
   }
 
   /* ── Step 2: the community questions ────────────────────────────────────── */
@@ -1421,6 +1460,7 @@
     if (me.linkedin) { $("#li").value = me.linkedin; liPaint(); }
     if (me.profession) $("#prof").value = me.profession;
     if (me.workplace) $("#work").value = me.workplace;
+    if (jobOf(me.profession)) { tileSet("#jobs", jobOf(me.profession)); job = jobOf(me.profession); if (job !== "working" && !clean($("#work").value)) $("#work").value = JOB_KEPT[job]; }
     // One bike question: their own bike, or the bike type they ride (a type of "Any" is no answer).
     var bt = me.own_bike === true || me.bike_type === "Own" ? "Own" : ["Road", "Hybrid", "Mountain"].indexOf(me.bike_type) >= 0 ? me.bike_type : null;
     if (bt) { bikeType = bt; tileSet("#types", bt); }
@@ -1478,7 +1518,8 @@
   function skipKnown(me) {
     $$("[data-skipped]").forEach(function (el) { el.removeAttribute("data-skipped"); el.hidden = false; });
     $$(".flag").forEach(function (el) { el.remove(); });
-    if (!acct || acct.made || !me) { liPaint(); return; }
+    if (!acct || acct.made || !me) { jobPaint(); liPaint(); return; }
+    $("#f-prof").hidden = !qOn("profession"); $("#f-work").hidden = !qOn("workplace"); // whether they are asked again, then the answer above them decides
     var pl = MMAccount.plan(me, SKIP.map(function (x) { return x[1]; }));
     SKIP.forEach(function (x) {
       var el = $("#" + x[0]); if (!el || (el.hidden && x[0] !== "f-li")) return;
@@ -1488,13 +1529,19 @@
       el.hidden = true; el.setAttribute("data-skipped", "");
       if (x[0] === "f-wa") { $("#f-wanum").hidden = true; $("#f-wanum").setAttribute("data-skipped", ""); }
     });
+    // the answer above profession and company: not asked again when it opens nothing that is
+    var jobFlag = pl.flagged.indexOf("profession") >= 0 || pl.flagged.indexOf("workplace") >= 0;
+    var profHeld = $("#f-prof").hasAttribute("data-skipped");
+    if (job && !jobFlag && profHeld && (job !== "working" || $("#f-work").hasAttribute("data-skipped"))) { $("#f-job").hidden = true; $("#f-job").setAttribute("data-skipped", ""); }
+    else if (job !== "working" && jobFlag) { var jn = document.createElement("span"); jn.className = "flag"; jn.textContent = tr("Please check"); $("#job-label").appendChild(jn); }
+    jobPaint();
     // the sport question, answered on the account already and not flagged: not asked again
     if (spHeld && fixed.indexOf("sport") < 0 && !Object.keys(runChecks(["f-sport", "f-spfeds", "f-spother"]).hard).length) { $("#f-sport").hidden = true; $("#f-sport").setAttribute("data-skipped", ""); }
     liPaint(); spPaint();
   }
   $("#acct-skip-show").addEventListener("click", function () {
     $$("[data-skipped]").forEach(function (el) { el.removeAttribute("data-skipped"); if (el.id !== "f-wanum" || waSame === false) el.hidden = false; });
-    liPaint(); spPaint(); paintChrome();
+    jobPaint(); liPaint(); spPaint(); paintChrome();
     var two = flowAll().filter(function (s) { return SCREEN_STEP[s] === 2; });
     goScreen(two[0]);
   });
@@ -1513,8 +1560,9 @@
     if (minorNow()) row(tr("A parent or guardian"), [clean($("#gname").value), tileText("#grels", grel), iso(fmtPhone(e164(GPK)))].filter(Boolean).join(" · "), "f-gname");
     if (asks("f-type")) row(tr("Which bike will you ride?"), tileText("#types", bikeType), "f-type");
     if (SPD && asks("f-sport")) row(spW().title || "Sport", sp.competes === false ? spW().no : sp.competes ? listJoin(sp.feds.map(function (c) { return c === "other" && spOtherClean(sp.other) ? spOtherClean(sp.other) : spName(c); })) : "", "f-sport");
-    if (asks("f-prof")) row(tr("Profession"), clean($("#prof").value), "f-prof");
-    if (asks("f-work")) row(tr("Company"), clean($("#work").value), "f-work");
+    if (asks("f-job") && job && job !== "working") row(tr("What do you do?"), tileText("#jobs", job), "f-job");
+    if (job === "working" && asks("f-prof")) row(tr("Profession"), clean($("#prof").value), "f-prof");
+    if (job === "working" && asks("f-work")) row(tr("Company"), clean($("#work").value), "f-work");
     if (asks("f-ig")) row(tr("Instagram"), igNorm($("#ig").value) ? "@" + igNorm($("#ig").value) : "", "f-ig", true);
     if (asks("f-li")) row(tr("LinkedIn"), liNorm($("#li").value), "f-li", true);
     if (asks("f-heard") && $("#heard").value) row(site("heardLabel"), site("heard_" + $("#heard").value), "f-heard");
@@ -1557,7 +1605,7 @@
           var which = spRefusal(sr.error);
           if (which) { showFieldError(which, which === "f-sport" ? "errPick" : which === "f-spfeds" ? "errFeds" : "errOther", null, "sp"); return; }
           if (/RATE_LIMITED/.test(String(sr.error.message || ""))) { showBanner(SITE_TOO_MANY); return; }
-          showBanner(k("Could not reach the server. Please try again.")); return;
+          showBanner(NET); return;
         }
         if (sr.data === false) { showBanner(k("You were signed out. Sign in again to send your application."), true); return; }
       }
@@ -1587,7 +1635,7 @@
       }
       var r = await rpc("customer_community_apply", { p_id: acct.id, p_token: acct.token, p: payload });
       var res = r.data;
-      if (!res || typeof res !== "object") { showBanner(k("Could not reach the server. Please try again.")); return; }
+      if (!res || typeof res !== "object") { showBanner(NET); return; }
       if (!res.ok) {
         if (res.error === "throttled") { showBanner(k("Too many applications from this network. Please try again in a few minutes.")); return; }
         if (res.error === "member") { showMember(); return; }
@@ -1601,7 +1649,7 @@
         // a question the admins made required, left empty: the box's own ask, not the username rule
         if (res.error === "instagram" && !igNorm($("#ig").value)) f = ["f-ig", k("Enter your Instagram username")];
         if (f) { if (res.error === "gender" || res.error === "height") { $("#" + f[0]).hidden = false; acct["need" + (res.error === "gender" ? "Gender" : "Height")] = true; } showFieldError(f[0], f[1]); return; }
-        showBanner(k("Could not reach the server. Please try again.")); return;
+        showBanner(NET); return;
       }
       // A parent or guardian of an applicant under 18, kept on the application just sent (customer_community_guardian).
       // A database without the function yet keeps the application without it.
@@ -1616,7 +1664,7 @@
           var gf = { name: ["f-gname", k("Enter their full name")], relation: ["f-grel", k("Choose how they are related to you")], phone: ["f-gphone", k("Enter their mobile number")] }[ge];
           if (gf) { showFieldError(gf[0], gf[1]); return; }
           if (ge === "denied") { showBanner(k("You were signed out. Sign in again to send your application."), true); return; }
-          showBanner(k("Could not reach the server. Please try again.")); return;
+          showBanner(NET); return;
         }
       }
       // Who invited them, when they came by a member's link (member_invite_code in the booking app). A separate call:
@@ -1708,7 +1756,7 @@
     try {
       var r = await MMAccount.redeem(rpc, code);
       // "declined": the person said "Not me" to the account's name (MMAccount.redeem): nothing to say, the first screen
-      if (!r.row) { if (r.error === "network") showBanner(k("Could not reach the server. Please try again."), true); else if (r.error !== "declined") showBanner(k("This sign-in link has expired. Sign in again to continue."), true); goScreen("gate", { noFocus: true }); return; }
+      if (!r.row) { if (r.error === "network") showBanner(NET, true); else if (r.error !== "declined") showBanner(k("This sign-in link has expired. Sign in again to continue."), true); goScreen("gate", { noFocus: true }); return; }
       await signedIn(r.row);
     } finally {
       $("#loading").hidden = true;
@@ -1722,7 +1770,7 @@
       SPD ? rpc("customer_sport", { p_id: row.id, p_token: row.session_token }) : Promise.resolve({ error: { code: "PGRST202" } })]);
     var m = all[0], em = all[1], spr = all[2];
     var me = m.data && typeof m.data === "object" ? m.data : null;
-    if (!me) { showBanner(k("Could not reach the server. Please try again.")); return; }
+    if (!me) { showBanner(NET); return; }
     var fl = Array.isArray(me.flags) ? me.flags : [];
     acct = { id: row.id, token: row.session_token, name: me.name || row.name || "", email: me.email || "", phone: me.phone || "", made: false, needGender: !me.gender, needHeight: !(me.height >= 100 && me.height <= 250) || fl.indexOf("height") >= 0, // a height outside 100-250 cm (0, a typo) is none
       badHeight: typeof me.height === "number" && !(me.height >= 100 && me.height <= 250) && fl.indexOf("height") < 0 };
@@ -1738,7 +1786,7 @@
     // account's contact replaced.
     if (em.error && !absent(em.error)) {
       em = await rpc("customer_emergency", { p_id: row.id, p_token: row.session_token });
-      if (em.error && !absent(em.error)) { showBanner(k("Could not reach the server. Please try again.")); return; }
+      if (em.error && !absent(em.error)) { showBanner(NET); return; }
     }
     var er = !em.error && Array.isArray(em.data) ? em.data[0] || null : null;
     acct.needEm = em.error ? !absent(em.error) : !(er && er.emergency_name && er.emergency_phone && er.emergency_relation) || fl.indexOf("emergency") >= 0;
@@ -1796,7 +1844,7 @@
       else if (r.error === "wrong") { setErr("f-lpw", r.cc ? "errLoginPhoneCc" : "errInvalidCredentials", null, true); $("#lpw").focus(); }
       else if (r.error === "temp") { $("#si-temp").hidden = false; $("#si-temp").scrollIntoView({ block: "center" }); }
       else if (r.error === "busy") showBanner(SITE_TOO_MANY);
-      else showBanner(k("Could not reach the server. Please try again."));
+      else showBanner(NET);
     } finally { setLoading("#login", false); }
   }
 
@@ -1837,7 +1885,7 @@
   // account made here is signed in with what was typed for it). Sent, or Start over, and it is gone.
   var DRAFT = MMAccount.draft("mm-community-draft", 3), DR = null;
   var NO_KEEP = { pwd: 1, lpw: 1, "nat-q": 1 };
-  var TILE_GROUPS = ["#genders", "#xgenders", "#was", "#types", "#haves", "#sports", "#grels"];
+  var TILE_GROUPS = ["#genders", "#xgenders", "#was", "#types", "#haves", "#sports", "#grels", "#jobs"];
   // Only what the visitor typed or picked is kept (a country code left as it came is not an answer).
   var touched = {};
   // A draft's answers not put back yet (the membership step's, until the account is signed in again): every save
@@ -1926,6 +1974,7 @@
         if (d.li) { liOpen = true; liPaint(); }
         if (d.sp && !$("#f-sport").hasAttribute("data-skipped")) { sp.competes = d.sp.competes; sp.feds = spClean(d.sp.feds || []); sp.other = $("#sp-other").value; touched.sp = 1; if (pend) pend.sp = null; spPaint(); }
         paintMinor();
+        if (!job && jobOf($("#prof").value || $("#work").value)) { jobSet(jobOf($("#prof").value || $("#work").value)); tileSet("#jobs", job); touched["#jobs"] = 1; } // a draft from before this question
       }
       EM_PRE.forEach(function (p) { emCcFace(p); $("#" + p + "-rel").classList.toggle("ph", !$("#" + p + "-rel").value); });
     } finally { prefilling = false; }
@@ -2010,8 +2059,15 @@
       add("now", tr("Changes asked"), esc(tr("Our team asked you to change:")) + " " + esc(listJoin(fs)) + (d.fix.note ? '<span class="tk-note">' + esc(d.fix.note) + "</span>" : ""));
       if (/^[0-9a-f]{36}$/.test(d.fix.token || "")) acts.push('<a class="submit" href="' + esc(BOOKING_URL + "?appfix=" + d.fix.token + "&lang=" + lang) + '">' + esc(tr("Make the changes")) + "</a>");
     } else if (d.fix_done_at) add("done", tr("Changes sent"), esc(dayText(d.fix_done_at)));
+    // "Do you still want to join?" (booking repo 20261231171200): staff asked it of an application that waited long. Yes puts it
+    // first in the team's list, No closes it; unanswered it stays open.
+    var still = d.still && d.status === "pending" ? d.still : null, asks = still && !still.answer;
+    if (asks) {
+      add("now", tr("Do you still want to join?"), "");
+      acts.unshift('<button type="button" class="submit" data-still="1">' + esc(tr("Yes")) + "</button>", '<button type="button" class="submit submit-line" data-still="0">' + esc(tr("No, close my application")) + "</button>");
+    } else if (still && still.answer === "yes") add("done", tr("Do you still want to join?"), esc(tr("Yes")) + " · " + esc(dayText(still.at)));
     if (d.status === "pending") {
-      add(d.fix ? "next" : "now", tr("With our team"), esc(tr("Our team reviews every application and replies on WhatsApp.")));
+      add(d.fix || asks ? "next" : "now", tr("With our team"), esc(tr("Our team reviews every application and replies on WhatsApp.")));
       // Meanwhile, the nights anyone can book, as "Application sent" offers them (the owner, 2026-12-30); after the changes asked, when there are any.
       if (NIGHT) acts.push('<a id="track-book" class="submit' + (acts.length ? " submit-line" : "") + '" href="' + esc(appUrl("ev=jcc")) + '">' + esc(tr("Book a circuit night")) + "</a>");
     }
@@ -2021,11 +2077,29 @@
       var rd = d.ride || {}, when = [dayText(rd.date, true), rd.time ? (lang === "ar" ? "\u2068" + hoursText(rd.time) + "\u2069" : iso(rd.time)) : "", rd.title || ""].filter(Boolean).join(" · ");
       add("done", tr("Invited to a ride"), (when ? esc(when) + ". " : "") + esc(rd.cancelled ? tr("That ride was cancelled. Our team will be in touch.") : tr("Your place is in {tab} on the booking site.", { tab: site("tabMyRides") })));
       acts.push(openSite());
-    } else if (d.status === "rejected") add("end", tr("Not approved this time"), esc(tr("Thank you for applying. We could not approve your application this time.")));
+    } else if (d.status === "rejected" && d.still && d.still.answer === "no") add("end", tr("Your application is closed."), esc(dayText(d.still.at)));
+    else if (d.status === "rejected") add("end", tr("Not approved this time"), esc(tr("Thank you for applying. We could not approve your application this time.")) + (DECLINED && DECLINED.again ? '<span class="tk-again">' + esc(DECLINED.again) + "</span>" : ""));
+    // Not approved: what needs no membership, each with its button (SITE_FORM.next, in the page's language)
+    if (d.status === "rejected" && DECLINED && DECLINED.steps.length) acts.push('<div class="tk-free"><b>' + esc(DECLINED.title) + "</b>" + DECLINED.steps.map(function (x) {
+      return /^\/[^\/\\]/.test(x.href) ? (x.line ? x.line.split("\n").map(function (l) { return "<span>" + esc(l) + "</span>"; }).join("") : "") + '<a class="submit submit-line" href="' + esc(x.href) + '">' + esc(x.go) + "</a>" : "";
+    }).join("") + "</div>");
     $("#track-steps").innerHTML = steps.join("");
     $("#track-acts").innerHTML = acts.join("") + '<a class="submit submit-line" href="' + HELP_WA + '" target="_blank" rel="noopener">' + esc(tr("WhatsApp us")) + "</a>";
     if ($("#track-book")) toApp("#track-book", function () { return "ev=jcc"; });
   }
+  var stillBusy = false;
+  $("#track-acts").addEventListener("click", async function (e) {
+    var b = e.target.closest("[data-still]"); if (!b || stillBusy) return;
+    var tok = trackTok, all = $("#track-acts").querySelectorAll("[data-still]");
+    stillBusy = true; all.forEach(function (x) { x.disabled = true; }); $("#track-err").hidden = true;
+    var r = await rpc("community_still_answer", { p_track: tok, p_yes: b.getAttribute("data-still") === "1" });
+    stillBusy = false; if (tok !== trackTok) return;
+    var d = r.data && typeof r.data === "object" ? r.data : null;
+    if (d && (d.ok || d.error === "answered")) { showTrack(tok); return; } // read again: the page says what the database holds
+    all.forEach(function (x) { x.disabled = false; });
+    $("#track-err").hidden = false;
+    $("#track-err").textContent = d && d.error === "throttled" ? tr("Too many tries from this network. Please try again in a few minutes.") : tr(net());
+  });
   function openSite() { return '<a class="submit submit-line" href="' + esc(BOOKING_URL + "?lang=" + lang) + '">' + esc(tr("Open the booking site")) + "</a>"; }
   // The changes staff asked for, and their link, are the applicant's own: community_track gives them only to the
   // application's account, signed in on this page (rentals 20261119000600; its session lives in this page only, never
@@ -2045,7 +2119,7 @@
     var d = r.data && typeof r.data === "object" ? r.data : null;
     if (!d || !d.ok) {
       $("#track-steps").innerHTML = ""; $("#track-err").hidden = false;
-      $("#track-err").textContent = d && d.error === "gone" ? tr("We could not find this application. The link may be incomplete.") : d && d.error === "throttled" ? tr("Too many tries from this network. Please try again in a few minutes.") : tr("Could not reach the server. Please try again.");
+      $("#track-err").textContent = d && d.error === "gone" ? tr("We could not find this application. The link may be incomplete.") : d && d.error === "throttled" ? tr("Too many tries from this network. Please try again in a few minutes.") : tr(net());
       $("#track-title").focus({ preventScroll: true });
       return;
     }

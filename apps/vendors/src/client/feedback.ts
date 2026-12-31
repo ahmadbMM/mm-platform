@@ -8,7 +8,7 @@ import { clear, h, uid } from "./dom";
 import { icon } from "./icons";
 import { feedbackOf, RATINGS, ratingText, turnoutValue, type Feedback, type Mine } from "./model";
 
-export type FeedbackTarget = { day: Iso; mine: Mine; riders: number | null };
+export type FeedbackTarget = { day: Iso; mine: Mine; riders: number | null; came?: number | null };
 
 const TEXT_MAX = 1000;
 
@@ -132,7 +132,7 @@ export function openFeedback(target: FeedbackTarget, onSaved: () => void, typed?
 
   // A text box, not a number box: an Arabic keyboard's digits are read as the login's and the phone's are
   // (turnoutValue), where a number box refused them or handed over nothing.
-  const turnout = field({ label: t("fbTurnout"), name: "turnout", inputmode: "numeric", maxlength: 4, dir: "ltr", hint: t("fbOptional"), value: typed?.turnout ?? (before?.turnout != null ? String(before.turnout) : "") });
+  const turnout = field({ label: t("fbTurnout"), name: "turnout", inputmode: "numeric", maxlength: 4, dir: "ltr", hint: t("fbOptional"), value: typed?.turnout ?? (before ? String(before.turnout ?? "") : String(target.came ?? "")) });
   const well = field({ label: t("fbWentWell"), name: "went_well", multiline: true, maxlength: TEXT_MAX, hint: t("fbOptional"), value: typed?.well ?? (before?.went_well || "") });
   const better = field({ label: t("fbImprove"), name: "improve", multiline: true, maxlength: TEXT_MAX, hint: t("fbOptional"), value: typed?.better ?? (before?.improve || "") });
 

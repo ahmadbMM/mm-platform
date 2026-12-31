@@ -8,6 +8,7 @@ import { SP_OTHER, spClean, spOtherClean, spProblem, type SportAnswer, type Spor
 import SportFields from "./SportFields";
 import { sportWords } from "./Sport.words";
 import { signOut } from "./quiet";
+import { netWord } from "@/lib/net-words";
 
 // Whether the rider competes in a sport, as a pop-up a Community member who has not answered cannot skip (the user,
 // 2026-11-10: "force it on community members the next time they open or sign in the website"; the booking app's own
@@ -47,7 +48,6 @@ export default function SportGate({ added, onDone }: { added: readonly SportOpti
     };
   }, []);
 
-  const failed = () => tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.");
   async function send(a: SportAnswer) {
     if (busy) return;
     setErr(""); setBad(null);
@@ -67,9 +67,9 @@ export default function SportGate({ added, onDone }: { added: readonly SportOpti
       // the account's session has ended: the page drawn again asks with whatever the cookie holds now
       if (b?.error === "signin") return window.location.reload();
       if (b?.error === "refused") { say(b.problem ?? "feds"); setBusy(false); return; }
-      setErr(b?.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : failed());
-    } catch {
-      setErr(failed());
+      setErr(b?.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : netWord());
+    } catch (e) {
+      setErr(netWord(e));
     }
     setBusy(false);
   }

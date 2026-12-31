@@ -2,7 +2,7 @@ import PublicHours from "./PublicHours";
 import type { ReactNode } from "react";
 import SiteNav from "@/components/site/SiteNav";
 import SiteFooter, { type FooterContent } from "@/components/site/SiteFooter";
-import PreviewBar from "@/components/site/PreviewBar";
+import PreviewBarNow from "@/components/site/PreviewBarNow";
 import RainBand from "@/components/site/RainBand";
 import { localeInfo } from "@/i18n/locales";
 import { BOOKING_URL, STORE_CART_URL } from "@/lib/links";
@@ -11,6 +11,7 @@ import { storeOpen } from "@/lib/store-core";
 import { waHref, waNumber } from "@/lib/store-sections";
 import { serverLocalize } from "@/i18n/dicts";
 import { T as SHOP } from "@/components/site/shop.text";
+import { holidaysOf } from "@/lib/store-hours";
 import { SUPPORT_HOURS_META } from "@/lib/support-hours";
 import "@/components/site/site.css";
 
@@ -23,7 +24,7 @@ export function footerFrom(site: Record<string, Sec>): FooterContent {
   const list = (v: unknown) => (Array.isArray(v) ? (v as Sec[]) : []);
   const links = (v: unknown) => list(v).map((l) => ({ label: S(l.label), href: S(l.href) }));
   return {
-    contact: { address: S(c.address), mapsHref: S(c.mapsHref), jccName: S(c.jccName), jccAddress: S(c.jccAddress), jccHref: S(c.jccHref), jccHoursText: S(c.jccHoursText), email: S(c.email), phone: S(c.phone), supportPhone: S(c.supportPhone), communityPhone: S(c.communityPhone), hoursText: S(c.hoursText) },
+    contact: { address: S(c.address), mapsHref: S(c.mapsHref), jccName: S(c.jccName), jccAddress: S(c.jccAddress), jccHref: S(c.jccHref), jccHoursText: S(c.jccHoursText), email: S(c.email), phone: S(c.phone), supportPhone: S(c.supportPhone), communityPhone: S(c.communityPhone), hoursText: S(c.hoursText), holidays: holidaysOf(c) },
     social: Object.fromEntries(Object.entries(site.social).map(([k, x]) => [k, S(x)])),
     legal: { company: S(site.legal.company), vat: S(site.legal.vat), cr: S(site.legal.cr), legalName: S(site.legal.legalName), unified: S(site.legal.unified), address: S(site.legal.address) },
     // item for item, an empty one too: the footer matches them against the same list in English (lib/policies.ts keptTrust)
@@ -71,7 +72,7 @@ export default async function PageShell({ locale, site, preview, hidden = [], pl
       <SiteNav locale={locale} hidden={hidden} {...navFrom(site)} shop={shop} noCart={plain} trade={trade} />
       <main id="mm-main" style={{ paddingTop: 52 }}><RainBand />{children}</main>
       <SiteFooter locale={locale} c={footerFrom(site)} hidden={hidden} booking={navFrom(site).booking} slim={plain} hours={hours ?? (S(site.contact?.hoursRam) ? <PublicHours hours={S(site.contact?.hoursText)} ram={S(site.contact?.hoursRam)} /> : undefined)} />
-      {preview && <PreviewBar locale={locale} />}
+      {preview && <PreviewBarNow locale={locale} />}
     </div>
   );
 }

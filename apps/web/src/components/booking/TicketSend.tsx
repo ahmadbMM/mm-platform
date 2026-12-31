@@ -5,6 +5,7 @@ import type { ManageWords } from "./Manage.words";
 import { ManageDialog } from "./ManageDialog";
 import { postTicket } from "./ticket-client";
 import { useRefresh } from "./manage-client";
+import { netSay } from "@/lib/net-words";
 
 // "Send ticket" by another rider of the party (the owner's pick 51, 2026-12-25; the booking app's _rktOpen): a link to that
 // rider's own ticket, a page of the booking app that shows it to whoever holds the link. Opening the pop-up asks for the link;
@@ -15,7 +16,7 @@ export type SendWords = { send: string; fresh: string; end: string; out: string;
 
 export default function TicketSend({ id, name, when, origin, t, w }: { id: string; name: string; /** "Sat 27 Dec · 9 PM", under "Your ticket". */ when: string; origin: string; t: SendWords; w: Pick<ManageWords, "close"> }) {
   const [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [gone, setGone] = useState(false), [copied, setCopied] = useState(false);
-  const [url, setUrl] = useState(""), [say, setSay] = useState<"" | "out" | "ended" | "no" | "busy" | "failed">("");
+  const [url, setUrl] = useState(""), [say, setSay] = useState<"" | "out" | "ended" | "no" | "busy" | "failed" | "offline">("");
   const [moved, setMoved] = useState(false); // the ticket's code changed: drawn again on closing
   const router = useRefresh(), uid = useId();
   async function ask(fresh: boolean) {
@@ -25,13 +26,13 @@ export default function TicketSend({ id, name, when, origin, t, w }: { id: strin
     if (a.ok && a.code) { setUrl(`${origin}/t/#${a.code}`); setMoved(true); return; }
     if (a.ok) { setSay("out"); return; } // a link sent before, from this phone or another
     if (a.error === "absent") { setGone(true); setOpen(false); return; }
-    setSay(a.error === "busy" ? "busy" : ["gone", "late", "bad"].includes(a.error) ? "no" : "failed");
+    setSay(a.error === "busy" ? "busy" : ["gone", "late", "bad"].includes(a.error) ? "no" : a.error === "offline" ? "offline" : "failed");
   }
   async function end() {
     setBusy(true); setSay("");
     const a = await postTicket({ do: "unlink", id });
     setBusy(false);
-    if (a.ok || a.error === "gone") { setUrl(""); setMoved(true); setSay("ended"); } else setSay("failed");
+    if (a.ok || a.error === "gone") { setUrl(""); setMoved(true); setSay("ended"); } else setSay(a.error === "offline" ? "offline" : "failed");
   }
   async function send() {
     const text = [t.msg, when].filter(Boolean).join("\n");
@@ -40,7 +41,7 @@ export default function TicketSend({ id, name, when, origin, t, w }: { id: strin
   }
   const close = () => { setOpen(false); if (moved) { setMoved(false); router?.refresh(); } };
   if (gone) return null;
-  const said = say === "out" ? t.out : say === "ended" ? t.ended : say === "no" ? t.no : say === "busy" ? t.busy : say === "failed" ? t.failed : "";
+  const said = say === "out" ? t.out : say === "ended" ? t.ended : say === "no" ? t.no : say === "busy" ? t.busy : say === "failed" || say === "offline" ? netSay(t.failed, say) : "";
   return (
     <>
       <button type="button" className="tk-send" aria-haspopup="dialog" aria-label={`${t.send} · ${name}`} onClick={() => { setOpen(true); if (!url) void ask(false); }}>{t.send}</button>

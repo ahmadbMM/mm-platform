@@ -1,5 +1,6 @@
 import { intlOf } from "@/i18n/locales";
 import { hoursText, volunteerWords } from "./Volunteer.words";
+import WorkPoints from "./WorkPoints";
 
 export type VolunteerMe = {
   hours?: number;
@@ -23,29 +24,15 @@ function recDate(iso: string, locale: string): string {
   return new Intl.DateTimeFormat(intlOf(locale), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(d);
 }
 
-/** The points as a bar to the next discount on a bike, as the booking app's _wpBar ("Points: 7/10 · 100% off a bike"). */
-function PointsBar({ p, locale }: { p: NonNullable<VolunteerMe["points"]>; locale: string }) {
-  const t = volunteerWords(locale), n = Math.round((Number(p.points) || 0) * 100) / 100;
-  const levels = [...p.levels].sort((a, b) => a.points - b.points), next = levels.find((l) => n < l.points) ?? levels[levels.length - 1];
-  const said = t.pts.replace("{0}", n < next.points ? `${n}/${next.points}` : String(n)), off = t.off.replace("{0}", String(next.pct));
-  return (
-    <div className="ac-wp">
-      <h3>{t.points}</h3>
-      <div className="ac-wp-t"><strong>{said}</strong><span>{off}</span></div>
-      <progress max={next.points} value={Math.min(n, next.points)} aria-label={`${said} · ${off}`} />
-    </div>
-  );
-}
-
 // Volunteering on My Account, as the booking app's: the account's hours and the way to the volunteer portal, handed over
-// signed in (/api/account/volunteer-portal).
-export default function VolunteerCard({ me, locale }: { me: VolunteerMe; locale: string }) {
+// signed in (/api/account/volunteer-portal). book: where a ride is booked, while the Experiences page is shown.
+export default function VolunteerCard({ me, locale, book }: { me: VolunteerMe; locale: string; book?: string | null }) {
   const t = volunteerWords(locale), hours = Number(me.hours) || 0, rec = (me.record ?? []).slice(0, 5);
   return (
     <section className="ac-sec ac-wal" aria-labelledby="ac-vol-h">
       <h2 id="ac-vol-h">{t.title}</h2>
       <p className="ac-text">{hours > 0 ? <strong>{t.hours.replace("{0}", String(hours))}</strong> : t.join}</p>
-      {!!me.points?.levels?.length && <PointsBar p={me.points} locale={locale} />}
+      {!!me.points?.levels?.length && <WorkPoints p={me.points} locale={locale} book={book} />}
       {/* Not a <Link>: it leaves this site, through a route that makes the one-time code. */}
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
       <a className="ac-go ac-vol-go" href="/api/account/volunteer-portal" rel="nofollow">{t.open}</a>

@@ -22,7 +22,7 @@ import type { SiteContent } from "@/lib/site";
 import { riyadhClock } from "@/lib/workshop-days";
 import { serverL } from "@/i18n/dicts";
 import { xpFacts, type XpFacts } from "./facts";
-import { buildXpSessions, xpCalledOff, xpKindShown, type XpBuildInput, type XpSession, type XpViewer } from "./session";
+import { buildXpSessions, xpCalledOff, xpKindShown, xpOffListed, type XpBuildInput, type XpSession, type XpViewer } from "./session";
 import { xpKindOf } from "./kinds";
 import { xpOwnNext, type XpOwn } from "./home";
 import { xpWeekly, type XpWeekly } from "./weekly";
@@ -57,6 +57,8 @@ export type XpPage = {
   sessions: XpSession[];
   /** The public dates ahead staff called off, for their own addresses' Event data alone (lib/xp/session.ts xpCalledOff). */
   calledOff?: XpSession[];
+  /** The dates called off that this visitor would be listed, in their place until they were to start (xpOffListed). */
+  off?: XpSession[];
   /** The account's bookings as read, or null when nobody is signed in or they could not be read. */
   mine: BookingRow[] | null;
   /** The rider's next booking, whatever its day (lib/xp/home.ts), or null. */
@@ -128,7 +130,7 @@ async function read(locale: string, anyone = false): Promise<XpPage | null> {
   const sessions = buildXpSessions(input);
   const weekly = ran.filter((w) => !sessions.some((s) => s.kind === w.kind));
   viewer.weekly = new Set(weekly.map((w) => w.kind));
-  return { mine, own: xpOwnNext(sessions, rides?.others, held, names, now), weekly, season, locale: L, content, site, closed: state.closed, previewing: state.previewing, hidden: state.hidden, now, today: now.slice(0, 10), nowMs: drawn.getTime(), viewer, facts, names, sessions, calledOff: xpCalledOff(input) };
+  return { mine, own: xpOwnNext(sessions, rides?.others, held, names, now), weekly, season, locale: L, content, site, closed: state.closed, previewing: state.previewing, hidden: state.hidden, now, today: now.slice(0, 10), nowMs: drawn.getTime(), viewer, facts, names, sessions, calledOff: xpCalledOff(input), off: xpOffListed(input) };
 }
 
 /** Whether a signed-in rider's page of a kind may be sent before their own reads are in (lib/soon.ts): the address is a page

@@ -18,7 +18,7 @@ vi.mock("@/components/site/MessageForm", () => ({ default: () => null }));
 const renderToStaticMarkup = renderUntyped as (el: ReactElement) => string;
 const PUBLIC = resolve(__dirname, "../../../public");
 const draw = (clients: BizLogo[]) => renderToStaticMarkup(createElement(BusinessBody, {
-  locale: "en", services: [], highlights: [], clientsTitle: "Clients", clients, partnersTitle: "Partners", partners: [],
+  locale: "en", services: [], highlights: [], whatsapp: "", clientsTitle: "Clients", clients, partnersTitle: "Partners", partners: [],
   form: { eyebrow: "", title: "", text: "", button: "", doneTitle: "", doneText: "" },
 }));
 

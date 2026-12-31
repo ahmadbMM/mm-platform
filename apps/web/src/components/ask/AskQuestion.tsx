@@ -15,6 +15,7 @@ import { AskReactions } from "./AskReactions";
 import { IconCheck, IconClose } from "./icons";
 import AskResults from "./results";
 import type { VoteProps } from "./results/types";
+import { netSay } from "@/lib/net-words";
 
 // One question of a page, as a card: what it asks, where it is answered (the form of its kind; one "Sign in to
 // answer" button for a visitor who is signed out), the viewer's own written answers with where each stands, and its
@@ -71,7 +72,7 @@ export default function AskQuestionCard({ q, full, locale, t, act, thanks = "", 
     setErr("");
     const a = await act.send(q.id, shaped.value);
     setBusy(false);
-    if (!a.ok) setErr(t.errors[askErrorKey(a.error)] || t.errors.generic);
+    if (!a.ok) setErr(netSay(t.errors[askErrorKey(a.error)] || t.errors.generic, a.error));
     return a.ok;
   }
   async function takeBack(answerId: number) {

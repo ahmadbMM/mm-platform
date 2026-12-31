@@ -1,6 +1,7 @@
 // The server's half of booking on the website (lib/booking.ts has the shared rules): the
 // signed-in account as the wizard needs it, and the booking itself, made through the booking
 // app's own token-checked functions with the id and token from the account cookie only.
+import { bookStopDetail } from "./book-stop";
 import { applicationHref } from "./application";
 import type { Session } from "./account-core";
 import {
@@ -26,7 +27,7 @@ import { pastRiders, usualAsks, usualParty } from "./xp/party";
 import { riyadhClock } from "./workshop-days";
 import { publicKeyHeaders } from "./public-key";
 
-export type RpcAnswer<T> = { status: number; data: T | null; error: { code?: string; message?: string; details?: string } | null };
+export type RpcAnswer<T> = { status: number; data: T | null; error: { code?: string; message?: string; details?: string; hint?: string } | null };
 
 /** A booking-app function called with the public key, keeping the database's refusal whole
  *  (code, message and detail: the ride rules name themselves in the detail). `more`: the headers that name the visitor
@@ -44,7 +45,7 @@ export async function rpcCall<T>(...[fn, args, fetchImpl = fetch, more = {}]: [.
       signal: AbortSignal.timeout(8000),
     });
     const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
-    if (!res.ok) return { status: res.status, data: null, error: { code: String(body?.code ?? ""), message: String(body?.message ?? ""), details: String(body?.details ?? "") } };
+    if (!res.ok) return { status: res.status, data: null, error: { code: String(body?.code ?? ""), message: String(body?.message ?? ""), details: String(body?.details ?? ""), ...(body?.hint ? { hint: String(body.hint) } : {}) } };
     return { status: res.status, data: body as T, error: null };
   } catch {
     return { status: 0, data: null, error: { message: "network" } };
@@ -502,6 +503,7 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
       }
     }
     if (made.error && made.status === 0) booked = await landed([s.id]);
+    else if (made.error && refusalOf(made.error) === "book_stopped") return { ok: false, error: "book_stopped", detail: bookStopDetail(made.error) };
     else if (made.error) return { ok: false, error: refusalOf(made.error), ...(made.error.details ? { detail: String(made.error.details).slice(0, 80) } : {}) };
     else booked = Array.isArray(made.data) ? made.data : [];
   }

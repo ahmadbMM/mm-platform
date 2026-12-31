@@ -3,6 +3,7 @@
 import "@/components/booking/ticket-styles";
 import { useEffect, useRef, useState } from "react";
 import { AH_BANK, ibanGroups, VL_BANK, vlCodeOf, vlKaminView, vlTicketView, type VlCode, type VlKaminCase, type VlTicketAnswer } from "@/lib/vl-ticket";
+import { netSay } from "@/lib/net-words";
 
 // Victory Lap: "Do you already have a ticket, or would you like to buy one?" on the ticket (the owner,
 // 2026-10-23; the booking app's _vtTkHtml and renderVtGate, lib/vl-ticket.ts). The ticket's line asks it
@@ -155,6 +156,7 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
   async function save(v: VlTicketAnswer, picture?: string): Promise<boolean> {
     if (busy) return false;
     setBusy(picture ? "send" : v === "have" ? "have" : "later"); setErr("");
+    let lost: unknown;
     try {
       const r = await fetch("/api/account/vl-ticket", {
         method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
@@ -170,8 +172,8 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
       if (b?.error === "absent") { setStep(null); setOff(true); return false; }
       // signed out, or the booking is no longer one the question is for: the page drawn again says so
       if (b?.error === "signin" || b?.error === "refused") { window.location.reload(); return false; }
-    } catch { /* offline: say so below */ } finally { setBusy(""); }
-    setErr(t.failed);
+    } catch (e) { lost = e; } finally { setBusy(""); }
+    setErr(netSay(t.failed, lost));
     return false;
   }
 

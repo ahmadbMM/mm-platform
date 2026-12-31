@@ -6,6 +6,7 @@ import { useL } from "@/i18n/TxProvider";
 import { RSG_ERR, RSG_KINDS, rsgAnswer, type RsgAnswer, type RsgKind, type RsgRow } from "@/lib/ride-suggestions";
 import { RSG_KEPT } from "@/components/account/quiet";
 import type { MemberHubWords } from "./MemberHub.words";
+import { lostSignal, netSay } from "@/lib/net-words";
 
 // Suggest a ride in a member's area on /club (lib/ride-suggestions.ts; the booking app's _rsgCardHtml and its own page,
 // _rsgPageHtml, _rsgSend, 2026-11-18), after the announcements, as the app's stands near the end of its tab, before the
@@ -56,7 +57,7 @@ export default function SuggestRide({ locale, me, rows: first, words: w }: { loc
   const [rows, setRows] = useState(first);
   const [kind, setKind] = useState<RsgKind | "">("");
   const [text, setText] = useState("");
-  const [err, setErr] = useState<keyof Words | "busy" | "">("");
+  const [err, setErr] = useState<keyof Words | "busy" | "offline" | "">("");
   const [busy, setBusy] = useState(false);
   const want = useRef<"" | "kind" | "open">(""); // what takes the focus once drawn: the first chip on opening, the button on closing
   const box = useRef<HTMLTextAreaElement>(null);
@@ -90,19 +91,20 @@ export default function SuggestRide({ locale, me, rows: first, words: w }: { loc
     if (bad) { setErr(bad); (bad === "rsgPickKind" ? kinds.current?.querySelector<HTMLButtonElement>("button") : box.current)?.focus(); return; }
     setBusy(true); setErr("");
     let a: RsgAnswer = { ok: false, error: "generic" };
+    let lost = false;
     try {
       const r = await fetch("/api/account/suggestions", {
         method: "POST", cache: "no-store", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, body: t }),
       });
       a = rsgAnswer(await r.json().catch(() => null));
-    } catch { /* said below */ }
+    } catch (e) { lost = lostSignal(e); } // said below
     setBusy(false);
     if (!a.ok && a.error === "signin") {
       try { sessionStorage.setItem(RSG_KEPT, JSON.stringify({ me, kind, text, at: Date.now() })); } catch { /* storage off: the reload loses it */ }
       window.location.reload();
       return;
     }
-    if (!a.ok) { setErr(a.error === "busy" ? "busy" : RSG_ERR[a.error] ?? "err"); return; }
+    if (!a.ok) { setErr(lost ? "offline" : a.error === "busy" ? "busy" : RSG_ERR[a.error] ?? "err"); return; }
     const row = a.row;
     setRows((l) => [row, ...l.filter((x) => x.id !== row.id)]);
     setKind(""); setText("");
@@ -129,7 +131,7 @@ export default function SuggestRide({ locale, me, rows: first, words: w }: { loc
             <label className="club-rsg-lbl" htmlFor={`${id}-t`}>{w.rsgText}</label>
             <textarea dir="auto" placeholder=" " ref={box} id={`${id}-t`} className="club-rsg-text" maxLength={500} rows={4} value={text} aria-invalid={err === "rsgShort" ? true : undefined}
               onChange={(e) => { setText(e.target.value); if (err) setErr(""); }} />
-            <p className="club-rsg-msg" role="alert">{err === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : err ? w[err] : ""}</p>
+            <p className="club-rsg-msg" role="alert">{err === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : err ? netSay(w[err === "offline" ? "err" : err], err) : ""}</p>
             <div className="club-int-acts">
               <button type="button" className="club-int-btn" onClick={() => { setOpen(false); setErr(""); want.current = "open"; }}>{w.rsgClose}</button>
               <button type="button" className="club-int-btn club-int-save" disabled={busy} aria-busy={busy || undefined} onClick={() => void send()}>{w.rsgSend}</button>

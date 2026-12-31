@@ -5,13 +5,16 @@
 
 import { rpc } from "./api";
 import { eventsWorked, getCert, shareCert } from "./certs";
+import { arriveButton, asksBox, emergencyButton, lateBox } from "./day";
 import { h, uid } from "./dom";
 import { currentLang, dayLabel, gathers, hoursN, ksaDay, ksaToday, sessionName, sessionNameEn, t, timeLabel, timesLabel, type Key } from "./i18n";
 import { calEventsOf, googleCalUrl, moment, shiftTimes, startOf, timed } from "./ics";
 import { icon } from "./icons";
-import { BOOKING, load, markWrite, myShift, noteErr, render, S, setQuiet, type Logistics, type Mine, type Opp, type Reward } from "./state";
+import { sendTap, tappedAt } from "./kept";
+import { BOOKING, load, markWrite, myShift, noteErr, render, S, setQuiet, type Logistics, type Mine, type Opp, type Reward, type RoleSays } from "./state";
 import { button, chip, copyText, dateBlock, dialog, fact, iconButton, link, metaLine, nm, pills, telLink } from "./ui";
 import { concernButton } from "./concern";
+import { tryButton } from "./trycam";
 
 export const mapsLink = (place: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
 const httpsOnly = (u: string | null | undefined) => (u && /^https:\/\/[^\s]+$/i.test(u) ? u : null);
@@ -224,6 +227,22 @@ export const timeLine = (x: Mine): HTMLElement | null => (x.time && !(x.slots?.l
 
 // ── what staff wrote for the day ──
 const ar = () => currentLang() === "ar";
+/** The one sentence staff wrote for a role; null until they do. */
+export function roleSay(says: RoleSays | undefined, name: string | null | undefined): HTMLElement | null {
+  const s = name && says && Object.prototype.hasOwnProperty.call(says, name) ? says[name] : null;
+  const text = s ? (ar() ? s.ar || s.en : s.en || s.ar) : null;
+  return text ? h("span", { class: "role-say" }, nm(text)) : null;
+}
+/** The role and the slots taken on the day, each with its sentence. */
+export const roleParts = (x: Mine): (HTMLElement | null)[] => [
+  x.role ? metaLine("person", t("roleIs", x.role)) : null, roleSay(x.role_says, x.role),
+  ...(x.slots ?? []).flatMap((n, i) => [slotLines(x)[i], n.name === x.role ? null : roleSay(x.role_says, n.name)])];
+/** The meeting point, with its map. */
+export function mapFact(x: Mine): HTMLElement | null {
+  const map = httpsOnly(x.meet_map);
+  const open = map ? h("a", { class: "fact-link", href: map, target: "_blank", rel: "noopener" }, t("lgMap")) : null;
+  return x.meet_point ? fact("pin", t("lgMeet"), x.meet_point, open) : open ? fact("pin", t("lgMeet"), open) : null;
+}
 export function logistics(x: Logistics & { location?: string | null; partner?: string | null; partner_ar?: string | null; skills?: string | null; skills_ar?: string | null }): HTMLElement | null {
   const map = httpsOnly(x.meet_map);
   const rows = [
@@ -248,6 +267,8 @@ export function todayCard(x: Mine): HTMLElement {
   const acts: HTMLElement[] = [];
   if (canStart(x)) acts.push(link(t("startWork"), `#work/${encodeURIComponent(x.id)}`, "primary", "go", { id: "today-work" }));
   if (map || x.location) acts.push(link(t("directions"), map ?? mapsLink(x.location ?? ""), "secondary", "pin", { target: "_blank", rel: "noopener" }));
+  const tryScan = tryButton(x);
+  if (tryScan) acts.push(tryScan);
   return h("section", { class: "card next today", id: "next-step", "data-step": "today", "aria-labelledby": "today-h" },
     h("div", { class: "next-top" }, dateBlock(shiftDay(x), true),
       h("div", { class: "next-what" },
@@ -256,13 +277,16 @@ export function todayCard(x: Mine): HTMLElement {
         h("div", { class: "chips" }, chip(t("stAccepted"), "on", "tick"), x.lead ? chip(t("leadMark"), "lead", "flag") : null))),
     h("div", { class: "metas" },
       timeLine(x),
-      x.role ? metaLine("person", t("roleIs", x.role)) : null, ...slotLines(x),
+      ...roleParts(x),
       !x.meet_point && x.location ? metaLine("pin", x.location) : null,
       x.clock_in && !x.clock_out ? metaLine("tick", t("vdArrivedAt", timeLabel(x.clock_in)), "meta-go") : null),
-    h("div", { class: "facts-list" }, x.meet_point ? fact("pin", t("lgMeet"), x.meet_point, map ? h("a", { class: "fact-link", href: map, target: "_blank", rel: "noopener" }, t("lgMap")) : null) : null,
-      contactFact(x)),
+    h("div", { class: "facts-list" }, mapFact(x), contactFact(x)),
     briefBox(x),
+    tappedAt(x.id) !== null ? arriveButton(x, render, () => sendTap()) : null,
     acts.length ? h("div", { class: "acts acts-pair" }, ...acts) : null,
+    lateBox(x),
+    asksBox(x),
+    emergencyButton(x),
     concernButton(x, "today-concern"));
 }
 
@@ -274,7 +298,7 @@ export function impactLine(x: Mine): string {
   if (x.ride_kind === "blood" && i.donated != null && i.donated > 0) return t("impactBlood", i.donated);
   return i.checked_in > 0 ? t("impactIn", i.checked_in) : "";
 }
-export function rewardBox(r: Reward): HTMLElement {
+export function rewardBox(r: Reward, label = t("freeRide")): HTMLElement {
   let copy: HTMLButtonElement | null = null;
   // Past its last day (promo_codes.expires_at, a day in Riyadh; volunteer_me sends the code while it is active, whatever
   // its date): said as expired, with nothing to copy or book, where it read as a live code the booking then refused.
@@ -282,7 +306,7 @@ export function rewardBox(r: Reward): HTMLElement {
   const by = dayLabel(r.expires_at);
   if (!dead) { const b: HTMLButtonElement = iconButton("copy", t("copyCode"), () => copyText(r.code, b, t("copied")), { class: "btn btn-icon code-copy" }); copy = b; }
   return h("div", { class: `code-box${dead ? " is-used" : ""}` }, h("span", { class: "code-ic" }, icon("gift", 20)),
-    h("div", { class: "code-t" }, h("span", { class: "code-k" }, t("freeRide")), h("span", { class: "code", dir: "ltr" }, r.code),
+    h("div", { class: "code-t" }, h("span", { class: "code-k" }, label), h("span", { class: "code", dir: "ltr" }, r.code),
       r.used || over || by ? h("span", { class: "code-sub" }, r.used ? t("codeUsed") : over ? t("codeExpired") : t("codeUseBy", by)) : null, // no date: no "Use by"
       !dead ? h("a", { class: "code-book", href: `${BOOKING}/`, rel: "noopener" }, t("bookRide"), icon("go", 14, true)) : null),
     copy);

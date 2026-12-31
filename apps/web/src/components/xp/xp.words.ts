@@ -12,6 +12,8 @@
 // XQ03 and XQ04: the desk is "the booth" and the membership is "Community", on every screen a customer reads.
 import type { Locale } from "@/i18n/locales";
 import { kindThemeWords } from "@/components/experiences/KindTheme.words";
+import { ticketPlusWords } from "@/components/booking/TicketPlus.words";
+import type { OffReason } from "@/lib/ticket-plus-read";
 import { membersFirstWords } from "@/components/experiences/MembersFirst.words";
 
 type Own = {
@@ -53,7 +55,9 @@ const OWN: Record<Locale, Own> = {
 
 export type XpWords = {
   /** The word for each status; an open date says nothing, so it has none. */
-  status: { few: string; full: string; waitlist: string; notOpen: string; membersFirst: string };
+  status: { few: string; full: string; waitlist: string; notOpen: string; membersFirst: string; off: string };
+  /** Why a date was called off, by staff's reason. */
+  why: Record<OffReason, string>;
   /** What the visitor already holds on a date, said in place of its status. */
   held: { booked: string; waitlist: string; reserved: string };
   /** A member's mark on a date while members book first. */
@@ -78,9 +82,10 @@ export const XP_WORDS: Readonly<Record<Locale, Own>> = OWN;
 /** The shared words in the page's language (English for a language the site does not speak). */
 export function xpWords(locale: string): XpWords {
   const w = OWN[locale as Locale] ?? OWN.en;
-  const held = kindThemeWords(locale).held, mf = membersFirstWords(locale);
+  const held = kindThemeWords(locale).held, mf = membersFirstWords(locale), p = ticketPlusWords(locale);
   return {
-    status: { few: w.few, full: w.full, waitlist: w.waitlist, notOpen: w.notOpen, membersFirst: mf.status },
+    status: { few: w.few, full: w.full, waitlist: w.waitlist, notOpen: w.notOpen, membersFirst: mf.status, off: p.newsOff },
+    why: { wind: p.offWind, dust: p.offDust, rain: p.offRain, heat: p.offHeat, venue: p.offVenue },
     held: { booked: held.ok, waitlist: held.wl, reserved: held.rsv },
     early: mf.mark,
     free: w.free,

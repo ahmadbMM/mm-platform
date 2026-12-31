@@ -77,7 +77,7 @@ describe("a venue held back when the page was opened", () => {
     app.me = me("paused", null);
     app.reloadMe = async () => { app.me = null; resetCalendar(); return false; }; // what a session found ended does (main.ts)
     await draw();
-    expect(main.textContent).toBe("Loading…");
+    expect(main.textContent.trim()).toBe("Loading…"); // the grey cards, and no dates
   });
 
   it("never leaves its dates to the next venue signed in on the same tablet", async () => {

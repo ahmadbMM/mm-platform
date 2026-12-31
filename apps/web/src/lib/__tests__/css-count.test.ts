@@ -16,7 +16,7 @@ describe("the design tokens", () => {
   });
   it("hold a scale for every kind of value a page needs", () => {
     const n = (type: string, prefix = "--mm-") => tokens.filter((t) => t.type === type && t.selector === ":root" && t.name.startsWith(prefix)).length;
-    expect([n("dimension", "--mm-fs-"), n("dimension", "--mm-r-"), n("dimension", "--mm-sp-"), n("shadow"), n("duration"), n("cubicBezier"), n("fontWeight")]).toEqual([9, 6, 11, 3, 3, 2, 4]);
+    expect([n("dimension", "--mm-fs-"), n("dimension", "--mm-r-"), n("dimension", "--mm-sp-"), n("shadow"), n("duration"), n("cubicBezier"), n("fontWeight")]).toEqual([9, 8, 11, 6, 3, 2, 4]);
     // what the portals and the site have always named stays what it was
     const css = cssOf(json);
     for (const v of ["--mm-black: #1A1919;", "--mm-green-ink: #077A4B;", "--mm-error-soft: #FF8A80;", '--mm-font-en: "Space Grotesk", system-ui, sans-serif;', ':root[data-surface="staff"] {', "--mm-accent: #0C7A3D;"]) expect(css).toContain(v);

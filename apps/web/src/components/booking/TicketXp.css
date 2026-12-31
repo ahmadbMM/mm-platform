@@ -5,26 +5,26 @@
 
 /* ── XA02-B: a later booking as a row that opens its ticket in place (TicketFold.tsx) ── */
 .xpt-fold { min-width: 0; }
-.xpt-row { display: block; list-style: none; cursor: pointer; border-radius: 14px; background: #fff; border: 1.5px solid rgba(26, 25, 25, .12); color: #1a1919;
-  transition: border-color .15s ease; -webkit-tap-highlight-color: transparent; }
+.xpt-row { display: block; list-style: none; cursor: pointer; border-radius: var(--mm-r-ctl); background: var(--mm-white); border: 1.5px solid var(--mm-line); color: var(--mm-black);
+  transition: border-color var(--mm-t-fast) var(--mm-ease-std); -webkit-tap-highlight-color: transparent; }
 .xpt-row::-webkit-details-marker { display: none; }
 .xpt-row::marker { content: ""; }
 .xpt-row:hover { border-color: rgba(26, 25, 25, .32); }
 .xpt-row-in { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 12px; box-sizing: border-box; }
 /* the day as a tile: short weekday, day number, short month */
 .xpt-tile { flex: none; display: grid; justify-items: center; align-content: center; gap: 1px; width: 48px; min-height: 52px; padding: 4px 2px; box-sizing: border-box; border-radius: 10px;
-  background: #eef4f0; color: #06603b; line-height: 1.1; text-align: center; }
+  background: #eef4f0; color: var(--mm-green-press); line-height: 1.1; text-align: center; }
 .xpt-tile-wd, .xpt-tile-mo { font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); }
-.xpt-tile-dn { font-size: 19px; font-weight: var(--mm-fw-title); color: #1a1919; font-variant-numeric: tabular-nums; }
+.xpt-tile-dn { font-size: 19px; font-weight: var(--mm-fw-title); color: var(--mm-black); font-variant-numeric: tabular-nums; }
 .xpt-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .xpt-row-name { font-size: var(--mm-fs-15); font-weight: var(--mm-fw-strong); letter-spacing: -.2px; line-height: 1.25; overflow-wrap: anywhere; }
 html:is([lang="ar"], [lang="ur"]) .xpt-row-name { letter-spacing: 0; line-height: 1.5; }
-.xpt-row-sub { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 2px; font-size: var(--mm-fs-13); line-height: 1.35; color: #57605a; }
+.xpt-row-sub { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 2px; font-size: var(--mm-fs-13); line-height: 1.35; color: var(--mm-n600); }
 .xpt-row-time { white-space: nowrap; }
-.xpt-row-end { flex: none; display: flex; align-items: center; gap: 6px; color: #57605a; }
+.xpt-row-end { flex: none; display: flex; align-items: center; gap: 6px; color: var(--mm-n600); }
 /* "In 3 days" (XF15) */
-.xpt-soon { display: inline-flex; align-items: center; min-height: 24px; padding: 0 9px; border-radius: 999px; background: #eef4f0; color: #06603b; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); white-space: nowrap; }
-.xpt-chev { flex: none; transition: transform .15s ease; }
+.xpt-soon { display: inline-flex; align-items: center; min-height: 24px; padding: 0 9px; border-radius: var(--mm-r-pill); background: #eef4f0; color: var(--mm-green-press); font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); white-space: nowrap; }
+.xpt-chev { flex: none; transition: transform var(--mm-t-fast) var(--mm-ease-std); }
 .xpt-fold[open] > .xpt-row .xpt-chev { transform: rotate(180deg); }
 .xpt-fold[open] > .xpt-row { border-color: rgba(26, 25, 25, .32); }
 .xpt-fold-body { margin-top: 10px; }
@@ -37,11 +37,11 @@ html:is([lang="ar"], [lang="ur"]) .xpt-row-name { letter-spacing: 0; line-height
 
 /* ── XF09: a finished session's recap (TicketRecap.tsx) ── */
 .xpt-recap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; }
-.xpt-recap .xpt-recap-n { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-strong); line-height: 1.35; color: #06603b; }
+.xpt-recap .xpt-recap-n { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-strong); line-height: 1.35; color: var(--mm-green-press); }
 .xpt-recap-n svg { flex: none; }
-.xpt-recap a.xpt-recap-go { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; box-sizing: border-box; border-radius: 999px; background: #077a4b; color: #fff;
+.xpt-recap a.xpt-recap-go { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; box-sizing: border-box; border-radius: var(--mm-r-pill); background: var(--mm-green-ink); color: var(--mm-white);
   font-size: var(--mm-fs-14); font-weight: var(--mm-fw-title); text-decoration: none; white-space: nowrap; }
-.xpt-recap a.xpt-recap-go:hover { background: #06603b; color: #fff; }
+.xpt-recap a.xpt-recap-go:hover { background: var(--mm-green-press); color: var(--mm-white); }
 /* on tonight's finished ticket: a block of its own above the ticket's foot */
 .tk-card > .xpt-recap { padding: 14px 18px 16px; }
 /* under a row of Past rides: the row wraps and the recap takes a line of its own */

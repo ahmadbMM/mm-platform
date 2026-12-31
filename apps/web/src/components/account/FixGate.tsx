@@ -9,6 +9,7 @@ import { shirtWords } from "./Shirt.words";
 import ShirtSizes from "./ShirtSizes";
 import type { ShirtSize } from "@/lib/shirt";
 import { signOut } from "./quiet";
+import { netSay } from "@/lib/net-words";
 
 // The pop-up for details an account owes (FixGateLoader.tsx says when it comes and why): in a file of its own so its
 // code, words and styles are fetched only when it must show (full review 2026-12-24).
@@ -34,8 +35,8 @@ export default function FixGate({ locale, to, shirt, onSaved }: FixGateProps) {
       if (b?.ok) { onSaved(); return; }
       if (b?.error === "signin") { window.location.reload(); return; }
       setErr(b?.error === "refused" ? sw.pick : b?.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : sw.failed);
-    } catch {
-      setErr(sw.failed);
+    } catch (e) {
+      setErr(netSay(sw.failed, e));
     }
     setBusy(false);
   }

@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync } from 'node
 import { resolve, basename } from 'node:path';
 import { createHash } from 'node:crypto';
 import { emitSite } from '../../shared/site-form.mjs';
-import { ACCOUNT_JS, BUSY_CSS, COUNTRY_SEARCH_JS, KEY_JS } from '../../shared/emit.mjs';
+import { ACCOUNT_JS, BUSY_CSS, COUNTRY_SEARCH_JS, KEY_JS, withTokens } from '../../shared/emit.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const d = (f) => resolve(root, 'design', f);
@@ -18,7 +18,7 @@ const need = ['index.html', 'styles.css', 'app.js'];
 for (const f of need) if (!existsSync(d(f))) { console.error(`missing design/${f}`); process.exit(1); }
 
 let html = readFileSync(d('index.html'), 'utf8');
-const css = readFileSync(d('styles.css'), 'utf8');
+const css = withTokens(readFileSync(d('styles.css'), 'utf8'));
 let js = readFileSync(d('app.js'), 'utf8');
 const liveSrc = readFileSync(resolve(root, 'src/live-submit.js'), 'utf8');
 const guestSrc = readFileSync(resolve(root, 'src/guest.js'), 'utf8');

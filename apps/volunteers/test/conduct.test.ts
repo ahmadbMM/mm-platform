@@ -151,7 +151,7 @@ describe("Report a concern", () => {
   it("closed on its way comes back with the reason when it did not get through, and is only said to a screen reader when it did", async () => {
     await typed();
     await (await closedOnTheWay())("offline");
-    expect(one('[role="alert"]', ask()).textContent).toBe("Not sent: Connection problem. Please try again.");
+    expect(one('[role="alert"]', ask()).textContent).toBe("Not sent: No connection. Check your internet and try again.");
     expect(kept()).toEqual([TEXT, "safety"]);
     await (await closedOnTheWay())({ body: { ok: true } });
     expect(p.asked()).toBeNull();

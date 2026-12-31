@@ -15,6 +15,7 @@ import CompareDialog from "./CompareDialog";
 import { CrossIcon } from "./RaceBits";
 import type { RrWords } from "./ResultsRework.words";
 import { glide } from "@/lib/motion";
+import { lostSignal, netCode, netSay } from "@/lib/net-words";
 
 // A post's results board (the user, 2026-12-06, KAUST Triathlon: "best UI to show and display the results and allow
 // people to search by name and by bib number"; lib/results.ts readDetail): /results?id=N for a post with the race's whole
@@ -153,7 +154,7 @@ type Note = { i: number; bad: boolean; msg: string };
 const CLAIM_ERR: Record<ClaimError, keyof ResultsWords> = { taken: "eTaken", declined: "eDeclined", limit: "eLimit", one: "eOne", legs: "eLegs", gone: "gone", members: "gone", signin: "errLoad", generic: "errLoad" };
 /** A big race's page as the database sorted and filtered it: the view it answers (key), its rows by number so far, how many
  *  the view has, whether more are on their way and whether the last ask failed. */
-type Page = { key: string; rows: number[]; total: number; busy: boolean; bad: boolean };
+type Page = { key: string; rows: number[]; total: number; busy: boolean; bad: boolean | "offline" };
 
 export default function ResultsBoard({ detail, rid, links: links0 = null, ask = [], legacyMine = [], want = null, rw, rework = false }: Props) {
   const w = useLocalize(T);
@@ -243,12 +244,12 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
   // a big race: the page the database sorted and filtered (result_rows), kept until the view changes
   const bigKey = !big ? "" : JSON.stringify(query ? { q: query } : { k: view.k, g: view.g, ag: view.ag, nat: view.nat, sort: view.sort, dir: view.dir,
     ...Object.fromEntries(Object.entries(moreV).filter(([, x]) => x !== null && x !== "")) });
-  const askPage = useCallback(async (key: string, off: number): Promise<{ total: number; rows: number[] } | null> => {
+  const askPage = useCallback(async (key: string, off: number): Promise<{ total: number; rows: number[] } | "offline" | null> => {
     let a: ReturnType<typeof readRowsPage> | null = null;
     try {
       const res = await fetch("/api/account/results/rows", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ rid, ...(JSON.parse(key) as object), off }) });
       a = readRowsPage(await res.json().catch(() => null));
-    } catch { a = null; }
+    } catch (e) { return lostSignal(e) ? "offline" : null; }
     if (!a || !a.ok) return null;
     const m = mergeRows(regRef.current, detail.contests, a.rows);
     if (m.rows !== regRef.current) { regRef.current = m.rows; setReg(m.rows); }
@@ -257,7 +258,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
   useEffect(() => {
     if (!bigKey) return;
     let live = true;
-    void askPage(bigKey, 0).then((a) => { if (live) setPg({ key: bigKey, rows: a ? a.rows : [], total: a ? a.total : 0, busy: false, bad: !a }); });
+    void askPage(bigKey, 0).then((a) => { const p = a === "offline" ? null : a; if (live) setPg({ key: bigKey, rows: p ? p.rows : [], total: p ? p.total : 0, busy: false, bad: a === "offline" ? a : !a }); });
     return () => { live = false; };
   }, [bigKey, askPage, again]);
   const page = pg && pg.key === bigKey ? pg : null;
@@ -314,7 +315,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
     setPg((p) => (p && p.key === key ? { ...p, busy: true } : p));
     void askPage(key, off).then((a) => setPg((p) => {
       if (!p || p.key !== key) return p;
-      if (!a || p.rows.length !== off) return { ...p, busy: false, bad: !a };
+      if (!a || a === "offline" || p.rows.length !== off) return { ...p, busy: false, bad: a === "offline" ? a : !a };
       return { ...p, busy: false, bad: false, total: a.total, rows: [...p.rows, ...a.rows.filter((i) => !p.rows.includes(i))] };
     }));
   };
@@ -343,11 +344,11 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
     setOpen((s) => new Set(s).add(r.i));
     if (c?.team && !legs.length) { setNote({ i: r.i, bad: true, msg: w.eLegs }); return; }
     claiming.current = true;
-    let a: ReturnType<typeof readClaim>;
+    let a: ReturnType<typeof readClaim>, lost = "";
     try {
       const res = await fetch("/api/account/results/links", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ do: "claim", rid, row: r.id, legs }) });
       a = readClaim(await res.json().catch(() => null));
-    } catch { a = { ok: false, error: "generic" }; }
+    } catch (e) { a = { ok: false, error: "generic" }; lost = netCode(e); }
     claiming.current = false;
     if (a.ok) {
       const done = a;
@@ -355,7 +356,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
       setPick(null);
       setNote({ i: r.i, bad: false, msg: a.status === "linked" ? w.onAcc : w.claimSent });
     } else {
-      setNote({ i: r.i, bad: true, msg: w[CLAIM_ERR[a.error]] as string });
+      setNote({ i: r.i, bad: true, msg: netSay(w[CLAIM_ERR[a.error]] as string, lost) });
     }
   }, [links, contests, pick, rid, w]);
   const pickLeg = useCallback((i: number, leg: string) => {
@@ -560,7 +561,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
 
         {loading ? <p className="rs-note" role="status">{w.loading}</p> : failed ? (
           <>
-            <p className="rs-note" role="alert">{w.errLoad}</p>
+            <p className="rs-note" role="alert">{netSay(w.errLoad, page?.bad)}</p>
             <button type="button" className="rs-more" onClick={() => { setPg(null); setAgain((n) => n + 1); }}>{w.retry}</button>
           </>
         ) : (
@@ -589,7 +590,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
               allLegs={allLegs} w={w} locale={locale} uid={uid} claimUi={claimUi} cmpUi={cmpUi} />
           </div>
         )}
-        {!!page?.bad && page.rows.length > 0 && !moreBusy && <p className="rs-note" role="alert">{w.errLoad}</p>}
+        {!!page?.bad && page.rows.length > 0 && !moreBusy && <p className="rs-note" role="alert">{netSay(w.errLoad, page?.bad)}</p>}
         {more && !loading && (
           <button type="button" className="rs-more" disabled={moreBusy} aria-busy={moreBusy || undefined} onClick={showMore}>{w.more}</button>
         )}

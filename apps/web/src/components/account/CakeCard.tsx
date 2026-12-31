@@ -9,6 +9,7 @@ import { cakeProblem, type CakeAnswer, type CakeChoice } from "@/lib/cake";
 import { accWords } from "./AccountMenu.words";
 import { cakeWords } from "./Cake.words";
 import { uploadCakePicture } from "./cakePicture";
+import { netSay } from "@/lib/net-words";
 
 // My Account's Birthday cake (lib/cake.ts; the booking app, 2026-12-18): what goes on a Community member's cake in their
 // birthday week - a picture of their own, or just their name. An answer reads as one line (the picture's thumbnail, or
@@ -43,7 +44,7 @@ export default function CakeCard({ initial, name }: { initial: CakeAnswer; name:
     // the choice stays the rider's: Just my name tapped while the picture was on its way is not turned back
     if ("pic" in r) return setV((x) => ({ ...x, pic: r.pic }));
     if (r.error === "signin") return window.location.reload();
-    setErr(r.error === "read" || r.error === "invalid" || r.error === "large" ? w.errRead : r.error === "busy" ? aw.errBusy : aw.errConn);
+    setErr(r.error === "read" || r.error === "invalid" || r.error === "large" ? w.errRead : r.error === "busy" ? aw.errBusy : netSay(aw.errConn, r.error));
   }
 
   async function save(e: React.FormEvent) {
@@ -67,8 +68,8 @@ export default function CakeCard({ initial, name }: { initial: CakeAnswer; name:
       if (b?.error === "signin") return window.location.reload();
       if (b?.error === "refused") return say(b.problem ?? "pick");
       setErr(b?.error === "busy" ? aw.errBusy : aw.errConn);
-    } catch {
-      setErr(aw.errConn);
+    } catch (e) {
+      setErr(netSay(aw.errConn, e));
     } finally { setBusy(false); }
   }
 

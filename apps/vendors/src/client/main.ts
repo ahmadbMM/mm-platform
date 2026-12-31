@@ -6,13 +6,15 @@ import { app, busy, button, deviceLang, errorNote, field, note, savedLang, setLa
 import { afterBooking, dropKeptBooking, resumeBooking } from "./book";
 import { renderBookings } from "./bookings";
 import { invalidateCalendar, renderCalendar, resetCalendar } from "./calendar";
+import { renderCounts } from "./counts";
 import { mailLink, MM_EMAIL, pwWaLink } from "./contact";
 import { riyadhToday } from "./dates";
 import { clear, h, uid } from "./dom";
 import { dropKeptFeedback, resumeFeedback } from "./feedback";
 import { icon, type IconName } from "./icons";
 import { renderInsights } from "./insights";
-import { westernDigits, type Me } from "./model";
+import { errorKey, westernDigits, type Me } from "./model";
+import { endVisit, hasNews, onSeen } from "./news";
 import { renderPrivacy } from "./privacy";
 import { LANGS, type Key, type Lang } from "./strings";
 import { renderTeam } from "./team";
@@ -33,7 +35,7 @@ const VIEWS: { hash: string; key: Key; icon: IconName; owner?: boolean }[] = [
   { hash: "#team", key: "navTeam", icon: "users", owner: true },
 ];
 const myViews = () => VIEWS.filter((v) => !v.owner || app.me?.user.role === "owner");
-const currentView = () => (location.hash === "#privacy" ? "#privacy" : myViews().some((v) => v.hash === location.hash) ? location.hash : "#calendar");
+const currentView = () => (location.hash === "#privacy" || location.hash === "#counts" ? location.hash : myViews().some((v) => v.hash === location.hash) ? location.hash : "#calendar");
 
 /** What was typed on the sign-in form, kept while the page redraws (a language switch). */
 const draft = { login: "", password: "" };
@@ -116,7 +118,7 @@ function brand(): HTMLElement {
 
 /** The header: the mark on the start side; the venue, the language and sign-out on the end. */
 function header(opts: { venue?: string; signOut?: boolean }): HTMLElement {
-  return h("header", { class: "bar" }, brand(),
+  return h("header", { class: "bar top" }, brand(),
     h("div", { class: "bar-tools" },
       opts.venue ? h("p", { class: "venue-name" }, opts.venue) : null,
       langMenu(),
@@ -219,6 +221,10 @@ function renderSignIn(): void {
     h("p", { class: "lede" }, t("signInIntro")),
     login.wrap, pw.wrap, msg, h("div", { class: "actions" }, go), forgot,
     h("p", { class: "hint contact" }, icon("info"), h("span", {}, t("noAccount"))));
+  // the website's "Host a breakfast", for a cafe or a farm with no account yet: only while the website shows it
+  void post<{ on: boolean }>("/api/host").then((r) => {
+    if (r.ok && r.data?.on && form.isConnected) form.append(h("div", { class: "actions start" }, h("a", { class: "btn btn-secondary btn-small", href: "https://micromobility.sa/business#host-a-breakfast", rel: "noopener" }, h("span", {}, t("hostBreakfast")))));
+  });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     clear(msg);
@@ -277,10 +283,13 @@ function renderApp(): void {
   const name = app.lang === "ar" && me.venue.name_ar ? me.venue.name_ar : me.venue.name;
   const view = currentView();
   const nav = h("nav", { class: "tabs", "aria-label": t("mainNav") },
-    ...myViews().map((v) => h("a", { href: v.hash, class: "tab", "aria-current": v.hash === view ? "page" : null }, icon(v.icon), h("span", {}, t(v.key)))));
+    ...myViews().map((v) => h("a", { href: v.hash, class: "tab", "aria-current": v.hash === (view === "#counts" ? "#bookings" : view) ? "page" : null }, icon(v.icon), h("span", {}, t(v.key)))));
+  // after its append below: the dot goes on the tab that is on the page
+  window.setTimeout(paintDot, 0);
   const main = h("main", { id: "main", tabindex: "-1" });
   frame("app", header({ venue: name, signOut: true }), nav, main);
   if (view === "#bookings") void renderBookings(main);
+  else if (view === "#counts") void renderCounts(main);
   else if (view === "#insights") void renderInsights(main);
   else if (view === "#venue") renderVenue(main, loadMe);
   else if (view === "#team") void renderTeam(main);
@@ -288,10 +297,31 @@ function renderApp(): void {
   else void renderCalendar(main);
 }
 
+/** The green dot on My bookings: MicroMobility has answered since that page was last opened on this device. */
+function paintDot(): void {
+  const tab = document.querySelector<HTMLElement>('.tab[href="#bookings"]');
+  if (!tab) return;
+  const dot = tab.querySelector(".tab-dot");
+  if (!hasNews()) dot?.remove();
+  else if (!dot) tab.append(h("span", { class: "tab-dot" }, h("span", { class: "sr-only" }, t("newAnswer"))));
+}
+onSeen(paintDot);
+/** An open page asks again for MicroMobility's answers when it comes back to the screen, and every five minutes on it. */
+const NEWS_MS = 5 * 60_000;
+let askedAt = Date.now();
+async function askNews(least: number): Promise<void> {
+  if (document.visibilityState !== "visible" || screen !== "app" || Date.now() - askedAt < least) return;
+  askedAt = Date.now();
+  if (await loadMe()) paintDot();
+}
+document.addEventListener("visibilitychange", () => void askNews(30_000));
+window.setInterval(() => void askNews(NEWS_MS), 60_000);
+
 app.render = () => {
   if (screen === "signin") renderSignIn();
   else if (screen === "force") renderForce();
   else if (screen === "app") renderApp();
+  else if (bootErr) renderBootErr();
 };
 
 whenSignedOut(() => {
@@ -331,6 +361,7 @@ document.querySelector("a.skip")?.addEventListener("click", (e) => {
 window.addEventListener("hashchange", async () => {
   // Leaving a screen forgets what was typed on its forms (venue.ts): kept for a redraw in place only.
   clearVenueDrafts();
+  endVisit();
   if (screen === "signin" || screen === "force") { app.render(); return; }
   if (screen !== "app") return;
   // Each arrival on a tab reads its dates again: MicroMobility's answers, other venues' dates and closures change behind
@@ -341,6 +372,7 @@ window.addEventListener("hashchange", async () => {
   redrawDue = false;
   app.render();
   document.getElementById("main")?.focus();
+  void askNews(30_000);
 });
 
 // Back to a page left open, or a page left on screen (a venue's tablet): past midnight, the day is read again and the
@@ -362,6 +394,20 @@ function redrawOnNewDay(): void {
 document.addEventListener("visibilitychange", redrawOnNewDay);
 window.setInterval(redrawOnNewDay, 60_000);
 
+/** The portal could not open: the same page the volunteer portal shows, without a connection or with a fault on our side. */
+let bootErr = "";
+function renderBootErr(): void {
+  clear(root());
+  const off = bootErr === "NETWORK";
+  const retry = button(t("retry"), { kind: "primary", icon: "again", onclick: async () => { busy(retry, true, t("retry")); await boot(); } });
+  frame("loading", header({}), h("main", { id: "main", class: "narrow" },
+    h("section", { class: "card boot-err", id: "boot-err" },
+      h("span", { class: "boot-ic", "aria-hidden": "true" }, icon(off ? "offline" : "again")),
+      h("h1", {}, t(off ? "offTitle" : "srvTitle")),
+      h("p", { role: "alert" }, t(off ? "offBody" : errorKey(bootErr) === "errServer" ? "srvBody" : errorKey(bootErr))),
+      retry)));
+}
+
 async function boot(): Promise<void> {
   setLang(savedLang() || deviceLang(navigator.language));
   const r = await rpc<Me>("vendor_me");
@@ -372,10 +418,7 @@ async function boot(): Promise<void> {
     screen = "signin";
   } else {
     // Network or server trouble (an answer that is not vendor_me's included): say so, with a way to try again.
-    clear(root());
-    root().append(h("main", { id: "main", class: "narrow" }, h("div", { class: "card" }, h("h1", {}, t("appName")), errorNote(r.ok ? "SERVER" : r.code),
-      h("div", { class: "actions" }, button(t("retry"), { kind: "primary", onclick: () => void boot() })))));
-    return;
+    bootErr = r.ok ? "SERVER" : r.code;
   }
   app.render();
 }

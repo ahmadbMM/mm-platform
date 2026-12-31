@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { useRouter } from "next/navigation";
 import type { AccWords } from "./AccountMenu.words";
 import AccIcon from "./AccIcon";
+import { netCode, netSay, netWord } from "@/lib/net-words";
 
 // ── Unsaved edits ─────────────────────────────────────────────────────────────────────────────────────────────────────
 let dirty = false;
@@ -108,7 +109,7 @@ export function useSave() {
     setErr("");
     setState("busy");
     let problem: string | null;
-    try { problem = await job(); } catch { problem = "conn"; }
+    try { problem = await job(); } catch (e) { problem = netWord(e); }
     if (problem === SIGNED_OUT) return false; // the page is being read again: no Saved, no refusal line
     if (problem) { setState("idle"); setErr(problem); return false; }
     setState("saved");
@@ -137,8 +138,8 @@ export async function postAcc<T extends Record<string, unknown>>(url: string, bo
   try {
     const r = await fetch(url, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     return (await r.json().catch(() => ({ ok: false, error: "generic" }))) as T & { ok?: boolean; error?: string };
-  } catch {
-    return { ok: false, error: "conn" } as T & { ok?: boolean; error?: string };
+  } catch (e) {
+    return { ok: false, error: netCode(e) } as T & { ok?: boolean; error?: string };
   }
 }
 
@@ -160,6 +161,6 @@ export function profileProblem(code: string | undefined, w: AccWords): string {
     case "email_taken": return w.errEmailTaken;
     case "rate": case "busy": return w.errBusy;
     case "heard": case "gender": case "type": case "country": case "city": case "nationality": return w.errPick;
-    default: return w.errConn;
+    default: return netSay(w.errConn, code);
   }
 }

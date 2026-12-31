@@ -164,7 +164,7 @@ test("a date's own page: the kind's card, short facts, its card picked with Cont
 test("a kind's own page: no date picked, the next date's facts, its calendar, and the way back", async ({ page }) => {
   await scene(page);
   await page.goto("/experiences/yoga?lang=en");
-  await expect(page).toHaveTitle("Hatha Yoga for Cyclists · MicroMobility");
+  await expect(page).toHaveTitle("Hatha yoga for cyclists, all levels · MicroMobility");
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /5 PM – 6 PM · .* · Free$/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/experiences\/yoga\?lang=en$/);
   await expect(page.locator("h1.xpk-title")).toHaveText("Hatha Yoga for Cyclists");

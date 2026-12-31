@@ -1,6 +1,8 @@
 import { DEFAULT_SHARE_IMAGE, SITE_ALT_NAMES, SITE_NAME, SITE_NAME_AR, SITE_URL, langPath, oneName } from "@/lib/seo";
 import { BOOKING_URL } from "@/lib/links";
 import type { CatalogModel } from "@/lib/catalog";
+import { holidaysOf } from "@/lib/store-hours";
+import { riyadhClock } from "@/lib/workshop-days";
 import { siteSchema } from "@/content/pages/site";
 
 // Structured data (schema.org JSON-LD) for search engines: the site's name, who the company is and
@@ -71,7 +73,7 @@ const hoursData = (days: readonly string[], open: number, close: number): object
 /** The site itself, the company, and its two branches - the store and the pop-up at the Corniche Circuit - each with its
  *  address, its pin and its hours, for Home. `site` is the resolved "site" page. The site's name is said here once, with the
  *  names it also goes by: Google shows it above every result. */
-export function companyData(site: Record<string, Sec>, locale: string): object[] {
+export function companyData(site: Record<string, Sec>, locale: string, today = riyadhClock(new Date()).slice(0, 10)): object[] {
   const c = site.contact ?? {}, legal = site.legal ?? {}, social = site.social ?? {};
   // its accounts elsewhere, each branch's Google Business Profile among them, so a search engine ties the map's listing to the site
   // and the booking app, the company's other address
@@ -100,7 +102,7 @@ export function companyData(site: Record<string, Sec>, locale: string): object[]
     sameAs,
   };
   // schema.org's BikeStore: a Store, which is a LocalBusiness, the family Google reads a branch's address and hours from
-  const branch = (id: string, b: { name: string; alternateName?: string; address: string; map: string; pin: object | undefined; hours: object[] | undefined }) => ({
+  const branch = (id: string, b: { name: string; alternateName?: string; address: string; map: string; pin: object | undefined; hours: object[] | undefined; special?: object[] }) => ({
     "@context": "https://schema.org",
     "@type": "BikeStore",
     "@id": `${SITE_URL}/#${id}`,
@@ -115,10 +117,13 @@ export function companyData(site: Record<string, Sec>, locale: string): object[]
     geo: b.pin,
     address: addressData(b.address, locale),
     openingHoursSpecification: b.hours,
+    specialOpeningHoursSpecification: b.special?.length ? b.special : undefined,
   });
   const store = branch("store", {
     name: SITE_NAME, alternateName: SITE_NAME_AR, address: S(c.address), map: webLink(c.googleProfile) || S(c.mapsHref), pin: pinOf(c, "mapsPin", "mapsHref"),
     hours: hoursData(c.fridayClosed === true ? DAYS.filter((d) => d !== "Friday") : DAYS, N(c.openHour), N(c.closeHour)),
+    // the holidays still ahead; a day opened and closed at 00:00 is a day the store is shut
+    special: holidaysOf(c).filter((h) => h.until >= today).map((h) => ({ "@type": "OpeningHoursSpecification", validFrom: h.from, validThrough: h.until, opens: h.closed ? "00:00" : hour(h.openHour), closes: h.closed ? "00:00" : hour(h.closeHour) })),
   });
   // the pop-up's hours only once staff have named its days: a guess would send riders to a closed booth
   const jcc = S(c.jccName) && S(c.jccAddress)

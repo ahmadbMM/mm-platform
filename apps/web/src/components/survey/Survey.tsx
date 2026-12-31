@@ -8,6 +8,7 @@ import {
   type Answer, type Answers, type Fault, type Question, type SaveError, type State, type Survey as SurveyData, type SurveyView,
 } from "@/lib/survey";
 import { fillN, surveyWords, type SurveyWords } from "./Survey.words";
+import { netCode, netSay } from "@/lib/net-words";
 
 // micromobility.sa/survey, a survey's page (lib/survey.ts; the booking app's rider-survey.js): the intro (the survey's
 // words, how many questions and about how long, the consent line with the Privacy Notice, Start); the questions one a
@@ -51,7 +52,7 @@ async function post(body: Record<string, unknown>, keepalive = false): Promise<{
   try {
     const r = await fetch(API, { method: "POST", credentials: "same-origin", keepalive, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     return (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; q?: string; state?: string };
-  } catch { return {}; }
+  } catch (e) { return { error: netCode(e) }; }
 }
 
 export default function Survey({ locale, view: view0, who, dialog }: { locale: string; view: SurveyView; who: string | null; dialog: string }) {
@@ -100,7 +101,7 @@ export default function Survey({ locale, view: view0, who, dialog }: { locale: s
       )}
       {view.mode === "err" && (
         <div className="sv-box sv-refuse" role="alert">
-          <p>{w.loadErr}</p>
+          <p>{netSay(w.loadErr)}</p>
           <button type="button" className="sv-btn sv-go" disabled={loading} aria-busy={loading || undefined} onClick={() => void retry()}>{w.retry}</button>
         </div>
       )}
@@ -181,7 +182,7 @@ function Questionnaire({ locale, w, survey, state0, answers0, who, dialog }: { l
 
   const say = (f: Fault) => (f.e === "required" ? w.errReq : f.e === "max" ? fillN(w.errMax, f.n) : f.e === "range" ? fillN(w.errRange, f.lo, f.hi) : w.errInvalid);
   const sayErr = (e: string | undefined) =>
-    e === "closed" ? w.eClosed : e === "audience" ? w.eAudience : e === "none" ? w.eNone : e === "done" ? w.eDone : e === "rate" || e === "busy" ? w.eRate : e === "signin" ? w.eSignin : w.eSend;
+    e === "closed" ? w.eClosed : e === "audience" ? w.eAudience : e === "none" ? w.eNone : e === "done" ? w.eDone : e === "rate" || e === "busy" ? w.eRate : e === "signin" ? w.eSignin : netSay(w.eSend, e);
   const focus = (cur: Model, fk = "", err = false): Focus => ({ n: cur.foc.n + 1, fk, err });
 
   async function send(cur: Model) {

@@ -6,6 +6,7 @@ import { fill, fmtNum } from "@/lib/fill";
 import { fmtPattern, type DatePattern } from "@/lib/date-pattern";
 import { useLocalize } from "@/i18n/TxProvider";
 import { T } from "./AmbassadorPortal.text";
+import { netSay } from "@/lib/net-words";
 
 // An ambassador's card (ambassador_portal): their code and the mobile they applied with open it.
 // Points, the tier and what earned them come from the database; rewards are asked for here and
@@ -76,7 +77,7 @@ export default function AmbassadorPortal(p: Props) {
     try {
       const r = await rpc<Portal>("ambassador_portal", { p_code: toAsciiDigits(c.trim()).toUpperCase(), p_phone: normalizePhone(ph) });
       if (r.ok) { setData(r); ok = true; } else setErr(t.errors[r.error || ""] || t.errors.generic);
-    } catch { setErr(t.errors.generic); }
+    } catch (e) { setErr(netSay(t.errors.generic, e)); }
     setBusy(false);
     return ok;
   }

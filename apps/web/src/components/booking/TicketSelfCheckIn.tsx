@@ -5,6 +5,7 @@ import { CloseIcon, TickIcon } from "@/components/site/Icons";
 import { fmtClock } from "@/lib/tickets";
 import { selfCiCode, selfCiSay, type SelfCiAnswer } from "@/lib/sat-selfci";
 import type { SatRideWords } from "./SatRide.words";
+import { netSay } from "@/lib/net-words";
 
 // Self check-in on a Saturday ride's ticket (lib/sat-selfci.ts; the booking app's _sr3mTkHtml and its rider part selfci,
 // 2026-12-13). Drawn by the server only for a Community member's approved place on the ride's day while the window is set;
@@ -155,7 +156,7 @@ export default function TicketSelfCheckIn({ booking, from, to, now, point, local
       if (sc.run !== run) return;
       if (!p) { again(w.noLoc); return; }
     }
-    let a: SelfCiAnswer | null = null;
+    let a: SelfCiAnswer | null = null, lost: unknown;
     try {
       const r = await fetch("/api/account/sat-selfci", {
         method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
@@ -164,7 +165,7 @@ export default function TicketSelfCheckIn({ booking, from, to, now, point, local
       const b = (await r.json().catch(() => null)) as (SelfCiAnswer & { error?: string }) | null;
       a = b && typeof b === "object" && (b.ok === true || typeof b.error === "string") ? b : null;
       if (!a && r.status < 500) a = { ok: false, error: "generic" };
-    } catch { a = null; }
+    } catch (e) { a = null; lost = e; }
     const k = selfCiSay(a);
     // checked in, though the pop-up was closed while the answer was on its way: the ticket is drawn again
     if (k === "done" && sc.run !== run) { setDone(true); window.location.reload(); return; }
@@ -173,7 +174,7 @@ export default function TicketSelfCheckIn({ booking, from, to, now, point, local
     if (k === "far" || k === "noLoc" || k === "badQr") { again(k === "far" ? w.far : k === "noLoc" ? w.noLoc : w.badQr); return; }
     const f = a && !a.ok ? a : null;
     say(k === "win" && f ? w.win.replace("{0}", fmtClock(f.f ?? "", locale)).replace("{1}", fmtClock(f.t ?? "", locale))
-      : k === "conn" ? w.conn : w.no, "bad");
+      : k === "conn" ? netSay(w.conn, lost) : w.no, "bad");
   }
   function way(cam: boolean) {
     stopCam(true);

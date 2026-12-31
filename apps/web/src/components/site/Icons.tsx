@@ -41,6 +41,16 @@ export function BackIcon({ size = 18, className = "" }: P) {
   );
 }
 
+/** Two links of a chain: copies an address. */
+export function LinkIcon({ size = 18, className = "" }: P) {
+  return (
+    <svg className={`mm-ic ${className}`.trim()} viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor"
+      strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M10 14a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7l-1.2 1.2M14 10a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7l1.2-1.2" />
+    </svg>
+  );
+}
+
 /** A tick: done, earned, chosen. */
 export function TickIcon({ size = 16, className = "" }: P) {
   return (

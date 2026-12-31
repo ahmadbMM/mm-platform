@@ -51,7 +51,7 @@ export default function TicketTypeOut({ sessionId, day, ids, locale, lines, pick
         <div className="tk-stc rl-one">{pick && button("edit", pick)}{move && button("move", w.rsTitle)}</div>
       )}
       {err && <p className="tk-stc-err" role="alert">{err}</p>}
-      {open && !Dialogs && missing && <NotFetched why={missing} offline={w.failed} className="tk-stc-err" />}
+      {open && !Dialogs && missing && <NotFetched why={missing} className="tk-stc-err" />}
       {/* drawn while closed too, so that a dialog closes itself and gives the focus back to its button */}
       {ctx && Dialogs && (
         <Dialogs open={open} close={() => setOpen(null)} ctx={ctx} reload={reload} w={w} sarWord={sarWord} locale={locale} typeNames={typeNames} sessionId={sessionId} day={day}

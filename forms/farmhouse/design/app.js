@@ -206,6 +206,14 @@
   function igOf(n) { var h = String((n && n.ig) || "").replace(/^@/, ""); return /^[A-Za-z0-9._]{1,30}$/.test(h) ? h : ""; }
 
   /* ── The landing ─────────────────────────────────────────────────────── */
+  // What else can be booked now (SITE_FORM.next, every word already in the page's language; the website's
+  // lib/next-step.ts): its lines, and one button. The page built on its own has none.
+  var NEXT = (SITE_FORM && SITE_FORM.next) || {};
+  function stepHtml(x, more) {
+    if (!x || !/^\/[^\/\\]/.test(x.href || "")) return "";
+    return [x.line, more].filter(Boolean).join("\n").split("\n").map(function (l) { return '<span class="nx-l">' + esc(l) + "</span>"; }).filter(function (l) { return l !== '<span class="nx-l"></span>'; }).join("") +
+      '<a class="d-btn ghost" href="' + esc(x.href) + '">' + esc(x.go) + "</a>";
+  }
   function fact(dt, dd) { return '<div class="fact"><dt>' + esc(dt) + "</dt><dd>" + dd + "</dd></div>"; }
   var STATES = { open: "Places open", full: "Fully booked", over: "Bookings closed" };
   var landErr = null; // "over": the code is good, but no night it opens is still ahead
@@ -238,6 +246,7 @@
     var msg = state === "full" ? "The Farmhouse Night is fully booked." : state === "over" ? "Bookings for the Farmhouse Night are closed." : "";
     note.hidden = !msg;
     if (msg) { $(".notice-h", note).textContent = tr(msg); $(".notice-p", note).textContent = ""; }
+    var nx = $("#land-next"); nx.innerHTML = msg ? stepHtml(NEXT.full) : ""; nx.hidden = !nx.innerHTML;
     $("#go-label").textContent = tr("Continue");
   }
   $("#code").addEventListener("input", function () { clearMsg("f-code"); });
@@ -313,6 +322,7 @@
   /* ── Banner ─────────────────────────────────────────────────────────── */
   var bannerKey = null;
   function showBanner(k) {
+    if (k === NET) k = net();
     bannerKey = k;
     $("#banner .banner-text").textContent = k.indexOf("site:") === 0 ? site(k.slice(5)) : tr(k);
     var b = $("#banner"), was = b.hidden;
@@ -324,7 +334,11 @@
   function hideBanner() { bannerKey = null; $("#banner").hidden = true; }
   $("#banner .banner-close").addEventListener("click", hideBanner);
   var SITE_TOO_MANY = "site:errTooManyTries";
-  var NET = "Could not reach the server. Please try again.";
+  var NET = "Something went wrong on our side. Try again in a minute.";
+  // A lost connection and our own trouble are said apart, in the two sentences every site has (packages/net-words): LOST when
+  // the phone says it has no connection or the last call never left it, NET for everything else, a wait of 20 s included.
+  var LOST = "No connection. Check your internet and try again.", noSignal = false;
+  function net() { return noSignal || navigator.onLine === false ? LOST : NET; }
 
   /* ── The database ───────────────────────────────────────────────────── */
   // One RPC with the public key: {data} when it answered, {error} when it refused or never answered.
@@ -340,9 +354,10 @@
         body: JSON.stringify(body),
         signal: ctl ? ctl.signal : undefined
       });
+      noSignal = false;
       var data = null; try { data = await resp.json(); } catch (e) { if (ctl && ctl.signal.aborted) throw e; }
       return resp.ok ? { data: data } : { error: data || { message: "HTTP " + resp.status } };
-    } catch (err) { return { error: { message: "network", slow: !!(ctl && ctl.signal.aborted) } }; }
+    } catch (err) { noSignal = !(ctl && ctl.signal.aborted); return { error: { message: "network", slow: !noSignal } }; }
     finally { clearTimeout(tm); }
   }
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }
@@ -1173,6 +1188,7 @@
       var tok = r.data && r.data[0] && r.data[0].session_token;
       if (!tok) { showBanner(NET); return; }
       acct = { id: id, token: tok, name: name, email: email, phone: phone, made: true }; DRAFT.clear();
+      MMAccount.cameBy(rpc, id, tok);
       $("#pwd").value = ""; hidePwds();
       // The notice they confirmed and their ride-news answer, recorded the moment the account exists.
       var body = { p_id: id, p_token: tok, p_privacy: SH.PRIVACY_VERSION, p_ride_news: news };
@@ -1548,6 +1564,7 @@
     var mk = st === "cap" && SEAT_MAX === 1 ? "cap1" : st; // one place per account: its own words
     if (st) { $(".notice-h", n).textContent = tr(map[mk][0]); $(".notice-p", n).textContent = map[mk][1] ? tr(map[mk][1]) : ""; }
     $("#b-open").hidden = st !== "cap";
+    var nx = $("#b-next"); nx.innerHTML = st === "closed" || st === "full" ? stepHtml(NEXT.full) : ""; nx.hidden = !nx.innerHTML;
     $("#book").disabled = !!st;
     $("#review").hidden = !!st; $("#f-waiver").hidden = !!st;
     paintWho();
