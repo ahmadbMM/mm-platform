@@ -38,7 +38,7 @@ const TINT: Record<string, string> = {
 };
 /** A badge or title colour as a paint: one of the eight, anything else (a special medal) the brand green. */
 export const shareTint = (color: string | null | undefined): string => TINT[String(color)] ?? SHARE_INK.go;
-/** The site's own mark, in the brand green (192 x 180), drawn 128 x 120 over the name. */
+/** The site's own mark, in the logo's green (205 x 184), drawn 134 x 120 over the name. */
 export const SHARE_MARK = "/site/logo-mark.png";
 /** The address under every picture: the website, where the booking app prints its own. */
 export const SHARE_SITE = "micromobility.sa";
@@ -126,7 +126,7 @@ export function paintShare(x: Ctx, sub: ShareSubject, first: string, a: ShareAss
   glow.addColorStop(0, "rgba(3,255,137,.13)"); glow.addColorStop(1, "rgba(3,255,137,0)");
   x.fillStyle = glow; x.fillRect(0, 100, SHARE_W, 1240);
   // the mark and the name
-  if (a.mark) x.drawImage(a.mark, MX - 64, 140, 128, 120);
+  if (a.mark) x.drawImage(a.mark, MX - 67, 140, 134, 120);
   x.fillStyle = a.mark ? SHARE_INK.hi : SHARE_INK.go; x.font = `600 48px ${fam}`; put("MicroMobility", a.mark ? 336 : 260);
   if (sub.medal) {
     if (a.medal) x.drawImage(a.medal, MX - 260, 460, 520, 520);

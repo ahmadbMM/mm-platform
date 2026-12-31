@@ -215,7 +215,7 @@ function renderSignIn(): void {
     h("p", { class: "hint" }, t("forgotIntro")),
     h("div", { class: "actions start" }, wa, mail));
   const form = h("form", { class: "card signin", novalidate: true, "aria-labelledby": "signin-title" },
-    h("img", { class: "signin-logo", src: "/site/logo-dark.png", alt: "MicroMobility", width: 32, height: 34 }),
+    h("img", { class: "signin-logo", src: "/site/logo-dark.png", alt: "MicroMobility", width: 36, height: 52 }),
     h("p", { class: "eyebrow" }, t("portalName")),
     h("h1", { id: "signin-title" }, t("signInTitle")),
     h("p", { class: "lede" }, t("signInIntro")),

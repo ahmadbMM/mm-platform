@@ -1,7 +1,7 @@
 /* For business - from B2B.dc.html (Claude Design launch package). */
 .bz { background: linear-gradient(135deg, var(--mm-offwhite), #e6ece6); }
 .bz-hero { padding: 90px 7vw 40px; }
-.bz-hero img { height: 110px; width: auto; display: block; margin-bottom: 26px; }
+.bz-hero img { height: 140px; width: auto; display: block; margin-bottom: 26px; }
 .bz-eyebrow { display: block; color: var(--mm-green-ink); text-transform: uppercase; letter-spacing: 2px; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-title); margin: 0 0 14px; }
 html:is([lang="ar"], [lang="ur"]) .bz-eyebrow { letter-spacing: 0; }
 .bz-hero h1 { font-size: clamp(44px, 6vw, 92px); line-height: .92; letter-spacing: -3px; margin: 0 0 18px; max-width: 960px; }
@@ -47,7 +47,7 @@ html:is([lang="ar"], [lang="ur"]) .bz-logos p { letter-spacing: 0; }
 @media (max-width: 900px) {
   .bz-hero { padding: 48px 22px 28px; }
   .bz-hero-btns { display: grid; }
-  .bz-hero img { height: 72px; }
+  .bz-hero img { height: 96px; }
   .bz-hero h1 { font-size: 40px; letter-spacing: -1.5px; }
   .bz-tabs { padding: 0 22px 28px; }
   .bz-svc { grid-template-columns: 1fr; padding: 0 22px 48px; gap: 24px; }

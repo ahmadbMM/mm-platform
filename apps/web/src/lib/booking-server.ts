@@ -92,7 +92,7 @@ export function accountFrom(name: string, profile: Row, rows: Row[], member: boo
     ? (fixFields as string[]).filter((k) => k === "birth_date" || k === "nationality").map((k): PgField => (k === "birth_date" ? "birth" : "nat"))
     : pgDue({ birth, nationality }, count);
   return {
-    name, height: Number.isInteger(h) && h >= 80 && h <= 250 ? h : null, hidden, house, member,
+    name, height: Number.isInteger(h) && h >= 80 && h <= 250 ? h : null, hidden, house, member, ...(profile.perks === "bbg" ? { bbg: true as const } : {}),
     rejected: [...rejected], live, asks,
     profileGate: communityOnly ? "community" : pgAsk.length ? "profile" : "none",
     pgAsk, count,
@@ -221,6 +221,14 @@ export function liveSession(r: Row, today: string): LiveSession | null {
   };
 }
 
+/** The session as an owner's account books it (the BBG tag, lib/booking.ts ownerOpen): the database confirms its place and
+ *  refuses only a session called off or over (20261231220000). */
+export function ownerLive(s: LiveSession): LiveSession {
+  const { typePlaces, outBy, ...x } = s;
+  void typePlaces; void outBy;
+  return { ...x, full: false, approval: false, closedTypes: [], wlCap: null };
+}
+
 /** `detail`: the type a type_closed is about, as the database's own TYPE_CLOSED names it. */
 export type Checked = { ok: true; riders: Rider[] } | { ok: false; error: Refusal; detail?: string };
 /** The booking app's checks before it books (submitReg), with the account's own rows: the ride
@@ -266,7 +274,7 @@ export function checkBooking(input: BookInput, s: LiveSession, acct: Pick<BookAc
 }
 
 /** The rows customer_create_booking takes (entryToDB): no price - the database sets every one. */
-export function bookingEntries(input: BookInput, riders: Rider[], s: LiveSession, acct: Pick<BookAccount, "name" | "house">, waiverVersion: string | null): Row[] {
+export function bookingEntries(input: BookInput, riders: Rider[], s: LiveSession, acct: Pick<BookAccount, "name" | "house" | "bbg">, waiverVersion: string | null): Row[] {
   // a personal one-use code rides on rider 1's row alone (its kind read off the code here, never the browser's word)
   const tagged = promoRows(input.promo && { ...input.promo, one: codeOne(input.promo.code) }, s, riders, acct);
   const bike = needsBike(s);
@@ -398,8 +406,9 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
   if ("error" in read) return { ok: false, error: read.error };
   const rowsNow = read.rows;
   const sessRow = (shared ? read.sess.find((r) => S(r.id) === input.sessionId) : read.sess[0]) ?? null;
-  const s = sessRow ? liveSession(sessRow, today) : null;
-  if (!s) return { ok: false, error: "closed" };
+  const s0 = sessRow ? liveSession(sessRow, today) : null;
+  if (!s0) return { ok: false, error: "closed" };
+  const s = acct.profile?.perks === "bbg" ? ownerLive(s0) : s0;
   if (input.several && (s.kind !== "jcc" || s.gender || s.members || s.approval)) return { ok: false, error: "invalid" };
   const profile = acct.profile ?? {};
   const a = accountFrom(acct.name, profile, rowsNow, false, []);

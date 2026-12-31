@@ -113,7 +113,7 @@ html:is([lang="ar"], [lang="ur"]) :is(.hm-hero-meta .hm-coord, .hm-hero-eyebrow,
 .hm-reviews { padding: var(--hm-gap) 0 0; overflow: hidden; }
 .hm-reviews-rule { display: flex; align-items: center; gap: 18px; max-width: 1240px; margin: 0 auto 50px; padding: 0 6vw; }
 .hm-reviews-rule span { flex: 1; height: 1px; background: rgba(7, 122, 75, .3); }
-.hm-reviews-rule img { height: 34px; width: auto; opacity: .85; }
+.hm-reviews-rule img { height: 52px; width: auto; opacity: .85; }
 .hm-reviews h2 { text-align: center; margin: 0 0 44px; padding: 0 6vw; }
 .hm-reviews-track { overflow: hidden; -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent); mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent); }
 .hm-reviews-row { display: flex; gap: 18px; width: max-content; animation: mmMarquee 60s linear infinite; }

@@ -37,7 +37,7 @@ export default async function RootNotFound() {
       <body className="mm-404">
         <title>{stagingTitle(`${tx("Page not found", "الصفحة غير موجودة")} · ${titleName(locale)}`)}</title>
         <main className="pg pg-missing">
-          <img src="/site/logo-dark.webp" alt="MicroMobility" width={241} height={256} className="mm-404-logo" />
+          <img src="/site/logo-dark.webp" alt="MicroMobility" width={246} height={352} className="mm-404-logo" />
           <p className="pg-eyebrow">404</p>
           <h1>{tx("Page not found", "الصفحة غير موجودة")}</h1>
           <p className="pg-lead">{tx("The page you're looking for doesn't exist or has moved.", "الصفحة التي تبحث عنها غير موجودة أو نُقلت.")}</p>

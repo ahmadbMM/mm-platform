@@ -21,6 +21,7 @@ import AccountParts from "@/components/account/AccountParts";
 import WalletCard from "@/components/account/WalletCard";
 import ReferralCard from "@/components/account/ReferralCard";
 import VolunteerCard, { volunteerCardShows, type VolunteerMe } from "@/components/account/VolunteerCard";
+import VolunteerMore, { type VolunteerOpening } from "@/components/account/VolunteerMore";
 import { hoursText } from "@/components/account/Volunteer.words";
 import { walletWords } from "@/components/account/Wallet.words";
 import { Sar } from "@/components/booking/Sar";
@@ -531,8 +532,13 @@ async function drawAccount({ params, searchParams }: Props) {
           return referral ? <div className="acm-card acm-host"><ReferralCard r={referral} locale={locale} /></div> : down(refR) ? failed : empty;
         case "ambassador":
           return amb ? <AccAmbassador w={w} a={amb} locale={locale} /> : down(ambR) ? failed : empty;
-        case "volunteer":
-          return volunteerCardShows(volunteer) ? <div className="acm-card acm-host"><VolunteerCard me={volunteer} locale={locale} book={dates?.href ?? null} /></div> : down(volR) ? failed : empty;
+        case "volunteer": {
+          // the open opportunities: asked for only here, and only while there is one
+          const opR = Number(volunteer?.open_count) > 0 ? await rpcServer<VolunteerOpening[]>("volunteer_opportunities", a) : null;
+          const openings = opR?.status === 200 && Array.isArray(opR.data) ? opR.data : null;
+          return volunteerCardShows(volunteer) ? <><div className="acm-card acm-host"><VolunteerCard me={volunteer} locale={locale} book={dates?.href ?? null} /></div>
+            <VolunteerMore me={volunteer} open={openings} locale={locale} today={today} title={w.volunteer} /></> : down(volR) ? failed : empty;
+        }
         case "purchases":
           return (
             <>

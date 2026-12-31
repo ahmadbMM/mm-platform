@@ -315,7 +315,7 @@ function noCalendarFile(lang: Lang, status: number): Response {
 <div id="app" data-screen="signin">
 <main id="main" class="narrow">
   <section class="card" aria-labelledby="cal-h">
-    <img class="signin-logo" src="/site/logo-dark.png" alt="MicroMobility" width="32" height="34">
+    <img class="signin-logo" src="/site/logo-dark.png" alt="MicroMobility" width="36" height="52">
     <p class="eyebrow">${w("portalName")}</p>
     <h1 id="cal-h">${w("calAdd")}</h1>
     <p class="lede">${w("errServer")}</p>

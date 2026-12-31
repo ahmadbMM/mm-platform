@@ -194,7 +194,7 @@ input[type="radio"] { width: 1.15rem; height: 1.15rem; min-height: 0; accent-col
 
 /* Sign in: the website's account card (account.css .ac-card) ----------------------------------- */
 .signin, main.narrow > .card { border-radius: 32px; padding: clamp(24px, 4vw, 40px); }
-.signin-logo { height: 34px; width: auto; display: block; margin-bottom: 22px; }
+.signin-logo { height: 52px; width: auto; display: block; margin-bottom: 22px; }
 .signin h1 { font-size: clamp(32px, 4vw, 46px); letter-spacing: -1.6px; line-height: 1; margin-bottom: 10px; }
 html[dir="rtl"] .signin h1 { letter-spacing: 0; line-height: 1.2; }
 .signin .lede { margin-bottom: 22px; }
