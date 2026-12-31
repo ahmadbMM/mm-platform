@@ -13,7 +13,7 @@ import type SignInForm from "@/components/account/SignIn";
 import type Ticket from "@/components/booking/TicketCard";
 import { T as TICKET } from "@/components/booking/tickets.text";
 import {
-  EVENT_SEAT_MAX, JCC_ACCOUNT_CAP, MDT_STOPS, addonCap, addonCatRank, addonsCost, asciiDigits, codeOne, eventSteps, fromPrice, genderRefused, hasDetailsStep, hasFriGroupStep, hasRideGroups, holderIndex, kidsHeight, maxRiders, mdtDue, needsBike, needsWaiver, nextStep, partyOf, partyRide, pgDue, prevStep, promoDiscount, topPrices,
+  EVENT_SEAT_MAX, JCC_ACCOUNT_CAP, MDT_STOPS, addonCap, addonCatRank, addonsCost, asciiDigits, codeOne, eventSteps, fromPrice, genderRefused, hasDetailsStep, hasFriGroupStep, hasRideGroups, holderIndex, kidsHeight, maxRiders, mdtDue, ownerOpen, needsBike, needsWaiver, nextStep, partyOf, partyRide, pgDue, prevStep, promoDiscount, topPrices,
   ownQ, OWN_Q_TYPES, refCodeKind, refCodeSessOk, freeCodeSessOk, workCodeSessOk, regSteps, rentalTotal, riderDone, riderPrices, rideGroupsOf, rgOk, groupKmOf, sessionAddons, setParty, typeOptions, unnamedPlace, validateRiders, waiverKind, datesLive,
   type AddonItem, type AddonPick, type BikeType, type BookAccount, type BookSession, type PgField, type PriceLine, type Prices, type Promo, type Refusal, type Rider, type RiderError, type RideGroup, type Step, typeTaken, typeWaits, waitPlan,
 } from "@/lib/booking";
@@ -248,7 +248,7 @@ const FACE_KINDS: readonly string[] = ["jcc", "petromin", "wed", "saturday", "fr
 
 type AcctState = "loading" | "ready" | "error";
 
-export default function BookingFlow({ locale, words, events, prices, maxPrices, jccCap = JCC_ACCOUNT_CAP, seatMax = EVENT_SEAT_MAX, groupMax, items, start, text, links, today, now, typeNames, routes, exit, v2 }: Props) {
+export default function BookingFlow({ locale, words, events: eventsIn, prices, maxPrices, jccCap = JCC_ACCOUNT_CAP, seatMax = EVENT_SEAT_MAX, groupMax, items: itemsIn, start, text, links, today, now, typeNames, routes, exit, v2 }: Props) {
   const t = useLocalize(T);
   const xw = words.book;
   const kw = words.kinds;
@@ -256,13 +256,17 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
   const m = words.more;
   const rtl = isRtl(locale);
   const top = useRef<HTMLDivElement>(null);
+  const [acctNow, setAcctNow] = useState<BookAccount | null>(null);
+  // an owner's account (the BBG tag): every date open with a place, and the add-ons free (lib/booking.ts ownerOpen)
+  const bbg = !!acctNow?.bbg;
+  const events = useMemo(() => (bbg ? eventsIn.map((e) => ({ ...e, sessions: e.sessions.map(ownerOpen) })) : eventsIn), [bbg, eventsIn]);
+  const items = useMemo(() => (bbg ? itemsIn.map((x) => ({ ...x, price: 0 })) : itemsIn), [bbg, itemsIn]);
   const ev = events.find((e) => e.key === start.ev) ?? events[0] ?? null;
   const evKey = ev?.key ?? null;
   const all = useMemo(() => events.flatMap((e) => e.sessions), [events]);
   // The add-ons the tickets list on the confirmation, by name and price (TicketCard addonItems).
   const ticketItems = useMemo(() => new Map<string, TicketAddonItem>(items.map((x) => [x.id, { name: x.name, price: x.price }])), [items]);
   const [acctState, setAcctState] = useState<AcctState>("loading");
-  const [acctNow, setAcctNow] = useState<BookAccount | null>(null);
   const [selId, setSelId] = useState<string | null>(null);
   const sel = all.find((s) => s.id === selId) ?? null;
   const [step, setStep] = useState<Step>(1);
@@ -314,7 +318,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
   const [shirtErr, setShirtErr] = useState(false);
   // Several dates: the ones booked with the picked one, less any this account holds by now or was turned down for
   const stands = (x: BookSession, a: BookAccount) => !(a.live[x.id] > 0) && !a.rejected.includes(x.id) && !genderRefused(x, a.gender);
-  const others = sel && acctNow && sel.kind === "jcc" ? (v2?.several?.dates ?? []).filter((x) => stands(x, acctNow)) : [];
+  const others = sel && acctNow && sel.kind === "jcc" ? (v2?.several?.dates ?? []).map((x) => (bbg ? ownerOpen(x) : x)).filter((x) => stands(x, acctNow)) : [];
   const many = others.length > 0;
   const dates = sel ? [sel, ...others].sort((a, b) => a.date.localeCompare(b.date)) : [];
   const askShirt = dates.some((x) => x.askShirt);
@@ -348,7 +352,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
   const isFull = (s: BookSession) => s.full || gone.includes(s.id);
   // The places of each type as the server last said them, when one filled while this rider was booking (2026-12-15).
   const [leftNow, setLeftNow] = useState<Record<string, Record<string, number>>>({});
-  const withLeft = (s: BookSession): BookSession => (leftNow[s.id] ? { ...s, typeLeft: leftNow[s.id] } : s);
+  const withLeft = (s: BookSession): BookSession => (leftNow[s.id] && !bbg ? { ...s, typeLeft: leftNow[s.id] } : s);
   // v2: a kind with questions of its own (a run's runner details) asks them as its second step (XB02-A)
   const kind = useXpKind({
     on: !!v2 && !!acctNow && acctState === "ready", sel: v2 ? sel : null, locale, today,
@@ -904,7 +908,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
   };
 
   // ── Totals ───────────────────────────────────────────────────────────────────────────────
-  const acctLite = acctNow ? { name: acctNow.name, house: acctNow.house } : null;
+  const acctLite = acctNow ? { name: acctNow.name, house: acctNow.house, bbg: acctNow.bbg } : null;
   // a first place given to somebody whose name is not in yet is not the account's: never priced as on the house
   const payers = byYou && riders[0] && !riders[0].you && !riders[0].name.trim() ? riders.map((r, i) => (i ? r : { ...r, name: "\u0000" })) : riders;
   const [lo1, hi1] = sel ? rentalTotal(sel, payers, prices, acctLite, maxPrices) : [0, 0]; // one date's
@@ -915,7 +919,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
   const loNet = Math.max(0, lo - disc), hiNet = Math.max(loNet, hi - discHi);
   // the locker's fee rides with the add-ons, as on the booking app's review
   const addonOnly = free || many ? 0 : addonsCost(addons, items);
-  const lkFee = !free && !many && lk.period ? lk.fee : 0;
+  const lkFee = !free && !many && !bbg && lk.period ? lk.fee : 0;
   const addonTotal = addonOnly + lkFee;
   const word = t.sarWord;
   const freeAmt = <bdi className="tk-amt">{t.free}</bdi>;

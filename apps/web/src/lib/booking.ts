@@ -111,6 +111,9 @@ export type BookAccount = {
   hidden: string[];
   /** The account's own default payment: 'all', the types on the house, or null. A VIP's ('vip') is the rented types. */
   house: "all" | string[] | null;
+  /** An owner's account (the BBG tag, customer_profile's perks; rentals 20261231220000): everything is on the house, every
+   *  rider it books too, and it always has a place (ownerOpen). */
+  bbg?: true;
   /** Holds the community tag (community_member). */
   member: boolean;
   /** Not a member, with an application waiting for staff: where it is read (lib/application.ts). */
@@ -335,14 +338,24 @@ export const freeCodeSessOk = (s: Pick<BookSession, "kind">) => s.kind === "jcc"
 /** Work points (WP-) are taken off a bike: never on a free session, one without bikes, or one priced by the seat (_wpSessOk). */
 export const workCodeSessOk = (s: Pick<BookSession, "id" | "kind" | "free" | "seat">) => !s.free && s.seat == null && !isNonBike(s.kind, s.id);
 
+/** A session as an owner's account books it (the BBG tag; the booking app's _bbgLay): never full, not yet open, held for
+ *  members, counted by bike type or closed for one. The database confirms the place (_bbg_pass); a session called off is
+ *  its to refuse. */
+export function ownerOpen(s: BookSession): BookSession {
+  const { fbk, few, mf, typeLeft, wait, ...x } = s;
+  void fbk; void few; void mf; void typeLeft; void wait;
+  return { ...x, full: false, opens: null, left: null, wlCap: null, closedTypes: [], satLink: null, approval: false };
+}
+
 /** One rider's price on the review: free, on the house, an amount, or a range (no type yet). */
 export type PriceLine = { kind: "free" } | { kind: "house" } | { kind: "sar"; n: number } | { kind: "range"; lo: number; hi: number };
 /** Each rider's line price, as the review lists them. */
 /** `max`: each type's highest fare (ride_prices max_price, lib/biz.ts faresOf): a type quoted above
  *  its fare reads as a range, as the booking app's priceDisplay says it. */
-export function riderPrices(s: Pick<BookSession, "free" | "seat">, riders: Rider[], prices: Prices, acct: Pick<BookAccount, "name" | "house"> | null, max?: Prices): PriceLine[] {
+export function riderPrices(s: Pick<BookSession, "free" | "seat">, riders: Rider[], prices: Prices, acct: Pick<BookAccount, "name" | "house" | "bbg"> | null, max?: Prices): PriceLine[] {
   return riders.map((r, i): PriceLine => {
     if (s.free || r.type === "Own") return { kind: "free" as const };
+    if (acct?.bbg) return { kind: "house" as const };
     const hf = i === 0 && !!acct && houseSelf(acct.name, r.name) && houseCovers(acct.house, r.type || "Any");
     if (hf) return { kind: "house" as const };
     if (s.seat != null) return { kind: "sar" as const, n: s.seat };
@@ -360,7 +373,7 @@ export function topPrices(prices: Prices, max?: Prices): Prices {
 }
 
 /** The rental's total as a range (a type not picked yet counts as Any). */
-export function rentalTotal(s: Pick<BookSession, "free" | "seat">, riders: Rider[], prices: Prices, acct: Pick<BookAccount, "name" | "house"> | null, max?: Prices): [number, number] {
+export function rentalTotal(s: Pick<BookSession, "free" | "seat">, riders: Rider[], prices: Prices, acct: Pick<BookAccount, "name" | "house" | "bbg"> | null, max?: Prices): [number, number] {
   let lo = 0, hi = 0;
   for (const p of riderPrices(s, riders, prices, acct, max)) {
     if (p.kind === "sar") { lo += p.n; hi += p.n; } else if (p.kind === "range") { lo += p.lo; hi += p.hi; }
@@ -372,7 +385,7 @@ export const round2 = (n: number) => Math.round(n * 100) / 100;
 /** What a code takes off the rental (_promoDiscount, _regPromoDisc): a personal one-use code rider 1's own bike alone
  *  (never Carbon, Own or a bike on the house); a type-restricted code each matching bike; any other code the whole
  *  rental. A first rider on the house pays nothing, so their bike earns no discount. */
-export function promoDiscount(p: Promo | null, s: Pick<BookSession, "free" | "seat">, riders: Rider[], prices: Prices, acct: Pick<BookAccount, "name" | "house"> | null): number {
+export function promoDiscount(p: Promo | null, s: Pick<BookSession, "free" | "seat">, riders: Rider[], prices: Prices, acct: Pick<BookAccount, "name" | "house" | "bbg"> | null): number {
   if (!p || s.free) return 0;
   const lines = riderPrices(s, riders, prices, acct);
   const base = lines.reduce((sum, l, i) => sum + (l.kind === "sar" ? l.n : l.kind === "range" ? priceFor(prices, riders[i].type || "Any") : 0), 0);
@@ -410,9 +423,9 @@ export function promoDiscount(p: Promo | null, s: Pick<BookSession, "free" | "se
  *  the database counts one use per row that carries a code, and a gift has one). */
 export const codeFirst = (code: string | undefined) => !!code && /^(GF|PK)-[A-Z0-9]{8}$/.test(code);
 
-export function promoRows(p: (Pick<Promo, "appliesTo" | "one"> & { code?: string }) | null, s: Pick<BookSession, "free" | "seat">, riders: Pick<Rider, "type" | "name">[], acct: Pick<BookAccount, "name" | "house"> | null): boolean[] {
+export function promoRows(p: (Pick<Promo, "appliesTo" | "one"> & { code?: string }) | null, s: Pick<BookSession, "free" | "seat">, riders: Pick<Rider, "type" | "name">[], acct: Pick<BookAccount, "name" | "house" | "bbg"> | null): boolean[] {
   const rows = riders.map((r, i) => {
-    if (!p || s.free || r.type === "Own") return false;
+    if (!p || s.free || r.type === "Own" || acct?.bbg) return false;
     // a seat on a paid event has no bike type and is discounted all the same (riderPrices, promoDiscount; bug hunt
     // 2026-11-11): its row carries the code, or the database charges the full seat the review took the code off
     if (!r.type && !(s.seat != null && s.seat > 0)) return false;
