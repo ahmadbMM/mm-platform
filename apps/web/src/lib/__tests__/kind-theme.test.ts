@@ -274,6 +274,6 @@ describe("the look", () => {
     for (const sel of [".xs-event.ev-community", '[dir="rtl"] .xs-event.ev-community', ".xs-mk", ".xs-band", '[dir="rtl"] .xs-band', ".xs-kind[aria-pressed=\"true\"]", ".k-tile", ".sc-card > .sc-motif", ".xs-info > .xs-info-art", '[dir="rtl"] .k-art { transform: scaleX(-1); }', ".sr-route"]) expect(xp, sel).toContain(sel);
     for (const t of ["--art-dawn:", "--art-pool:", "--art-pm:", "--motif-sat: linear-gradient(to bottom, #E2AEAF 0 50%, #A7B2C8 50% 100%)", "--motif-pool:", "--motif-pm:"]) expect(xp, t).toContain(t);
     expect(xp).toContain("url(/site/mm-pattern.svg)");
-    expect(css("../../../public/site/mm-pattern.svg")).toMatch(/<svg[^>]*viewBox="0 0 912 816"[^>]*fill="#03FF89"/);
+    expect(css("../../../public/site/mm-pattern.svg")).toMatch(/<svg[^>]*viewBox="0 0 912 816"[^>]*fill="#70C175"/);
   });
 });

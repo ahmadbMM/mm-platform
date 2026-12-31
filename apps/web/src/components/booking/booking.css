@@ -1313,6 +1313,8 @@ html[dir="rtl"] .tk-card.tk-card.tk-card.ev-rm10k { background-image: radial-gra
 .tk-card.tk-card .tk-num-block { gap: 4px; }
 .tk-card.tk-card .tk-logo { margin: 0 0 10px; }
 .tk-card.tk-card .tk-logo img { height: 44px; width: auto; max-width: 100%; object-fit: contain; object-position: left center; }
+/* MicroMobility's own, its name in two lines since 2027-01-01, is taller for its width */
+.tk-card.tk-card .tk-logo .tk-logo-mm { height: 54px; }
 html[dir="rtl"] .tk-card.tk-card .tk-logo img { object-position: right center; }
 .tk-card.tk-card .tk-logo :is(.tk-logo-jcc, .tk-logo-yoga, .tk-logo-ktri, .tk-logo-paint, .tk-logo-petromin, .tk-logo-runher) { height: 30px; }
 .tk-card.tk-card .tk-logo .tk-logo-jcc { height: 40px; }

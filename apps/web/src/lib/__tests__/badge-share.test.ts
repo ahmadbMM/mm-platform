@@ -91,7 +91,7 @@ describe("the picture", () => {
   it("draws a badge: the mark, the medal, the label, the name, its level and day, and the site's address", () => {
     const { ctx, calls, texts } = fakeCtx();
     const said = paintShare(ctx, badge, "", assets(), false);
-    expect(calls.filter((c) => c.op === "drawImage").map((c) => c.args)).toEqual([[IMG, 476, 140, 128, 120], [MEDAL, 280, 460, 520, 520]]);
+    expect(calls.filter((c) => c.op === "drawImage").map((c) => c.args)).toEqual([[IMG, 473, 140, 134, 120], [MEDAL, 280, 460, 520, 520]]);
     expect(texts().map((c) => plainText(String(c.args[0])))).toEqual(["MicroMobility", "Badge earned", "Momentum", "Level 3 of 8", "14 Nov 2026", SHARE_SITE]);
     expect(texts().every((c) => c.args[1] === 540 && c.dir === "ltr")).toBe(true);
     expect(texts()[1].fill).toBe(SHARE_INK.go);
@@ -153,7 +153,7 @@ describe("the picture", () => {
     const month: ShareSubject = { label: "My month", name: "December 2026", level: "", date: "", medal: { icon: "calcheck", color: "green" }, chip: null, file: "micromobility-2026-12", lines };
     const { ctx, calls, texts } = fakeCtx();
     const said = paintShare(ctx, month, "", assets({ tint: shareTint("green") }), false);
-    expect(calls.filter((c) => c.op === "drawImage").map((c) => c.args)).toEqual([[IMG, 476, 140, 128, 120], [MEDAL, 280, 460, 520, 520]]);
+    expect(calls.filter((c) => c.op === "drawImage").map((c) => c.args)).toEqual([[IMG, 473, 140, 134, 120], [MEDAL, 280, 460, 520, 520]]);
     expect(texts().map((c) => plainText(String(c.args[0])))).toEqual(["MicroMobility", "My month", "December 2026", "Saturdays ridden: 3", "Sessions: 7", "Badges earned: 1", SHARE_SITE]);
     const rows = texts().slice(3, 6);
     expect(rows.every((c) => c.font === "400 40px Inter, sans-serif" && c.fill === SHARE_INK.mid)).toBe(true);
