@@ -1,4 +1,5 @@
 import StoreHours from "@/components/site/StoreHours";
+import { jccNumbers } from "@/lib/jcc-numbers";
 import { KTB_PRICE } from "@/lib/ktbus";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -541,6 +542,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
         // a session for one gender open to everyone: its chip says who, never "Everyone" beside it
         who: s.gender && !s.members ? "" : infoWho(s, whoWords), price: s.kind === "t100r" || s.kind === "fri" ? null : infoPrice(s, { free: S(d.free), seat: seatPrice && fill(S(d.perSeat), { price: seatPrice }), from, athlete: athletePrice(s) }),
         collect, place: place.name, map: place.map,
+        ...((n) => (n.length ? { jcc: n } : {}))(jccNumbers(s, locale)), // the circuit's Lost and Found and Ambulance (2026-12-31)
         // the Saturday ride: when the sun rises, after when it is, and its two routes drawn above the facts
         ...(sr ? { sunrise: sr } : {}), ...(route ? { route } : {}),
         ...((m) => ({ distance: m.distance, ...(m.meet ? { meetNote: m.meet } : {}), ...(m.facts.length ? { trip: m.facts } : {}), ...(m.after.length ? { after: m.after } : {}) }))(

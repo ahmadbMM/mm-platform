@@ -68,6 +68,7 @@ import { comingCancelLink, stillComing } from "@/lib/still-coming";
 import { bikeReport, bikeSwap } from "@/lib/bike-report";
 import { alsoTypes, appleDir, bringList, gatherAt, groupFacts, hereView, mapsDir, rideSaid, sendRows, setAside, splitable, typesOut, wlNone } from "@/lib/ticket-plus";
 import { RH_BIZ } from "@/lib/ride-help";
+import { jccNumbers } from "@/lib/jcc-numbers";
 import PlacePop from "@/components/place/PlacePop";
 import "@/components/booking/ticket-styles";
 import "@/components/place/place.css";
@@ -904,6 +905,10 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
             {privacy && <div><dt>{pw.ptLbl}</dt><dd>{privacy}</dd></div>}
             {impNote && <div className="imp"><dt>{pw.mrImpK}</dt><dd dir="auto">{impNote}</dd></div>}
           </dl>
+        )}
+        {/* the circuit's Lost and Found and Ambulance, on a booking held there (the booking app's _jccTkHtml, 2026-12-31) */}
+        {(!past || primary.date === today) && jccNumbers(s, locale).length > 0 && (
+          <dl className="tk-jcc">{jccNumbers(s, locale).map((n) => <div key={n.key}><dt>{n.label}</dt><dd><a href={n.tel}><bdi dir="ltr">{n.text}</bdi></a></dd></div>)}</dl>
         )}
         {/* the route, the note for the desk and the add-ons: things a rider looks up, behind one Details row, closed until
             opened (the booking app's _tkMore, 2026-11-10); the total stays in view */}

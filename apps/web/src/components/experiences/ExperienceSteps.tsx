@@ -1,5 +1,6 @@
 "use client";
 
+import type { JccNumber } from "@/lib/jcc-numbers";
 import type { LvlView } from "@/lib/level";
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { isRtl } from "@/i18n/locales";
@@ -215,6 +216,8 @@ export type StepInfo = {
   collect: string | null;
   /** Where it is, and that place's map (null when there is none). */
   place: string; map: string | null;
+  /** The circuit's Lost and Found and Ambulance, on a session held there (lib/jcc-numbers.ts); absent elsewhere. */
+  jcc?: JccNumber[];
   /** A run's distances ("3 km · 5 km") and the places it has (said when counted); null when not said. */
   distance: string | null; places: string | null;
   /** More about a ride (bike_slots._more, lib/more.ts moreView, 2026-12-21): the meeting point's note, a second line under
@@ -626,6 +629,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
     out.push({ k: next ? t.info.next : t.info.when, v: <>{s.day}{s.when && <><br />{when(s)}</>}{i.collect && <><br />{i.collect}</>}{i.whenNote && <><br />{i.whenNote}</>}</> });
     if (i.sunrise && !next) out.push({ k: t.info.sunrise, v: <bdi>{i.sunrise}</bdi> }); // the Saturday ride's sunrise
     out.push({ k: t.info.where, v: <>{i.place}{i.map && <> · <a href={i.map} target="_blank" rel="noopener">{t.info.map}</a></>}{i.meetNote && <><br /><bdi>{i.meetNote}</bdi></>}</> });
+    for (const n of i.jcc ?? []) out.push({ k: n.label, v: <a href={n.tel}><bdi dir="ltr">{n.text}</bdi></a> }); // the circuit's own numbers (2026-12-31)
     // the venue's Instagram (the booking app's ev-info-ig, 2026-11-13): its mark and the handle, in a new tab
     if (i.ig) out.push({ k: i.ig.label, v: <a className="xs-info-ig" href={i.ig.url} target="_blank" rel="noopener noreferrer" aria-label={`${i.ig.label} @${i.ig.handle}`}><IgMark /><bdi dir="ltr">@{i.ig.handle}</bdi></a> });
     if (i.distance) out.push({ k: t.info.distance, v: <bdi>{i.distance}</bdi> });
