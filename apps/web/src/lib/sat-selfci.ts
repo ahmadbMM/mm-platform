@@ -6,7 +6,7 @@
 // the ride's ticket on the ride's day, while the window admins set is open (sat_selfci_window: the times, and whether a
 // meeting point is set; none, or an older database, no button). The camera reads the poster's code, the phone gives its
 // position, and customer_sat_selfci decides (own booking, member, approved, window, the code, the distance). Anything it
-// refuses tells the rider to see the staff at the table; nothing else happens. A non-member never sees the button.
+// refuses tells the rider to head to the staff; nothing else happens. A non-member never sees the button.
 //
 // Since 2026-12-24 (rentals migration 20261224235000; the owner: "checks them in based on location or by using camera and
 // scanning the qr code") either way is enough: the pop-up offers Use my location (the position alone) and Scan the QR

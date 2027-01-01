@@ -18,7 +18,7 @@ import { netSay } from "@/lib/net-words";
 // BarcodeDetector, else jsQR, the booking app's own copy at /vendor, loaded only then; no position asked).
 // /api/account/sat-selfci asks customer_sat_selfci. A wrong QR keeps the camera reading; a way that fails (too far, no
 // position, no camera) says so and offers both again; anything else the database refuses is said in the pop-up, ending
-// with seeing the staff at the table. Checked in, Done (or closing the pop-up) draws the page again, where the ticket
+// with heading to the staff; a lost connection has Try again, which goes the same way once more (2027-01-01). Checked in, Done (or closing the pop-up) draws the page again, where the ticket
 // reads as checked in.
 type Props = {
   booking: string;
@@ -69,6 +69,7 @@ export default function TicketSelfCheckIn({ booking, from, to, now, point, local
   // ask: the two ways; cam: the camera reads; work: the position and the answer; end: the last word, Done or Close
   const [mode, setMode] = useState<"ask" | "cam" | "work" | "end">("ask");
   const [done, setDone] = useState(false);
+  const [lostWay, setLostWay] = useState<{ code: string | null } | null>(null); // the way a lost connection stopped
   const [opened, setOpened] = useState(false); // the pop-up stays while open
   const dlg = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -149,6 +150,7 @@ export default function TicketSelfCheckIn({ booking, from, to, now, point, local
     sc.busy = true;
     stopCam();
     setMode("work");
+    setLostWay(null);
     say(code ? "" : w.loc);
     let p: GeolocationCoordinates | null = null;
     if (!code) {
@@ -172,6 +174,7 @@ export default function TicketSelfCheckIn({ booking, from, to, now, point, local
     if (sc.run !== run) return;
     if (k === "done") { setDone(true); say(w.done, "ok"); return; }
     if (k === "far" || k === "noLoc" || k === "badQr") { again(k === "far" ? w.far : k === "noLoc" ? w.noLoc : w.badQr); return; }
+    if (k === "conn") setLostWay({ code });
     const f = a && !a.ok ? a : null;
     say(k === "win" && f ? w.win.replace("{0}", fmtClock(f.f ?? "", locale)).replace("{1}", fmtClock(f.t ?? "", locale))
       : k === "conn" ? netSay(w.conn, lost) : w.no, "bad");
@@ -184,8 +187,15 @@ export default function TicketSelfCheckIn({ booking, from, to, now, point, local
     if (cam) { setMode("cam"); void camera(sc.run); } else void go(null, sc.run);
   }
 
+  function retry(code: string | null) {
+    stopCam(true);
+    scan.current.busy = false;
+    void go(code, scan.current.run);
+  }
+
   function open() {
     stopCam(true);
+    setLostWay(null);
     const sc = scan.current;
     sc.busy = false;
     setMsg(""); setTone(""); setMode("ask"); setOpened(true);
@@ -218,7 +228,9 @@ export default function TicketSelfCheckIn({ booking, from, to, now, point, local
               <button type="button" className={`tk-sci-end tk-sci-scan${point ? " tk-sci-alt" : ""}`} onClick={() => way(true)}>{w.byCam}</button>
             </div>
           )}
-          {mode === "end" && <button type="button" className="tk-sci-end" onClick={close}>{tone === "ok" ? w.doneBtn : w.close}</button>}
+          {mode === "end" && (lostWay
+            ? <button type="button" className="tk-sci-end" onClick={() => retry(lostWay.code)}>{w.retry}</button>
+            : <button type="button" className="tk-sci-end" onClick={close}>{tone === "ok" ? w.doneBtn : w.close}</button>)}
           <button type="button" className="tk-dlg-x" aria-label={w.close} onClick={close}><CloseIcon size={20} /></button>
         </div>
       </dialog>
