@@ -168,7 +168,7 @@ describe("the badges", () => {
     expect(held.find((x) => x.slug === "alvas_tt")).toMatchObject({ on: true, lvN: 2, nx: null, icon: "alvas_tt" });
     expect([...climb(["alvas_tt"])].sort()).toEqual(["alvas_tt", "carbon"]);
     const svg = renderToStaticMarkup(createElement(Medal, { icon: "alvas_tt", color: "purple" }));
-    expect(svg).toContain(">ALVAS TT</text>");
+    expect(svg).not.toContain("<text"); // no words on the medal (the booking app, 2027-01-01)
     expect(svg).not.toContain("<g");
     for (const l of ["fr", "es", "pt", "de", "id", "ms", "tl", "ru", "zh", "ja", "hi", "ne", "bn", "ur"]) {
       const n = serverLocalize(RECORD, l).names.alvas_tt;
