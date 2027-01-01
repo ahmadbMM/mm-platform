@@ -1,4 +1,5 @@
 import BadgeGrid, { type BadgeView } from "./BadgeGrid";
+import { badgeFindWords } from "./BadgeFind.words";
 import { askChoices, askTarget, canAsk, type AskChoice, type BadgeReq } from "@/lib/badge-request";
 import Medal from "./Medal";
 import type { T } from "./RideRecord.text";
@@ -118,7 +119,7 @@ export default function RideRecord({ locale, stats, led, badges, t, typeName, du
           })}
         </div>
       )}
-      {grid && views.length > 0 && <BadgeGrid items={views} t={{ badges: t.badges, toEarn: t.toEarn, show: t.show, hide: t.hide, notEarned: t.notEarned, howTo: t.howTo, earned: t.earned, close: t.close, levelOf: t.levelOf, maxLevel: t.maxLevel, levels: t.levels }}
+      {grid && views.length > 0 && <BadgeGrid items={views} t={{ badges: t.badges, toEarn: t.toEarn, show: t.show, hide: t.hide, notEarned: t.notEarned, howTo: t.howTo, earned: t.earned, close: t.close, levelOf: t.levelOf, maxLevel: t.maxLevel, levels: t.levels }} find={badgeFindWords(locale)}
         ask={reqs ? { reqs, choices, locale } : null} share={share ? { locale, first: share.first } : null} />}
     </>
   );

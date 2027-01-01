@@ -134,6 +134,10 @@ html:is([lang="ar"], [lang="ur"]) .ac-eyebrow { letter-spacing: 0; font-size: va
 .mr-bdg { margin-top: 14px; }
 .mr-badges-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0; font-size: var(--mm-fs-15); font-weight: var(--mm-fw-title); color: var(--mm-black); }
 .mr-badges-n { font-size: var(--mm-fs-12); font-weight: var(--mm-fw-label); color: var(--mm-ink-3); font-variant-numeric: tabular-nums; }
+.mr-bdg-find { position: relative; display: block; margin-top: 10px; color: var(--mm-ink-3); }
+.mr-bdg-find svg { position: absolute; inset-inline-start: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.mr-bdg-find input { width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; padding-inline-start: 40px; background: var(--mm-white); border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-ctl); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-17); }
+.mr-bdg-none { margin: 14px 0 0; font-size: var(--mm-fs-14); color: var(--mm-ink-2); }
 .mr-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); grid-auto-rows: 1fr; gap: 6px; margin-top: 10px; }
 .mr-badge { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 8px 3px 6px; background: var(--mm-white); border: 1px solid var(--mm-line); border-radius: var(--mm-r-tile); font: inherit; font-size: var(--mm-fs-12); font-weight: var(--mm-fw-strong); line-height: 1.2; text-align: center; color: var(--mm-black); cursor: pointer; }
 .mr-badge .bdg-m { width: 30px; height: 30px; }
