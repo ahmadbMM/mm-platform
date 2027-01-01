@@ -1,7 +1,7 @@
 import type { Session } from "./account-core";
 import { rpcServer } from "./account";
 import { memo } from "./memo";
-import { hasLiveOrder, merchOn, readMerch, NO_LOOK, type Merch, type MerchLook } from "./merch";
+import { merchOn, readMerch, NO_LOOK, type Merch, type MerchLook } from "./merch";
 
 // The MMC x KAUST collection's reads on the server (lib/merch.ts): the page's first answer, and whether Home shows the
 // card and the pop-up.
@@ -55,10 +55,10 @@ export async function merchLook(): Promise<MerchLook> {
   return v?.look ?? NO_LOOK;
 }
 
-/** Whether My Account's menu shows the row to /merch: while orders are open, or - once the shop has closed - while the
- *  rider has an order waiting or reserved (customer_merch, asked only then). */
-export async function merchMenuRow(acct: Session): Promise<boolean> {
-  if (await merchHomeOn()) return true;
-  const r = await rpcServer<unknown>("customer_merch", { p_id: acct.id, p_token: acct.token });
-  return r.status === 200 && hasLiveOrder(readMerch(r.data));
+/** Whether the collection is closed for certain (the database answered, and orders are not open): /merch is then no page at
+ *  all, and the sitemap leaves it out (the user, 2027-01-01: "remove mmc x kaust from everywhere except staff website").
+ *  No answer is not "closed". */
+export async function merchClosed(): Promise<boolean> {
+  const v = await homeRead();
+  return !!v && !v.on;
 }

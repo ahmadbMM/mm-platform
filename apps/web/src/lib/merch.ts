@@ -285,10 +285,6 @@ export function asMerch(v: unknown): Merch | null {
   return { ...m, look: m.look ?? NO_LOOK, items: m.items.map((i) => (i.look ? i : { ...i, look: NO_ITEM_LOOK })) };
 }
 
-/** Whether a rider still has an order on its way (waiting for the check, or reserved): the account menu keeps its row to
- *  /merch for them after the shop closes (the owner's default, 2026-12-02). */
-export const hasLiveOrder = (m: Merch | null): boolean => !!m?.orders?.some((o) => o.status === "pending" || o.status === "approved");
-
 /** Whether the home card and pop-up show: orders are open and there is something to sell. */
 export const merchOn = (m: Merch | null): boolean => !!m && m.open && m.items.length > 0;
 

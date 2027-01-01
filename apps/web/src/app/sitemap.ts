@@ -11,6 +11,7 @@ import { marketPaths } from "@/lib/market/hooks";
 import { pageState } from "@/lib/page-state";
 import { tmSitemapPaths } from "@/lib/testimonials";
 import { MERCH_PATH } from "@/lib/merch";
+import { merchHomeOn } from "@/lib/merch-server";
 import { loadRaces, racePath } from "@/lib/races";
 import { loadRides } from "@/lib/rides";
 import { loadSitemapDates, newestOf, savedAt } from "@/lib/sitemap-dates";
@@ -26,7 +27,7 @@ import { storePaths } from "@/lib/store-site";
 // no language, so each language is its own ?lang= address and every entry names all sixteen
 // (hreflang), which is how search engines find the Arabic, Urdu and other versions at all.
 // Empty while the site is Coming Soon; afterwards it lists Home, the Privacy Notice, the pages
-// staff have switched on (not the account page, which is private, nor Results and its leaderboards, for signed-in accounts only), the MMC x KAUST collection, the Learn to ride sign-up
+// staff have switched on (not the account page, which is private, nor Results and its leaderboards, for signed-in accounts only), the MMC x KAUST collection while orders are open, the Learn to ride sign-up
 // while Experiences is on and staff offer lessons, the Journal's articles and the bike
 // catalogue's categories, sub-types and models (never the fleet's tag pages), and the published testimonials once their
 // launch switch is on (lib/testimonials.ts; never the page where one is written). The store build (2026-11-15, X11): the
@@ -68,8 +69,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // never race results nor the leaderboards (/results, /leaderboard): signed-in accounts only since 2026-12-08
   // each past race's own page, which holds none of them (lib/races.ts)
   paths.push(...(await loadRaces()).map(racePath));
-  // the MMC x KAUST collection (anyone may open it; Home pins it while orders are open)
-  paths.push(MERCH_PATH);
+  // the MMC x KAUST collection (anyone may open it), while orders are open
+  if (await merchHomeOn()) paths.push(MERCH_PATH);
   paths.push(...tmSitemapPaths(content));
   // the Marketplace's pages, once its launch switch is on (lib/market/hooks.ts)
   if (marketplaceOn(content)) paths.push(...(await marketPaths(content)));

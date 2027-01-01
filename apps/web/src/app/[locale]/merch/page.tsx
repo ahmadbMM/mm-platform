@@ -1,6 +1,7 @@
 import StoreHours from "@/components/site/StoreHours";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import Merch from "@/components/merch/Merch";
@@ -10,17 +11,19 @@ import { siteSchema } from "@/content/pages/site";
 import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { storeKey } from "@/lib/badge-cheer";
 import { asLocale, resolvePage } from "@/lib/content";
-import { MERCH_ART, MERCH_PATH, NO_LOOK, accentStyle, lookText } from "@/lib/merch";
-import { merchLook, readMerchFor } from "@/lib/merch-server";
+import { MERCH_ART, MERCH_PATH, NO_LOOK, accentStyle, lookText, merchOn } from "@/lib/merch";
+import { merchClosed, merchLook, readMerchFor } from "@/lib/merch-server";
 import { pageState } from "@/lib/page-state";
 
 // micromobility.sa/merch - the MMC x KAUST collection (the owner, 2026-12-02; lib/merch.ts, rentals migration
 // 2026120212xxxx_merch_kaust), as the booking app's collection page: anyone may open it; a signed-in rider orders here.
 // Its first answer is read here (customer_merch with the account cookie, else merch_public); the page itself is
 // components/merch/Merch.tsx. It is no page staff switch on and off (Website > Pages): orders open and close with the
-// database's own switch (merch_settings.open), and the page says so.
+// database's own switch (merch_settings.open). Closed, there is no page here (the user, 2027-01-01: "remove mmc x kaust from
+// everywhere except staff website"): staff opening it again in Merch > Settings brings it back.
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
+  if (await merchClosed()) notFound();
   const { closed } = await pageState();
   const w = merchWords(locale), look = await merchLook();
   // staff's title and card line (merch_settings.look) when they wrote them, read once a minute
@@ -40,6 +43,7 @@ export default async function MerchPage({ params }: { params: Promise<{ locale: 
   const L = asLocale(locale);
   const acct = decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
   const [{ content, previewing, hidden }, { merch, signedIn }] = await Promise.all([pageState(), readMerchFor(acct)]);
+  if (merch && !merchOn(merch)) notFound();
   const site = resolvePage(siteSchema, content, L);
   const w = merchWords(locale), look = merch?.look ?? NO_LOOK;
   // staff's words (merch_settings.look) in the visitor's language, else English, else the page's own; their accent colour

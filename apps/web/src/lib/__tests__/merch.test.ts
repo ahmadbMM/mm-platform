@@ -3,7 +3,7 @@ import { createElement, type ReactElement } from "react";
 // @ts-expect-error -- react-dom/server ships without type declarations here
 import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import {
-  addLine, asMerch, hasLiveOrder, cartTotal, newRef, proposedRef, colorLeft, colorsOf, ibanGroups, inStockAt, itemLeft, sizesFor, merchOn, merchRefusal, orderBody, popKey, readMerch, refOf, setQty, soldOutLines, stockLines, tierKind,
+  addLine, asMerch, cartTotal, newRef, proposedRef, colorLeft, colorsOf, ibanGroups, inStockAt, itemLeft, sizesFor, merchOn, merchRefusal, orderBody, popKey, readMerch, refOf, setQty, soldOutLines, stockLines, tierKind,
   type CartLine,
 } from "../merch";
 import Merch from "@/components/merch/Merch";
@@ -68,10 +68,6 @@ describe("the collection's answers", () => {
     expect(m.bank).toEqual({ bank: "Alinma Bank", bankAr: "مصرف الإنماء", beneficiary: "Altnql Aldqyq Almhdwdt Company", beneficiaryAr: "شركة التنقل الدقيق المحدودة", iban: "SA8205000068206200175000", accountNo: "68206200175000" });
     expect(m.orders!.map((o) => [o.ref, o.status, o.total, o.lines.length])).toEqual([["MK-2222", "pending", 137.5, 1], ["MK-1111", "approved", 165, 1]]);
     expect(m.vatNo).toBe("300000000000003");
-    // the account menu keeps its row while an order waits or is reserved
-    expect(hasLiveOrder(m)).toBe(true);
-    expect(hasLiveOrder({ ...m, orders: m.orders!.map((o) => ({ ...o, status: "handed" as const })) })).toBe(false);
-    expect(hasLiveOrder(readMerch(PUBLIC))).toBe(false);
     // the size chart: staff's free text per size, none until they fill it in
     expect(readMerch({ ...PUBLIC, size_chart: { tee: { S: "Chest 50 cm", M: "" }, hoodie: null } })!.chart).toEqual({ tee: { S: "Chest 50 cm" } });
     // whether the database compares an order's total (2026-12-25): a copy from before says nothing

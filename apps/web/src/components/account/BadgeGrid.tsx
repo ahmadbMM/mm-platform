@@ -5,12 +5,14 @@ import Medal from "./Medal";
 import ShareImage, { ShareIc } from "./ShareImage";
 import { badgeReqWords } from "./BadgeRequest.words";
 import { shareWords } from "./BadgeShare.words";
+import type { BadgeFindWords } from "./BadgeFind.words";
 import { fill } from "@/i18n/tx";
 import { intlOf } from "@/i18n/locales";
 import { lastReq, type AskChoice, type BadgeReq } from "@/lib/badge-request";
 import { readProof, type Proof } from "@/lib/proof-file";
 import { TickIcon } from "@/components/site/Icons";
 import { onBackdrop } from "@/lib/backdrop";
+import { badgeHit } from "@/lib/badge-find";
 import { badgeSubject, type ShareSubject } from "@/lib/share-picture";
 import type { BadgeRace } from "@/lib/badge-times";
 import { netCode, netSay } from "@/lib/net-words";
@@ -84,8 +86,9 @@ const Lock = () => (
 /** Share on an earned badge: the page's language and the rider's first name ("" offers no switch); null: no Share. */
 export type BadgeShareOn = { locale: string; first: string };
 
-export default function BadgeGrid({ items, t, ask = null, share = null }: { items: BadgeView[]; t: BadgeGridText; ask?: BadgeAsk | null; share?: BadgeShareOn | null }) {
+export default function BadgeGrid({ items, t, find = null, ask = null, share = null }: { items: BadgeView[]; t: BadgeGridText; find?: BadgeFindWords | null; ask?: BadgeAsk | null; share?: BadgeShareOn | null }) {
   const [more, setMore] = useState(false);
+  const [q, setQ] = useState("");
   const [open, setOpen] = useState<BadgeView | null>(null);
   const [reqs, setReqs] = useState<BadgeReq[]>(ask?.reqs ?? []);
   const [form, setForm] = useState<ReqForm | null>(null);
@@ -96,6 +99,8 @@ export default function BadgeGrid({ items, t, ask = null, share = null }: { item
   const back = useRef<HTMLElement | null>(null);
   const rqBack = useRef<HTMLElement | null>(null);
   const on = items.filter((x) => x.on), lk = items.filter((x) => !x.on);
+  // while something is typed, the badges that match stand in place of the grid and the fold, earned first
+  const hits = find && q.trim() ? [...on, ...lk].filter((x) => badgeHit(x, q)) : null;
   const w = ask ? badgeReqWords(ask.locale) : null, choices = ask?.choices ?? [];
   const waitN = reqs.filter((r) => r.status === "pending").length;
   const day = (iso: string) => {
@@ -176,8 +181,15 @@ export default function BadgeGrid({ items, t, ask = null, share = null }: { item
   return (
     <div className="mr-bdg">
       <h3 className="mr-badges-h">{t.badges}<span className="mr-badges-n" dir="ltr">{on.length}/{items.length}</span></h3>
-      {on.length > 0 && <div className="mr-badges">{on.map(tile)}</div>}
-      {lk.length > 0 && (
+      {find && items.length > 1 && (
+        <label className="mr-bdg-find">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
+          <input dir="auto" type="search" value={q} placeholder={find.ph} aria-label={find.ph} maxLength={60} autoComplete="off" autoCapitalize="off" spellCheck={false} enterKeyHint="search" onChange={(e) => setQ(e.target.value)} />
+        </label>
+      )}
+      {find && hits && (hits.length > 0 ? <div className="mr-badges">{hits.map(tile)}</div> : <p className="mr-bdg-none" role="status">{find.none}</p>)}
+      {!hits && on.length > 0 && <div className="mr-badges">{on.map(tile)}</div>}
+      {!hits && lk.length > 0 && (
         <>
           <button type="button" className="mr-badges-more" aria-expanded={more} aria-controls={more ? "mr-badges-lk" : undefined} onClick={() => setMore((m) => !m)}>
             {!more && <span className="mr-bm-peek">{lk.slice(0, 4).map((x) => <Medal key={x.slug} icon={x.icon} color={x.color} />)}</span>}

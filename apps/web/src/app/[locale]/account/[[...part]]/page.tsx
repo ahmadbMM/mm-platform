@@ -94,7 +94,7 @@ import { SOON_MS, STAY_MS, inside, movesInAccount, soon, soonPage } from "@/lib/
 import { firstNameOf } from "@/lib/share-picture";
 import { riyadhClock } from "@/lib/workshop-days";
 import { MERCH_PATH } from "@/lib/merch";
-import { merchMenuRow } from "@/lib/merch-server";
+import { merchHomeOn } from "@/lib/merch-server";
 import { purchasesOf } from "@/lib/account-profile";
 import { pastJobs, upcomingJobs, workshopJobsOf } from "@/lib/workshop-mine";
 import { ACC_DEFAULT_PAGE, accHref, accountRoute, detailValues, initialsOf, lcLabel, pageTitle, parentOf, shortDay, type AccPage, type PageTitles, type RowValue } from "@/lib/account-menu";
@@ -310,7 +310,7 @@ async function drawAccount({ params, searchParams }: Props) {
       !dev ? null : page === "updates" ? rpcServer<unknown>("customer_signin_news", { ...a, p_device: dev.id })
         : rpcServer<unknown>("customer_device_seen", { ...a, p_device: dev.id, p_ua: ua, p_ipad: dev.pad }, 1500),
       referralR, // (the one read above: how it answered, for the Invite page)
-      merchMenuRow(acct), // open: read once a minute (lib/merch-server.ts); closed: only riders with an order waiting or reserved
+      merchHomeOn(), // read once a minute (lib/merch-server.ts); closed: no row
       spListP,
       // the open page's own reads, beside the menu's: Contact's WhatsApp number, Riding's blood type, My results
       shown === "contact" ? rpcServer<unknown[]>("customer_whatsapp", a) : null,
