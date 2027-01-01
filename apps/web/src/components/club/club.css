@@ -58,6 +58,11 @@ html:is([lang="ar"], [lang="ur"]) .club-eyebrow { letter-spacing: 0; }
 .club-mine { display: flex; flex-direction: column; gap: 14px; }
 .club-bar { display: block; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, .08); overflow: hidden; }
 .club-bar span { display: block; height: 100%; background: var(--mm-green-ink); }
+/* the way to the member card on My Account (2027-01-01) */
+.club-mine .club-mcard { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; box-sizing: border-box; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-ctl); background: var(--mm-white); color: var(--mm-black); font-weight: var(--mm-fw-strong); text-decoration: none; }
+.club-mcard > span { flex: 1 1 auto; }
+.club-mcard .acm-ic { flex: none; color: var(--mm-green-ink); }
+:is(html[lang="ar"], html[lang="ur"]) .club-mcard .acm-dir { transform: scaleX(-1); }
 .club-mine-next { color: var(--mm-n600); font-size: var(--mm-fs-14); margin: 0; }
 /* The area's three parts (2026-11-20, as the booking app's Community tab): Sessions, Challenges, Club. A soft segmented
    switch like the app's, spanning the area on a phone; only the part picked shows (ClubParts.tsx). */

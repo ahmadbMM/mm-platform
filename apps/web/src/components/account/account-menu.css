@@ -85,9 +85,40 @@
   .acm-menu { position: sticky; top: 68px; max-height: calc(100vh - 84px); overflow-y: auto; }
   .acm-split:not(.acm-has-pg) a.acm-row[data-row="personal"] { background: var(--acm-go-wash); }
   .acm a.acm-back { display: none; }
+  /* the member card leads the page's side, so opening a page from the menu leaves the menu where it stands */
+  .acm-split.acm-has-mc { grid-template-rows: auto 1fr; }
+  .acm-has-mc > :is(.acm-mc, .acm-pane) { grid-column: 2; }
+  .acm-has-mc > .acm-menu { grid-column: 1; grid-row: 1 / span 2; }
+  .acm-has-mc > .acm-mc { margin: 0; }
   .acm .acm-pg-h { margin: 0 0 14px; font-size: var(--mm-fs-20); letter-spacing: 0; }
 }
 @media (max-width: 420px) { .acm-tiles { gap: 10px; } .acm a.acm-tile { padding: 12px 14px; } }
+
+/* The member card (MemberCard.tsx, 2027-01-01): forest green, the mark large behind it. Its height is its own before anything
+   in it is drawn. */
+.acm-mc { --mc-forest: #045c38; --mc-soft: #cdeeda; box-sizing: border-box; width: 100%; max-width: 420px; margin: 0 0 20px; }
+.mc-card { position: relative; isolation: isolate; overflow: hidden; box-sizing: border-box; width: 100%; aspect-ratio: 1.75 / 1; min-height: 194px; display: flex; flex-direction: column; padding: 16px 18px; border-radius: var(--acm-r); box-shadow: var(--acm-sh); background: var(--mc-forest); color: var(--mm-white); }
+.mc-mark { position: absolute; z-index: -1; inset-block-end: -18%; inset-inline-end: -4%; width: auto; height: 112%; opacity: .2; }
+.mc-top { display: flex; align-items: center; gap: 12px; padding-inline-end: 104px; }
+.mc-logo { display: block; flex: none; width: auto; height: 46px; }
+/* the code in the corner, beside the logo and the name; its full screen (QrTap.tsx) keeps its own size */
+.mc-top > .tk-qr { position: absolute; top: 16px; inset-inline-end: 18px; border: 0; border-radius: var(--mm-r-chip); }
+.mc-top > .tk-qr > svg { display: block; width: 92px; height: 92px; }
+@media (max-width: 359px) { .mc-top > .tk-qr > svg { width: 78px; height: 78px; } } /* clear of the facts under it */
+.mc-kind { min-width: 0; font-size: var(--mm-fs-14); font-weight: var(--mm-fw-strong); line-height: 1.3; }
+.mc-kind, .mc-facts dt { color: var(--mc-soft); }
+.mc-name { margin: auto 0 6px; padding-inline-end: 104px; font-size: var(--mm-fs-20); font-weight: var(--mm-fw-title); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-facts { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: start; gap: 4px 18px; margin: 0; }
+.mc-facts > div { min-width: 0; }
+.mc-facts > div:last-child { grid-column: 1 / -1; } /* the next ride on a line of its own */
+.mc-facts dt { font-size: var(--mm-fs-12); font-weight: var(--mm-fw-body); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-facts dd { margin: 0; font-size: var(--mm-fs-13); font-weight: var(--mm-fw-strong); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.mc-acts > .acm-btn, .mc-acts > .tk-wallet { flex: 1 1 auto; margin: 0; }
+.acm .mc-acts .mc-btn { width: 100%; min-height: 44px; padding: 0 14px; font-size: var(--mm-fs-14); white-space: nowrap; }
+.acm-mc .acm-err { margin: 10px 0 0; }
+.mc-say { margin: 10px 0 0; color: var(--acm-ink-2); font-size: var(--mm-fs-14); }
+.mc-say:empty { display: none; }
 
 /* The page's card and its boxes */
 .acm-card { box-sizing: border-box; max-width: 40rem; margin: 0 0 16px; padding: 22px; background: var(--acm-card); border-radius: var(--acm-r); box-shadow: var(--acm-sh); }

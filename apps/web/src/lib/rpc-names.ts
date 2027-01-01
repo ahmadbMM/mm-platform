@@ -70,6 +70,7 @@ export type Rpcs = {
   customer_breakfast_arrival: { p_id: unknown; p_token: unknown; p_session: unknown };
   customer_cake: { p_id: unknown; p_token: unknown };
   customer_came_from: { p_id: unknown; p_token: unknown; p_link: unknown };
+  customer_card_replace: { p_id: unknown; p_token: unknown };
   customer_care_mine: { p_id: unknown; p_token: unknown };
   customer_change_password: { p_id: unknown; p_token: unknown; p_current: unknown; p_new: unknown };
   customer_claim_get: { p_token: unknown };

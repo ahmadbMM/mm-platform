@@ -1,3 +1,5 @@
+import AccIcon from "@/components/account/AccIcon";
+import { memberCardWords } from "@/components/account/MemberCard.words";
 import { serverLocalize } from "@/i18n/dicts";
 import { intlOf } from "@/i18n/locales";
 import type { Locale } from "@/lib/content";
@@ -297,6 +299,9 @@ export default function MembersArea({ locale, L, area: a, count, nameOf, bookAt,
         <span className="club-bar"><span style={{ width: `${held.next.pct}%` }} /></span>
         <p className="club-mine-next"><strong>{tw.names[held.key]}</strong> · {say(tw.toNext, held.next.need, locale, N(held.next.need), tw.names[held.next.key])}</p>
       </>}
+
+      {/* the member card with its code is on My Account (2027-01-01): the way to it from here */}
+      <a className="club-mcard" href={localHref("/account", locale)}><AccIcon name="card" /><span>{memberCardWords(locale).title}</span><AccIcon name="go" size={16} /></a>
 
       <ClubParts parts={{ sess, goals, ...(club ? { club } : {}) }} labels={{ sess: cw.secSess, goals: cw.secGoals, club: cw.secClub }} label={t.title} />
       {chatHref && <ChatButton href={chatHref} label={memberHubWords(locale).chtTitle} />}

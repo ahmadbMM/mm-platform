@@ -66,6 +66,20 @@
 .tk-qr .tk-qr-live { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .tk-qr-live rect { stroke-dasharray: 24 76; animation: tk-qr-live 2.4s linear infinite; }
 @keyframes tk-qr-live { to { stroke-dashoffset: -100; } }
+/* A code tapped fills the screen (QrTap.tsx, 2027-01-01): white to the edges, the code as large as the shorter side leaves it
+   beside the cross and the booking's code; on a wide screen those two stand beside it. */
+.tk-qr[role="button"] { cursor: pointer; }
+.tk-qr-full { position: fixed; inset: 0; box-sizing: border-box; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: var(--mm-white); color: var(--mm-black); cursor: pointer; }
+.tk-qr-full[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.tk-qr-full { --qrf: min(100vw, 100dvh - 136px); }
+.tk-qr-full .tk-qr { flex: none; width: var(--qrf) !important; height: var(--qrf) !important; border: 0 !important; box-shadow: none !important; } /* !important: over each ticket's own sizes, which the dialog stands inside */
+.tk-qr-full .tk-qr > svg:not(.tk-qr-live) { width: 100% !important; height: 100% !important; }
+.tk-qr-full-r { font-size: var(--mm-fs-20); font-weight: var(--mm-fw-strong); line-height: 1.2; }
+.tk-qr-full-x { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); inset-inline-end: 8px; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--mm-offwhite); font-size: var(--mm-fs-26); line-height: 1; }
+@media (min-aspect-ratio: 1/1) {
+  .tk-qr-full { --qrf: min(100vw - 136px, 100dvh); }
+  .tk-qr-full-r { position: absolute; bottom: 12px; inset-inline-start: 12px; font-size: var(--mm-fs-15); }
+}
 @media (prefers-reduced-motion: reduce) { .tk-qr .tk-qr-live rect { animation: tk-qr-live 2.4s linear infinite !important; } }
 /* The date on one start-aligned line under the number ([Today ·] weekday date · time) and the place on one more (venue ·
    collect time · chip), the booking app's .tk-when-d / .tk-when-p (2026-11-10): they were six right-aligned 10px lines

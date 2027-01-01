@@ -328,7 +328,8 @@ ticked), open a page twice; the stylesheets' Initiator says `early-hints`.
 
 A phone that has opened the site once shows the site's own page when a page cannot be fetched, not the browser's error
 (2026-12-30). On My Bookings it is the rider's tickets as that page last read them, each marked "Saved copy" with the time, the
-code changing every 30 seconds as on the live ticket; everywhere else it says "No connection" with Try again. My Bookings also
+code changing every 30 seconds as on the live ticket. On My Account it is a Community member's card as that page last drew it
+(2027-01-01), whose code never changes; everywhere else it says "No connection" with Try again. My Bookings also
 falls back to a saved ticket after four seconds without an answer, and in place of a server's error. A tap on the header's
 ticket or the menu's Bookings waits four seconds for the site's own link, then opens the page as an address is (four more).
 
@@ -336,7 +337,9 @@ ticket or the menu's Bookings waits four seconds for the site's own link, then o
   kept. It stores the files of its own page (`public/offline/`, the QR library, the logo, the letters) and nothing of anyone's.
 - `apps/web/src/lib/offline.ts` starts it once a page is at rest, on the live address and staging only, and keeps the tickets
   in the browser's localStorage (`mm_tk_kept`): the name, day, place, number, code and riders of each ticket ahead, no price.
-  They go with every sign-in and sign-out, and each the morning after its day.
+  They go with every sign-in and sign-out, and each the morning after its day. The member card is kept beside them
+  (`mm_mc_kept`: what the card prints and its code) and goes with every sign-in and sign-out too,
+  and once My Account is read for an account with no card.
 - After a change in `public/offline/` run `node scripts/offline-mark.mjs` in `apps/web` (a test fails until it is): it writes
   the files' sum into `sw.js`, which is how a phone learns there are new ones.
 - **To take it off every phone:** `ON = false` in `public/sw.js` and `OFFLINE = false` in `src/lib/offline.ts`, and deploy. Each

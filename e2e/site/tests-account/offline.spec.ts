@@ -191,8 +191,9 @@ test("a sign-out leaves nothing for the next person, and another sign-in never s
   await page.getByRole("button", { name: /^(Log|Sign) out$/ }).first().click();
   const sure = page.locator("dialog[open]").getByRole("button", { name: /^(Log|Sign) out$/ });
   if (await sure.count()) await sure.click();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("mm_tk_kept"))).toBeNull();
-  await expect.poll(() => page.evaluate(() => caches.has("mm-web-kept"))).toBe(false);
+  // (the sign-out opens another page: a look taken while it does is taken again)
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("mm_tk_kept")).catch(() => "leaving")).toBeNull();
+  await expect.poll(() => page.evaluate(() => caches.has("mm-web-kept")).catch(() => "leaving")).toBe(false);
 });
 
 test("nothing of an account is ever in the helper's store, and a booking cancelled here leaves the copy", async ({ page, context, request }) => {
@@ -250,4 +251,39 @@ test("in Arabic the page is Arabic, right to left, in the site's own letters", a
   await expect(page.locator(".saved b").first()).toHaveText("نسخة محفوظة");
   await page.goto(`${line.url}/club`);
   await expect(page.locator("h1")).toHaveText("لا يوجد اتصال بالإنترنت");
+});
+
+test("with no signal My Account shows the member card kept there, and a sign-out takes it", async ({ page, context }) => {
+  const code = "MMM-0123456789abcdef";
+  await page.request.post(`${STUB}/__fn`, { data: { customer_member_card: { ok: true, code, member: true, card: "member", name: "Sara Khalid", rides: 12, title: { en: "Night Rider", ar: "راكبة الليل" }, since: "2026-09", next: null } } });
+  await signIn(context);
+  await asked(page);
+  await page.goto(`${line.url}/account`);
+  const kept = () => page.evaluate(() => (JSON.parse(localStorage.getItem("mm_mc_kept") || "null") as { c: { code: string } } | null)?.c.code ?? null);
+  await expect.poll(kept, { timeout: 30000 }).toBe(code);
+  expect(await helperReady(page)).toBe(true);
+  line.is = "dead";
+  await page.goto(`${line.url}/account`);
+  await expect(page.locator(".mc h2")).toHaveText("Sara Khalid");
+  await expect(page.locator(".mc canvas")).toBeVisible();
+  await expect(page.locator(".mc canvas")).toHaveAttribute("data-code", code);
+  await expect(page.locator(".mc dt")).toHaveText(["Level", "Title", "Member since", "Next ride"]);
+  if (process.env.MC_SHOTS) await page.screenshot({ path: `${process.env.MC_SHOTS}/offline-${page.viewportSize()!.width}.png`, fullPage: true });
+  await page.goto(`${line.url}/club`);
+  await expect(page.getByRole("link", { name: "Show my member card" })).toHaveAttribute("href", "/account");
+  await page.evaluate(() => localStorage.setItem("mm_auth_gen", "out.9.z~9"));
+  await page.goto(`${line.url}/account`);
+  await expect(page.locator("h1")).toHaveText("No connection");
+  expect(await kept()).toBeNull();
+});
+
+test("the member card kept is forgotten once the account is read and is no member", async ({ page, context }) => {
+  await page.request.post(`${STUB}/__fn`, { data: { customer_member_card: { ok: true, member: false } } });
+  await signIn(context);
+  await asked(page);
+  await page.goto(`${line.url}/club`);
+  await page.evaluate(() => localStorage.setItem("mm_mc_kept", "{}"));
+  await page.goto(`${line.url}/account`);
+  await expect(page.locator(".acm-menu")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("mm_mc_kept")), { timeout: 30000 }).toBeNull();
 });

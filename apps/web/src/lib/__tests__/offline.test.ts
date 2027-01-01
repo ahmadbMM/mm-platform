@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { offlineMark } from "../../../scripts/offline-mark.mjs";
 import { LOCALE_CODES, TRANSLATED } from "@/i18n/locales";
 import { ticketPlusWords } from "@/components/booking/TicketPlus.words";
-import { KEPT, OFFLINE, TRY, dropKept, keepTickets, keptUntil, offlineOn, sweepKept, type KeptTicket } from "../offline";
+import { KEPT, OFFLINE, TRY, dropCard, dropKept, keepTickets, keepCard, KEPT_CARD, keptUntil, offlineOn, sweepKept, type KeptTicket } from "../offline";
 
 // The page a phone shows with no signal, and the tickets kept for it (lib/offline.ts; public/sw.js, public/offline/).
 const PUB = resolve(__dirname, "../../../public");
@@ -183,6 +183,18 @@ describe("the tickets kept on the phone", () => {
     sweepKept(Date.now() + 10_000); expect(store.has(KEPT)).toBe(false);
     store.set(KEPT, "{"); sweepKept(); expect(store.has(KEPT)).toBe(false);
     dropKept();
+  });
+  it("the member card is kept beside them: no ticket left does not take it, a sign-out does", async () => {
+    const card = { code: "MMM-0123456789abcdef", name: "Sara", kind: "Community Member", label: "QR", facts: [["Level", "Pro"]] as [string, string][], until: null, none: "No ride booked" };
+    keepCard(card, of);
+    expect(JSON.parse(store.get(KEPT_CARD)!)).toEqual({ v: 1, who: of.who, l: "en", h: of.heading, at: of.at, c: card });
+    keepTickets([], of); keepTickets([T("a", "x", Date.now() + 1000)], of); sweepKept(Date.now() + 5000);
+    expect(store.has(KEPT_CARD)).toBe(true);
+    const q = await import("@/components/account/quiet");
+    for (const now of ["in", "out", "form"] as const) { keepCard(card, of); q.forgetQuiet(now); expect(store.has(KEPT_CARD), now).toBe(false); }
+    keepCard(card, { ...of, who: "out.2.b" }); expect(store.has(KEPT_CARD)).toBe(false);
+    keepCard(card, of); dropCard(); expect(store.has(KEPT_CARD)).toBe(false);
+    at("example.com"); keepCard(card, of); expect(store.has(KEPT_CARD)).toBe(false);
   });
   it("say no price and nothing of how a booking is paid (TicketCard.tsx)", () => {
     const card = readFileSync(resolve(__dirname, "../../components/booking/TicketCard.tsx"), "utf8");

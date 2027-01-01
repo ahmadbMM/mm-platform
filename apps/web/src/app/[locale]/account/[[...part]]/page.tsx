@@ -99,7 +99,8 @@ import { purchasesOf } from "@/lib/account-profile";
 import { pastJobs, upcomingJobs, workshopJobsOf } from "@/lib/workshop-mine";
 import { ACC_DEFAULT_PAGE, accHref, accountRoute, detailValues, initialsOf, lcLabel, pageTitle, parentOf, shortDay, type AccPage, type PageTitles, type RowValue } from "@/lib/account-menu";
 import { DEVICE_COOKIE, deviceIn, newSignIns, newsOf } from "@/lib/device";
-import { clockAt } from "@/lib/clock";
+import { isApple } from "@/lib/apple";
+import { clockAt, dayClock } from "@/lib/clock";
 import { rideNewsOf, unreadCommOf, unreadOf, updLang, updateWhere, updatesOf } from "@/lib/account-notify";
 import { ladderOf } from "@/lib/learn-ladder";
 import { profilePct } from "@/lib/ride-record";
@@ -112,6 +113,9 @@ import { Link } from "@/i18n/navigation";
 import EmptyState from "@/components/site/EmptyState";
 import { AccountSkeleton } from "@/components/site/Skeleton";
 import { accWords } from "@/components/account/AccountMenu.words";
+import MemberCard from "@/components/account/MemberCard";
+import MemberCardGone from "@/components/account/MemberCardGone";
+import { memberCardOf } from "@/lib/member-card";
 import AccMenu, { type MenuGroup, type MenuRow, type MenuTile } from "@/components/account/AccMenu";
 import AccIcon from "@/components/account/AccIcon";
 import CityLabel from "@/components/account/CityLabel";
@@ -281,7 +285,7 @@ async function drawAccount({ params, searchParams }: Props) {
       const x = r.status === 200 && Array.isArray(r.data) ? spOf(r.data[0]) : null;
       return x && (x.competes || shown === "sport") ? rpcServer<unknown>("sport_option_list", {}) : null;
     });
-    const [aboutR, emR, spR, shR, ckR, walletR, referralRaw, ambR, volR, purR, wsR, cochR, calR, delR, rnR, unR, llR, updR, devR, refR, merchRow, spListR, waR, btR, resR, rdR, frR, orders, shopR] = await Promise.all([
+    const [aboutR, emR, spR, shR, ckR, walletR, referralRaw, ambR, volR, purR, wsR, cochR, calR, delR, rnR, unR, llR, updR, devR, refR, merchRow, spListR, waR, btR, resR, rdR, frR, mcR, orders, shopR] = await Promise.all([
       rpcServer<Record<string, unknown>[]>("customer_about", a),
       rpcServer<unknown[]>("customer_emergency", a),
       spP,
@@ -321,6 +325,9 @@ async function drawAccount({ params, searchParams }: Props) {
       ridersOn ? rpcServer<unknown>("customer_riders_list", a) : null,
       // the friends connected (rentals 20261231180000): their row and their page
       rpcServer<unknown>("customer_friends", a),
+      // the member card (rentals 20270101150000) leads Account itself, never a page opened from the menu; a Community
+      // member without a code on file is given one here. Anyone else, and a database from before it, gives none: nothing is drawn
+      page ? null : rpcServer<unknown>("customer_member_card", a),
       // the online store's orders (staging; rentals 20261110150000): none listed while the database has none or cannot be read
       rpcServer<unknown>("customer_orders", a)
         .then((r) => (r.status === 200 && Array.isArray(r.data) ? r.data.map((x) => orderOf(x)).filter((x): x is Order => !!x && !!x.key) : [])),
@@ -328,6 +335,8 @@ async function drawAccount({ params, searchParams }: Props) {
       // that has applied to open a shop
       !hidden.includes("marketplace") ? mkShopMine({ id: acct.id, token: acct.token }) : Promise.resolve(null),
     ]);
+    const card = mcR?.status === 200 ? memberCardOf(mcR.data) : null;
+    const noCard = !card && mcR?.status === 200 && (mcR.data as { ok?: unknown } | null)?.ok === true;
     const about = aboutR.status === 200 && Array.isArray(aboutR.data) ? (aboutR.data[0] ?? null) : null;
     const aboutOn = !!about; // gender, profession, company and how they heard: once customer_about answers (the app's 'workplace' in cust)
     // the emergency contacts (customer_emergency): the row and its page, unless the database has no such function
@@ -622,7 +631,9 @@ async function drawAccount({ params, searchParams }: Props) {
     const up = parentOf(shown);
     const H = page ? "h1" : "h2";
     return (
-      <div className={`acm-split${page ? " acm-has-pg" : ""}`}>
+      <div className={`acm-split${page ? " acm-has-pg" : ""}${card ? " acm-has-mc" : ""}`}>
+        {card && <MemberCard card={card} locale={locale} w={w} at={dayClock(began, locale, { weekday: "short", day: "numeric", month: "short" })} read={began} apple={isApple(ua, 0)} />}
+        {noCard && <MemberCardGone />}
         <AccMenu label={w.account} tiles={tiles} groups={groups} current={page && (parentOf(page) ?? page)} logOut={w.logOut} del={delRow} add={w.add} />
         <section className="acm-pane" aria-labelledby="acm-pg-h">
           {page && <Link href={accHref(up ?? "account")} className={`acm-back${up ? " acm-back-up" : ""}`}><AccIcon name="back" size={18} />{up ? pageTitle(up, w, titles) : w.back}</Link>}
