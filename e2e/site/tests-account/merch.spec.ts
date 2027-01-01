@@ -185,3 +185,15 @@ test("a fourth order while three wait for the check is refused in the page's wor
   await expect(order.locator(".mc-errline")).toHaveText("You have 3 orders waiting for our check. Wait for our answer or cancel one to send another.");
   expect((await merchState(page)).orders).toHaveLength(3);
 });
+
+// last in the file: the server keeps "closed" for a minute (lib/merch-server.ts)
+test("closed by staff: no page at /merch, signed out or with an order reserved (the user, 2027-01-01)", async ({ page }) => {
+  for (const cookie of [false, true]) {
+    await page.context().clearCookies();
+    await start(page, { cookie, merch: { open: false } });
+    const r = await page.goto("/merch");
+    expect(r!.status()).toBe(404);
+    await expect(page.locator(".mc-page")).toHaveCount(0);
+    await expect(page.locator("main")).not.toContainText("KAUST");
+  }
+});

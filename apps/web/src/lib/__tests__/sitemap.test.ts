@@ -69,7 +69,7 @@ const dates = async () => Object.fromEntries((await sitemap()).filter((e) => e.u
 describe("when a page last changed", () => {
   it("is staff's last save, a model's last edit, an article's day, the day a kind's newest public date was added - and nothing on a page whose content is live", async () => {
     expect(await dates()).toEqual({
-      "/": undefined, "/club": undefined, "/merch": undefined,
+      "/": undefined, "/club": undefined,
       "/privacy": expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       "/help": "2026-12-20T10:00:00.123Z", "/about": "2026-11-19T08:00:00.000Z",
       // the list under every kind: the members' Saturday date shows on it too, the members' kind (the farm) does not
@@ -79,6 +79,14 @@ describe("when a page last changed", () => {
       "/bikes": "2026-12-15T08:00:00.000Z", "/bikes/road": "2026-12-15T08:00:00.000Z", "/bikes/road/carbon": "2026-12-15T08:00:00.000Z", "/bikes/kids": undefined,
       "/bikes/road/carbon/da54": "2026-12-15T08:00:00.000Z", "/bikes/road/city": "2026-12-05T08:00:00.000Z",
     });
+  });
+  it("lists /merch only while the collection's orders are open", async () => {
+    const shop = (open: boolean) => ({ open, look: {}, items: [{ id: "tee", name: "T-shirt", name_ar: "تي شيرت", price_full: 165, price_member: 132, sizes: { black: { M: true } }, look: {} }] });
+    answers["rpc/merch_public"] = shop(false) as never;
+    expect(await dates()).not.toHaveProperty("/merch");
+    resetMemo();
+    answers["rpc/merch_public"] = shop(true) as never;
+    expect(await dates()).toHaveProperty("/merch");
   });
   it("lists /events only while it is a page of its own, not the calendar view of Experiences", async () => {
     expect(await dates()).not.toHaveProperty("/events");
