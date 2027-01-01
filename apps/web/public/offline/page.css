@@ -65,3 +65,10 @@ h2 { font-size: 20px; font-weight: 700; line-height: 1.3; }
 .who .w bdi { white-space: nowrap; }
 @media (max-width: 339px) { .card { padding-inline: 16px; } .saved { margin-inline: -16px; } }
 @media (min-width: 720px) { main { padding-top: 48px; } }
+/* the member card (2027-01-01), in its green as on My Account */
+.mc { background: #045c38; color: #fff; }
+.mc dl { display: grid; gap: 10px; margin: 20px 0 0; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .24); text-align: start; }
+.mc dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+.mc :is(dt, .kind) { color: #cdeeda; }
+.mc dd { margin: 0; font-weight: 700; }
+.mc .fb { background: #fff; }

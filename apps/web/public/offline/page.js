@@ -1,11 +1,11 @@
 // What a visitor sees when a page of the site cannot be fetched (sw.js draws the frame; DEPLOY.md, "With no connection").
 // On My Bookings: the tickets kept on this phone the last time that page was open with a signal (lib/offline.ts), each marked
 // "Saved copy" with when it was read, its code changing every 30 seconds as on the live ticket. Everywhere else, and on My
-// Bookings with nothing kept: "No connection" and Try again. Plain script on purpose: it runs with nothing of the site but
+// Bookings with nothing kept: "No connection" and Try again. On My Account: the member card kept the last time it was open. Plain script on purpose: it runs with nothing of the site but
 // the files sw.js keeps beside it.
 (function () {
   "use strict";
-  var KEPT = "mm_tk_kept", GEN = "mm_auth_gen", STEP = 30000; // KEPT: lib/offline.ts; GEN: components/account/quiet.ts AUTH_GEN
+  var KEPT = "mm_tk_kept", CARD = "mm_mc_kept", GEN = "mm_auth_gen", STEP = 30000; // KEPT, CARD: lib/offline.ts; GEN: components/account/quiet.ts AUTH_GEN
   var RTL = { ar: 1, ur: 1 }, W = self.MM_OFF, $m = document.getElementById("m");
 
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
@@ -32,6 +32,18 @@
     return k;
   }
 
+  // The member card kept as My Account last drew it (2027-01-01), under the same rules: the account's signed in now, or none.
+  function keptCard() {
+    var k = null, mark = "0";
+    try { k = JSON.parse(localStorage.getItem(CARD) || "null"); mark = (localStorage.getItem(GEN) || "0").split("~")[0]; } catch { return null; }
+    if (!k) return null;
+    if (k.v !== 1 || !k.c || !/^MMM-[0-9a-f]{16}$/.test(k.c.code) || !Array.isArray(k.c.facts) || k.who !== mark || mark.indexOf("out.") === 0 || cookie("__Host-mm_off") || /[?&]handoff=/.test(location.search)) {
+      try { localStorage.removeItem(CARD); } catch { /* storage off: nothing is kept */ }
+      return null;
+    }
+    return k;
+  }
+
   function langOf(k) {
     var path = location.pathname.split("/")[1], asked = /[?&]lang=([a-z]{2})\b/.exec(location.search);
     var c = [k && k.l, asked && asked[1], path.length === 2 ? path : "", cookie("NEXT_LOCALE")].concat(navigator.languages || [navigator.language || ""]);
@@ -48,11 +60,11 @@
   function againBtn(w, line) { return '<button type="button" class="btn' + (line ? " line" : "") + '" data-again>' + esc(w.again) + "</button>"; }
 
   function none() {
-    var k = kept(), w = dress(langOf(null));
+    var k = kept(), c = keptCard(), w = dress(langOf(null));
     document.title = w.none + " · MicroMobility";
     $m.className = "none";
     $m.innerHTML = '<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M6.1 6.4A6.6 6.6 0 0 0 9 19h8.4c.5 0 1-.1 1.5-.2M21 16.6a4.5 4.5 0 0 0-3.6-6.6h-1.5a6.6 6.6 0 0 0-5.9-5"/></svg>'
-      + "<h1>" + esc(w.none) + "</h1>" + againBtn(w, false) + (k ? '<a class="btn line" href="/bookings">' + esc(w.ticket) + "</a>" : "");
+      + "<h1>" + esc(w.none) + "</h1>" + againBtn(w, false) + (k ? '<a class="btn line" href="/bookings">' + esc(w.ticket) + "</a>" : "") + (c ? '<a class="btn line" href="/account">' + esc(w.mcard) + "</a>" : "");
   }
 
   function card(x, w, at) {
@@ -69,6 +81,15 @@
     if (x.line) h += '<p class="line">' + said(x.line) + "</p>";
     if (x.who && x.who.length) h += '<ul class="who">' + x.who.map(function (r) { return "<li><bdi>" + esc(r[0]) + "</bdi>" + (r[1] ? "<span>" + esc(r[1]) + "</span>" : "") + (r[2] ? '<span class="w">' + said(r[2]) + "</span>" : "") + "</li>"; }).join("") + "</ul>";
     return h + "</article>";
+  }
+
+  function member(k, w) {
+    var c = k.c, past = c.until && c.until < new Date(Date.now() + 108e5).toISOString().slice(0, 10); // the next ride's day is over (Riyadh)
+    var facts = past ? c.facts.slice(0, -1).concat([[c.facts[c.facts.length - 1][0], c.none]]) : c.facts;
+    return '<article class="card mc"><p class="saved"><b>' + esc(w.saved) + "</b><span>" + esc(w.at).replace("{0}", function () { return "<bdi>" + said(k.at) + "</bdi>"; }) + "</span></p>"
+      + '<p class="kind">' + esc(c.kind) + "</p><h2><bdi>" + esc(c.name) + "</bdi></h2>"
+      + '<div class="qr"><canvas role="img" aria-label="' + esc(c.label) + '" hidden></canvas><p class="fb" hidden>' + esc(w.code) + '</p></div><p class="ref"><bdi dir="ltr">' + esc(c.code) + "</bdi></p>"
+      + "<dl>" + facts.map(function (f) { return "<div><dt>" + esc(f[0]) + "</dt><dd><bdi>" + said(f[1]) + "</bdi></dd></div>"; }).join("") + "</dl></article>";
   }
 
   // The code: the live ticket's own (lib/ticket-code.ts), so the desk reads it the same way: "<ref>.<window>.<mac>".
@@ -102,8 +123,9 @@
     return true;
   }
 
-  var shown = null, win = -1;
+  var shown = null, mine = null, win = -1; // mine: the member card on the screen
   function tick() {
+    if (mine && !document.hidden) { var now = keptCard(); if (!now || now.c.code !== mine.c.code) { start(); return; } }
     if (!shown || document.hidden) return;
     // signed out in another tab, or the last ticket's day over: its page goes at once
     var k = kept();
@@ -124,6 +146,18 @@
 
   function start() {
     win = -1; shown = null;
+    mine = /^(?:\/[a-z]{2})?\/account\/?$/.test(location.pathname) ? keptCard() : null;
+    if (mine) {
+      var l = dress(langOf(mine));
+      document.title = mine.h + " · MicroMobility";
+      $m.className = "tickets";
+      $m.innerHTML = '<div class="head"><h1>' + esc(mine.h) + "</h1>" + againBtn(l, true) + "</div>" + member(mine, l);
+      var cv = $m.querySelector("canvas"), ok = false;
+      try { ok = draw(cv, mine.c.code); } catch { /* no library: the reference stands in */ }
+      cv.hidden = !ok; $m.querySelector(".fb").hidden = ok; $m.querySelector(".qr").classList.toggle("nolib", !ok);
+      cv.setAttribute("data-code", ok ? mine.c.code : "");
+      return;
+    }
     var k = /^(?:\/[a-z]{2})?\/bookings\/?$/.test(location.pathname) ? kept() : null;
     if (!k) { none(); return; }
     var w = dress(langOf(k));
@@ -140,7 +174,7 @@
     location.reload();
   });
   // The signal is back: the page asked for opens by itself. Never on a ticket, which may be in front of the desk's scanner.
-  addEventListener("online", function () { if (!shown) location.reload(); });
+  addEventListener("online", function () { if (!shown && !mine) location.reload(); });
   document.addEventListener("visibilitychange", tick);
   start();
   setInterval(tick, 1000);

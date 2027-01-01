@@ -40,7 +40,10 @@ const askReady = () => (ready ??= fetch("/api/google-wallet?ready", { cache: "no
 
 const lang = () => document.documentElement.lang.slice(0, 2);
 
-export default function WalletButton({ bookingId, groupIds, apple: onApple = false }: { bookingId: string; groupIds: string[]; /** The request came from an Apple device (lib/apple.ts). */ apple?: boolean }) {
+type Props = ({ bookingId: string; groupIds: string[]; member?: undefined } | { /** The account's member card (MemberCardActs.tsx, 2027-01-01) in place of a booking's pass. */ member: true; bookingId?: undefined; groupIds?: undefined }) & { /** The request came from an Apple device (lib/apple.ts). */ apple?: boolean };
+
+export default function WalletButton({ bookingId, groupIds, member, apple: onApple = false }: Props) {
+  const ask = member ? { member } : { bookingId, groupIds };
   const t = useLocalize(T);
   const device = useDevice(onApple);
   const [hidden, setHidden] = useState(false); // the booking app makes no pass of this kind (501)
@@ -58,13 +61,13 @@ export default function WalletButton({ bookingId, groupIds, apple: onApple = fal
   async function addApple() {
     setMsg(""); setBusy(true);
     try {
-      const r = await fetch("/api/wallet-pass", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ bookingId, groupIds, lang: lang() }) });
+      const r = await fetch("/api/wallet-pass", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...ask, lang: lang() }) });
       if (r.status === 501) { setHidden(true); return; }
-      if (!r.ok || !/pkpass/.test(r.headers.get("content-type") ?? "")) { setMsg(r.status === 409 ? t.notYet : r.status === 429 ? t.busy : t.err); return; }
+      if (!r.ok || !/pkpass/.test(r.headers.get("content-type") ?? "")) { setMsg(r.status === 409 && !member ? t.notYet : r.status === 429 ? t.busy : t.err); return; }
       const url = URL.createObjectURL(await r.blob());
       // the booking app's way: an anchor to the pass's own address, which iOS Safari opens in its Add to Apple Wallet sheet
       const a = document.createElement("a");
-      a.href = url; a.download = "booking.pkpass";
+      a.href = url; a.download = member ? "member.pkpass" : "booking.pkpass";
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
     } catch (e) {
@@ -77,11 +80,11 @@ export default function WalletButton({ bookingId, groupIds, apple: onApple = fal
   async function addGoogle() {
     setMsg(""); setBusy(true);
     try {
-      const r = await fetch("/api/google-wallet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ bookingId, groupIds, lang: lang() }) });
+      const r = await fetch("/api/google-wallet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...ask, lang: lang() }) });
       if (r.status === 501) { setHidden(true); return; }
       const b = (await r.json().catch(() => null)) as { ok?: boolean; url?: string } | null;
       if (r.ok && b?.ok && b.url) { window.location.assign(b.url); return; }
-      setMsg(r.status === 409 ? t.notYet : r.status === 429 ? t.busy : t.err);
+      setMsg(r.status === 409 && !member ? t.notYet : r.status === 429 ? t.busy : t.err);
     } catch (e) {
       setMsg(netSay(t.err, e));
     } finally {
@@ -91,12 +94,12 @@ export default function WalletButton({ bookingId, groupIds, apple: onApple = fal
     }
   }
 
-  const apple = device === "apple";
+  const apple = device === "apple", cls = member ? "acm-btn acm-btn-line mc-btn" : "tk-btn-wallet"; // the card's is one of its two quiet buttons
   return (
     <div className="tk-wallet">
       {apple
-        ? <button type="button" className="tk-btn-wallet" onClick={addApple} disabled={busy} aria-busy={busy || undefined} aria-label={t.apple}><WalletGlyph /> {t.apple}</button>
-        : <button type="button" className="tk-btn-wallet gwallet" onClick={addGoogle} disabled={busy} aria-busy={busy || undefined}>{t.add}</button>}
+        ? <button type="button" className={cls} onClick={addApple} disabled={busy} aria-busy={busy || undefined} aria-label={t.apple}><WalletGlyph /> {t.apple}</button>
+        : <button type="button" className={member ? cls : `${cls} gwallet`} onClick={addGoogle} disabled={busy} aria-busy={busy || undefined}>{t.add}</button>}
       {msg && <p className="tk-wallet-msg" role="status">{msg}</p>}
     </div>
   );

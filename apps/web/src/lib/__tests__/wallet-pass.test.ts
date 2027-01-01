@@ -28,6 +28,16 @@ describe("POST /api/wallet-pass", () => {
     expect(JSON.parse(String(init.body))).toEqual({ customerId: "c-test", token: "a1b2c3d4e5f6a7b8c9d0", bookingId: "e-1", groupIds: ["e-1", "e-2"], lang: "ar" });
   });
 
+  it("asks for the account's member card by {member: true}, no booking with it", async () => {
+    const f = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => pkpass("member.pkpass"));
+    vi.stubGlobal("fetch", f);
+    const r = await POST(req({ member: true, bookingId: "e-1", lang: "en" }));
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-disposition")).toBe('attachment; filename="member.pkpass"');
+    expect(JSON.parse(String(f.mock.calls[0][1].body))).toEqual({ customerId: "c-test", token: "a1b2c3d4e5f6a7b8c9d0", member: true, lang: "en" });
+    expect((await POST(req({ member: "yes" }))).status).toBe(400);
+  });
+
   it("names the file plainly whatever the booking app called it", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => pkpass('x"; evil=1')));
     const r = await POST(req({ bookingId: "e-1" }));

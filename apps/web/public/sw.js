@@ -13,7 +13,7 @@
 // MARK is the sum of the files in public/offline/: `node scripts/offline-mark.mjs` writes it after any change to them, so a
 // phone takes the new files (src/lib/__tests__/offline.test.ts fails until it has been run).
 const ON = true;
-const MARK = "7b6719037a";
+const MARK = "bf5f1dfd2d";
 const CACHE = "mm-web-" + MARK, FLAG = "mm-web-kept", FLAG_AT = "/offline/kept";
 const FILES = ["/offline/page.css", "/offline/words.js", "/offline/page.js", "/vendor/qrcode-generator-1.5.2.js?off", "/site/logo-mark-dark.png?off",
   "/fonts/forms/space-grotesk-latin-400.woff2?off", "/fonts/forms/space-grotesk-latin-700.woff2?off"]; // ?off: this page's copy. The site's pages ask for the plain address, from the network as ever

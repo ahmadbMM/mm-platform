@@ -16,6 +16,8 @@ import { goes } from "./go-line";
 export const OFFLINE = true;
 /** Where the tickets are kept (public/offline/page.js reads the same name). */
 export const KEPT = "mm_tk_kept";
+/** And the member card. */
+export const KEPT_CARD = "mm_mc_kept";
 /** The addresses it runs at: the live site and staging. Elsewhere (a developer's, the tests') only when asked for, so that no
  *  other test meets a page the network did not send. */
 const HOSTS = ["micromobility.sa", "staging.micromobility.sa"];
@@ -40,6 +42,9 @@ export type KeptTicket = {
   /** The riders: name, bike type and, of one who waits in a party that has places, that they wait. */
   who: [string, string, string?][];
 };
+/** The member card as My Account last drew it (components/account/MemberCardActs.tsx, 2027-01-01): its code never changes until
+ *  it is replaced, so it opens at a desk with no signal. `until`: the next ride's day; once it is past, `none` is said. */
+export type KeptCard = { code: string; name: string; kind: string; label: string; facts: [string, string][]; until: string | null; none: string };
 type Kept = { v: 1; who: string; l: string; h: string; at: string; t: KeptTicket[] };
 
 /** A ticket is kept until 6 in the morning (Riyadh) after its last day: a night that ends past midnight is still its own. */
@@ -58,8 +63,16 @@ function tell(m: { mm: "kept"; on: false } | { mm: "kept"; on: true; until: numb
   navigator.serviceWorker.ready.then((r) => r.active?.postMessage(m)).catch(() => undefined);
 }
 
-/** Nothing of any account is kept any more. */
+/** Nothing of any account is kept any more: the tickets and the member card. */
 export function dropKept(): void {
+  dropCard();
+  dropTickets();
+}
+/** No member card is kept: a sign-out, or an account that has none (MemberCardGone.tsx). */
+export function dropCard(): void {
+  try { localStorage.removeItem(KEPT_CARD); } catch { /* storage off: nothing was kept */ }
+}
+function dropTickets(): void {
   try {
     if (localStorage.getItem(KEPT) === null) return;
     localStorage.removeItem(KEPT);
@@ -71,10 +84,19 @@ export function dropKept(): void {
 export function keepTickets(list: KeptTicket[], of: { who: string; locale: string; heading: string; at: string }): void {
   if (!offlineOn()) return;
   const t = list.filter((x) => x.u > Date.now()).sort((a, b) => a.on.localeCompare(b.on) || a.id.localeCompare(b.id));
-  if (!t.length || of.who.startsWith("out.")) { dropKept(); return; }
+  if (!t.length || of.who.startsWith("out.")) { dropTickets(); return; }
   const k: Kept = { v: 1, who: of.who, l: of.locale, h: of.heading, at: of.at, t };
-  try { localStorage.setItem(KEPT, JSON.stringify(k)); } catch { dropKept(); return; } // full: never an older copy left as if it were this one
+  try { localStorage.setItem(KEPT, JSON.stringify(k)); } catch { dropTickets(); return; } // full: never an older copy left as if it were this one
   tell({ mm: "kept", on: true, until: Math.max(...t.map((x) => x.u)) }); // the last one's end: no page of the site may be open by then to say it
+}
+
+/** The member card as My Account just read it, in place of the last. */
+export function keepCard(c: KeptCard, of: { who: string; locale: string; heading: string; at: string }): void {
+  if (!offlineOn()) return;
+  try {
+    if (of.who.startsWith("out.")) dropCard();
+    else localStorage.setItem(KEPT_CARD, JSON.stringify({ v: 1, who: of.who, l: of.locale, h: of.heading, at: of.at, c }));
+  } catch { dropCard(); } // full: never an older code left as if it were this one
 }
 
 /** A ticket whose day has gone leaves the phone with the next page opened, whichever it is. */
@@ -83,9 +105,9 @@ export function sweepKept(now = Date.now()): void {
     const raw = localStorage.getItem(KEPT);
     if (raw === null) return;
     const k = JSON.parse(raw) as Kept, t = k.t.filter((x) => x.u > now);
-    if (!t.length) dropKept();
+    if (!t.length) dropTickets();
     else if (t.length < k.t.length) localStorage.setItem(KEPT, JSON.stringify({ ...k, t }));
-  } catch { dropKept(); }
+  } catch { dropTickets(); }
 }
 
 const MY_BOOKINGS = /^(?:\/[a-z]{2})?\/bookings\/?$/;
